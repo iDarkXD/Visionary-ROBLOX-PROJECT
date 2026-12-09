@@ -11,6 +11,7 @@ local CURSOR_TRANSPARENCY = 0.55
 local SHOULDER_OFFSET = Vector3.new(1.75, 0, 0)
 
 local cursor
+local crosshair
 local savedIconEnabled
 local shiftLockActive = false
 local savedMouseBehavior
@@ -83,6 +84,26 @@ function CameraPointer.Init()
 	cursor.Visible = false
 	cursor.Parent = gui
 
+	crosshair = Instance.new("Frame")
+	crosshair.Name = "Crosshair"
+	crosshair.AnchorPoint = Vector2.new(0.5, 0.5)
+	crosshair.Position = UDim2.fromScale(0.5, 0.5)
+	crosshair.Size = UDim2.fromOffset(22, 22)
+	crosshair.BackgroundTransparency = 1
+	crosshair.Visible = false
+	crosshair.Parent = gui
+
+	for _, direction in ipairs({ Vector2.xAxis, -Vector2.xAxis, Vector2.yAxis, -Vector2.yAxis }) do
+		local arm = Instance.new("Frame")
+		arm.AnchorPoint = Vector2.new(0.5, 0.5)
+		arm.Position = UDim2.new(0.5, direction.X * 7, 0.5, direction.Y * 7)
+		arm.Size = UDim2.fromOffset(2 + math.abs(direction.X) * 4, 2 + math.abs(direction.Y) * 4)
+		arm.BackgroundColor3 = Color3.fromRGB(245, 245, 245)
+		arm.BorderSizePixel = 1
+		arm.BorderColor3 = Color3.fromRGB(20, 20, 20)
+		arm.Parent = crosshair
+	end
+
 	UserInputService.WindowFocusReleased:Connect(function()
 		windowFocused = false
 	end)
@@ -116,6 +137,7 @@ function CameraPointer.Update(camera, controllable, firstPerson)
 	if not active or (firstPerson and not nativeFirstPerson) then
 		releaseShiftLock(false)
 		cursor.Visible = false
+		crosshair.Visible = false
 		if savedIconEnabled ~= nil then
 			UserInputService.MouseIconEnabled = savedIconEnabled
 			savedIconEnabled = nil
@@ -128,6 +150,7 @@ function CameraPointer.Update(camera, controllable, firstPerson)
 	end
 	UserInputService.MouseIconEnabled = false
 	cursor.Visible = nativeFirstPerson
+	crosshair.Visible = not firstPerson
 	if firstPerson then
 		releaseShiftLock(true)
 		cursor.ImageTransparency = UserInputService:IsKeyDown(REVEAL_KEY) and 0 or CURSOR_TRANSPARENCY
