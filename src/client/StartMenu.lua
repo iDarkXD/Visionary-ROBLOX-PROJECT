@@ -125,10 +125,8 @@ function StartMenu.Close()
 		end
 		state.gui:Destroy()
 	end
-	-- Set together with the camera lock; nil if closed before Open finished waiting.
-	if state.controls then
+	if state.cameraLocked then
 		unlockMenuCamera()
-		state.controls:Enable()
 	end
 end
 
@@ -144,15 +142,14 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 	local state = openState
 
 	local player = Players.LocalPlayer
-	local playerScripts = player:WaitForChild("PlayerScripts")
-	local controls = require(playerScripts:WaitForChild("PlayerModule")):GetControls()
 	local playerGui = player:WaitForChild("PlayerGui")
 	if openState ~= state then
 		return -- Closed while waiting.
 	end
-	controls:Disable()
+	-- Movement needs no lock: the player has no character until the server spawns one.
+	-- Do not wait for Roblox's PlayerModule here; its location depends on the place settings.
 	lockMenuCamera()
-	state.controls = controls
+	state.cameraLocked = true
 
 	local function track(connection)
 		table.insert(connections, connection)

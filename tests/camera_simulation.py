@@ -291,6 +291,10 @@ check("R3#3 WaitForChild('Humanoid') has a timeout", 'WaitForChild("Humanoid", H
 # --- R3 Bug #4: nothing blocks the menu waiting for MenuCamera ---
 check("R3#4 client does not wait forever for MenuCamera", 'WaitForChild("MenuCamera")' not in source("src/client/Main.client.lua"))
 
+# --- R4: blank screen on entry (menu waited forever for PlayerModule) ---
+check("R4 no client script waits for Roblox's PlayerModule",
+      not any('WaitForChild("PlayerModule")' in f.read_text(encoding="utf-8") for f in (ROOT / "src/client").glob("*.lua")))
+
 # --- R3 Bug #6: safe zone bounds, read from TestWorld.lua ---
 m = re.search(r'"SafeZoneBounds", Vector3\.new\(([^)]*)\), Vector3\.new\(([^)]*)\)', source("src/server/TestWorld.lua"))
 size, centre = ([float(v) for v in g.split(",")] for g in m.groups())

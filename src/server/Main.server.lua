@@ -89,6 +89,7 @@ requestSpawn.OnServerEvent:Connect(function(player)
 		session = { loading = false, pendingRespawns = 0 }
 		sessions[player] = session
 		player.CharacterAdded:Connect(function(character)
+			player.ReplicationFocus = nil -- Stream around the character from now on.
 			watchCharacter(player, session, character)
 		end)
 	end
@@ -98,6 +99,18 @@ requestSpawn.OnServerEvent:Connect(function(player)
 		loadCharacter(player, session, nil)
 	end
 end)
+
+-- With StreamingEnabled, a player without a character has nothing to stream around and
+-- would see an empty world behind the menu.
+local function streamMenuScene(player)
+	if not player.Character then
+		player.ReplicationFocus = spawnLocation
+	end
+end
+Players.PlayerAdded:Connect(streamMenuScene)
+for _, player in ipairs(Players:GetPlayers()) do
+	streamMenuScene(player)
+end
 
 Players.PlayerRemoving:Connect(function(player)
 	sessions[player] = nil
