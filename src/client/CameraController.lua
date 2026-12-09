@@ -30,10 +30,6 @@ local CameraController = {}
 
 local TOGGLE_KEY = Enum.KeyCode.V
 local THIRD_PERSON_DISTANCE = 8
-local THIRD_PERSON_MIN_DISTANCE = 4 -- Roblox ignores the minimum zoom in LockFirstPerson.
-local THIRD_PERSON_MAX_DISTANCE = 12 -- Keeps third person from being used to peek over walls from far away.
-local ZOOM_CONFIRM_TOLERANCE = 0.5
-local ZOOM_CONFIRM_TIMEOUT = 1 -- Seconds; fallback when the camera cannot reach the target distance (e.g. wall behind).
 local DRAG_INTENSITY = 0.012 -- Seconds of angular lag. Set to 0 to disable.
 local DRAG_MAX_ANGLE = math.rad(3)
 local DRAG_RESPONSE = 18 -- Higher values make the effect respond and settle faster.
@@ -52,15 +48,6 @@ local appliedOffset -- World-space transform the drag multiplied onto the base C
 local appliedCFrame
 local baseCFrame
 local displayedCFrame
-
--- Pending third-person zoom push.
-local zoomPushPending = false
-local zoomPushTarget
-local zoomPushStartedAt
-
-local function getCameraDistance(camera)
-	return (camera.Focus.Position - camera.CFrame.Position).Magnitude
-end
 
 local function isCameraControllable(camera)
 	return camera ~= nil and camera.CameraType == Enum.CameraType.Custom and not UserInputService.VREnabled
@@ -92,24 +79,6 @@ local function resetDrag()
 	displayedCFrame = nil
 end
 
-local function restoreZoomLimit()
-	if zoomPushPending then
-		zoomPushPending = false
-		player.CameraMinZoomDistance = THIRD_PERSON_MIN_DISTANCE
-	end
-end
-
-local function updatePendingZoomPush(camera)
-	if not zoomPushPending then
-		return
-	end
-	local reached = getCameraDistance(camera) >= zoomPushTarget - ZOOM_CONFIRM_TOLERANCE
-	local timedOut = os.clock() - zoomPushStartedAt >= ZOOM_CONFIRM_TIMEOUT
-	if reached or timedOut then
-		restoreZoomLimit()
-	end
-end
-
 local function computeTargetAngle(look, deltaTime)
 	local horizontal = math.sqrt(look.X * look.X + look.Z * look.Z)
 	if horizontal < MIN_HORIZONTAL_LOOK then
@@ -129,8 +98,7 @@ local function computeTargetAngle(look, deltaTime)
 	return targetAngle
 end
 
--- V is the only way to change perspective: third person keeps a minimum zoom, so the mouse
--- wheel cannot reach first person and a short camera distance can only be wall compression.
+-- Use the selected mode because an obstacle can temporarily shorten the camera distance.
 local function isViewFirstPerson()
 	return player.CameraMode == Enum.CameraMode.LockFirstPerson
 end
@@ -143,8 +111,6 @@ local function onDragStep(deltaTime)
 		resetDrag()
 		return
 	end
-
-	updatePendingZoomPush(camera)
 
 	local cameraCFrame = camera.CFrame
 	baseCFrame = cameraCFrame
@@ -187,17 +153,9 @@ local function onInputBegan(input, gameProcessed)
 
 	local goToThirdPerson = isViewFirstPerson()
 	resetDrag()
-	restoreZoomLimit()
 	CameraPointer.ReleaseShiftLock()
 
 	if goToThirdPerson then
-		-- Push the camera out to the third-person distance; the minimum zoom is restored
-		-- once the camera actually gets there (see updatePendingZoomPush).
-		zoomPushPending = true
-		zoomPushTarget = math.clamp(THIRD_PERSON_DISTANCE, THIRD_PERSON_MIN_DISTANCE,
-			math.max(THIRD_PERSON_MIN_DISTANCE, player.CameraMaxZoomDistance))
-		zoomPushStartedAt = os.clock()
-		player.CameraMinZoomDistance = zoomPushTarget
 		player.CameraMode = Enum.CameraMode.Classic
 	else
 		player.CameraMode = Enum.CameraMode.LockFirstPerson
@@ -247,8 +205,10 @@ function CameraController.Init()
 	end
 	initialized = true
 
-	player.CameraMaxZoomDistance = THIRD_PERSON_MAX_DISTANCE
-	player.CameraMinZoomDistance = THIRD_PERSON_MIN_DISTANCE
+	-- Equal limits fix the requested zoom while Roblox still handles occlusion.
+	player.CameraMinZoomDistance = math.min(player.CameraMinZoomDistance, THIRD_PERSON_DISTANCE)
+	player.CameraMaxZoomDistance = THIRD_PERSON_DISTANCE
+	player.CameraMinZoomDistance = THIRD_PERSON_DISTANCE
 	player.CameraMode = Enum.CameraMode.LockFirstPerson
 	CameraPointer.Init()
 

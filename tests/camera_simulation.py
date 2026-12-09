@@ -161,38 +161,13 @@ check("Bug#4 straight down: yaw ignored (no NaN/jump)", New().target([0,-1,0], 1
 s = New(); s.target(angY(0).look, 1/60)
 check("Bug#4 horizontal turn keeps full effect", abs(math.degrees(s.target(angY(-1/60*10).look, 1/60)) - 3) < 1e-9)
 
-# --- Bug #5: clamp never errors / guards ---
-bad = 0
-for mn in (0.5, 5, 8, 12, 50, 400):
-    for mx in (0.5, 4, 8, 12, 400):
-        try:
-            t = clamp(8, mn, max(mn, mx)); assert mn <= t
-        except ValueError: bad += 1
-try: clamp(8, 50, 12); old_err = False
-except ValueError: old_err = True
-check("Bug#5 zoom clamp never raises (old raised on min>max)", bad == 0 and old_err)
-
-def zoom_push_sim(cam_distances, dt=1/60, timeout=1.0, target=8, tol=0.5):
-    """returns frame index where min zoom gets restored (new rule) — old rule restores at frame 0"""
-    t = 0
-    for i, d in enumerate(cam_distances):
-        if d >= target - tol or t >= timeout: return i
-        t += dt
-    return None
-spring = [0.5 + 7.5*(1-math.exp(-8*i/60)) for i in range(200)]
-r = zoom_push_sim(spring)
-check("Bug#5 min zoom restored only after camera reaches 3rd-person distance", r is not None and spring[r] >= 7.5 and r > 0, f"restored at frame {r} (d={spring[r]:.2f}); old restored at frame 0 (d=0.50)")
-r = zoom_push_sim([2.0]*200)
-check("Bug#5 wall behind player: timeout fallback restores min zoom", r == 60, f"frame {r}")
-
 # --- Bug #6: V is the only way to change perspective ---
 import pathlib, re
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 def source(path): return (ROOT / path).read_text(encoding="utf-8")
 def const(path, name): return float(re.search(rf"local {name} = ([\d.]+)", source(path)).group(1))
 CAM = "src/client/CameraController.lua"
-MIN_3P = const(CAM, "THIRD_PERSON_MIN_DISTANCE"); MAX_3P = const(CAM, "THIRD_PERSON_MAX_DISTANCE")
-PUSH_3P = const(CAM, "THIRD_PERSON_DISTANCE")
+FIXED_3P = const(CAM, "THIRD_PERSON_DISTANCE")
 
 def roblox_subject_distance(mode, desired, mn, mx):
     # BaseCamera:SetCameraToSubjectDistance, copied from Roblox's own PlayerModule
@@ -202,11 +177,12 @@ def roblox_subject_distance(mode, desired, mn, mx):
 def is_view_first_person(mode): return mode == "LockFirstPerson"
 def toggle(mode): return "Classic" if is_view_first_person(mode) else "LockFirstPerson"
 
-wheel_in = roblox_subject_distance("Classic", 0.5, MIN_3P, MAX_3P)
-check("Bug#6 wheel cannot reach first person in Classic (one V press always toggles)", wheel_in == MIN_3P and wheel_in >= 1 and toggle("Classic") == "LockFirstPerson")
-check("Bug#6 LockFirstPerson + V -> third person at the push distance", toggle("LockFirstPerson") == "Classic" and roblox_subject_distance("Classic", 0.5, PUSH_3P, MAX_3P) == PUSH_3P)
-check("R3#1 minimum zoom does not break first person", roblox_subject_distance("LockFirstPerson", 8, MIN_3P, MAX_3P) == 0.5)
-check("R3#1 restoring the minimum keeps the pushed distance", roblox_subject_distance("Classic", PUSH_3P, MIN_3P, MAX_3P) == PUSH_3P)
+for desired in (0.5, 4, 12, 400):
+    check(f"Third-person zoom stays fixed at {FIXED_3P:g} (requested {desired:g})",
+          roblox_subject_distance("Classic", desired, FIXED_3P, FIXED_3P) == FIXED_3P)
+check("V switches between first and third person", toggle("Classic") == "LockFirstPerson" and toggle("LockFirstPerson") == "Classic")
+check("First person ignores the fixed third-person range",
+      roblox_subject_distance("LockFirstPerson", FIXED_3P, FIXED_3P, FIXED_3P) == 0.5)
 check("R3#1 CameraController does not depend on private PlayerModule APIs", "PlayerModule" not in source(CAM) and "GetCameras" not in source(CAM))
 
 # --- Pointer policy with native first-person capture and custom third-person shift-lock ---
