@@ -1,0 +1,157 @@
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+
+local CameraPointer = {}
+
+local player = Players.LocalPlayer
+local gameSettings = UserSettings():GetService("UserGameSettings")
+local REVEAL_KEY = Enum.KeyCode.L
+local CURSOR_TRANSPARENCY = 0.55
+local SHOULDER_OFFSET = Vector3.new(1.75, 0, 0)
+
+local cursor
+local savedIconEnabled
+local shiftLockActive = false
+local savedMouseBehavior
+local savedRotationType
+local shoulderHumanoid
+local windowFocused = true
+local unlockReasons = {} -- reason -> true while a modal UI needs a free mouse.
+
+-- Removes only the offset we added, so changes other systems made to CameraOffset
+-- (crouch, lean, bobbing...) are kept and the shoulder offset never accumulates.
+local function restoreShoulder()
+	if shoulderHumanoid and shoulderHumanoid.Parent then
+		shoulderHumanoid.CameraOffset -= SHOULDER_OFFSET
+	end
+	shoulderHumanoid = nil
+end
+
+-- Roblox may still report its own first-person capture when shift-lock starts; that
+-- state must never be what we "restore" to.
+local function sanitizeMouseBehavior(behavior)
+	if behavior == Enum.MouseBehavior.LockCenter or behavior == Enum.MouseBehavior.LockCurrentPosition then
+		return Enum.MouseBehavior.Default
+	end
+	return behavior
+end
+
+local function sanitizeRotationType(rotationType)
+	if rotationType == Enum.RotationType.CameraRelative then
+		return Enum.RotationType.MovementRelative
+	end
+	return rotationType
+end
+
+local function releaseShiftLock(nativeFirstPerson)
+	restoreShoulder()
+	if not shiftLockActive then
+		return
+	end
+	shiftLockActive = false
+
+	-- Roblox takes over both properties when its camera enters first person.
+	if not nativeFirstPerson then
+		if UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
+			UserInputService.MouseBehavior = savedMouseBehavior
+		end
+		if gameSettings.RotationType == Enum.RotationType.CameraRelative then
+			gameSettings.RotationType = savedRotationType
+		end
+	end
+	savedMouseBehavior = nil
+	savedRotationType = nil
+end
+
+function CameraPointer.Init()
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "VisionaryCameraPointer"
+	gui.ScreenInsets = Enum.ScreenInsets.None
+	gui.ResetOnSpawn = false
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	cursor = Instance.new("ImageLabel")
+	cursor.Name = "Pointer"
+	cursor.BackgroundTransparency = 1
+	cursor.Image = "rbxasset://textures/Cursors/KeyboardMouse/ArrowCursor.png"
+	-- Roblox cursor sprites are drawn centred on the mouse position, so centre ours too
+	-- to match the ray returned by CameraController.GetAimCFrame().
+	cursor.AnchorPoint = Vector2.new(0.5, 0.5)
+	cursor.Position = UDim2.fromScale(0.5, 0.5)
+	cursor.Size = UDim2.fromOffset(24, 24)
+	cursor.Visible = false
+	cursor.Parent = gui
+
+	UserInputService.WindowFocusReleased:Connect(function()
+		windowFocused = false
+	end)
+	UserInputService.WindowFocused:Connect(function()
+		windowFocused = true
+	end)
+end
+
+function CameraPointer.ReleaseShiftLock()
+	releaseShiftLock(false)
+end
+
+function CameraPointer.SetUnlocked(reason, unlocked)
+	assert(type(reason) == "string", "CameraPointer.SetUnlocked: reason must be a string")
+	unlockReasons[reason] = unlocked and true or nil
+end
+
+function CameraPointer.IsUnlocked()
+	return next(unlockReasons) ~= nil
+end
+
+function CameraPointer.Update(camera, controllable, firstPerson)
+	local active = controllable
+		and windowFocused
+		and next(unlockReasons) == nil
+		and UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+		and not GuiService.MenuIsOpen
+		and not UserInputService:GetFocusedTextBox()
+	local nativeFirstPerson = firstPerson and UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
+
+	if not active or (firstPerson and not nativeFirstPerson) then
+		releaseShiftLock(false)
+		cursor.Visible = false
+		if savedIconEnabled ~= nil then
+			UserInputService.MouseIconEnabled = savedIconEnabled
+			savedIconEnabled = nil
+		end
+		return
+	end
+
+	if savedIconEnabled == nil then
+		savedIconEnabled = UserInputService.MouseIconEnabled
+	end
+	UserInputService.MouseIconEnabled = false
+	cursor.Visible = nativeFirstPerson
+	if firstPerson then
+		releaseShiftLock(true)
+		cursor.ImageTransparency = UserInputService:IsKeyDown(REVEAL_KEY) and 0 or CURSOR_TRANSPARENCY
+		return
+	end
+
+	if not shiftLockActive then
+		shiftLockActive = true
+		savedMouseBehavior = sanitizeMouseBehavior(UserInputService.MouseBehavior)
+		savedRotationType = sanitizeRotationType(gameSettings.RotationType)
+	end
+	UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+	gameSettings.RotationType = Enum.RotationType.CameraRelative
+
+	local subject = camera.CameraSubject
+	local humanoid = subject and subject:IsA("Humanoid") and subject.Parent == player.Character
+		and subject.Health > 0 and subject or nil
+	if humanoid ~= shoulderHumanoid then
+		restoreShoulder()
+		if humanoid then
+			shoulderHumanoid = humanoid
+			humanoid.CameraOffset += SHOULDER_OFFSET
+		end
+	end
+end
+
+return CameraPointer

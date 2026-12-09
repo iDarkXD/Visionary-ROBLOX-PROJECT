@@ -4,8 +4,17 @@
     "$className": "DataModel",
 
     "ReplicatedStorage": {
+      "RequestSpawn": {
+        "$className": "RemoteEvent"
+      },
       "Shared": {
         "$path": "src/shared"
+      }
+    },
+
+    "Players": {
+      "$properties": {
+        "CharacterAutoLoads": false
       }
     },
 
@@ -16,6 +25,10 @@
     },
 
     "StarterPlayer": {
+      "$properties": {
+        "CameraMaxZoomDistance": 12,
+        "EnableMouseLockOption": false
+      },
       "StarterPlayerScripts": {
         "Client": {
           "$path": "src/client"
