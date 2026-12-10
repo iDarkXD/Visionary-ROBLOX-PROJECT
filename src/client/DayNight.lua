@@ -2,7 +2,8 @@
 	DayNight (ModuleScript, client only)
 
 	The light of the world at each time of the day (see DayCycle). By day it is the one that the
-	place has in Lighting; at night there is only the moon, barely enough to see (see Flashlight).
+	place has in Lighting; at night there is only the moon, barely enough to see (see Flashlight),
+	apart from the lamps (see NightLights).
 
 		DayNight.Start(isPaused)  -- isPaused() -> boolean: something else is lighting the scene.
 ]]
@@ -15,10 +16,11 @@ local DayCycle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("
 local DayNight = {}
 
 local UPDATE_SECONDS = 0.1
+local PROPERTIES = { "Brightness", "Ambient", "OutdoorAmbient", "ColorShift_Top", "ExposureCompensation" }
 
--- How Lighting is, and a ColorCorrectionEffect (tint and saturation).
-local day = { tint = Color3.new(1, 1, 1), saturation = 0 }
-for _, property in ipairs({ "Brightness", "Ambient", "OutdoorAmbient", "ColorShift_Top", "ExposureCompensation" }) do
+-- How Lighting is, its Atmosphere (air) and a ColorCorrectionEffect (tint and saturation).
+local day = { tint = Color3.fromRGB(255, 244, 226), saturation = 0.06 } -- Its air is that of the place.
+for _, property in ipairs(PROPERTIES) do
 	day[property] = Lighting[property]
 end
 local twilight = {
@@ -29,6 +31,13 @@ local twilight = {
 	ExposureCompensation = 0.1,
 	tint = Color3.fromRGB(255, 232, 212),
 	saturation = 0.08,
+	air = { -- That of the menu (see MenuScene).
+		Density = 0.35,
+		Haze = 2.5,
+		Glare = 0.4,
+		Color = Color3.fromRGB(206, 176, 146),
+		Decay = Color3.fromRGB(150, 116, 92),
+	},
 }
 local night = {
 	Brightness = 1.8,
@@ -38,6 +47,13 @@ local night = {
 	ExposureCompensation = 0.2,
 	tint = Color3.fromRGB(206, 218, 255),
 	saturation = -0.12,
+	air = {
+		Density = 0.32,
+		Haze = 1.4,
+		Glare = 0,
+		Color = Color3.fromRGB(110, 124, 160),
+		Decay = Color3.fromRGB(54, 62, 92),
+	},
 }
 -- From each hour to the next, it goes from one to the other.
 local HOURS = {
@@ -54,6 +70,22 @@ local function between(a, b, amount)
 	return a + (b - a) * amount
 end
 
+local function updateAir(from, to, amount)
+	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+	if not atmosphere then
+		return
+	end
+	if not day.air then
+		day.air = {}
+		for property in pairs(night.air) do
+			day.air[property] = atmosphere[property]
+		end
+	end
+	for property in pairs(night.air) do
+		atmosphere[property] = between(from.air[property], to.air[property], amount)
+	end
+end
+
 local function update()
 	local hour = DayCycle.GetHour()
 	local index = 1
@@ -64,15 +96,11 @@ local function update()
 	local amount = math.clamp((hour - from[1]) / (to[1] - from[1]), 0, 1)
 
 	Lighting.ClockTime = hour
-	for property in pairs(day) do
-		local value = between(from[2][property], to[2][property], amount)
-		if property == "tint" then
-			correction.TintColor = value
-		elseif property == "saturation" then
-			correction.Saturation = value
-		else
-			Lighting[property] = value
-		end
+	updateAir(from[2], to[2], amount)
+	correction.TintColor = between(from[2].tint, to[2].tint, amount)
+	correction.Saturation = between(from[2].saturation, to[2].saturation, amount)
+	for _, property in ipairs(PROPERTIES) do
+		Lighting[property] = between(from[2][property], to[2][property], amount)
 	end
 end
 
