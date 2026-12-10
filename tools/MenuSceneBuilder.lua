@@ -14,6 +14,8 @@
 	Template models have their pivot at the bottom centre and their front facing -Z.
 ]]
 
+local LootChest = require(game:GetService("ReplicatedStorage").Shared.LootChest)
+
 local MenuTerrain -- The game's own module, so the scene stands on the ground it draws.
 local heightAt
 
@@ -210,53 +212,6 @@ local function fence(parent, base, length)
 	end
 end
 
-local function lootBeam(parent, position, color, height)
-	local holder = part(parent, "LootBeam", Vector3.new(0.5, 0.5, 0.5), CFrame.new(position), color, Enum.Material.Neon)
-	holder.Transparency = 1
-	holder.CastShadow = false
-	local bottom = Instance.new("Attachment")
-	bottom.Name = "Bottom"
-	bottom.Parent = holder
-	local top = Instance.new("Attachment")
-	top.Name = "Top"
-	top.Position = Vector3.new(0, height, 0)
-	top.Parent = holder
-	for _, layer in ipairs({ { "Glow", 1.8, 0.9, color }, { "Mid", 0.8, 0.6, color }, { "Core", 0.3, 0.15, color:Lerp(Color3.new(1, 1, 1), 0.65) } }) do
-		local beam = Instance.new("Beam")
-		beam.Name = layer[1]
-		beam.Attachment0, beam.Attachment1 = bottom, top
-		beam.Width0, beam.Width1 = layer[2], layer[2] * 0.55
-		beam.FaceCamera = true
-		beam.LightEmission = 0.5
-		beam.LightInfluence = 0
-		beam.Brightness = 1.3
-		beam.Segments = 12
-		beam.Color = ColorSequence.new(layer[4])
-		beam.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, layer[3]),
-			NumberSequenceKeypoint.new(0.45, layer[3] + (1 - layer[3]) * 0.35),
-			NumberSequenceKeypoint.new(1, 1),
-		})
-		beam.Parent = holder
-	end
-	local sparks = Instance.new("ParticleEmitter")
-	sparks.Name = "Sparks"
-	sparks.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.4))
-	sparks.LightEmission = 1
-	sparks.LightInfluence = 0
-	sparks.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.28), NumberSequenceKeypoint.new(1, 0) })
-	sparks.Lifetime = NumberRange.new(1.2, 2.6)
-	sparks.Rate = 14
-	sparks.Speed = NumberRange.new(1.5, 4)
-	sparks.SpreadAngle = Vector2.new(22, 22)
-	sparks.Parent = bottom
-	local light = Instance.new("PointLight")
-	light.Color = color
-	light.Brightness = 1
-	light.Range = 13
-	light.Parent = holder
-end
-
 local function place(parent, template, name, x, z, yaw, scale, lift)
 	local copy = template:Clone()
 	copy.Name = name
@@ -360,7 +315,7 @@ local function buildScene(models)
 	wall(props, on(44, -136, 0, -0.5), 27, 6)
 	-- x, z, yaw, scale
 	for _, b in ipairs({
-		{ -4, -46, -16, 1.3 }, { -2, -62, 8, 1.2 }, { 18, -28, -14, 1.35 }, { 29.5, -25, -14, 1.35 },
+		{ -4, -46, -16, 1.3 }, { -2, -62, 8, 1.2 }, 
 		{ 36, -50, -8, 1.3 }, { 48, -48, -8, 1.3 }, { 37, -110, 10, 1.2 }, { -14, -45, 6, 1.3 },
 	}) do
 		local barrier = place(props, models.Barrier, "Barrier", b[1], b[2], b[3], b[4], -0.2)
@@ -376,16 +331,19 @@ local function buildScene(models)
 	fence(props, on(70, -128, 4, -0.4), 100)
 	place(props, models.Jeep, "Jeep", 76, -118, 235)
 
-	-- Loot chests. Beam colours match the rarity glow.
+	-- Loot chests: the same model the game uses, one glow colour per rarity.
 	local loot = group(scene, "LootChests")
 	for _, c in ipairs({
-		{ "ChestBlue", 5, -52, 152, 1.45, Color3.fromRGB(70, 170, 255) },
-		{ "ChestYellow", 25, -46, 205, 1.35, Color3.fromRGB(255, 205, 70) },
+		{ "ChestBlue", 5, -44, 152, 1.25, Color3.fromRGB(70, 170, 255) },
+		{ "ChestYellow", 18.5, -35, 132, 1.25, Color3.fromRGB(255, 205, 70) },
 		{ "ChestPurple", 20, -104, 172, 1.35, Color3.fromRGB(180, 80, 255) },
-		{ "ChestGreen", 31, -104, 190, 1.35, Color3.fromRGB(80, 235, 100) },
+		{ "ChestGreen", 32, -104, 190, 1.35, Color3.fromRGB(80, 235, 100) },
 	}) do
-		local chest = place(loot, models.LootChest, c[1], c[2], c[3], c[4], c[5])
-		lootBeam(chest, chest:GetPivot().Position + Vector3.new(0, 2.2, 0), c[6], 24)
+		local chest = LootChest.New(c[6])
+		chest.Name = c[1]
+		chest:ScaleTo(c[5])
+		chest:PivotTo(at(c[2], heightAt(c[2], c[3]), c[3], c[4]))
+		chest.Parent = loot
 	end
 
 	local soldier = place(scene, models.Soldier, "Soldier", 8, -29, 172, 1.45)
