@@ -11,6 +11,7 @@
 
 		"Shot", character, positions  -- Somebody else attacked.
 		"Hit", isHead, isDead         -- The player who gets this hurt something.
+		"Push", velocity              -- And this one is thrown by a blow (see Zombies).
 
 	Through that one, clients ask for something too: "Reload" (see Magazines).
 
@@ -33,13 +34,14 @@ local ZOMBIE_TAG = "Zombie"
 local HEAD_DAMAGE = 2 -- Times the normal.
 -- What is forgiven, because what each player sees is a little late.
 local ORIGIN_DISTANCE = 16 -- From the player to where they say they shoot: the camera may be behind.
-local HIT_DISTANCE = 9 -- From a zombie to where they say they hit it.
+local HIT_DISTANCE = 12 -- From a zombie to where they say they hit it.
 local WALL_DISTANCE = 2.5 -- From a wall to what is hit behind it.
 local EARLY = 0.85 -- Share of the time between attacks that has to pass.
 local HEARD_DISTANCE = 600
 local PUSH = 14 -- Studs per second, of the one that kills.
 
 local nextAttack = {} -- [player] = time
+local listeners = {}
 local combatRemote
 
 local function isPoint(value)
@@ -77,12 +79,18 @@ local function isClear(from, to)
 end
 
 -- Returns whether it was in the head, and whether that was the end of it.
-local function hurt(player, zombie, humanoid, damage, hit, direction)
+local function hurt(player, zombie, humanoid, attack, hit, direction)
 	local isHead = hit.part.Name == "Head"
-	humanoid:TakeDamage(damage * (isHead and HEAD_DAMAGE or 1))
-	Zombies.Alert(zombie, player.Character)
+	Zombies.Alert(zombie, player)
+	local hunters = Zombies.GetHunters(zombie)
+	humanoid:TakeDamage(attack.damage * (isHead and HEAD_DAMAGE or 1 - (zombie:GetAttribute("Armor") or 0)))
 	Fights.Join(player)
 	local isDead = humanoid.Health <= 0
+	if isDead then
+		for _, listener in ipairs(listeners) do
+			task.spawn(listener, player, zombie, { isHead = isHead, isMelee = attack.ammo == nil, hunters = hunters })
+		end
+	end
 	if isDead and direction.Magnitude > 0.1 then
 		zombie.HumanoidRootPart.AssemblyLinearVelocity += (direction.Unit + Vector3.yAxis * 0.3) * PUSH
 	end
@@ -124,7 +132,7 @@ local function onAttack(player, origin, hits)
 		if zombie and (hit.position - origin).Magnitude < attack.reach + ORIGIN_DISTANCE
 			and (zombie.HumanoidRootPart.Position - hit.position).Magnitude < HIT_DISTANCE
 			and isClear(root.Position + Vector3.yAxis, hit.position) then
-			local isHead, isDead = hurt(player, zombie, humanoid, attack.damage, hit, hit.position - origin)
+			local isHead, isDead = hurt(player, zombie, humanoid, attack, hit, hit.position - origin)
 			anyHit, anyHead, anyDead = true, anyHead or isHead, anyDead or isDead
 		end
 	end
@@ -138,6 +146,12 @@ local function onAttack(player, origin, hits)
 			combatRemote:FireClient(other, "Shot", player.Character, positions)
 		end
 	end
+end
+
+-- Calls listener(player, zombie, how) whenever somebody kills one. how: { isHead, isMelee, hunters
+-- (list of the players who have hurt it) }.
+function Combat.OnKill(listener)
+	table.insert(listeners, listener)
 end
 
 function Combat.Start()

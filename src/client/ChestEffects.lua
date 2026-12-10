@@ -12,6 +12,8 @@
 
 	The lids follow the attributes of the chest, set by Crates on the server: while somebody is
 	"Opening" it, they jump with the blows of the crowbar, and they burst open when it is "Open".
+	What "IsBag" has no lid: it only sounds. When several are opened at once, next to each other,
+	only one of them sounds.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -20,7 +22,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local CrateTiming = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CrateTiming"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CrateTiming = require(Shared:WaitForChild("CrateTiming"))
+local LootChest = require(Shared:WaitForChild("LootChest"))
 local CameraFeel = require(script.Parent:WaitForChild("CameraFeel"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 
@@ -39,6 +43,7 @@ local MAX_STEP = 1 / 30
 -- Breaking it open. Speeds are what each thing gives the lid; a loose lid is a bit open.
 local BLOW_SPEED, PULL_SPEED, BURST_SPEED = 1.1, 1.6, 12
 local LOOSE = 0.1
+local TOGETHER = 40 -- Studs between chests that are opened together.
 local BREAKER_DISTANCE = 12 -- Studs from a chest to whoever is breaking it.
 local METAL = Color3.fromRGB(84, 88, 94)
 local steps = {} -- { at, pull }, in order.
@@ -55,7 +60,8 @@ local BURST_BRIGHTNESS, BURST_RANGE, BURST_WIDTH = 5, 1.6, 2.6 -- Times the norm
 
 local pieces = {} -- [part] = { hitbox, rest (its pivot, relative to the hitbox), spin, bob }
 local lids = {} -- [model] = { chest, hitbox, rest, angles, amount (0 closed, 1 open), speed }
-local breaking = {} -- [chest] = { since (time of the server), done (how many steps) }
+local breaking = {} -- [chest] = { since (time of the server), done (how many steps), order }
+local breakCount = 0 -- For their order.
 local watched = {} -- [chest] = true
 local started = false
 
@@ -124,6 +130,18 @@ local function pushLids(chest, speed)
 	end
 end
 
+-- Of the chests that are being broken open together, only the first one sounds.
+local function isHeard(chest, hitbox)
+	for other, state in pairs(breaking) do
+		local otherHitbox = other:FindFirstChild("Hitbox")
+		if state.order < breaking[chest].order and otherHitbox
+			and (otherHitbox.Position - hitbox.Position).Magnitude < TOGETHER then
+			return false
+		end
+	end
+	return true
+end
+
 local function hit(chest, step)
 	local hitbox = chest:FindFirstChild("Hitbox")
 	if not hitbox then
@@ -132,15 +150,15 @@ local function hit(chest, step)
 	local point, out = hitPoint(hitbox)
 	if step.pull then
 		pushLids(chest, PULL_SPEED)
-		Effects.Sound("Creak", point)
 		Effects.Dust(point, out, 3, METAL)
-		CameraFeel.Shake(0.25, point)
 	else
 		pushLids(chest, BLOW_SPEED)
-		Effects.Sound("Clang", point)
 		Effects.Sparks(point, out, 14)
 		Effects.Splinters(point, out, 2, METAL)
-		CameraFeel.Shake(0.6, point)
+	end
+	if isHeard(chest, hitbox) then
+		Effects.Sound(step.pull and "Creak" or "Clang", point)
+		CameraFeel.Shake(step.pull and 0.25 or 0.6, point)
 	end
 end
 
@@ -150,12 +168,13 @@ local function breakOpen(chest)
 	if hitbox then
 		local point, out = hitPoint(hitbox)
 		pushLids(chest, BURST_SPEED)
-		Effects.Sound("Break", point)
-		Effects.Sound("MetalHit", point)
 		Effects.Sparks(point, out, 30)
 		Effects.Splinters(point, out, 12, METAL)
 		Effects.Dust(point, out, 10, METAL)
-		CameraFeel.Shake(1, point)
+		if Effects.Sound("Break", point) then
+			Effects.Sound("MetalHit", point)
+			CameraFeel.Shake(1, point)
+		end
 	end
 end
 
@@ -181,7 +200,8 @@ local function watchChest(chest)
 	end)
 	chest:GetAttributeChangedSignal("Opening"):Connect(function()
 		local since = chest:GetAttribute("Opening")
-		breaking[chest] = since and { since = since, done = 0 } or nil
+		breakCount += 1
+		breaking[chest] = since and { since = since, done = 0, order = breakCount } or nil
 	end)
 	chest.Destroying:Once(function()
 		watched[chest], breaking[chest] = nil, nil
@@ -245,6 +265,17 @@ local function updateLid(lid, data, deltaTime)
 	lid:PivotTo(data.hitbox.CFrame * data.rest * CFrame.Angles(angles.X, angles.Y, angles.Z))
 end
 
+local function watchBag(bag)
+	local hitbox = bag:GetAttribute("IsBag") and bag:IsDescendantOf(workspace) and bag:WaitForChild("Hitbox", 10)
+	if hitbox then
+		bag:GetAttributeChangedSignal("Opening"):Connect(function()
+			if bag:GetAttribute("Opening") then
+				Effects.Sound("Rummage", hitbox.Position)
+			end
+		end)
+	end
+end
+
 local function update(deltaTime)
 	local camera = workspace.CurrentCamera
 	if not camera then
@@ -284,6 +315,7 @@ function ChestEffects.Start()
 	started = true
 	track(PIECE_TAG, pieces, addPiece)
 	track(LID_TAG, lids, addLid)
+	track(LootChest.TAG, {}, watchBag)
 	RunService.RenderStepped:Connect(update)
 end
 

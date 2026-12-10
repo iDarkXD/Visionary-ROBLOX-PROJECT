@@ -12,7 +12,11 @@
 		LookPitch   how high it looks, in degrees (see Movement)
 		Prying      since when it is breaking a crate open (see Crates)
 		Reloading   since when it is reloading (see Magazines)
+		Aiming      it aims with its weapon (see Aiming)
 		Attacks     of a zombie, how many times it has attacked (see Zombies)
+		Kind        of a zombie, a name of ZombieKinds
+
+	The people of the town, with the tag "Person", are moved too (see Townsfolk).
 
 	Animations played on the character's Animator win over this, in the joints that they move.
 ]]
@@ -23,8 +27,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Body = require(Shared:WaitForChild("Body"))
 local HeldItem = require(Shared:WaitForChild("HeldItem"))
-local R6 = require(Shared:WaitForChild("R6"))
 local HoldPoses = require(script.Parent:WaitForChild("HoldPoses"))
 local Keyframes = require(script.Parent:WaitForChild("Keyframes"))
 local Movement = require(script.Parent:WaitForChild("Movement"))
@@ -32,15 +36,19 @@ local Spring = require(script.Parent:WaitForChild("Spring"))
 
 local BodyAnimator = {}
 
-local ZOMBIE_TAG = "Zombie"
+local ZOMBIE_TAG, PERSON_TAG = "Zombie", "Person"
 local RANGE = 250 -- Studs from the camera; farther bodies stay still.
 local TURN = 2 * math.pi
 
--- Studs, of an R6 body. Heights are from the middle of the body.
-local GROUND = -3 -- The floor, standing still.
-local LEG, ARM = 2, 1.4 -- From the joint to the sole, and to the palm.
-local HIPS = CFrame.new(0, -1, 0)
+-- Studs, of a body of the normal size (see Body). Heights are from the middle of the body.
+local GROUND = Body.GROUND -- The floor, standing still.
+local HIPS, WAIST = CFrame.new(Body.JOINTS.Root.at), CFrame.new(Body.JOINTS.Waist.at)
 local CHEST = Vector3.new(0, 0.55, 0)
+local SOLE = Body.JOINTS.RightAnkle.at.Y - GROUND -- From there to the ankle.
+local SHOULDER = Body.JOINTS.RightShoulder.at
+local ARM = Body.LIMBS.RightArm.upper + Body.LIMBS.RightArm.lower
+local SHRUG = 0.35 -- How far from its place a shoulder goes, for the hand to reach.
+local HOLDER = CFrame.new(Body.REST[HeldItem.HOLDER])
 local AIRBORNE = 3.7 -- Farther than this from the floor, it is in the air.
 
 local function at(x, y, z, pitch, yaw, roll)
@@ -58,6 +66,8 @@ local HIPS_IN = {
 	Dive = at(0, -0.4, 0.8, -76),
 	Prone = at(0, -0.74, 0.95, -86),
 }
+-- And the waist, besides.
+local CURL_IN = { Crouch = turn(-14), Slide = turn(-28), Dive = turn(10), Prone = turn(12) }
 -- The right foot and the left one, when still.
 local FEET_IN = {
 	Stand = { Vector3.new(0.55, 0, 0.16), Vector3.new(-0.55, 0, -0.16) },
@@ -70,6 +80,7 @@ local STANCE_RESPONSE = 14 -- The same as in Movement.
 local HELD_RESPONSE = 16
 local AIM_SECONDS = 2.5 -- With the weapon up, after attacking.
 local MAX_NECK = math.rad(85)
+local CRAWL_SPEED = 9 -- Faster than this while prone, it skids.
 
 -- The zombies' way to strike, on top of their arms.
 local ZOMBIE_ATTACK = {
@@ -77,6 +88,30 @@ local ZOMBIE_ATTACK = {
 	{ 0.4, turn(75, 0, 0) },
 	{ 0.55, turn(-45, 0, 0), Keyframes.HARD },
 	{ 0.95, turn(0) },
+}
+local ZOMBIE_ELBOW = {
+	{ 0, turn(0) },
+	{ 0.4, turn(60) },
+	{ 0.55, turn(-10), Keyframes.HARD },
+	{ 0.95, turn(0) },
+}
+
+-- And the Juggernaut's: both fists from over its head.
+local JUGGERNAUT_ATTACK = {
+	{ 0, turn(0) },
+	{ 0.65, turn(150, 0, 0) },
+	{ 0.75, turn(150, 0, 0) },
+	{ 0.9, turn(20, 0, 0), Keyframes.HARD },
+	{ 1.1, turn(20, 0, 0) },
+	{ 1.7, turn(0) },
+}
+local JUGGERNAUT_ELBOW = {
+	{ 0, turn(0) },
+	{ 0.65, turn(40, 0, 0) },
+	{ 0.75, turn(46, 0, 0) },
+	{ 0.9, turn(-30, 0, 0), Keyframes.HARD },
+	{ 1.1, turn(-30, 0, 0) },
+	{ 1.7, turn(0) },
 }
 
 local bodies = {} -- [character] = what is remembered of it from one frame to the next
@@ -119,8 +154,8 @@ end
 
 local function updateGround(body, velocity, deltaTime)
 	local root = body.root
-	local hit = workspace:Raycast(root.Position, Vector3.new(0, -AIRBORNE, 0), body.floorParams)
-	local floor = hit and hit.Position.Y - root.Position.Y or GROUND
+	local hit = workspace:Raycast(root.Position, Vector3.new(0, -AIRBORNE * body.scale, 0), body.floorParams)
+	local floor = hit and (hit.Position.Y - root.Position.Y) / body.scale or GROUND
 	ease(body, "ground", floor, 22, deltaTime)
 	ease(body.weights, "air", hit and 0 or 1, 12, deltaTime)
 	if not hit then
@@ -139,16 +174,18 @@ local function updateState(body, now, deltaTime)
 	end
 	body.lying = math.min(1, weights.Slide + weights.Dive + weights.Prone)
 
-	local velocity = root.CFrame:VectorToObjectSpace(root.AssemblyLinearVelocity)
+	local velocity = root.CFrame:VectorToObjectSpace(root.AssemblyLinearVelocity) / body.scale
 	body.velocity = body.velocity:Lerp(velocity, 1 - math.exp(-12 * deltaTime))
 	updateGround(body, velocity, deltaTime)
 
 	local flat = Vector3.new(body.velocity.X, 0, body.velocity.Z)
 	local speed = flat.Magnitude
 	body.speed = speed
-	ease(weights, "move", math.clamp((speed - 0.5) / 5, 0, 1), 12, deltaTime)
-	ease(weights, "run", math.clamp((speed - 17) / 5, 0, 1), 8, deltaTime)
-	if speed > 0.6 then
+	-- It goes fast when it slides or dives too, but not on its feet.
+	local thrown = stance == "Slide" or stance == "Dive" or (stance == "Prone" and speed > CRAWL_SPEED)
+	ease(weights, "move", thrown and 0 or math.clamp((speed - 0.5) / 5, 0, 1), thrown and 24 or 12, deltaTime)
+	ease(weights, "run", thrown and 0 or math.clamp((speed - 17) / 5, 0, 1), thrown and 24 or 8, deltaTime)
+	if speed > 0.6 and not thrown then
 		body.direction = flat.Unit
 		body.phase += (body.zombie and 0.75 or 1.1) * deltaTime + speed * 0.058 * deltaTime
 	end
@@ -170,7 +207,7 @@ local function updateState(body, now, deltaTime)
 	body.kick:Update(deltaTime)
 	body.flinch:Update(deltaTime)
 
-	local aiming = now - body.attackedAt < AIM_SECONDS or stance ~= nil and stance ~= "Stand"
+	local aiming = now - body.attackedAt < AIM_SECONDS or body.character:GetAttribute("Aiming") or stance ~= nil and stance ~= "Stand"
 	ease(weights, "aiming", aiming and 1 or 0, 10, deltaTime)
 end
 
@@ -193,7 +230,8 @@ end
 
 ------------------------------------------------------------------------------- Posing
 
--- The torso, seen from the middle of the character.
+-- The hips and the chest: how the two parts of the torso have moved from where they are in a body
+-- that stands still. And the pose of the waist.
 local function poseTorso(body, move, seconds, now)
 	local weights = body.weights
 	local upright = 1 - body.lying
@@ -202,130 +240,181 @@ local function poseTorso(body, move, seconds, now)
 	local aside = math.clamp(body.velocity.X / 16, -1, 1)
 	local landing = body.landing.value
 
-	local hips = HIPS
+	local place, curl = HIPS, CFrame.identity
 	for _, name in ipairs(STANCES) do
-		hips = hips:Lerp(HIPS_IN[name], weights[name])
+		place = place:Lerp(HIPS_IN[name], weights[name])
+		curl = curl:Lerp(CURL_IN[name], weights[name])
 	end
 
 	-- Breathing, and the weight on one leg and the other.
 	local breath = math.sin(now * 1.7 + body.seed)
 	local rest = math.sin(now * 0.45 + body.seed) * (1 - weights.move) * upright
-	local bob = weights.move * lerp(0.1, 0.2, weights.run) * (1 + math.cos(body.phase * 2 * TURN)) / 2
-	local shift = CFrame.new(sway * 0.07 * weights.move + rest * 0.05, -bob - math.max(0, landing), 0)
+	local bob = weights.move * (lerp(0.08, 0.14, weights.run) + lerp(0.1, 0.2, weights.run) * (1 + math.cos(body.phase * 2 * TURN)) / 2)
+	local low = (0.05 + 0.02 * breath) * (1 - weights.move) * upright
+	local shift = CFrame.new(sway * 0.07 * weights.move + rest * 0.05, -bob - low - math.max(0, landing), 0)
 
-	local pitch = -ahead * lerp(5, 11, weights.run) - landing * 26 + breath * 0.5 + body.flinch.value.X
+	local pitch = -ahead * lerp(5, 13, weights.run) - landing * 26 + breath * 0.8 + body.flinch.value.X
 	local roll = -aside * 5 + math.clamp(body.spin * body.speed * 0.09, -9, 9)
 		- sway * 2.5 * weights.move - rest * 1.2 + body.flinch.value.Z
-	local yaw = -swing * lerp(5, 9, weights.run) * weights.move + rest * 3
+	local yaw = -swing * lerp(6, 11, weights.run) * weights.move + rest * 3
 	if body.zombie then
-		pitch -= 12
+		pitch -= 14
 		roll += sway * 7 * weights.move
-		yaw *= 1.8
+		yaw *= 1.6
 	end
 	pitch += math.deg(body.look) * 0.2 * weights.held
 
-	local torso = shift * hips
-		* CFrame.fromOrientation(math.rad(pitch * upright), 0, math.rad(roll * lerp(0.35, 1, upright)))
-		* CFrame.Angles(0, (body.heading * 0.65 + math.rad(body.twist)) * upright + math.rad(yaw) * lerp(0.5, 1, upright), 0)
+	local lean = CFrame.fromOrientation(math.rad(pitch * upright), 0, math.rad(roll * lerp(0.35, 1, upright)))
+	local twist, swinging = math.rad(body.twist) * upright, math.rad(yaw) * lerp(0.5, 1, upright)
+	-- The hips go with the legs, and the chest with the arms: each one to a side.
+	local pelvis = shift * place * CFrame.identity:Lerp(lean, 0.45)
+		* CFrame.Angles(0, body.heading * 0.8 * upright + twist * 0.4 - swinging * 0.7, 0)
+	local breast = place.Rotation * curl * lean * CFrame.Angles(0, body.heading * 0.5 * upright + twist + swinging, 0)
+	local waist = pelvis.Rotation:Inverse() * breast
 	if move and move.torso then
-		torso *= Keyframes.At(move.torso, seconds)
+		waist *= Keyframes.At(move.torso, seconds)
 	end
-	return torso * HIPS:Inverse()
+	local hips = pelvis * HIPS:Inverse()
+	return hips, hips * WAIST * waist * WAIST:Inverse(), waist
 end
 
-local function poseLeg(body, torso, side, now)
+------------------------------------------------------------------------------- Limbs. Their poses have those of their three joints
+
+-- Towards another one.
+local function blend(pose, other, amount)
+	if amount > 0.01 then
+		for i, cframe in ipairs(other) do
+			pose[i] = pose[i]:Lerp(cframe, amount)
+		end
+	end
+	return pose
+end
+
+-- A leg with its sole at that point, turned to a side and with the toes up, in degrees.
+local function plant(hips, side, sole, yaw, toes)
+	local foot = CFrame.new(sole) * CFrame.Angles(0, yaw, 0) * turn(toes)
+	local upper, lower = Body.Reach(side > 0 and "RightLeg" or "LeftLeg", hips:PointToObjectSpace(foot * Vector3.new(0, SOLE, 0)), Vector3.new(side * 0.15, 0, -1))
+	return { upper, lower, (hips.Rotation * upper.Rotation * lower):Inverse() * foot.Rotation }
+end
+
+-- An arm with its palm at that point, and the elbow down, or somewhere else.
+local function reach(chest, side, palm, elbow)
+	local pole = elbow or Vector3.new(0.75, -1, 0.35)
+	local upper, lower = Body.Reach(side > 0 and "RightArm" or "LeftArm", chest:PointToObjectSpace(palm), pole * Vector3.new(side, 1, 1), SHRUG)
+	return { upper, lower, CFrame.identity }
+end
+
+local function poseLeg(body, hips, side, now)
 	local weights = body.weights
-	local name, index = side > 0 and "RightLeg" or "LeftLeg", side > 0 and 1 or 2
+	local index = side > 0 and 1 or 2
 	local ground = Vector3.new(0, body.ground, 0)
+	local yaw = body.heading * 0.6 + math.rad(body.twist) * 0.5 * (1 - weights.Crouch)
 
 	local foot = FEET_IN.Stand[index]:Lerp(FEET_IN.Crouch[index], weights.Crouch)
-	foot = CFrame.Angles(0, body.heading * 0.6 + math.rad(body.twist) * 0.5 * (1 - weights.Crouch), 0) * foot + ground
+	foot = CFrame.Angles(0, yaw, 0) * foot + ground
+	local toes = side > 0 and -50 * weights.Crouch or 0
 
 	-- Walking.
 	local duty = math.clamp(0.62 - body.speed * 0.011, 0.36, 0.6)
 	local along, lift = stepAt(body.phase + (side > 0 and 0 or 0.5), duty)
-	local reach = math.min(1.55, 0.35 + body.speed * 0.085) * lerp(1, 0.75, weights.Crouch)
+	local stride = math.min(1.4, 0.35 + body.speed * 0.06) * lerp(1, 0.75, weights.Crouch)
 	if body.zombie and side < 0 then
-		reach *= 0.6 -- It limps.
+		stride *= 0.6 -- It limps.
 		lift *= 0.3
 	end
-	local step = ground + Vector3.new(side * 0.45, lift * lerp(0.5, 0.85, weights.run), 0) + body.direction * along * reach
-	foot = foot:Lerp(step, weights.move * (1 - weights.Slide))
+	-- The foot that has been left behind goes higher, with the knee bent.
+	local rise = lift * lerp(0.45, 0.95, weights.run) + math.max(0, -along) * 0.25 * weights.run
+	local step = ground + Vector3.new(side * 0.45, rise, 0) + body.direction * along * stride
+	local walking = weights.move * (1 - weights.Slide)
+	foot = foot:Lerp(step, walking)
+	-- From the heel to the toes: the other way around if it walks backwards.
+	local forward = -(CFrame.Angles(0, yaw, 0):VectorToObjectSpace(body.direction).Z)
+	toes = lerp(toes, (along * 16 - lift * 30) * forward, walking)
 
 	-- In the air, one knee up.
-	local hip = torso * Vector3.new(side * 0.5, -1, 0)
-	foot = foot:Lerp(hip + (side > 0 and Vector3.new(0, -1.35, -0.8) or Vector3.new(0, -1.8, 0.6)), weights.air)
+	local hip = hips * Vector3.new(side * 0.5, Body.JOINTS.RightHip.at.Y, 0)
+	foot = foot:Lerp(hip + (side > 0 and Vector3.new(0, -1.3, -0.75) or Vector3.new(0, -1.7, 0.55)), weights.air)
+	toes = lerp(toes, -28, weights.air)
 	foot = foot:Lerp(FEET_IN.Slide[index] + ground, weights.Slide)
+	toes = lerp(toes, 35, weights.Slide)
 
-	local pose = R6.Reach(name, torso:PointToObjectSpace(foot), LEG, 1.15, 0.05)
-	if weights.Dive > 0.01 then
-		pose = pose:Lerp(R6.Turn(name, turn(-8 + math.sin(now * 8 + side) * 7, 0, side * 5)), weights.Dive)
-	end
+	local pose = plant(hips, side, foot, yaw, toes)
+	blend(pose, { turn(-8 + math.sin(now * 8 + side) * 7, 0, side * 5), turn(-14), turn(-50) }, weights.Dive)
 	if weights.Prone > 0.01 then
 		-- Crawling, one knee and then the other.
 		local bend = math.max(0, math.sin((body.phase + (side > 0 and 0 or 0.5)) * TURN)) * weights.move
-		pose = pose:Lerp(R6.Turn(name, at(0, 0.5 * bend, 0, -2, 0, side * (9 + 30 * bend))), weights.Prone)
+		blend(pose, { turn(-2 + 6 * bend, 0, side * (9 + 36 * bend)), turn(-4 - 46 * bend), turn(-60) }, weights.Prone)
 	end
 	return pose
 end
 
 -- An arm with nothing to hold.
-local function poseFreeArm(body, torso, side, now)
+local function poseFreeArm(body, chest, side, now)
 	local weights = body.weights
-	local name = side > 0 and "RightArm" or "LeftArm"
 	-- Against the leg of its side.
 	local swing = -side * math.cos(body.phase * TURN) * weights.move
 
-	local pitch = 4 + swing * lerp(30, 58, weights.run) + 12 * weights.run
-	local inward = math.max(0, swing) * 16
-	local outward = 5 + 3 * weights.run + math.sin(now * 1.7 + body.seed) * 1.2
-	pitch = lerp(pitch, 34 + swing * 12, weights.Crouch)
+	local pitch = 2 + swing * lerp(28, 52, weights.run)
+	local inward = math.max(0, swing) * 18
+	local outward = 5 + 4 * weights.run + math.sin(now * 1.7 + body.seed) * 1.2
+	local elbow = 9 + weights.move * lerp(14 + swing * 10, 74 + swing * 14, weights.run)
+	pitch = lerp(pitch, 22 + swing * 12, weights.Crouch)
 	inward = lerp(inward, 14, weights.Crouch)
-	pitch = lerp(pitch, 24 + math.sin(now * 9 + side) * 8, weights.air)
-	outward = lerp(outward, 42 + math.cos(now * 9 + side) * 6, weights.air)
-	local pose = R6.Turn(name, turn(pitch, inward * side, outward * side))
+	elbow = lerp(elbow, 48, weights.Crouch)
+	pitch = lerp(pitch, 12 + math.sin(now * 9 + side) * 8, weights.air)
+	outward = lerp(outward, 40 + math.cos(now * 9 + side) * 6, weights.air)
+	elbow = lerp(elbow, 38, weights.air)
+	local pose = { turn(pitch, inward * side, outward * side), turn(elbow), CFrame.identity }
 
 	if weights.Slide > 0.01 then
 		-- One hand on the ground and the other keeping the balance.
-		local sliding = side > 0
-			and R6.Reach(name, torso:PointToObjectSpace(Vector3.new(1.4, body.ground + 0.25, 0.75)), ARM, 0.4, 0.2)
-			or R6.Turn(name, turn(58, 0, -34))
-		pose = pose:Lerp(sliding, weights.Slide)
+		blend(pose, side > 0 and reach(chest, side, Vector3.new(1.5, body.ground + 0.2, 0.85))
+			or { turn(58, 0, -34), turn(34), CFrame.identity }, weights.Slide)
 	end
-	if weights.Dive > 0.01 then
-		pose = pose:Lerp(R6.Turn(name, turn(164, 0, side * 6)), weights.Dive)
-	end
+	blend(pose, { turn(164, 0, side * 6), turn(12), CFrame.identity }, weights.Dive)
 	if weights.Prone > 0.01 then
 		local along = stepAt(body.phase + (side > 0 and 0.5 or 0), 0.5) * weights.move
 		local hand = Vector3.new(side * 0.95, body.ground + 0.2, -1.75 - 0.5 * along)
-		pose = pose:Lerp(R6.Reach(name, torso:PointToObjectSpace(hand), ARM, 0.7, 0.4), weights.Prone)
+		blend(pose, reach(chest, side, hand, Vector3.new(1, 0.1, 0)), weights.Prone)
 	end
 	return pose
 end
 
 local function poseZombieArm(body, side, now)
-	local name = side > 0 and "RightArm" or "LeftArm"
 	local seed = body.seed + side * 2
-	local pitch = (side > 0 and 84 or 70) + math.sin(now * 1.9 + seed) * 6 + math.cos(body.phase * TURN) * side * 7
-	local pose = turn(pitch, side * (4 + math.sin(now * 1.3 + seed) * 4), 0)
+	if body.juggernaut then
+		local swing = -side * math.cos(body.phase * TURN) * body.weights.move
+		local shoulder = turn(16 + math.sin(now * 1.4 + seed) * 4 + swing * lerp(16, 46, body.weights.run), side * 4, side * 16)
+		local elbow = turn(34 + swing * 10)
+		local strike = now - body.attackedAt
+		if strike < Keyframes.Length(JUGGERNAUT_ATTACK) then
+			shoulder *= Keyframes.At(JUGGERNAUT_ATTACK, strike)
+			elbow *= Keyframes.At(JUGGERNAUT_ELBOW, strike)
+		end
+		return { shoulder, elbow, CFrame.identity }
+	end
+	local pitch = (side > 0 and 78 or 62) + math.sin(now * 1.9 + seed) * 6 + math.cos(body.phase * TURN) * side * 7
+	local shoulder = turn(pitch, side * (4 + math.sin(now * 1.3 + seed) * 4), 0)
+	local elbow = turn((side > 0 and 14 or 34) + math.sin(now * 2.3 + seed) * 8)
 	local strike = now - body.attackedAt - (side > 0 and 0 or 0.06)
 	if strike < Keyframes.Length(ZOMBIE_ATTACK) then
-		pose *= Keyframes.At(ZOMBIE_ATTACK, strike)
+		shoulder *= Keyframes.At(ZOMBIE_ATTACK, strike)
+		elbow *= Keyframes.At(ZOMBIE_ELBOW, strike)
 	end
-	return R6.Turn(name, pose)
+	return { shoulder, elbow, turn(-18) }
 end
 
 -- Where what it holds is, seen from the middle of the character.
-local function poseHeld(body, hold, torso, move, seconds)
+local function poseHeld(body, hold, chest, move, seconds)
 	local weights, poses = body.weights, hold.body
-	local level = CFrame.new(torso * CHEST)
+	local level = CFrame.new(chest * CHEST)
 	if move then
 		return level * CFrame.Angles(body.look * 0.5, 0, 0) * Keyframes.At(move.body, seconds)
 	end
 	local aim = level * CFrame.Angles(body.look, 0, 0)
 	local pose = level * CFrame.Angles(body.look * 0.5, 0, 0) * poses.rest
 	if poses.aim then
-		pose = pose:Lerp(aim * poses.aim, weights.aiming)
+		pose = pose:Lerp(aim * poses.aim, hold.points and 1 or weights.aiming)
 	end
 	pose = pose:Lerp(level * poses.run, weights.run * (1 - weights.aiming))
 	pose = pose:Lerp(aim * poses.low, math.min(1, weights.Dive + weights.Prone))
@@ -347,12 +436,12 @@ local function showMagazine(body, move, seconds)
 	end
 end
 
-local function poseHead(body, torso)
+local function poseHead(body, chest)
 	local wanted = CFrame.Angles(body.look * 0.85, 0, 0)
 	if body.zombie then
 		wanted = turn(10, 0, 14 + math.sin(body.phase * TURN) * 6)
 	end
-	local axis, angle = (torso.Rotation:Inverse() * wanted):ToAxisAngle()
+	local axis, angle = (chest.Rotation:Inverse() * wanted):ToAxisAngle()
 	return CFrame.fromAxisAngle(axis, math.min(angle, MAX_NECK))
 end
 
@@ -373,7 +462,21 @@ local function apply(body, name, pose)
 	if body.animated and joint.Transform ~= body.applied[name] then
 		return
 	end
-	body.applied[name] = R6.Pose(joint, pose)
+	body.applied[name] = Body.Pose(joint, pose, body.scale)
+end
+
+local function applyLimb(body, name, pose)
+	for i, joint in ipairs(Body.LIMBS[name].joints) do
+		apply(body, joint, pose[i])
+	end
+end
+
+-- Not so far that the right hand does not get to it.
+local function withinReach(chest, pose)
+	local shoulder = chest * SHOULDER
+	local offset = shoulder - pose.Position
+	local excess = offset.Magnitude - ARM - SHRUG
+	return excess > 0 and pose + offset.Unit * excess or pose
 end
 
 local function animate(body, now, deltaTime)
@@ -385,39 +488,40 @@ local function animate(body, now, deltaTime)
 	end
 	body.animated = isAnimated(body)
 
-	local torso = poseTorso(body, move, seconds, now)
-	apply(body, "Root", torso)
-	apply(body, "Neck", poseHead(body, torso))
-	apply(body, "RightLeg", poseLeg(body, torso, 1, now))
-	apply(body, "LeftLeg", poseLeg(body, torso, -1, now))
+	local hips, chest, waist = poseTorso(body, move, seconds, now)
+	apply(body, "Root", HIPS:Inverse() * hips * HIPS)
+	apply(body, "Waist", waist)
+	apply(body, "Neck", poseHead(body, chest))
+	applyLimb(body, "RightLeg", poseLeg(body, hips, 1, now))
+	applyLimb(body, "LeftLeg", poseLeg(body, hips, -1, now))
 
 	if body.zombie then
-		apply(body, "RightArm", poseZombieArm(body, 1, now))
-		apply(body, "LeftArm", poseZombieArm(body, -1, now))
+		applyLimb(body, "RightArm", poseZombieArm(body, 1, now))
+		applyLimb(body, "LeftArm", poseZombieArm(body, -1, now))
 		return
 	end
-	local right, left = poseFreeArm(body, torso, 1, now), poseFreeArm(body, torso, -1, now)
+	local right, left = poseFreeArm(body, chest, 1, now), poseFreeArm(body, chest, -1, now)
 	if hold then
-		local goal = poseHeld(body, hold, torso, move, seconds)
-		local blend = 1 - math.exp(-HELD_RESPONSE * deltaTime)
-		body.heldPose = (body.heldPose or goal):Lerp(goal, move and not move.soft and 1 or blend)
-		body.grip.Transform = body.grip.C0:Inverse() * torso:Inverse() * body.heldPose
+		local goal = withinReach(chest, poseHeld(body, hold, chest, move, seconds))
+		local amount = 1 - math.exp(-HELD_RESPONSE * deltaTime)
+		body.heldPose = (body.heldPose or goal):Lerp(goal, move and not move.soft and 1 or amount)
+		body.grip.Transform = body.grip.C0:Inverse() * HOLDER:Inverse() * chest:Inverse() * body.heldPose
 		local leftHand = HoldPoses.LeftHand(body.held, move, seconds)
-		body.leftHand = (body.leftHand or leftHand):Lerp(leftHand, blend)
+		body.leftHand = (body.leftHand or leftHand):Lerp(leftHand, amount)
 		showMagazine(body, move, seconds)
 	end
 	local held = body.weights.held
 	if held > 0.01 and body.heldPose then
-		local inTorso = torso:Inverse() * body.heldPose
-		right = right:Lerp(R6.Reach("RightArm", inTorso.Position, ARM, 0.7, 0.6), held)
+		local under = Vector3.new(0, -(body.hold.under or 0), 0)
+		blend(right, reach(chest, 1, body.heldPose * under), held)
 		if body.hold.twoHands and body.leftHand then
-			left = left:Lerp(R6.Reach("LeftArm", inTorso * body.leftHand, ARM, 0.7, 0.6), held)
+			blend(left, reach(chest, -1, body.heldPose * (body.leftHand + under)), held)
 		end
 	else
 		body.heldPose = nil
 	end
-	apply(body, "RightArm", right)
-	apply(body, "LeftArm", left)
+	applyLimb(body, "RightArm", right)
+	applyLimb(body, "LeftArm", left)
 end
 
 ------------------------------------------------------------------------------- Whose bodies
@@ -440,6 +544,8 @@ local function add(character, isZombie)
 		humanoid = humanoid,
 		root = root,
 		zombie = isZombie,
+		juggernaut = character:GetAttribute("Kind") == "Juggernaut",
+		scale = character:GetScale(),
 		floorParams = floorParams,
 		seed = math.random() * 100,
 		-- How much it is doing each thing, from 0 to 1.
@@ -488,7 +594,7 @@ local function isPosable(body)
 	end
 	if not body.joints then
 		-- Its parts may arrive after the character.
-		body.joints = R6.FindJoints(body.character)
+		body.joints = Body.FindJoints(body.character)
 	end
 	local camera = workspace.CurrentCamera
 	return body.joints ~= nil and camera ~= nil
@@ -532,6 +638,13 @@ function BodyAnimator.Start()
 	CollectionService:GetInstanceAddedSignal(ZOMBIE_TAG):Connect(addZombie)
 	for _, zombie in ipairs(CollectionService:GetTagged(ZOMBIE_TAG)) do
 		task.spawn(addZombie, zombie)
+	end
+	local function addPerson(person)
+		add(person, false)
+	end
+	CollectionService:GetInstanceAddedSignal(PERSON_TAG):Connect(addPerson)
+	for _, person in ipairs(CollectionService:GetTagged(PERSON_TAG)) do
+		task.spawn(addPerson, person)
 	end
 	-- After the animations of the frame, before the physics.
 	RunService.PreSimulation:Connect(update)

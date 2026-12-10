@@ -1,22 +1,25 @@
 --[[
 	ItemIcon (ModuleScript, client only)
 
-	Draws an item's 3D model (ReplicatedStorage.ItemModels), or any other, inside a menu.
+	Draws an item inside a menu: its 3D model (ReplicatedStorage.ItemModels), or any other.
+
+		ItemIcon.New(parent, itemId)            -> a GuiObject filling parent, or nil if it has no model
+		ItemIcon.NewWide(parent, itemId, shape) -> the same, lying down, for something that is wider
+			-- than tall: `shape` times. If the item has a 2D picture (see ItemCatalog), that is it.
+		ItemIcon.OfModel(parent, model, pose, shape?)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
+
+local ItemCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemCatalog"))
 
 local ItemIcon = {}
 
 local FOLDER_NAME = "ItemModels"
 local FIELD_OF_VIEW = 20
 local MARGIN = 1.14 -- Empty space left around the model.
-local SPIN_SPEED = math.rad(45) -- Radians per second.
-local SPIN_TILT = math.rad(12)
-local SPIN_START = math.rad(-30)
-
-local ZOOM = MARGIN / math.tan(math.rad(FIELD_OF_VIEW / 2))
+local WIDE_TURN, WIDE_TILT = 0.4, 7 -- Share of the turn of its icon, and degrees.
+local WIDE_MARGIN = 0.96
 
 -- The middle and the size of everything that is seen in the model.
 local function bounds(model)
@@ -33,19 +36,39 @@ local function bounds(model)
 	return (low + high) / 2, high - low
 end
 
--- Returns a ViewportFrame filling `parent`, or nil if the item has no model.
--- With `spinning`, the model turns around instead of holding the pose of its icon.
-function ItemIcon.New(parent, itemId, spinning)
+-- A copy of the model of that item, and the pose of its icon; or nil.
+local function newModel(itemId)
 	local folder = ReplicatedStorage:FindFirstChild(FOLDER_NAME)
 	local template = folder and folder:FindFirstChild(itemId)
 	if not (template and template:IsA("Model")) then
 		return nil
 	end
-	return ItemIcon.OfModel(parent, template:Clone(), template:GetAttribute("IconAngles"), spinning)
+	return template:Clone(), template:GetAttribute("IconAngles") or Vector3.zero
 end
 
--- The same with any model, which it keeps, turned those degrees (a Vector3).
-function ItemIcon.OfModel(parent, model, pose, spinning)
+function ItemIcon.New(parent, itemId)
+	local model, pose = newModel(itemId)
+	return model and ItemIcon.OfModel(parent, model, pose)
+end
+
+function ItemIcon.NewWide(parent, itemId, shape)
+	local picture = ItemCatalog.ITEMS[itemId].picture
+	if picture then
+		local image = Instance.new("ImageLabel")
+		image.Name = "Icon"
+		image.Size = UDim2.fromScale(1, 1)
+		image.BackgroundTransparency = 1
+		image.Image = picture
+		image.ScaleType = Enum.ScaleType.Fit
+		image.Parent = parent
+		return image
+	end
+	local model, pose = newModel(itemId)
+	return model and ItemIcon.OfModel(parent, model, Vector3.new(pose.X, pose.Y * WIDE_TURN, WIDE_TILT), shape)
+end
+
+-- It keeps the model, turned those degrees (a Vector3).
+function ItemIcon.OfModel(parent, model, pose, shape)
 	local viewport = Instance.new("ViewportFrame")
 	viewport.Name = "Icon"
 	viewport.Size = UDim2.fromScale(1, 1)
@@ -54,9 +77,6 @@ function ItemIcon.OfModel(parent, model, pose, spinning)
 	viewport.LightColor = Color3.fromRGB(255, 244, 224)
 	viewport.LightDirection = Vector3.new(0.6, -1, -0.9)
 
-	if spinning or typeof(pose) ~= "Vector3" then
-		pose = Vector3.zero
-	end
 	model:PivotTo(CFrame.fromOrientation(math.rad(pose.X), math.rad(pose.Y), math.rad(pose.Z)))
 	model.Parent = viewport
 
@@ -66,22 +86,9 @@ function ItemIcon.OfModel(parent, model, pose, spinning)
 	viewport.CurrentCamera = camera
 
 	local center, size = bounds(model)
-	if spinning then
-		-- Far enough for the model to fit whichever way it faces.
-		local radius = Vector3.new(size.X, 0, size.Z).Magnitude / 2
-		camera.CFrame = CFrame.new(0, 0, math.max(radius, size.Y / 2) * ZOOM + radius)
-		local started = os.clock()
-		local connection = RunService.RenderStepped:Connect(function()
-			local turn = SPIN_START + (os.clock() - started) * SPIN_SPEED
-			model:PivotTo(CFrame.Angles(SPIN_TILT, 0, 0) * CFrame.Angles(0, turn, 0) * CFrame.new(-center))
-		end)
-		viewport.Destroying:Once(function()
-			connection:Disconnect()
-		end)
-	else
-		local distance = math.max(size.X, size.Y) / 2 * ZOOM + size.Z / 2
-		camera.CFrame = CFrame.new(center + Vector3.new(0, 0, distance))
-	end
+	local zoom = (shape and WIDE_MARGIN or MARGIN) / math.tan(math.rad(FIELD_OF_VIEW / 2))
+	local distance = math.max(size.X / (shape or 1), size.Y) / 2 * zoom + size.Z / 2
+	camera.CFrame = CFrame.new(center + Vector3.new(0, 0, distance))
 
 	viewport.Parent = parent
 	return viewport

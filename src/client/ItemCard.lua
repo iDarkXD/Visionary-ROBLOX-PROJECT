@@ -1,11 +1,12 @@
 --[[
 	ItemCard (ModuleScript, client only)
 
-	Card with the details of an item, with its model turning around.
+	Card with the details of an item.
 
-		local card = ItemCard.New(parent, onAction)  -- onAction: optional, pressing its button.
-		card.frame                                   -- Place it; it starts hidden.
-		card:Show(entry, actionText)                 -- actionText: label of the button, or nil for none.
+		local card = ItemCard.New(parent, onAction, onDrop)  -- Optional: pressing its buttons.
+		card.frame                                   -- Place it, HEIGHT pixels high, or FULL_HEIGHT
+		                                             -- with the button; it starts hidden.
+		card:Show(entry, actionText, canDrop)        -- actionText: label of the button, or nil for none.
 		card:Hide()
 ]]
 
@@ -15,77 +16,109 @@ local ItemCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChil
 local ItemIcon = require(script.Parent:WaitForChild("ItemIcon"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 
-local create, label, round = UiKit.create, UiKit.label, UiKit.round
+local create, label = UiKit.create, UiKit.label
 
 local ItemCard = {}
 ItemCard.__index = ItemCard
 
-ItemCard.HEIGHT = 124
+local EDGE, PICTURE = 8, 60
+local TEXT_X = EDGE + PICTURE + 10
+local DESCRIPTION_Y, DESCRIPTION_HEIGHT = EDGE + PICTURE + 6, 42
+local BUTTON_HEIGHT, DROP_WIDTH = 30, 58
 
-function ItemCard.New(parent, onAction)
+ItemCard.HEIGHT = DESCRIPTION_Y + DESCRIPTION_HEIGHT + 6
+ItemCard.FULL_HEIGHT = ItemCard.HEIGHT + BUTTON_HEIGHT + EDGE
+
+function ItemCard.New(parent, onAction, onDrop)
 	local frame = create("Frame", parent, {
 		Name = "Details",
 		BackgroundColor3 = UiKit.DARK,
-		BackgroundTransparency = 0.1,
+		BackgroundTransparency = 0.25,
 		BorderSizePixel = 0,
 		Visible = false,
 	})
-	round(frame, 14)
-	local self = setmetatable({ frame = frame, stroke = UiKit.outline(frame, UiKit.LINE, 0.4) }, ItemCard)
+	local self = setmetatable({ frame = frame }, ItemCard)
 	self.picture = create("Frame", frame, {
-		Position = UDim2.fromOffset(12, 12),
-		Size = UDim2.fromOffset(100, 100),
-		BackgroundTransparency = 0.82,
+		Position = UDim2.fromOffset(EDGE, EDGE),
+		Size = UDim2.fromOffset(PICTURE, PICTURE),
+		BackgroundTransparency = 0.85,
 		BorderSizePixel = 0,
 	})
-	round(self.picture, 10)
 
-	local function line(y, height, size, font, color)
+	local function line(x, y, height, size, font, color)
 		local text = label(frame, "", size, font)
-		text.Position = UDim2.fromOffset(126, y)
-		text.Size = UDim2.new(1, -140, 0, height)
+		text.Position = UDim2.fromOffset(x, y)
+		text.Size = UDim2.new(1, -x - EDGE, 0, height)
 		text.TextColor3 = color
 		text.TextTruncate = Enum.TextTruncate.AtEnd
 		return text
 	end
-	self.name = line(14, 24, 20, Enum.Font.GothamBold, UiKit.TEXT)
-	self.kind = line(40, 18, 13, Enum.Font.GothamBold, UiKit.TEXT)
-	self.description = line(62, 50, 14, Enum.Font.Gotham, UiKit.TEXT_DIM)
+	self.name = line(TEXT_X, EDGE + 3, 18, 15, Enum.Font.GothamBold, UiKit.TEXT)
+	self.kind = line(TEXT_X, EDGE + 23, 14, 11, Enum.Font.GothamBold, UiKit.TEXT)
+	self.facts = line(TEXT_X, EDGE + 40, 14, 11, Enum.Font.GothamBold, UiKit.TEXT_DIM)
+	self.description = line(EDGE, DESCRIPTION_Y, DESCRIPTION_HEIGHT, 12, Enum.Font.Gotham, UiKit.TEXT_DIM)
 	self.description.TextWrapped = true
 	self.description.TextYAlignment = Enum.TextYAlignment.Top
 
-	if onAction then
-		local button, text = UiKit.button(frame, "", nil, true)
-		button.Position = UDim2.fromOffset(12, ItemCard.HEIGHT - 2)
-		button.Size = UDim2.new(1, -24, 0, 32)
+	local function newButton(title, isMain, onPressed)
+		local button, text = UiKit.button(frame, title, nil, isMain)
+		text.Position, text.Size = UDim2.new(), UDim2.fromScale(1, 1)
+		text.TextSize = 13
 		text.TextXAlignment = Enum.TextXAlignment.Center
-		button.Activated:Connect(onAction)
-		self.button, self.buttonText = button, text
+		button.Activated:Connect(onPressed)
+		return button, text
+	end
+	if onAction then
+		self.button, self.buttonText = newButton("", true, onAction)
+		self.button.Position = UDim2.fromOffset(EDGE, ItemCard.HEIGHT)
+	end
+	if onDrop then
+		self.drop = newButton("Drop", false, onDrop)
+		self.drop.AnchorPoint = Vector2.new(1, 0)
+		self.drop.Position = UDim2.new(1, -EDGE, 0, ItemCard.HEIGHT)
+		self.drop.Size = UDim2.fromOffset(DROP_WIDTH, BUTTON_HEIGHT)
 	end
 	return self
 end
 
-function ItemCard:Show(entry, actionText)
+-- How many there are, what it weighs...
+local function factsOf(entry)
 	local item, loaded = ItemCatalog.ITEMS[entry.id], ItemCatalog.GetLoaded(entry)
+	local facts = { UiKit.kilos(ItemCatalog.GetWeight(entry)) }
+	if entry.amount then
+		table.insert(facts, 1, "x" .. entry.amount)
+	end
+	if loaded then
+		table.insert(facts, ("%d/%d"):format(loaded, item.attack.magazine))
+	end
+	if item.pockets then
+		table.insert(facts, ("+%d slots, %d kg"):format(item.pockets, item.holds / 1000))
+	end
+	return table.concat(facts, "  ·  ")
+end
+
+function ItemCard:Show(entry, actionText, canDrop)
+	local item = ItemCatalog.ITEMS[entry.id]
 	local rarityName = entry.rarity or item.rarity
 	local color = ItemCatalog.RARITIES[rarityName].color
 	if self.shownId ~= entry.id then
 		self.shownId = entry.id
 		self.picture:ClearAllChildren()
-		round(self.picture, 10)
-		ItemIcon.New(self.picture, entry.id, true)
+		ItemIcon.New(self.picture, entry.id)
 	end
 	self.picture.BackgroundColor3 = color
-	self.stroke.Color = color
 	self.name.Text = item.name
-	self.kind.Text = rarityName .. "  ·  " .. item.category .. (entry.amount and "  ·  x" .. entry.amount or "")
-		.. (loaded and ("  ·  %d/%d"):format(loaded, item.attack.magazine) or "")
-		.. (item.pockets and "  ·  +" .. item.pockets .. " slots" or "")
+	self.kind.Text = rarityName .. "  ·  " .. item.category
 	self.kind.TextColor3 = color
+	self.facts.Text = factsOf(entry)
 	self.description.Text = item.description
 	if self.button then
 		self.button.Visible = actionText ~= nil
 		self.buttonText.Text = actionText or ""
+		self.button.Size = UDim2.new(1, -2 * EDGE - (canDrop and DROP_WIDTH + 6 or 0), 0, BUTTON_HEIGHT)
+	end
+	if self.drop then
+		self.drop.Visible = canDrop == true
 	end
 	self.frame.Visible = true
 end

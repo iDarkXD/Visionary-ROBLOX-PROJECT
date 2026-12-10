@@ -45,24 +45,9 @@ local function listOf(player)
 	return list
 end
 
--- Hides the accessories of the avatar that would come out through a helmet.
-local function coverAccessories(character, helmet)
-	local covered = helmet and WornModels.COVERS[helmet.id] or {}
-	for _, accessory in ipairs(character:GetChildren()) do
-		local handle = accessory:IsA("Accessory") and accessory:FindFirstChild("Handle")
-		if handle then
-			local hide = covered[accessory.AccessoryType.Name] == true
-			if hide ~= (handle:GetAttribute("Covered") == true) then
-				handle:SetAttribute("Covered", hide)
-				handle.Transparency = hide and 1 or 0
-			end
-		end
-	end
-end
-
 local function refresh(player)
 	local character = player.Character
-	if not character or not character:FindFirstChild("Torso") then
+	if not character or not character:FindFirstChild("UpperTorso") then
 		return
 	end
 	local list = listOf(player)
@@ -90,23 +75,13 @@ local function refresh(player)
 			end
 		end
 	end
-	coverAccessories(character, list.Helmet)
 end
 
 local function watchPlayer(player)
-	local function onCharacter(character)
+	player.CharacterAdded:Connect(function()
 		refresh(player)
-		character.ChildAdded:Connect(function(child)
-			if child:IsA("Accessory") then
-				child:WaitForChild("Handle", 5)
-				refresh(player)
-			end
-		end)
-	end
-	player.CharacterAdded:Connect(onCharacter)
-	if player.Character then
-		onCharacter(player.Character)
-	end
+	end)
+	refresh(player)
 	player:GetAttributeChangedSignal("HeldSlot"):Connect(function()
 		refresh(player)
 	end)

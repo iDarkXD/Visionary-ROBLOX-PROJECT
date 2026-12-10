@@ -1,153 +1,164 @@
 --[[
 	Drops (ModuleScript, server only)
 
-	Things lying in the world, for whoever picks them up first.
+	Bags with things inside, lying in the world for whoever searches them: they are looted like
+	any other crate (see Crates).
 
-		Drops.Place({ id, rarity?, amount? }, position)  -- position: of the ground
+		Drops.Place(entries, position, options?)
+			-- entries: a list of { id, rarity?, amount? }. position: of the ground. options:
+			-- virions (for whoever searches it), scale, isOpen (it does not have to be searched),
+			-- slots.
+		Drops.OnSearched(listener)  -- listener(player): they were the first to search one.
 
-	Each one is a model named "Drop" with a ProximityPrompt. On the clients, ChestEffects makes
-	it float and HoldPrompt shows its prompt.
+	They are as plain as they can be, because there can be many.
 ]]
 
-local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local ItemCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemCatalog"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Currencies = require(Shared:WaitForChild("Currencies"))
+local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
+local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
+local LootChest = require(Shared:WaitForChild("LootChest"))
+local Crates = require(script.Parent.Crates)
 local PlayerInventory = require(script.Parent.PlayerInventory)
 
 local Drops = {}
 
+local DROP_DISTANCE, DROP_DEPTH = 2, 12 -- Studs ahead of whoever drops something, and below that.
 local LIFETIME = 120 -- Seconds. TODO: decision pending.
 local MOST = 40 -- With more than these, the oldest one is gone.
-local REACH = 8 -- Studs, like all that follows.
-local SIZE = 1.8
-local HEIGHT = 1.3 -- Of its middle.
-local BEAM_HEIGHT, BEAM_WIDTH = 6, 0.3
-local LIGHT_RANGE = 8
+local TITLE = "Loot Bag"
+local CLOTH = Color3.fromRGB(150, 120, 80)
 
 local drops = {} -- The models, from the oldest to the newest.
+local listeners = {}
+local template -- The bag.
 local folder
 
-local function isNear(player, position)
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	return humanoid ~= nil and humanoid.Health > 0 and (character:GetPivot().Position - position).Magnitude < REACH * 2
+local function newPart(parent, name, size, cframe)
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Size = size
+	part.CFrame = cframe
+	part.Color = CLOTH
+	part.Material = Enum.Material.Fabric
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Parent = parent
+	return part
+end
+
+-- A ball, as flat as its size.
+local function newBall(parent, name, size, cframe)
+	local part = newPart(parent, name, size, cframe)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = part
+	return part
+end
+
+-- Three parts, with the pivot where it touches the ground. The sack is its Hitbox, for Crates, and
+-- the rope shines with the colour of what is inside, to be found at night without any light.
+local function newTemplate()
+	local bag = Instance.new("Model")
+	bag.Name = "LootBag"
+	local sack = newBall(bag, "Hitbox", Vector3.new(1.7, 1.35, 1.5), CFrame.new(0, 0.55, 0))
+	newBall(bag, "Neck", Vector3.new(0.72, 0.8, 0.66), CFrame.new(0.04, 1.36, 0) * CFrame.Angles(0, 0, math.rad(-8)))
+	local rope = newPart(bag, "Glow", Vector3.new(0.2, 0.84, 0.84), CFrame.new(0, 1.16, 0) * CFrame.Angles(0, 0, math.rad(90)))
+	rope.Shape = Enum.PartType.Cylinder
+	rope.Material = Enum.Material.Neon
+	bag.PrimaryPart = sack
+	bag.WorldPivot = CFrame.new()
+	bag.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	return bag
 end
 
 local function remove(drop)
 	local index = table.find(drops, drop)
 	if index then
 		table.remove(drops, index)
-		drop:Destroy()
+		Crates.Remove(drop)
 	end
 end
 
--- What there is to see: the model of the item itself, floating.
-local function addItem(drop, itemId, middle)
-	local models = ReplicatedStorage:FindFirstChild("ItemModels")
-	local template = models and models:FindFirstChild(itemId)
-	if not template then
-		return
-	end
-	local model = template:Clone()
-	local box, size = model:GetBoundingBox()
-	model.WorldPivot = CFrame.new(box.Position) -- It turns around its middle.
-	model:ScaleTo(model:GetScale() * SIZE / math.max(size.X, size.Y, size.Z))
-	model:PivotTo(CFrame.new(middle))
-	for _, part in ipairs(model:GetDescendants()) do
-		if part:IsA("BasePart") then
-			part.Anchored = true
-			part.CanCollide = false
-			part.CanQuery = false
-			part.CanTouch = false
-			part.CastShadow = false
+local function bestRarity(entries)
+	local best = "Common"
+	for _, entry in ipairs(entries) do
+		local rarity = entry.rarity or ItemCatalog.ITEMS[entry.id].rarity
+		if ItemCatalog.RARITIES[rarity].order > ItemCatalog.RARITIES[best].order then
+			best = rarity
 		end
 	end
-	model:SetAttribute("Spin", 70)
-	model:SetAttribute("Bob", 0.12)
-	CollectionService:AddTag(model, "ChestPiece")
-	model.Parent = drop
+	return best
 end
 
-local function newHitbox(middle, color)
-	local hitbox = Instance.new("Part")
-	hitbox.Name = "Hitbox"
-	hitbox.Size = Vector3.one * SIZE
-	hitbox.Position = middle
-	hitbox.Anchored = true
-	hitbox.Transparency = 1
-	hitbox.CanCollide = false
-	hitbox.CanQuery = false
-	hitbox.CanTouch = false
-
-	local light = Instance.new("PointLight")
-	light.Color = color
-	light.Range = LIGHT_RANGE
-	light.Parent = hitbox
-
-	local bottom, top = Instance.new("Attachment"), Instance.new("Attachment")
-	bottom.Position = Vector3.new(0, -HEIGHT, 0)
-	top.Position = Vector3.new(0, BEAM_HEIGHT - HEIGHT, 0)
-	bottom.Parent, top.Parent = hitbox, hitbox
-	local beam = Instance.new("Beam")
-	beam.Attachment0, beam.Attachment1 = bottom, top
-	beam.Width0, beam.Width1 = BEAM_WIDTH, BEAM_WIDTH
-	beam.Color = ColorSequence.new(color)
-	beam.Transparency = NumberSequence.new(0.5, 1)
-	beam.LightEmission = 1
-	beam.FaceCamera = true
-	beam.Parent = hitbox
-	return hitbox
-end
-
-local function nameOf(entry)
-	return ItemCatalog.ITEMS[entry.id].name .. (entry.amount and "  x" .. entry.amount or "")
-end
-
-local function newPrompt()
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Style = Enum.ProximityPromptStyle.Custom -- Shown by HoldPrompt.
-	prompt.ActionText = "Pick up"
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.MaxActivationDistance = REACH
-	prompt.RequiresLineOfSight = false
-	return prompt
-end
-
-function Drops.Place(entry, position)
-	local rarity = entry.rarity or ItemCatalog.ITEMS[entry.id].rarity
-	local middle = position + Vector3.new(0, HEIGHT, 0)
-
-	local drop = Instance.new("Model")
-	drop.Name = "Drop"
-	drop.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+function Drops.Place(entries, position, options)
+	options = options or {}
+	local virions = options.virions
+	local rarity = bestRarity(entries)
+	local drop = template:Clone()
 	drop:SetAttribute("Rarity", rarity)
-	local hitbox = newHitbox(middle, ItemCatalog.RARITIES[rarity].color)
-	hitbox.Parent = drop
-	drop.PrimaryPart = hitbox
-	addItem(drop, entry.id, middle)
-	local prompt = newPrompt()
-	prompt.ObjectText = nameOf(entry)
-	prompt.Triggered:Connect(function(player)
-		if not table.find(drops, drop) or not isNear(player, middle) then
-			return
-		elseif PlayerInventory.Give(player, entry) then
-			remove(drop)
-		else
-			prompt.ObjectText = nameOf(entry) -- Some of it may have fitted.
+	LootChest.SetColor(drop, ItemCatalog.RARITIES[rarity].color)
+	drop:ScaleTo(options.scale or 1)
+	drop:PivotTo(CFrame.new(position) * CFrame.Angles(0, math.random() * 2 * math.pi, 0))
+	drop.Parent = folder
+	drop.Destroying:Once(function()
+		local index = table.find(drops, drop)
+		if index then
+			table.remove(drops, index)
 		end
 	end)
-	prompt.Parent = hitbox
-	drop.Parent = folder
-
 	table.insert(drops, drop)
 	if #drops > MOST then
 		remove(drops[1])
 	end
-	task.delay(LIFETIME, remove, drop)
+
+	Crates.Place(drop, {
+		title = TITLE,
+		contents = entries,
+		slots = options.slots or InventoryLayout.LOOT_BAG_SLOTS,
+		lifetime = LIFETIME,
+		isBag = true,
+		isOpen = options.isOpen,
+		onOpened = function(player)
+			if virions and PlayerInventory.AddMoney(player, "Virions", virions, "Found on zombies") then
+				PlayerInventory.Notify(player, "+" .. Currencies.Name(virions, "Virions"), true)
+			end
+			for _, listener in ipairs(listeners) do
+				task.spawn(listener, player)
+			end
+		end,
+	})
+end
+
+function Drops.OnSearched(listener)
+	table.insert(listeners, listener)
+end
+
+-- What a player leaves on the ground.
+local function dropFrom(player, entries)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = { player.Character }
+	params.RespectCanCollide = true
+	local ahead = root.Position + root.CFrame.LookVector * Vector3.new(1, 0, 1) * DROP_DISTANCE
+	local ground = workspace:Raycast(ahead, Vector3.yAxis * -DROP_DEPTH, params)
+	Drops.Place(entries, ground and ground.Position or root.Position - Vector3.yAxis * 3, {
+		isOpen = true,
+		slots = InventoryLayout.CRATE_SLOTS,
+	})
 end
 
 function Drops.Start()
+	PlayerInventory.OnDropped(dropFrom)
+	template = newTemplate()
 	folder = Instance.new("Folder")
 	folder.Name = "Drops"
 	folder.Parent = workspace

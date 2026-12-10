@@ -25,8 +25,7 @@ local vaults = {} -- [model] = { hitbox, openedAt }
 
 local function isInUse(hitbox)
 	for _, player in ipairs(Players:GetPlayers()) do
-		local crate = PlayerInventory.GetCrate(player)
-		if crate and crate.hitbox == hitbox then
+		if PlayerInventory.GetVault(player) == hitbox then
 			return true
 		end
 	end
@@ -78,6 +77,12 @@ function Vault.Start()
 	task.spawn(function()
 		while true do
 			task.wait(CHECK_SECONDS)
+			for _, player in ipairs(Players:GetPlayers()) do
+				local open = PlayerInventory.GetVault(player)
+				if open and not isNear(player, open) then
+					PlayerInventory.CloseVault(player)
+				end
+			end
 			for model, vault in pairs(vaults) do
 				if model:GetAttribute("Open") and os.clock() - vault.openedAt > DOOR_SECONDS + CHECK_SECONDS
 					and not isInUse(vault.hitbox) then

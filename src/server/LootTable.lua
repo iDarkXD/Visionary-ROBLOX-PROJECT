@@ -2,8 +2,8 @@
 	LootTable (ModuleScript, server only)
 
 	What comes out of a crate. The first item is always a weapon or a piece of gear of the
-	crate's own rarity; the rest are a mix of gear, which can be worse, and supplies. And what a
-	zombie drops, if anything.
+	crate's own rarity; the rest are a mix of gear, which can be worse, and supplies. And what
+	there is in the bag that a zombie leaves, if it leaves any.
 
 	TODO: decision pending. Every number here is a first proposal for the team to balance.
 ]]
@@ -34,27 +34,36 @@ local AMOUNTS = {
 	Supplies = { 1, 3 },
 	Weapons = { 1, 2 },
 }
-local EXCLUDED = { DeathToken = true } -- Only dropped by players.
--- What zombies drop: an item and how many, or gear of that rarity, or nothing. Out of 100.
-local ZOMBIE_DROPS = {
-	{ chance = 40 },
+-- The bags of each kind of zombie (see ZombieKinds): the chance that they leave it, the fewest and
+-- most things from its list, the Virions, and what is always in it. Of the things, how likely each one
+-- is and an item, or gear of that rarity; some have the fewest and most units.
+local ZOMBIE_THINGS = {
 	{ chance = 14, id = "PistolAmmo", amount = { 8, 20 } },
 	{ chance = 12, id = "RifleAmmo", amount = { 8, 20 } },
 	{ chance = 8, id = "ShotgunShells", amount = { 3, 8 } },
 	{ chance = 12, id = "Bandage", amount = { 1, 2 } },
-	{ chance = 5, id = "CannedFood", amount = { 1, 1 } },
+	{ chance = 6, id = "CannedFood", amount = { 1, 1 } },
 	{ chance = 5, id = "WaterBottle", amount = { 1, 1 } },
+	{ chance = 3, id = "Flashlight" },
 	{ chance = 3, gear = "Common" },
 	{ chance = 1, gear = "Uncommon" },
+}
+local BAGS = {
+	Zombie = { chance = 0.6, count = { 1, 2 }, virions = { 3, 9 }, things = ZOMBIE_THINGS, always = {} },
+	Juggernaut = { chance = 1, count = { 0, 0 }, virions = { 200, 300 }, things = ZOMBIE_THINGS, always = {
+		{ gear = "Legendary" },
+		{ gear = "Epic" },
+		{ id = "RifleAmmo", amount = { 60, 120 } },
+		{ id = "ShotgunShells", amount = { 15, 25 } },
+		{ id = "FirstAidKit", amount = { 2, 3 } },
+	} },
 }
 
 local random = Random.new()
 
 local gear, supplies = {}, {} -- Item ids.
 for id, item in pairs(ItemCatalog.ITEMS) do
-	if not EXCLUDED[id] then
-		table.insert(item.slot and gear or supplies, id)
-	end
+	table.insert(item.slot and gear or supplies, id)
 end
 
 local rarities = {} -- Names, from worst to best.
@@ -95,21 +104,43 @@ function LootTable.Roll(crateRarity)
 	return loot
 end
 
--- Returns { id, rarity?, amount? }, or nil.
-function LootTable.RollZombie()
-	local roll = random:NextNumber(0, 100)
-	for _, drop in ipairs(ZOMBIE_DROPS) do
-		roll -= drop.chance
-		if roll < 0 then
-			if drop.gear then
-				return { id = pick(gear), rarity = drop.gear }
-			elseif drop.id then
-				return { id = drop.id, amount = random:NextInteger(drop.amount[1], drop.amount[2]) }
-			end
-			return nil
+-- One of a list of things, as likely as each one's chance.
+local function pickThing(things)
+	local total = 0
+	for _, thing in ipairs(things) do
+		total += thing.chance
+	end
+	local roll = random:NextNumber(0, total)
+	for _, thing in ipairs(things) do
+		roll -= thing.chance
+		if roll <= 0 then
+			return thing
 		end
 	end
-	return nil
+	return things[#things]
+end
+
+local function newEntry(thing)
+	if thing.gear then
+		return { id = pick(gear), rarity = thing.gear }
+	end
+	return { id = thing.id, amount = thing.amount and random:NextInteger(thing.amount[1], thing.amount[2]) or nil }
+end
+
+-- What a zombie of that kind leaves: a list of { id, rarity?, amount? } and some Virions; or nil.
+function LootTable.RollBag(kind)
+	local bag = BAGS[kind]
+	if random:NextNumber() > bag.chance then
+		return nil
+	end
+	local entries = {}
+	for _, thing in ipairs(bag.always) do
+		table.insert(entries, newEntry(thing))
+	end
+	for _ = 1, random:NextInteger(bag.count[1], bag.count[2]) do
+		table.insert(entries, newEntry(pickThing(bag.things)))
+	end
+	return entries, random:NextInteger(bag.virions[1], bag.virions[2])
 end
 
 return LootTable

@@ -2,14 +2,19 @@
 	Zombies (ModuleScript, server only)
 
 	They come out around whoever leaves the safe zone, more of them and faster at night, wander
-	until they see somebody, and go after them. They never enter the safe zone. Dead, some drop
-	something (see LootTable).
+	until they see somebody, and go after them. They never enter the safe zone. Dead, some leave a
+	bag (see LootTable). Every night a Juggernaut comes out too, and it knows where to go.
 
 		Zombies.Start()
-		Zombies.Alert(zombie, character)  -- It goes after that one: it was hit by them.
+		Zombies.Alert(zombie, player)  -- They hurt it: it goes after them.
+		Zombies.GetHunters(zombie)     -> list of the players who have hurt it
 
-	Each one is a model tagged "Zombie". The clients move its body (see BodyAnimator) and make it
-	growl (see ZombieSounds); the attribute "Attacks" is how many times it has struck.
+	Each one is a model tagged "Zombie". The clients move its body (see BodyAnimator), make it
+	growl (see ZombieSounds) and show the Juggernaut (see Juggernauts). Its attributes:
+		Kind      a name of ZombieKinds
+		Armor     share of the damage that its body does not take
+		Attacks   how many times it has struck
+		Charges   how many times it has got ready to charge
 
 	TODO: decision pending. All these numbers are a first proposal for the team to balance.
 ]]
@@ -20,36 +25,33 @@ local PathfindingService = game:GetService("PathfindingService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Currencies = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Currencies"))
 local DayCycle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DayCycle"))
 local Avatar = require(script.Parent.Avatar)
 local Drops = require(script.Parent.Drops)
 local Fights = require(script.Parent.Fights)
 local LootTable = require(script.Parent.LootTable)
+local PlayerInventory = require(script.Parent.PlayerInventory)
 local Ragdoll = require(script.Parent.Ragdoll)
 local TestWorld = require(script.Parent.TestWorld)
 local WornModels = require(script.Parent.WornModels)
+local ZombieKinds = require(script.Parent.ZombieKinds)
 
 local Zombies = {}
 
 local TAG = "Zombie"
-local HEALTH = 100
-local DAMAGE = 12
-local ATTACK_RANGE, ATTACK_REACH = 5, 7 -- From where it attacks, and up to where it hits.
-local STOP_DISTANCE = 3 -- It does not get nearer than this.
 local CROWD_DISTANCE, CROWD_PUSH = 4, 3 -- They keep this far from one another, if they can.
-local WIND_UP, COOLDOWN = 0.45, 1.5 -- Seconds.
-local WALK_SPEED, CHASE_SPEED, NIGHT_CHASE_SPEED = 6, 13, 16.5
-local SIGHT, NIGHT_SIGHT = 55, 75
 local HIDDEN = { Crouch = 0.5, Prone = 0.35 } -- Times the sight, for who is in those stances.
-local LOSE_DISTANCE, LOSE_SECONDS = 95, 8 -- When it gives up: farther, or without seeing them for that long.
 
 local NEAR_PLAYER, MAX_BY_DAY, MAX_BY_NIGHT, MAX_TOTAL = 120, 4, 8, 30 -- How many within that distance of each player.
 local SPAWN_SECONDS = 3
 local SPAWN_DISTANCE = NumberRange.new(45, 85)
 local SPAWN_ATTEMPTS = 6
-local FORGET_DISTANCE = 170 -- They disappear with no player nearer than this.
+local JUGGERNAUT_CHANCE = 0.06 -- Of coming out, each time that zombies do, at night.
+local JUGGERNAUT_DISTANCE = NumberRange.new(70, 110)
+local JUGGERNAUT_NEWS = "A Juggernaut is out there tonight"
 local CORPSE_SECONDS = 8
-local FALL_SECONDS = 0.7 -- What the body takes to fall: what it drops appears after that...
+local FALL_SECONDS = 0.7 -- What the body takes to fall: its bag appears after that...
 local DROP_DISTANCE = 30 -- ...on the ground, if it is not farther down than this.
 
 local THINK_SECONDS = 0.15
@@ -61,12 +63,14 @@ local ZONE_MARGIN = 6 -- Studs.
 local IN_VIEW_DISTANCE, IN_VIEW = 160, 0.2 -- Of a player, and the cosine of the angle from where they face.
 
 local random = Random.new()
--- [model] = { humanoid, root, target (a character), seenAt, attackAt, thinkAt, wanderAt, path }
+-- [model] = { humanoid, root, kind (of ZombieKinds), target (a character), hunters ({ [player] =
+-- true }), seenAt, attackAt, wanderAt, path, chargeAt and chargeEnds (while it charges), restUntil }
 local zombies = {}
 local count = 0
+local juggernaut -- The one there is, or nil.
+local wasNight, isJuggernautOver = false, false -- Over for tonight.
+local combatRemote
 local folder
-
-local SKINS = { Color3.fromRGB(112, 128, 92), Color3.fromRGB(126, 132, 108), Color3.fromRGB(98, 116, 96) }
 
 local function flat(vector)
 	return Vector3.new(vector.X, 0, vector.Z)
@@ -126,9 +130,9 @@ local function isInView(position, params)
 end
 
 -- A spot around there where one can stand, out of everybody's sight, or nil.
-local function findGround(around)
+local function findGround(around, distances)
 	local angle = random:NextNumber(0, 2 * math.pi)
-	local distance = random:NextNumber(SPAWN_DISTANCE.Min, SPAWN_DISTANCE.Max)
+	local distance = random:NextNumber(distances.Min, distances.Max)
 	local above = around + Vector3.new(math.cos(angle) * distance, 30, math.sin(angle) * distance)
 	local params = worldParams()
 	local hit = workspace:Raycast(above, Vector3.new(0, -80, 0), params)
@@ -144,10 +148,13 @@ end
 
 ------------------------------------------------------------------------------- Coming and going
 
-local function newBody()
+local function newBody(kindName)
+	local kind = ZombieKinds[kindName]
 	local body = Avatar.NewBody()
-	body.Name = "Zombie"
-	local skin = SKINS[random:NextInteger(1, #SKINS)]
+	body.Name = kindName
+	body:SetAttribute("Kind", kindName)
+	body:SetAttribute("Armor", kind.armor)
+	local skin = kind.skins[random:NextInteger(1, #kind.skins)]
 	for _, part in ipairs(body:GetDescendants()) do
 		if part:IsA("BasePart") then
 			part.Color = skin
@@ -156,17 +163,18 @@ local function newBody()
 		end
 	end
 	local humanoid = body:FindFirstChildOfClass("Humanoid")
-	humanoid.MaxHealth, humanoid.Health = HEALTH, HEALTH
-	humanoid.WalkSpeed = WALK_SPEED
+	humanoid.MaxHealth, humanoid.Health = kind.health, kind.health
+	humanoid.WalkSpeed = kind.walk
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	for _, state in ipairs({ "Climbing", "FallingDown", "Ragdoll", "Seated", "PlatformStanding" }) do
 		humanoid:SetStateEnabled(Enum.HumanoidStateType[state], false)
 	end
-	local clothes = WornModels.Wear("Zombie")
+	local clothes = WornModels.Wear(kind.clothes)
 	clothes.Name = "Worn"
 	WornModels.Attach(clothes, body)
 	clothes.Parent = body
+	body:ScaleTo(kind.scale)
 	return body, humanoid
 end
 
@@ -175,28 +183,41 @@ local function forget(model)
 		zombies[model] = nil
 		count -= 1
 	end
+	if model == juggernaut then
+		juggernaut = nil
+	end
 end
 
-local function drop(model)
-	local entry = LootTable.RollZombie()
-	if entry then
+local function leaveBag(model, kindName)
+	local entries, virions = LootTable.RollBag(kindName)
+	if entries then
 		task.wait(FALL_SECONDS)
-		local torso = model:FindFirstChild("Torso")
+		local torso = model:FindFirstChild("UpperTorso")
 		if torso and torso:IsDescendantOf(workspace) then
 			local ground = workspace:Raycast(torso.Position, Vector3.new(0, -DROP_DISTANCE, 0), worldParams())
 			if ground then
-				Drops.Place(entry, ground.Position)
+				Drops.Place(entries, ground.Position, { virions = virions, scale = ZombieKinds[kindName].bagScale })
 			end
 		end
 	end
 end
 
-local function spawnAt(ground)
-	local model, humanoid = newBody()
+local function payBounty(hunters, bounty, what)
+	for player in pairs(hunters) do
+		if PlayerInventory.AddMoney(player, "Virions", bounty, what) then
+			PlayerInventory.Notify(player, "+" .. Currencies.Name(bounty, "Virions"), true)
+		end
+	end
+end
+
+local function spawnAt(ground, kindName)
+	local kind = ZombieKinds[kindName]
+	local model, humanoid = newBody(kindName)
 	local root = model:FindFirstChild("HumanoidRootPart")
 	local turn = CFrame.Angles(0, random:NextNumber(0, 2 * math.pi), 0)
-	model:PivotTo(CFrame.new(ground + Vector3.new(0, 3.2, 0)) * turn * root.CFrame:ToObjectSpace(model:GetPivot()))
-	zombies[model] = { humanoid = humanoid, root = root, seenAt = 0, attackAt = 0, thinkAt = 0, wanderAt = 0 }
+	model:PivotTo(CFrame.new(ground + Vector3.new(0, 3.2 * kind.scale, 0)) * turn * root.CFrame:ToObjectSpace(model:GetPivot()))
+	local data = { humanoid = humanoid, root = root, kind = kind, hunters = {}, seenAt = 0, attackAt = 0, wanderAt = 0, restUntil = 0 }
+	zombies[model] = data
 	count += 1
 	CollectionService:AddTag(model, TAG)
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
@@ -211,11 +232,41 @@ local function spawnAt(ground)
 	humanoid.Died:Once(function()
 		forget(model)
 		Debris:AddItem(model, CORPSE_SECONDS)
-		drop(model)
+		if kind.bounty then
+			payBounty(data.hunters, kind.bounty, kindName .. " bounty")
+		end
+		leaveBag(model, kindName)
 	end)
 	model.Destroying:Once(function()
 		forget(model)
 	end)
+	return model, data
+end
+
+-- At night, one, near somebody. Once it is dead, no more until the next night.
+local function summonJuggernaut()
+	local isNight = DayCycle.IsNight()
+	if isNight ~= wasNight then
+		wasNight, isJuggernautOver = isNight, false
+	end
+	if not isNight or juggernaut or isJuggernautOver or random:NextNumber() > JUGGERNAUT_CHANCE then
+		return
+	end
+	for character, root in pairs(findPrey()) do
+		local ground = findGround(root.Position, JUGGERNAUT_DISTANCE)
+		if ground then
+			local model, data = spawnAt(ground, "Juggernaut")
+			juggernaut = model
+			data.target, data.seenAt = character, os.clock()
+			data.humanoid.Died:Once(function()
+				isJuggernautOver = true
+			end)
+			for _, player in ipairs(Players:GetPlayers()) do
+				PlayerInventory.Notify(player, JUGGERNAUT_NEWS)
+			end
+			return
+		end
+	end
 end
 
 local function populate()
@@ -229,9 +280,9 @@ local function populate()
 		end
 		if near < wanted and count < MAX_TOTAL then
 			for _ = 1, SPAWN_ATTEMPTS do
-				local ground = findGround(preyRoot.Position)
+				local ground = findGround(preyRoot.Position, SPAWN_DISTANCE)
 				if ground then
-					spawnAt(ground)
+					spawnAt(ground, "Zombie")
 					break
 				end
 			end
@@ -244,7 +295,7 @@ local function removeFarAway()
 		local isNear = false
 		for _, player in ipairs(Players:GetPlayers()) do
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-			isNear = isNear or root ~= nil and (root.Position - data.root.Position).Magnitude < FORGET_DISTANCE
+			isNear = isNear or root ~= nil and (root.Position - data.root.Position).Magnitude < data.kind.forget
 		end
 		if not isNear or not data.root:IsDescendantOf(workspace) then
 			model:Destroy()
@@ -261,17 +312,17 @@ end
 
 -- The one to go after: the one it was after, or the nearest it sees.
 local function chooseTarget(data, prey, params, now)
-	local position = data.root.Position
+	local position, kind = data.root.Position, data.kind
 	local current = data.target and prey[data.target]
-	if current and (current.Position - position).Magnitude < LOSE_DISTANCE then
+	if current and (current.Position - position).Magnitude < kind.lose then
 		if canSee(data, current, params) then
 			data.seenAt = now
 		end
-		if now - data.seenAt < LOSE_SECONDS then
+		if now - data.seenAt < kind.loseAfter then
 			return data.target, current
 		end
 	end
-	local sight = DayCycle.IsNight() and NIGHT_SIGHT or SIGHT
+	local sight = DayCycle.IsNight() and kind.nightSight or kind.sight
 	local best, bestRoot, bestDistance
 	for character, root in pairs(prey) do
 		local distance = (root.Position - position).Magnitude
@@ -292,7 +343,7 @@ local function findPath(data, goal, now)
 	end
 	data.finding = true
 	task.spawn(function()
-		local path = PathfindingService:CreatePath({ AgentRadius = 1.6, AgentHeight = 5, AgentCanJump = true })
+		local path = PathfindingService:CreatePath({ AgentRadius = data.kind.radius, AgentHeight = data.kind.height, AgentCanJump = true })
 		local ok = pcall(path.ComputeAsync, path, data.root.Position, goal)
 		data.finding, data.foundAt = false, os.clock()
 		if ok and path.Status == Enum.PathStatus.Success then
@@ -321,15 +372,35 @@ local function followPath(data, goal, now)
 	data.humanoid:MoveTo(waypoint.Position)
 end
 
+local function countUp(model, attribute)
+	model:SetAttribute(attribute, (model:GetAttribute(attribute) or 0) + 1)
+end
+
+local function hit(data, character, root)
+	local kind = data.kind
+	character:FindFirstChildOfClass("Humanoid"):TakeDamage(kind.damage)
+	local player = Players:GetPlayerFromCharacter(character)
+	Fights.Join(player)
+	if player and kind.push then
+		local away = flat(root.Position - data.root.Position)
+		if away.Magnitude > 0.1 then
+			combatRemote:FireClient(player, "Push", (away.Unit + Vector3.yAxis * 0.5) * kind.push)
+		end
+	end
+end
+
 local function strike(model, data, character)
+	local kind = data.kind
 	data.attackAt = os.clock()
-	model:SetAttribute("Attacks", (model:GetAttribute("Attacks") or 0) + 1)
-	task.wait(WIND_UP)
-	local root = livingRoot(character)
-	if root and data.humanoid.Health > 0 and not TestWorld.IsSafePosition(root.Position)
-		and (root.Position - data.root.Position).Magnitude < ATTACK_REACH then
-		character:FindFirstChildOfClass("Humanoid"):TakeDamage(DAMAGE)
-		Fights.Join(Players:GetPlayerFromCharacter(character))
+	countUp(model, "Attacks")
+	task.wait(kind.windUp)
+	if data.humanoid.Health <= 0 then
+		return
+	end
+	for other, root in pairs(findPrey()) do
+		if (other == character or kind.slams) and (root.Position - data.root.Position).Magnitude < kind.reach then
+			hit(data, other, root)
+		end
 	end
 end
 
@@ -346,14 +417,35 @@ local function pushOf(data)
 	return push * CROWD_PUSH
 end
 
+-- Goes on with its charges: first it stops for a moment, and then it runs. Returns its speed
+-- meanwhile, or nil.
+local function charge(model, data, distance, sees, now)
+	local info = data.kind.charge
+	if not info then
+		return nil
+	elseif not data.chargeAt then
+		if not sees or now < data.restUntil or distance < info.from or distance > info.to then
+			return nil
+		end
+		data.chargeAt = now + info.windUp
+		data.chargeEnds = data.chargeAt + info.seconds
+		countUp(model, "Charges")
+	end
+	if now > data.chargeEnds then
+		data.chargeAt, data.restUntil = nil, now + info.rest
+		return nil
+	end
+	return now < data.chargeAt and 0 or info.speed
+end
+
 local function chase(model, data, character, root, params, now)
-	local humanoid = data.humanoid
-	humanoid.WalkSpeed = DayCycle.IsNight() and NIGHT_CHASE_SPEED or CHASE_SPEED
+	local humanoid, kind = data.humanoid, data.kind
 	local position = data.root.Position
 	local distance = (root.Position - position).Magnitude
 	local toward = flat(root.Position - position)
 	local sees = canSee(data, root, params)
-	local attacks = sees and distance < ATTACK_RANGE
+	local attacks = sees and distance < kind.range
+	humanoid.WalkSpeed = charge(model, data, distance, sees, now) or DayCycle.IsNight() and kind.nightChase or kind.chase
 	humanoid.AutoRotate = not attacks
 	if attacks and toward.Magnitude > 0.1 then
 		data.root.CFrame = data.root.CFrame:Lerp(CFrame.lookAlong(position, toward), 0.5)
@@ -363,18 +455,19 @@ local function chase(model, data, character, root, params, now)
 		-- A little ahead of them, or it would always arrive where they were.
 		local goal = root.Position + flat(root.AssemblyLinearVelocity) * 0.2 + pushOf(data)
 		if toward.Magnitude > 0.1 then
-			goal -= toward.Unit * STOP_DISTANCE
+			goal -= toward.Unit * kind.stop
 		end
 		humanoid:MoveTo(goal)
 	else
 		followPath(data, root.Position, now)
 	end
-	if attacks and now - data.attackAt > COOLDOWN then
+	if attacks and now - data.attackAt > kind.cooldown then
+		data.chargeEnds = 0 -- It got there.
 		task.spawn(strike, model, data, character)
 	end
 
 	-- It jumps when something stops it.
-	if distance > ATTACK_RANGE and data.lastPosition and (position - data.lastPosition).Magnitude < 0.3 then
+	if distance > kind.range and humanoid.WalkSpeed > 0 and data.lastPosition and (position - data.lastPosition).Magnitude < 0.3 then
 		data.stuck = (data.stuck or 0) + 1
 		if data.stuck > 4 then
 			humanoid.Jump = true
@@ -387,7 +480,7 @@ local function chase(model, data, character, root, params, now)
 end
 
 local function wander(data, now)
-	data.humanoid.WalkSpeed = WALK_SPEED
+	data.humanoid.WalkSpeed = data.kind.walk
 	data.humanoid.AutoRotate = true
 	if now < data.wanderAt then
 		return
@@ -434,14 +527,27 @@ end
 
 -------------------------------------------------------------------------------
 
-function Zombies.Alert(zombie, character)
+function Zombies.Alert(zombie, player)
 	local data = zombies[zombie]
-	if data and not data.target then
-		data.target, data.seenAt = character, os.clock()
+	if not data then
+		return
+	end
+	data.hunters[player] = true
+	if not data.target then
+		data.target, data.seenAt = player.Character, os.clock()
 	end
 end
 
+function Zombies.GetHunters(zombie)
+	local hunters = {}
+	for player in pairs(zombies[zombie] and zombies[zombie].hunters or {}) do
+		table.insert(hunters, player)
+	end
+	return hunters
+end
+
 function Zombies.Start()
+	combatRemote = ReplicatedStorage:WaitForChild("Combat")
 	folder = Instance.new("Folder")
 	folder.Name = "Zombies"
 	folder.Parent = workspace
@@ -451,6 +557,7 @@ function Zombies.Start()
 			task.wait(SPAWN_SECONDS)
 			removeFarAway()
 			populate()
+			summonJuggernaut()
 		end
 	end)
 	task.spawn(function()

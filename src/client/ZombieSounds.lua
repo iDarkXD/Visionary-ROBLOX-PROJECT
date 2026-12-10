@@ -14,6 +14,7 @@ local ZombieSounds = {}
 
 local TAG = "Zombie"
 local GROWLS = { "Growl1", "Growl2", "Growl3", "Growl4" }
+local JUGGERNAUT_GROWL = "BigGrowl"
 local SILENCE = NumberRange.new(4, 11) -- Seconds.
 local HEARING = 110 -- Studs.
 
@@ -27,7 +28,8 @@ end
 local function growl(zombie)
 	local head, camera = zombie:FindFirstChild("Head"), workspace.CurrentCamera
 	if head and camera and (head.Position - camera.CFrame.Position).Magnitude < HEARING then
-		Effects.Sound(GROWLS[random:NextInteger(1, #GROWLS)], head.Position)
+		local isJuggernaut = zombie:GetAttribute("Kind") == "Juggernaut"
+		Effects.Sound(isJuggernaut and JUGGERNAUT_GROWL or GROWLS[random:NextInteger(1, #GROWLS)], head.Position)
 	end
 end
 

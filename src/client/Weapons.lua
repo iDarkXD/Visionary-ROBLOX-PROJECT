@@ -21,8 +21,8 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local HeldItem = require(Shared:WaitForChild("HeldItem"))
-local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
+local Aiming = require(script.Parent:WaitForChild("Aiming"))
 local BodyAnimator = require(script.Parent:WaitForChild("BodyAnimator"))
 local CameraFeel = require(script.Parent:WaitForChild("CameraFeel"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
@@ -30,6 +30,7 @@ local HoldPoses = require(script.Parent:WaitForChild("HoldPoses"))
 local HoldPrompt = require(script.Parent:WaitForChild("HoldPrompt"))
 local Inputs = require(script.Parent:WaitForChild("Inputs"))
 local InventoryClient = require(script.Parent:WaitForChild("InventoryClient"))
+local Movement = require(script.Parent:WaitForChild("Movement"))
 local ViewModel = require(script.Parent:WaitForChild("ViewModel"))
 
 local Weapons = {}
@@ -39,8 +40,9 @@ local DRAW_SECONDS = 0.35 -- From taking a weapon to being able to use it.
 local EMPTY_SECONDS = 0.35 -- Between one click of an empty weapon and the next.
 local SYNC_SECONDS = 0.6 -- What the server may take to count the last shots...
 local ASK_SECONDS = 0.4 -- ...and to start to reload.
-local STRIKE_SECONDS = 0.24 -- From starting to strike to hitting.
 local STRIKE_ANGLE, TOUCHING = math.rad(45), 3 -- Who is hit without aiming at them: that near the aim, or nearer than that.
+-- Share of what the shots spread, and of the recoil, that is left while aiming.
+local AIMED_SPREAD, SCOPED_SPREAD, AIMED_RECOIL = 0.3, 0.04, 0.65
 local MAX_PIERCED = 8 -- Things that are not solid, like leaves, that a bullet goes through.
 
 local BLOOD = Color3.fromRGB(110, 16, 16)
@@ -68,18 +70,6 @@ local function heldWeapon()
 	return entry and ItemCatalog.ITEMS[entry.id].attack or nil, entry
 end
 
-local function countOf(itemId)
-	local state, total = InventoryClient.Get(), 0
-	for _, container in ipairs({ "Hotbar", table.unpack(InventoryLayout.STORAGE) }) do
-		for _, entry in ipairs(state[container]) do
-			if entry and entry.id == itemId then
-				total += entry.amount or 1
-			end
-		end
-	end
-	return total
-end
-
 local function isReloading()
 	local character = player.Character
 	return os.clock() - reloadAskedAt < ASK_SECONDS or character ~= nil and character:GetAttribute("Reloading") ~= nil
@@ -92,7 +82,7 @@ function Weapons.GetAmmo()
 	end
 	local loaded = ItemCatalog.GetLoaded(entry)
 	left = os.clock() - shotAt > SYNC_SECONDS and loaded or math.min(left, loaded)
-	return left, countOf(weapon.ammo), isReloading()
+	return left, InventoryClient.Count(weapon.ammo), isReloading()
 end
 
 -- Where the bullets of a character come out.
@@ -156,7 +146,7 @@ end
 local function zombieAhead(from, direction, reach)
 	local best, bestDistance
 	for _, zombie in ipairs(CollectionService:GetTagged(ZOMBIE_TAG)) do
-		local humanoid, torso = zombie:FindFirstChildOfClass("Humanoid"), zombie:FindFirstChild("Torso")
+		local humanoid, torso = zombie:FindFirstChildOfClass("Humanoid"), zombie:FindFirstChild("UpperTorso")
 		if humanoid and humanoid.Health > 0 and torso then
 			local offset = torso.Position - from
 			local distance = offset.Magnitude
@@ -229,8 +219,11 @@ local function shoot(weapon, root)
 	local from, direction = getAim(root)
 	local params = newParams()
 	local hits, positions, impacts = {}, {}, {}
+	local aim = Aiming.GetAmount()
+	local spread = (weapon.spread or 0) * (1 - aim * (1 - (weapon.scope and SCOPED_SPREAD or AIMED_SPREAD)))
+	local recoil = weapon.recoil * (1 - aim * (1 - AIMED_RECOIL))
 	for i = 1, weapon.pellets or 1 do
-		local path = scatter(direction, weapon.spread or 0) * weapon.reach
+		local path = scatter(direction, spread) * weapon.reach
 		local hit = cast(from, path, params)
 		positions[i] = hit and hit.Position or from + path
 		hits[i] = { position = positions[i], part = hit and hit.Instance or nil }
@@ -242,12 +235,13 @@ local function shoot(weapon, root)
 	for _, hit in ipairs(impacts) do
 		showImpact(hit)
 	end
-	CameraFeel.Kick(weapon.recoil, weapon.recoil * random:NextNumber(-0.35, 0.35))
+	CameraFeel.Kick(recoil, recoil * random:NextNumber(-0.35, 0.35))
 end
 
 local function strike(weapon, root)
 	Effects.Sound("Swing", root.Position)
-	task.wait(STRIKE_SECONDS)
+	local _, entry = heldWeapon()
+	task.wait(HoldPoses[ItemCatalog.ITEMS[entry.id].hold].attack.hit)
 	if livingRoot() ~= root or heldWeapon() ~= weapon then
 		return
 	end
@@ -333,6 +327,8 @@ function Weapons.Start(cameraController, isPlayerInControl)
 			onShot(...)
 		elseif what == "Hit" then
 			onHit(...)
+		elseif what == "Push" then
+			Movement.Push(...)
 		end
 	end)
 	player:GetAttributeChangedSignal("HeldSlot"):Connect(function()

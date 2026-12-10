@@ -1,76 +1,84 @@
 --[[
 	Ragdoll (ModuleScript, server only)
 
-	Bodies that fall limp when they die, instead of in pieces. For R6 bodies whose humanoid has
+	Bodies that fall limp when they die, instead of in pieces. For those whose humanoid has
 	BreakJointsOnDeath turned off (see Avatar).
 
 		Ragdoll.Watch(character)
 ]]
 
+local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local R6 = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("R6"))
+local Body = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Body"))
 
 local Ragdoll = {}
 
--- How far each joint bends and twists, in degrees.
-local LIMITS = {
+-- How far each joint goes, in degrees: those that go to all sides, how much they bend and twist...
+local SOCKETS = {
+	Waist = { bend = 25, twist = 25 },
 	Neck = { bend = 35, twist = 45 },
-	RightArm = { bend = 100, twist = 60 }, LeftArm = { bend = 100, twist = 60 },
-	RightLeg = { bend = 75, twist = 20 }, LeftLeg = { bend = 75, twist = 20 },
+	Shoulder = { bend = 100, twist = 60 },
+	Hip = { bend = 75, twist = 20 },
 }
+-- ...and those that only go to one, from how much to how much. The rest stay as they are.
+local HINGES = { Elbow = { 0, 130 }, Knee = { -130, 0 } }
 
 -- What makes it lose its balance, or it could stay on its feet: radians per second...
 local TOPPLE_SPIN = 3.5
 local MOVING = 2 -- ...towards where it was going, at that many studs per second or more.
 
+-- The limbs of a body do not collide with one another, or the arms would prop it up.
+local GROUP = "Limp"
+PhysicsService:RegisterCollisionGroup(GROUP)
+PhysicsService:CollisionGroupSetCollidable(GROUP, GROUP, false)
+
+local DOWN = CFrame.Angles(0, 0, -math.pi / 2) -- Sockets bend away from their X axis.
+
 local random = Random.new()
 
-local function loosen(joint, limits)
+local function loosen(joint, constraint, axes)
 	local part0, part1 = joint.Part0, joint.Part1
 	if not part0 or not part1 then
 		return
 	end
 	local attachment0, attachment1 = Instance.new("Attachment"), Instance.new("Attachment")
-	attachment0.CFrame, attachment1.CFrame = joint.C0, joint.C1
+	attachment0.CFrame, attachment1.CFrame = joint.C0 * axes, joint.C1 * axes
 	attachment0.Parent, attachment1.Parent = part0, part1
-	local socket = Instance.new("BallSocketConstraint")
-	socket.Attachment0, socket.Attachment1 = attachment0, attachment1
-	socket.LimitsEnabled = true
-	socket.UpperAngle = limits.bend
-	socket.TwistLimitsEnabled = true
-	socket.TwistLowerAngle, socket.TwistUpperAngle = -limits.twist, limits.twist
-	socket.Parent = part1
+	constraint.Attachment0, constraint.Attachment1 = attachment0, attachment1
+	constraint.LimitsEnabled = true
+	constraint.Parent = part1
 	joint.Enabled = false
-	part1.CanCollide = true
-end
-
--- Its limbs do not collide with one another, or the arms would prop the body up.
-local function keepApart(character)
-	local parts = {}
-	for _, name in pairs(R6.PARTS) do
-		local part = character:FindFirstChild(name)
-		for _, other in ipairs(parts) do
-			local apart = Instance.new("NoCollisionConstraint")
-			apart.Part0, apart.Part1 = part, other
-			apart.Parent = part
-		end
-		table.insert(parts, part)
-	end
 end
 
 local function fall(character)
-	local joints = R6.FindJoints(character)
+	local joints = Body.FindJoints(character)
 	if not joints then
 		return
 	end
-	for name, limits in pairs(LIMITS) do
-		loosen(joints[name], limits)
+	for name, joint in pairs(joints) do
+		local kind = name:gsub("^Right", ""):gsub("^Left", "")
+		local limits, range = SOCKETS[kind], HINGES[kind]
+		if limits then
+			local socket = Instance.new("BallSocketConstraint")
+			socket.UpperAngle = limits.bend
+			socket.TwistLimitsEnabled = true
+			socket.TwistLowerAngle, socket.TwistUpperAngle = -limits.twist, limits.twist
+			loosen(joint, socket, DOWN)
+		elseif range then
+			local hinge = Instance.new("HingeConstraint")
+			hinge.LowerAngle, hinge.UpperAngle = range[1], range[2]
+			loosen(joint, hinge, CFrame.identity)
+		end
 	end
-	keepApart(character)
-	for _, part in ipairs(character:GetChildren()) do
-		if part:IsA("BasePart") and part:CanSetNetworkOwnership() then
-			part:SetNetworkOwner(nil)
+	for name in pairs(Body.REST) do
+		local part = character:FindFirstChild(name)
+		if part then
+			part.CollisionGroup = GROUP
+			part.CanCollide = name ~= "HumanoidRootPart"
+			if part:CanSetNetworkOwnership() then
+				part:SetNetworkOwner(nil)
+			end
 		end
 	end
 

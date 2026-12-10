@@ -7,8 +7,9 @@
 		Backpack, Vest, Pants, Shirt    the pockets of what the player wears there
 		Equipment                       what the player wears
 		Hotbar                          weapons (slots 1 to 4) and quick access (5 to 9)
-		Crate                           what the player has open: a crate, or the vault with their
-		                                stash; as big as its contents
+		Crate:1, Crate:2...             the crates around the player that are open, as big as their
+		                                contents. Each one has its own name
+		Stash                           what they keep in the vault, while they have it open
 ]]
 
 local ItemCatalog = require(script.Parent:WaitForChild("ItemCatalog"))
@@ -18,9 +19,18 @@ local InventoryLayout = {}
 -- TODO: decision pending (inventory capacity; the pockets of each item are in ItemCatalog).
 InventoryLayout.BAG_SLOTS = 18
 InventoryLayout.CRATE_SLOTS = 10
+InventoryLayout.LOOT_BAG_SLOTS = 5
 InventoryLayout.STASH_SLOTS = 30
 InventoryLayout.LOCKED_STASH_SLOTS = 6 -- Shown after those, for when it can grow.
 
+-- What can be carried without trouble, in grams: that much in the Bag, and what fits in the
+-- pockets of each item, which is in ItemCatalog. More than that can be carried, but then it shows
+-- (see Movement): from each of these shares of it on, the player is slow, or cannot even move.
+InventoryLayout.BAG_WEIGHT = 20000
+InventoryLayout.HEAVY, InventoryLayout.STUCK = 1, 1.1
+
+-- How the names of the crates start.
+InventoryLayout.CRATE = "Crate:"
 local ANY = "Any"
 
 -- What each slot takes, in order. Vest goes over Shirt, and LegArmor over Pants.
@@ -56,6 +66,10 @@ function InventoryLayout.IsStorage(container)
 	return isStorage[container] == true
 end
 
+function InventoryLayout.IsCrate(container)
+	return container:sub(1, #InventoryLayout.CRATE) == InventoryLayout.CRATE
+end
+
 -- How many slots of that container can be used, given what the player wears.
 function InventoryLayout.Usable(container, equipment)
 	local slot = wornIn[container]
@@ -64,6 +78,49 @@ function InventoryLayout.Usable(container, equipment)
 	end
 	local worn = equipment[slot]
 	return worn and ItemCatalog.ITEMS[worn.id].pockets or 0
+end
+
+-- The weight that container is for, in grams, given what the player wears.
+function InventoryLayout.MostWeight(container, equipment)
+	if container == "Bag" then
+		return InventoryLayout.BAG_WEIGHT
+	elseif not wornIn[container] then
+		return math.huge
+	end
+	local worn = equipment[wornIn[container]]
+	return worn and ItemCatalog.ITEMS[worn.id].holds or 0
+end
+
+-- What everything in there weighs, in grams. contents: a list of entries, or false.
+function InventoryLayout.GetWeight(contents)
+	local total = 0
+	for _, entry in ipairs(contents) do
+		total += entry and ItemCatalog.GetWeight(entry) or 0
+	end
+	return total
+end
+
+-- And what the player carries altogether: what they wear too.
+function InventoryLayout.GetTotalWeight(inventory)
+	local total = InventoryLayout.GetWeight(inventory.Equipment) + InventoryLayout.GetWeight(inventory.Hotbar)
+	for _, container in ipairs(InventoryLayout.STORAGE) do
+		total += InventoryLayout.GetWeight(inventory[container])
+	end
+	return total
+end
+
+-- What they can carry without trouble, given what they wear.
+function InventoryLayout.GetCapacity(equipment)
+	local total = 0
+	for _, container in ipairs(InventoryLayout.STORAGE) do
+		total += InventoryLayout.MostWeight(container, equipment)
+	end
+	return total
+end
+
+-- How much of that the player carries: 1 is all of it, and there can be more.
+function InventoryLayout.GetLoad(inventory)
+	return InventoryLayout.GetTotalWeight(inventory) / InventoryLayout.GetCapacity(inventory.Equipment)
 end
 
 -- Whether an item can be put in that slot, given what the player wears.
@@ -79,7 +136,7 @@ function InventoryLayout.Accepts(container, slot, itemId, equipment)
 		local kind = InventoryLayout.HOTBAR[slot]
 		return kind == ANY or kind == item.slot
 	end
-	return container == "Crate"
+	return container == "Stash" or InventoryLayout.IsCrate(container)
 end
 
 -- Where the item is worn or carried ready to use: a list of { container, slot }, best first.

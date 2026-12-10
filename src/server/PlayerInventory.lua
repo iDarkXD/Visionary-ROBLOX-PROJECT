@@ -8,21 +8,32 @@
 	false. The containers are explained in InventoryLayout.
 
 	It is all saved from one visit to the next (see PlayerData). Whoever dies loses what they
-	carry, but not their stash (see DeathLoot).
+	carry, but not their stash (see DeathLoot), nor their money (see Currencies).
 
 	InventoryAction, from the client:
 		"Move", fromContainer, fromSlot, toContainer, toSlot
 		"Quick", container, slot    equips it, or puts it where loot is carried; with the vault
 		                            open, from where loot is carried to the vault
-		"TakeAll"                   everything in the crate, to where loot is carried
-		"StoreAll"                  and the other way round, with the vault open
-		"CloseCrate"
+		"TakeAll", crate            everything in it, to where loot is carried
+		"StoreAll"                  from there to the vault, if it is open
+		"Sort"                      puts in order what they carry there
+		"Drop", container, slot     leaves it on the ground, in a bag
+		"CloseVault"
+
+	InventoryState, to the client: state, message?, isGood? (it is good news). The state has each
+	container of InventoryLayout, and besides:
+		Crates    a list of { key (its name as a container), title, rarity, contents }
+		atVault   whether the vault is open
+		show      the container that the player has just opened, to show it to them
+		wallet    { earned = { [currency] = amount }, spent = the same,
+		          log = { { currency, amount, what, at }... } }, only if it has changed
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Currencies = require(Shared:WaitForChild("Currencies"))
 local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local PlayerData = require(script.Parent.PlayerData)
@@ -32,30 +43,39 @@ local PlayerInventory = {}
 local FULL, VAULT_FULL = "Inventory full", "The vault is full"
 local POCKETS_FULL = "No room for what is in its pockets"
 local NOT_LOADED = "Your things could not be loaded. What you get this time will not be saved"
+local START_MONEY = { Virions = 150 } -- TODO: decision pending.
 local SAVE_SECONDS = 120
 local SHOTS_SECONDS = 0.2 -- How often, at most, the player is told about the shots they make.
+-- Of what the player earns and spends: how much is remembered, and the seconds between two things
+-- of the same kind to count as one.
+local LOG_LENGTH, LOG_TOGETHER = 30, 120
 
--- [player] = { [container] = { entry or false... }, Stash = the same, crate (what is open: see
--- OpenCrate) }, once loaded.
+-- [player] = { [container] = { entry or false... }, Stash = the same, crates (the ones they can
+-- reach: see SetCrates), vault (the hitbox of the one they have open), money ({ [currency] =
+-- amount }), wallet (see the state), hasNewWallet, record (see GetRecord) }, once loaded.
 local inventories = {}
 local listeners, leavingListeners = {}, {}
 local isClosing = false -- The server.
+local placeBag -- See OnDropped.
 local actionRemote, stateRemote
 
--- isGood: the message is good news.
-local function send(player, message, isGood)
+-- isGood: the message is good news. show: a container that they have just opened.
+local function send(player, message, isGood, show)
 	local inventory = inventories[player]
 	if not inventory then
 		return
 	end
-	local crate = inventory.crate
 	local state = {
-		Crate = crate and crate.contents or nil,
-		crateRarity = crate and crate.rarity or nil,
-		crateTitle = crate and crate.title or nil,
-		atVault = crate and crate.isVault or nil,
+		Crates = {},
 		Stash = inventory.Stash,
+		atVault = inventory.vault ~= nil,
+		show = show,
+		wallet = inventory.hasNewWallet and inventory.wallet or nil,
 	}
+	inventory.hasNewWallet = false
+	for _, crate in ipairs(inventory.crates) do
+		table.insert(state.Crates, { key = crate.key, title = crate.title, rarity = crate.rarity, contents = crate.contents })
+	end
 	for container in pairs(InventoryLayout.SIZES) do
 		state[container] = inventory[container]
 	end
@@ -65,11 +85,24 @@ local function send(player, message, isGood)
 	end
 end
 
-local function contentsOf(inventory, container)
-	if container == "Crate" then
-		return inventory.crate and inventory.crate.contents
+-- The crate with that name, if the player can reach it.
+local function crateNamed(inventory, container)
+	for _, crate in ipairs(inventory.crates) do
+		if crate.key == container then
+			return crate
+		end
 	end
-	return InventoryLayout.SIZES[container] and inventory[container]
+	return nil
+end
+
+local function contentsOf(inventory, container)
+	if container == "Stash" then
+		return inventory.vault and inventory.Stash
+	elseif InventoryLayout.SIZES[container] then
+		return inventory[container]
+	end
+	local crate = crateNamed(inventory, container)
+	return crate and crate.contents
 end
 
 -- Turns what a client sent into a spot, or nil if there is no such slot.
@@ -94,8 +127,10 @@ local function stackRoom(entry, other)
 	return stack - other.amount
 end
 
-local function isAtVault(inventory)
-	return inventory.crate ~= nil and inventory.crate.isVault == true
+-- Whether `entry` fits where that spot is without going over the weight that place is for.
+local function isLightFor(inventory, spot, entry)
+	local most = InventoryLayout.MostWeight(spot.container, inventory.Equipment)
+	return InventoryLayout.GetWeight(spot.contents) + ItemCatalog.GetWeight(entry) <= most
 end
 
 -- Calls fn(spot) for each slot where the player can carry loot, or for those of the vault,
@@ -103,7 +138,7 @@ end
 local function eachSpot(inventory, ofVault, fn)
 	if ofVault then
 		for slot = 1, #inventory.Stash do
-			if fn({ container = "Crate", slot = slot, contents = inventory.Stash }) then
+			if fn({ container = "Stash", slot = slot, contents = inventory.Stash }) then
 				return
 			end
 		end
@@ -118,44 +153,58 @@ local function eachSpot(inventory, ofVault, fn)
 	end
 end
 
-local function emptySpot(inventory, ofVault)
-	local found
+-- One that `entry` is not too heavy for, if there is any.
+local function emptySpot(inventory, ofVault, entry)
+	local light, heavy
 	eachSpot(inventory, ofVault, function(spot)
 		if not spot.contents[spot.slot] then
-			found = spot
+			light = isLightFor(inventory, spot, entry) and spot or nil
+			heavy = heavy or spot
 		end
-		return found ~= nil
+		return light ~= nil
 	end)
-	return found
+	return light or heavy
 end
 
 -- After changing clothes, moves what was in pockets that are gone to wherever it fits.
 -- Returns false, leaving everything as it was, if it does not fit.
 local function settlePockets(inventory)
 	local moves = {}
-	for _, container in ipairs(InventoryLayout.STORAGE) do
+	-- Returns whether it fits somewhere else.
+	local function moveOut(contents, slot)
+		local entry = contents[slot]
+		local spot = emptySpot(inventory, false, entry)
+		if spot then
+			spot.contents[spot.slot], contents[slot] = entry, false
+			table.insert(moves, { spot = spot, contents = contents, slot = slot })
+		end
+		return spot ~= nil
+	end
+	local function settle(container)
 		local contents = inventory[container]
-		for slot = InventoryLayout.Usable(container, inventory.Equipment) + 1, #contents do
-			local entry = contents[slot]
-			local spot = entry and emptySpot(inventory, false)
-			if spot then
-				spot.contents[spot.slot], contents[slot] = entry, false
-				table.insert(moves, { spot = spot, contents = contents, slot = slot })
-			elseif entry then
-				for i = #moves, 1, -1 do
-					local done = moves[i]
-					done.contents[done.slot] = done.spot.contents[done.spot.slot]
-					done.spot.contents[done.spot.slot] = false
-				end
+		local usable = InventoryLayout.Usable(container, inventory.Equipment)
+		for slot = #contents, usable + 1, -1 do
+			if contents[slot] and not moveOut(contents, slot) then
 				return false
 			end
+		end
+		return true
+	end
+	for _, container in ipairs(InventoryLayout.STORAGE) do
+		if container ~= "Bag" and not settle(container) then
+			for i = #moves, 1, -1 do
+				local done = moves[i]
+				done.contents[done.slot] = done.spot.contents[done.spot.slot]
+				done.spot.contents[done.spot.slot] = false
+			end
+			return false
 		end
 	end
 	return true
 end
 
--- Moves what is in a slot to another: stacks it, or swaps it with what was there. Returns
--- whether anything changed, and why not if there is something to tell the player.
+-- Moves what is in a slot to another: stacks it, or swaps it with what was there. Returns whether
+-- anything changed, and why not if there is something to tell the player.
 local function move(inventory, from, to)
 	local entry = from.contents[from.slot]
 	if not entry or (from.contents == to.contents and from.slot == to.slot) or not accepts(inventory, to, entry) then
@@ -163,8 +212,9 @@ local function move(inventory, from, to)
 	end
 
 	local other = to.contents[to.slot]
-	local moved = math.min(stackRoom(entry, other), entry.amount or 0)
-	if moved > 0 then
+	local stacked = stackRoom(entry, other)
+	if stacked > 0 then
+		local moved = math.min(stacked, entry.amount)
 		other.amount += moved
 		entry.amount -= moved
 		if entry.amount == 0 then
@@ -185,25 +235,33 @@ local function move(inventory, from, to)
 end
 
 -- To where loot is carried, or to the vault: stacks it on what there is and puts the rest in
--- the first empty slot.
+-- the first empty slots, better where it is not too heavy.
 local function store(inventory, from, inVault)
-	local changed = false
-	eachSpot(inventory, inVault, function(spot)
-		local entry = from.contents[from.slot]
-		if entry and stackRoom(entry, spot.contents[spot.slot]) > 0 then
-			changed = move(inventory, from, spot) or changed
-		end
-		return not from.contents[from.slot]
+	local changed, reason = false, nil
+	local function try(isFor)
+		eachSpot(inventory, inVault, function(spot)
+			local entry = from.contents[from.slot]
+			if entry and isFor(entry, spot.contents[spot.slot], spot) then
+				local moved, why = move(inventory, from, spot)
+				changed = moved or changed
+				reason = why or reason
+			end
+			return not from.contents[from.slot]
+		end)
+	end
+	try(function(entry, other)
+		return stackRoom(entry, other) > 0
+	end)
+	try(function(entry, other, spot)
+		return not other and isLightFor(inventory, spot, entry)
+	end)
+	try(function(_, other)
+		return not other
 	end)
 	if not from.contents[from.slot] then
 		return true
 	end
-	local spot = emptySpot(inventory, inVault)
-	if not spot then
-		return changed, inVault and VAULT_FULL or FULL
-	end
-	local moved, reason = move(inventory, from, spot)
-	return moved or changed, reason
+	return changed, reason or (inVault and VAULT_FULL or FULL)
 end
 
 -- From where loot is carried to where it is used: an empty slot if there is one, or in
@@ -234,7 +292,7 @@ local function quickMove(inventory, from)
 		return false
 	elseif not InventoryLayout.IsStorage(from.container) then
 		return store(inventory, from, false)
-	elseif isAtVault(inventory) then
+	elseif inventory.vault then
 		return store(inventory, from, true)
 	end
 	return moveToReady(inventory, from)
@@ -256,7 +314,7 @@ end
 
 local function storeEverything(inventory)
 	local changed, reason = false, nil
-	if isAtVault(inventory) then
+	if inventory.vault then
 		for _, container in ipairs(InventoryLayout.STORAGE) do
 			local moved, why = storeAll(inventory, container, true)
 			changed = moved or changed
@@ -264,6 +322,70 @@ local function storeEverything(inventory)
 		end
 	end
 	return changed, reason
+end
+
+-- What the player carries in a slot, to the ground: to an open bag next to them, or to a new one.
+-- Returns whether it could be done, why not, and the container where it is if it is not new.
+local function drop(player, inventory, from)
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if not InventoryLayout.SIZES[from.container] or not humanoid or humanoid.Health <= 0 then
+		return false -- It is not on them, or there is nobody to drop it.
+	end
+	for _, crate in ipairs(inventory.crates) do
+		local slot = crate.isBag and crate.contents and table.find(crate.contents, false)
+		if slot then
+			local changed, why = move(inventory, from, { container = crate.key, slot = slot, contents = crate.contents })
+			return changed, why, crate.key
+		end
+	end
+	local entries = { false }
+	local changed, why = move(inventory, from, { container = InventoryLayout.CRATE, slot = 1, contents = entries })
+	if changed then
+		placeBag(player, entries)
+	end
+	return changed, why
+end
+
+-- Weapons first and what is worth less last.
+local function goesBefore(entry, other)
+	local item, otherItem = ItemCatalog.ITEMS[entry.id], ItemCatalog.ITEMS[other.id]
+	local kind, otherKind = table.find(ItemCatalog.CATEGORIES, item.category), table.find(ItemCatalog.CATEGORIES, otherItem.category)
+	if kind ~= otherKind then
+		return kind < otherKind
+	end
+	local rarity = ItemCatalog.RARITIES[entry.rarity or item.rarity].order
+	local otherRarity = ItemCatalog.RARITIES[other.rarity or otherItem.rarity].order
+	if rarity ~= otherRarity then
+		return rarity > otherRarity
+	elseif entry.id ~= other.id then
+		return entry.id < other.id
+	end
+	return (entry.amount or 1) > (other.amount or 1)
+end
+
+-- Where loot is carried: what is in each place, in order and with its stacks together.
+local function sort(inventory)
+	for _, container in ipairs(InventoryLayout.STORAGE) do
+		local contents, entries = inventory[container], {}
+		for slot, entry in ipairs(contents) do
+			for _, other in ipairs(entries) do
+				local moved = entry and math.min(stackRoom(entry, other), entry.amount or 0) or 0
+				if moved > 0 then
+					other.amount += moved
+					entry.amount -= moved
+				end
+			end
+			if entry and entry.amount ~= 0 then
+				table.insert(entries, entry)
+			end
+			contents[slot] = false
+		end
+		table.sort(entries, goesBefore)
+		for slot, entry in ipairs(entries) do
+			contents[slot] = entry
+		end
+	end
+	return true
 end
 
 ------------------------------------------------------------------------------- Saving
@@ -285,10 +407,43 @@ local function readEntry(saved)
 	}
 end
 
+local function readWallet(saved)
+	saved = type(saved) == "table" and saved or {}
+	local wallet = { earned = {}, spent = {}, log = {} }
+	for _, name in ipairs({ "earned", "spent" }) do
+		for _, currency in ipairs(Currencies.LIST) do
+			wallet[name][currency.id] = type(saved[name]) == "table" and tonumber(saved[name][currency.id]) or 0
+		end
+		if type(saved[name]) == "number" then
+			wallet[name].Virions = saved[name] -- From when there was only that.
+		end
+	end
+	for _, line in ipairs(type(saved.log) == "table" and saved.log or {}) do
+		if type(line) == "table" and type(line.amount) == "number" and type(line.what) == "string" and type(line.at) == "number" then
+			line.currency = Currencies.BY_ID[line.currency] and line.currency or "Virions"
+			table.insert(wallet.log, line)
+		end
+	end
+	return wallet
+end
+
+local function readMoney(saved)
+	local amounts = type(saved.money) == "table" and saved.money or { Virions = saved.cash }
+	local money = {}
+	for _, currency in ipairs(Currencies.LIST) do
+		local amount = amounts[currency.id]
+		money[currency.id] = type(amount) == "number" and math.max(0, math.floor(amount)) or START_MONEY[currency.id] or 0
+	end
+	return money
+end
+
 -- The inventory that was saved. What does not fit where it was, because the game has changed,
 -- goes to the stash.
 local function fromSaved(saved)
-	local inventory, misplaced = { Equipment = {} }, {}
+	local inventory, misplaced = { Equipment = {}, crates = {}, hasNewWallet = true }, {}
+	inventory.money = readMoney(saved)
+	inventory.wallet = readWallet(saved.wallet)
+	inventory.record = type(saved.record) == "table" and saved.record or {}
 	local function read(container, size)
 		local contents = table.create(size, false)
 		for slot, value in ipairs(type(saved[container]) == "table" and saved[container] or {}) do
@@ -310,7 +465,7 @@ local function fromSaved(saved)
 		end
 	end
 	for _, entry in ipairs(misplaced) do
-		local spot = emptySpot(inventory, true)
+		local spot = emptySpot(inventory, true, entry)
 		if spot then
 			spot.contents[spot.slot] = entry
 		else
@@ -321,7 +476,7 @@ local function fromSaved(saved)
 end
 
 local function toSave(inventory)
-	local data = { Stash = inventory.Stash }
+	local data = { Stash = inventory.Stash, money = inventory.money, wallet = inventory.wallet, record = inventory.record }
 	for container in pairs(InventoryLayout.SIZES) do
 		data[container] = inventory[container]
 	end
@@ -337,11 +492,17 @@ end
 
 -------------------------------------------------------------------------------
 
--- Everyone looting the crate sees what is taken from it or left in it.
-local function sendCrate(crate, except)
-	for player, inventory in pairs(inventories) do
-		if inventory.crate == crate and player ~= except then
-			send(player)
+-- What is in one of those containers, if it is a crate, has changed: everybody around it sees it.
+local function tellOfCrates(player, containers)
+	for container in pairs(containers) do
+		local crate = crateNamed(inventories[player], container)
+		if crate then
+			for other, inventory in pairs(inventories) do
+				if other ~= player and table.find(inventory.crates, crate) then
+					send(other)
+				end
+			end
+			crate.onChanged()
 		end
 	end
 end
@@ -350,23 +511,28 @@ local function onAction(player, action, container, slot, toContainer, toSlot)
 	local inventory = inventories[player]
 	if not inventory then
 		return
-	elseif action == "CloseCrate" then
-		PlayerInventory.CloseCrate(player)
+	elseif action == "CloseVault" then
+		PlayerInventory.CloseVault(player)
 		return
 	end
 
-	local crate = inventory.crate
 	local changed, message
 	if action == "TakeAll" then
-		changed, message = storeAll(inventory, "Crate", false)
+		if crateNamed(inventory, container) then
+			changed, message = storeAll(inventory, container, false)
+		end
 	elseif action == "StoreAll" then
 		changed, message = storeEverything(inventory)
+	elseif action == "Sort" then
+		changed = sort(inventory)
 	else
 		local from = readSpot(inventory, container, slot)
 		if not from then
 			return
 		elseif action == "Quick" then
 			changed, message = quickMove(inventory, from)
+		elseif action == "Drop" then
+			changed, message, toContainer = drop(player, inventory, from)
 		elseif action == "Move" then
 			local to = readSpot(inventory, toContainer, toSlot)
 			if to then
@@ -375,12 +541,11 @@ local function onAction(player, action, container, slot, toContainer, toSlot)
 		end
 	end
 
+	if changed then
+		tellOfCrates(player, { [container or ""] = true, [toContainer or ""] = true })
+	end
 	if changed or message then
 		send(player, message)
-	end
-	if changed and crate then
-		sendCrate(crate, player)
-		crate.onChanged()
 	end
 end
 
@@ -395,50 +560,65 @@ function PlayerInventory.OnLeaving(listener)
 	table.insert(leavingListeners, listener)
 end
 
--- Shows the player a short message.
-function PlayerInventory.Notify(player, message)
-	send(player, message)
+-- place(player, entries) is how what a player drops is left on the ground (see Drops).
+function PlayerInventory.OnDropped(place)
+	placeBag = place
 end
 
--- Starts looting a crate: { rarity, title, hitbox (the part it is in), contents, onChanged() }.
-function PlayerInventory.OpenCrate(player, crate)
+-- Shows the player a short message. isGood: it is good news.
+function PlayerInventory.Notify(player, message, isGood)
+	send(player, message, isGood)
+end
+
+local function areSame(list, other)
+	if #list ~= #other then
+		return false
+	end
+	for i, value in ipairs(list) do
+		if value ~= other[i] then
+			return false
+		end
+	end
+	return true
+end
+
+-- The crates that the player can take things from, and leave them in: a list of { key (a name of
+-- its own, that starts with InventoryLayout.CRATE), title, rarity, contents, onChanged() }.
+function PlayerInventory.SetCrates(player, crates)
 	local inventory = inventories[player]
-	if inventory then
-		inventory.crate = crate
+	if inventory and not areSame(inventory.crates, crates) then
+		inventory.crates = crates
 		send(player)
 	end
+end
+
+-- Opens their inventory, with that container in sight.
+function PlayerInventory.Show(player, container)
+	send(player, nil, nil, container)
 end
 
 -- Opens their stash, at the vault with that hitbox.
 function PlayerInventory.OpenVault(player, hitbox)
 	local inventory = inventories[player]
 	if inventory then
-		PlayerInventory.OpenCrate(player, {
-			isVault = true,
-			title = "Vault",
-			hitbox = hitbox,
-			contents = inventory.Stash,
-			onChanged = function() end,
-		})
+		inventory.vault = hitbox
+		PlayerInventory.Show(player, "Stash")
 	end
 end
 
-function PlayerInventory.CloseCrate(player)
+function PlayerInventory.CloseVault(player)
 	local inventory = inventories[player]
-	if inventory and inventory.crate then
-		local wasVault = isAtVault(inventory)
-		inventory.crate = nil
+	if inventory and inventory.vault then
+		inventory.vault = nil
 		send(player)
-		if wasVault then
-			save(player)
-		end
+		save(player)
 	end
 end
 
--- The crate the player is looting, or nil.
-function PlayerInventory.GetCrate(player)
+-- The hitbox of the vault that the player has open, or nil.
+function PlayerInventory.GetVault(player)
 	local inventory = inventories[player]
-	return inventory and inventory.crate
+	return inventory and inventory.vault
 end
 
 -- What the player wears: { entry or false... }, or nil.
@@ -489,6 +669,38 @@ function PlayerInventory.Count(player, itemId)
 	return total
 end
 
+-- Takes that many units of an item from the player. Returns whether they had them.
+function PlayerInventory.Take(player, itemId, amount)
+	if PlayerInventory.Count(player, itemId) < amount then
+		return false
+	end
+	eachCarried(inventories[player], itemId, function(contents, slot, entry)
+		local taken = math.min(amount, entry.amount or 1)
+		amount -= taken
+		if taken == (entry.amount or 1) then
+			contents[slot] = false
+		else
+			entry.amount -= taken
+		end
+	end)
+	send(player)
+	return true
+end
+
+-- Takes from the player what they carry in a slot, if it is that item. Returns it, or nil.
+function PlayerInventory.TakeFrom(player, container, slot, itemId)
+	local inventory = inventories[player]
+	local isCarried = container == "Hotbar" or InventoryLayout.IsStorage(container)
+	local spot = inventory and isCarried and readSpot(inventory, container, slot)
+	local entry = spot and spot.contents[spot.slot]
+	if not entry or entry.id ~= itemId then
+		return nil
+	end
+	spot.contents[spot.slot] = false
+	send(player)
+	return entry
+end
+
 -- Puts up to that many shots in a weapon of the player (what is in some slot of theirs), from
 -- the ammo they carry.
 function PlayerInventory.Load(player, weapon, most)
@@ -530,26 +742,91 @@ function PlayerInventory.Shoot(player, weapon)
 	return true
 end
 
--- Gives something to the player, where they carry loot or on top of what they have of it at
--- hand. What does not fit is left in `entry`. Returns whether it all did.
-function PlayerInventory.Give(player, entry)
-	local inventory = inventories[player]
-	if not inventory then
-		return false
-	end
-	local news = ("+%d %s"):format(entry.amount or 1, ItemCatalog.ITEMS[entry.id].name)
-	local from = { container = "Crate", slot = 1, contents = { entry } }
+-- Where they carry loot, or on top of what they have of it at hand. Returns why not all of it,
+-- if that is so.
+local function give(inventory, entry)
+	local from = { container = InventoryLayout.CRATE, slot = 1, contents = { entry } }
 	for slot, other in ipairs(inventory.Hotbar) do
 		if stackRoom(entry, other) > 0 then
 			move(inventory, from, { container = "Hotbar", slot = slot, contents = inventory.Hotbar })
 		end
 	end
+	local _, reason
 	if from.contents[1] then
-		store(inventory, from, false)
+		_, reason = store(inventory, from, false)
 	end
-	local fits = not from.contents[1]
-	send(player, fits and news or FULL, fits)
+	return reason
+end
+
+-- Gives the player a list of things. What does not fit is left in it. Returns whether it all did.
+-- `extra`, if there is any, is told with the news.
+function PlayerInventory.GiveAll(player, entries, extra)
+	local inventory = inventories[player]
+	if not inventory then
+		return false
+	end
+	local news, problem = { extra }, nil
+	for i = #entries, 1, -1 do
+		local entry = entries[i]
+		local had = entry.amount or 1
+		local reason = give(inventory, entry)
+		local fits = not reason
+		problem = reason or problem
+		local given = fits and had or had - (entry.amount or 1)
+		if fits then
+			table.remove(entries, i)
+		end
+		if given > 0 then
+			table.insert(news, ("+%d %s"):format(given, ItemCatalog.ITEMS[entry.id].name))
+		end
+	end
+	local fits = #entries == 0
+	send(player, problem or table.concat(news, "   "), fits)
 	return fits
+end
+
+-- The same with one thing.
+function PlayerInventory.Give(player, entry)
+	return PlayerInventory.GiveAll(player, { entry })
+end
+
+-- currency: the id of one (see Currencies).
+function PlayerInventory.GetMoney(player, currency)
+	local inventory = inventories[player]
+	return inventory and inventory.money[currency] or 0
+end
+
+-- Gives money to the player, or takes it if `amount` is negative. `what`: what for, for them to
+-- read. Returns false, without doing it, if they do not have that much.
+function PlayerInventory.AddMoney(player, currency, amount, what)
+	local inventory = inventories[player]
+	if not inventory or inventory.money[currency] + amount < 0 then
+		return false
+	end
+	inventory.money[currency] += amount
+	player:SetAttribute(currency, inventory.money[currency])
+
+	local wallet, now = inventory.wallet, os.time()
+	wallet.earned[currency] += math.max(0, amount)
+	wallet.spent[currency] += math.max(0, -amount)
+	local last = wallet.log[1]
+	if last and last.currency == currency and last.what == what and (last.amount > 0) == (amount > 0) and now - last.at < LOG_TOGETHER then
+		last.amount += amount
+		last.at = now
+	elseif amount ~= 0 then
+		table.insert(wallet.log, 1, { currency = currency, amount = amount, what = what, at = now })
+		wallet.log[LOG_LENGTH + 1] = nil
+	end
+	inventory.hasNewWallet = true
+	send(player)
+	return true
+end
+
+-- What others want to keep of the player, saved with what they carry: a table they can change. Nil
+-- until it is loaded.
+function PlayerInventory.GetRecord(player)
+	local inventory = inventories[player]
+	return inventory and inventory.record
 end
 
 -- Takes from the player everything they carry. Returns it as a list.
@@ -559,7 +836,7 @@ function PlayerInventory.Empty(player)
 	if not inventory then
 		return entries
 	end
-	inventory.crate = nil
+	inventory.vault = nil
 	for _, container in ipairs({ "Hotbar", "Equipment", table.unpack(InventoryLayout.STORAGE) }) do
 		for slot, entry in ipairs(inventory[container]) do
 			if entry then
@@ -587,6 +864,9 @@ local function onPlayerAdded(player)
 		return
 	end
 	inventories[player] = fromSaved(saved or {})
+	for currency, amount in pairs(inventories[player].money) do
+		player:SetAttribute(currency, amount)
+	end
 	send(player, not saved and NOT_LOADED or nil)
 end
 

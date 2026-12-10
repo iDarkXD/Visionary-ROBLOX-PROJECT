@@ -132,6 +132,18 @@ local function magazine(piece)
 	piece.Name = "Magazine"
 end
 
+-- A frame with glass, to look through it, and a red dot in its middle: there goes the bullet.
+local function holographicSight(k, middle)
+	k.block(v(0.34, 0.06, 0.3), middle + v(0, -0.16, 0), BLACK)
+	k.block(v(0.22, 0.03, 0.3), middle + v(0, 0.15, 0), BLACK)
+	for _, side in ipairs({ -1, 1 }) do
+		k.block(v(0.22, 0.32, 0.03), middle + v(0, 0, side * 0.15), BLACK)
+	end
+	local glass = k.block(v(0.02, 0.28, 0.28), middle, LENS)
+	glass.Transparency = 0.85
+	k.ellipsoid(v(0.05, 0.025, 0.025), middle - v(0.03, 0, 0), rgb(255, 40, 30), M.Neon)
+end
+
 -- id -> function(kit), returning the icon angles (or nil for the default ones).
 local ITEMS = {}
 
@@ -159,8 +171,7 @@ function ITEMS.AssaultRifle(k)
 	magazine(k.block(v(0.36, 0.45, 0.18), v(0.24, -0.45, 0), TAN, nil, 0, 0, 8))
 	magazine(k.block(v(0.36, 0.42, 0.18), v(0.34, -0.82, 0), TAN, nil, 0, 0, 20))
 	k.block(v(0.5, 0.12, 0.18), v(-0.05, 0.37, 0), BLACK)
-	k.cylinder(0.3, 0.55, "x", v(-0.05, 0.54, 0), GUN_DARK)
-	k.cylinder(0.24, 0.57, "x", v(-0.05, 0.54, 0), LENS)
+	holographicSight(k, v(-0.05, 0.56, 0))
 	return GUN_ANGLES
 end
 
@@ -229,8 +240,7 @@ function ITEMS.Smg(k)
 	k.cylinder(0.07, 0.85, "x", v(-1.12, 0.14, 0.08), STEEL, M.Metal)
 	k.cylinder(0.07, 0.85, "x", v(-1.12, 0.14, -0.08), STEEL, M.Metal)
 	k.block(v(0.1, 0.5, 0.26), v(-1.56, 0, 0), BLACK)
-	k.block(v(0.3, 0.3, 0.2), v(0.05, 0.42, 0), BLACK)
-	k.block(v(0.32, 0.18, 0.12), v(0.05, 0.45, 0), rgb(255, 90, 80))
+	holographicSight(k, v(0.05, 0.46, 0))
 	return GUN_ANGLES
 end
 
@@ -266,6 +276,20 @@ function ITEMS.Machete(k)
 	end
 	k.block(v(0.14, 0.36, 0.22), v(-1.1, -0.05, 0), GUN_DARK, M.Metal, 0, 0, 4)
 	return v(6, -20, 40)
+end
+
+function ITEMS.Flashlight(k)
+	k.cylinder(0.3, 1.1, "x", v(-0.25, 0, 0), GUN_DARK, M.Metal)
+	for i = 0, 4 do
+		k.cylinder(0.32, 0.05, "x", v(-0.6 + i * 0.14, 0, 0), BLACK)
+	end
+	k.cylinder(0.34, 0.14, "x", v(-0.85, 0, 0), GUN, M.Metal)
+	k.cylinder(0.4, 0.16, "x", v(0.36, 0, 0), GUN, M.Metal)
+	k.cylinder(0.54, 0.36, "x", v(0.6, 0, 0), GUN_DARK, M.Metal)
+	k.cylinder(0.58, 0.08, "x", v(0.76, 0, 0), BLACK, M.Metal)
+	k.cylinder(0.46, 0.04, "x", v(0.8, 0, 0), rgb(255, 243, 220), M.Glass).Name = "Lens"
+	k.block(v(0.18, 0.08, 0.12), v(0.1, 0.16, 0), RED)
+	return v(8, -24, 34)
 end
 
 -- Not an item: what crates are broken open with (see HeldItem).
@@ -789,6 +813,13 @@ function Builder.Install(onlyId)
 	folder.Name = "ItemModels"
 	for id in pairs(ITEMS) do
 		buildModel(id).Parent = folder
+	end
+	-- The models that are not made here are kept.
+	local previous = ReplicatedStorage:FindFirstChild(folder.Name)
+	for _, model in ipairs(previous and previous:GetChildren() or {}) do
+		if not folder:FindFirstChild(model.Name) then
+			model.Parent = folder
+		end
 	end
 	replace(ReplicatedStorage, folder)
 end

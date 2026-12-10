@@ -3,9 +3,11 @@
 
 	How the player moves, besides walking (the keys are in Inputs):
 		Run      while there is stamina
-		Crouch   and stand up again. While running, slide
+		Crouch   and stand up again. While running, slide; again, to stop sliding
 		Dive     throw themself to the ground, and stand up again
 		Jumping also stands up
+	Whoever carries too much is slow, and cannot slide or dive; with even more, they cannot move
+	(see InventoryLayout).
 
 	The player's own client moves the character. The server puts its stance (a name of STANCES,
 	or nothing when standing) in the attribute "Stance" of the character, and how high it looks in
@@ -15,14 +17,21 @@
 		Movement.GetStamina() -> 0 to 1, whether the player has to recover before running again
 		Movement.GetStance()  -> a name of STANCES
 		Movement.IsRunning()  -> boolean
+		Movement.GetBurden()  -> "Heavy" or "Stuck", for what they carry, or nil
+		Movement.IsThrown()   -> whether they are sliding or diving, rather than on their feet
+		Movement.SetAiming(aiming)  -- Meanwhile, slowly and without running (see Aiming).
+		Movement.Push(velocity)     -- Something throws the player.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local ItemCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemCatalog"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
+local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local Inputs = require(script.Parent:WaitForChild("Inputs"))
+local InventoryClient = require(script.Parent:WaitForChild("InventoryClient"))
 
 local Movement = {}
 
@@ -31,18 +40,29 @@ local Movement = {}
 local STANCES = {
 	Stand = { speed = 1, drop = 0, camera = 0 },
 	Crouch = { speed = 0.5, drop = 1, camera = 0 },
-	Slide = { speed = 1, drop = 1.7, camera = 0.5 },
-	Dive = { speed = 1, drop = 1.2, camera = 0.9 },
+	Slide = { speed = 0.5, drop = 1.7, camera = 0.5 },
+	Dive = { speed = 0.28, drop = 1.2, camera = 0.9 },
 	Prone = { speed = 0.28, drop = 1.7, camera = 1.5 },
 }
 local STAND = "Stand"
 local RUN_SPEED = 1.5 -- Times the normal walking speed.
+local AIM_SPEED = 0.65 -- Besides.
+-- And for what they carry. Not exactly 0, because the speed is scaled, and scaled back.
+local BURDEN_SPEED = { Heavy = 0.4, Stuck = 0.001 }
 local RESPONSE = 14 -- How fast the body goes from one stance to another.
 
-local SLIDE_SECONDS = 0.85
-local SLIDE_SPEED, SLIDE_END_SPEED = 36, 14 -- Studs per second.
-local DIVE_SPEED, DIVE_LIFT = 32, 24
-local DIVE_MIN_SECONDS, DIVE_PUSH_SECONDS = 0.25, 0.9
+-- Sliding and diving. Speeds are in studs per second; running is 24.
+local SLIDE_SPEED, SLIDE_END_SPEED = 46, 19
+local SLIDE_BRAKE = 25 -- What it slows down each second, on flat ground...
+local SLOPE_PULL = 55 -- ...and what the steepest slope adds to that, or takes from it.
+local MAX_SLIDE_SPEED, MAX_SLIDE_SECONDS = 60, 2.5
+local SLOPE_DEPTH = 8 -- Studs under the player where the ground is looked for.
+local SLIDE_TURN = 1.6 -- Radians per second that the player can turn while sliding.
+local SLIDE_STOP_SECONDS = 0.25 -- Before this, it cannot be stopped.
+local DIVE_SPEED, DIVE_LIFT = 44, 36
+local DIVE_MIN_SECONDS, DIVE_MAX_SECONDS = 0.25, 1.2
+local SKID_SPEED, SKID_BRAKE, SKID_END_SPEED = 30, 60, 5 -- On their belly, after a dive.
+local CRASH_SECONDS, CRASH_SHARE = 0.12, 0.3 -- Going slower than that share of what they should, they have hit something.
 
 -- TODO: decision pending (stamina balance).
 local MAX_STAMINA = 100
@@ -56,14 +76,17 @@ local LOOK_SECONDS, LOOK_STEP = 0.1, 3 -- How often the server is told how high 
 
 local player = Players.LocalPlayer
 
--- The local character: { character, humanoid, root, stance, since (when it took it), direction
--- (of the slide or dive), standingHeight (nil while standing), speed, cameraDrop }.
+-- The local character: { character, humanoid, root, stance, since (when it took it), thrown (the
+-- speed it slides at, or dives), direction (where to), standingHeight (nil while standing),
+-- speed, cameraDrop, cannotJump }.
 local own
 
 local stamina = MAX_STAMINA
 local lastSpent = 0
 local exhausted = false
 local running = false
+local aiming = false
+local burden -- See Movement.GetBurden.
 local runToggled = false -- Without a keyboard, the button does not have to be held.
 local sentLook, sentLookAt = 0, 0
 
@@ -111,12 +134,15 @@ local function setStance(stance)
 	end
 	own.stance = stance
 	own.since = os.clock()
+	own.thrown = nil
 	ReplicatedStorage.SetStance:FireServer(stance)
 end
 
--- Moves the character along the ground, leaving alone whether it rises or falls.
-local function push(speed)
-	local velocity = own.direction * speed
+-- Moves the character along the ground, leaving alone whether it rises or falls. Its own legs
+-- push too, or else they would be a brake (see updateOwn).
+local function push()
+	local velocity = own.direction * own.thrown
+	own.humanoid:Move(own.direction)
 	own.root.AssemblyLinearVelocity = Vector3.new(velocity.X, own.root.AssemblyLinearVelocity.Y, velocity.Z)
 end
 
@@ -124,15 +150,28 @@ local function slide()
 	spend(SLIDE_COST)
 	own.direction = own.humanoid.MoveDirection.Unit
 	setStance("Slide")
+	own.thrown = SLIDE_SPEED
+end
+
+local function wantsToRun()
+	if Inputs.IsKeyboard() then
+		return Inputs.IsDown("Run")
+	end
+	return runToggled
+end
+
+local function stopSliding()
+	setStance(wantsToRun() and STAND or "Crouch")
 end
 
 local function dive()
 	spend(DIVE_COST)
 	own.direction = own.humanoid.MoveDirection.Unit
 	setStance("Dive")
+	own.thrown = DIVE_SPEED
 	own.humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
-	push(DIVE_SPEED)
-	own.root.AssemblyLinearVelocity += Vector3.new(0, DIVE_LIFT, 0)
+	push()
+	own.root.AssemblyLinearVelocity = own.direction * DIVE_SPEED + Vector3.yAxis * DIVE_LIFT
 end
 
 -- Whether the player can change their stance right now.
@@ -141,9 +180,13 @@ local function isFree()
 end
 
 local function onCrouch()
-	if not isFree() then
+	if own and own.stance == "Slide" then
+		if os.clock() - own.since > SLIDE_STOP_SECONDS then
+			setStance("Crouch")
+		end
+	elseif not isFree() then
 		return
-	elseif running and isGrounded() and canSpend(SLIDE_COST) then
+	elseif running and isGrounded() and not burden and canSpend(SLIDE_COST) then
 		slide()
 	else
 		setStance(own.stance == "Crouch" and STAND or "Crouch")
@@ -155,6 +198,8 @@ local function onDive()
 		return
 	elseif own.stance == "Prone" then
 		setStance(STAND)
+	elseif burden then
+		return
 	elseif isMoving() and isGrounded() and canSpend(DIVE_COST) then
 		dive()
 	else
@@ -167,13 +212,6 @@ local function onRun()
 	if isFree() then
 		setStance(STAND)
 	end
-end
-
-local function wantsToRun()
-	if Inputs.IsKeyboard() then
-		return Inputs.IsDown("Run")
-	end
-	return runToggled
 end
 
 local function watchCharacter(character)
@@ -199,32 +237,95 @@ local function watchCharacter(character)
 	end)
 end
 
--- Goes on with what takes time: sliding and diving.
-local function updateStance()
+-- How much the ground goes down ahead: from 0, flat, to 1; or up, to -1.
+local function slopeAhead()
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = { own.character }
+	params.RespectCanCollide = true
+	local hit = workspace:Raycast(own.root.Position, Vector3.yAxis * -SLOPE_DEPTH, params)
+	return hit and hit.Normal:Dot(own.direction) or 0
+end
+
+-- The player turns a little while sliding, towards where they want to go.
+local function steer(deltaTime)
+	local wanted = own.humanoid.MoveDirection
+	if wanted.Magnitude > 0.1 then
+		local angle = own.direction:Angle(wanted.Unit, Vector3.yAxis)
+		local most = SLIDE_TURN * deltaTime
+		own.direction = CFrame.Angles(0, math.clamp(angle, -most, most), 0) * own.direction
+	end
+end
+
+-- Goes on with what takes time: sliding and diving. The stance is already
+-- "Prone" while skidding after a dive.
+local function updateThrow(deltaTime)
 	local elapsed = os.clock() - own.since
+	local crashed = elapsed > CRASH_SECONDS
+		and own.root.AssemblyLinearVelocity:Dot(own.direction) < own.thrown * CRASH_SHARE
 	if own.stance == "Slide" then
-		if elapsed < SLIDE_SECONDS then
-			push(SLIDE_SPEED + (SLIDE_END_SPEED - SLIDE_SPEED) * elapsed / SLIDE_SECONDS)
-		else
-			setStance(wantsToRun() and STAND or "Crouch")
+		own.thrown = math.min(MAX_SLIDE_SPEED, own.thrown + (slopeAhead() * SLOPE_PULL - SLIDE_BRAKE) * deltaTime)
+		if crashed or own.thrown < SLIDE_END_SPEED or elapsed > MAX_SLIDE_SECONDS then
+			stopSliding()
+			return
 		end
+		steer(deltaTime)
 	elseif own.stance == "Dive" then
 		if elapsed > DIVE_MIN_SECONDS and isGrounded() then
 			setStance("Prone")
-		elseif elapsed < DIVE_PUSH_SECONDS then
-			push(DIVE_SPEED)
+			own.thrown = not crashed and SKID_SPEED or nil
+		elseif elapsed > DIVE_MAX_SECONDS or crashed then
+			own.thrown = nil -- It only falls.
+		end
+	else
+		own.thrown -= SKID_BRAKE * deltaTime
+		if crashed or own.thrown < SKID_END_SPEED then
+			own.thrown = nil
+		end
+	end
+	if own.thrown then
+		push()
+	end
+end
+
+-- A dive that has lost its speed ends too.
+local function updateFall()
+	if own.stance == "Dive" and os.clock() - own.since > DIVE_MIN_SECONDS and isGrounded() then
+		setStance("Prone")
+	end
+end
+
+local function watchBurden(state)
+	local load = InventoryLayout.GetLoad(state)
+	burden = load >= InventoryLayout.STUCK and "Stuck" or load >= InventoryLayout.HEAVY and "Heavy" or nil
+end
+
+local function updateStuck()
+	local isStuck = burden == "Stuck"
+	if isStuck ~= (own.cannotJump == true) then
+		own.cannotJump = isStuck
+		own.humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, not isStuck)
+	end
+	if isStuck and own.thrown then
+		own.thrown = nil
+		if own.stance == "Slide" then
+			setStance("Crouch")
 		end
 	end
 end
 
 local function updateOwn(deltaTime, blend)
 	local humanoid = own.humanoid
-	updateStance()
+	updateStuck()
+	if own.thrown then
+		updateThrow(deltaTime)
+	else
+		updateFall()
+	end
 
 	if exhausted or not isMoving() then
 		runToggled = false
 	end
-	running = own.stance == STAND and not exhausted and isMoving() and wantsToRun()
+	running = own.stance == STAND and not exhausted and not aiming and burden ~= "Stuck" and isMoving() and wantsToRun()
 	if running then
 		spend(RUN_COST * deltaTime)
 	elseif os.clock() - lastSpent > RECOVERY_DELAY then
@@ -232,7 +333,10 @@ local function updateOwn(deltaTime, blend)
 	end
 
 	local stance = STANCES[own.stance]
-	local speed = stance.speed * (running and RUN_SPEED or 1)
+	local speed = stance.speed * (running and RUN_SPEED or 1) * (aiming and AIM_SPEED or 1) * (BURDEN_SPEED[burden] or 1)
+	if own.thrown then
+		speed = own.thrown / (humanoid.WalkSpeed / own.speed)
+	end
 	if speed ~= own.speed then
 		-- Scaled, so that what other systems do to the speed is kept.
 		humanoid.WalkSpeed = humanoid.WalkSpeed / own.speed * speed
@@ -282,6 +386,26 @@ function Movement.IsRunning()
 	return running
 end
 
+function Movement.GetBurden()
+	return burden
+end
+
+function Movement.IsThrown()
+	return own ~= nil and own.thrown ~= nil
+end
+
+function Movement.SetAiming(isAiming)
+	aiming = isAiming
+end
+
+function Movement.Push(velocity)
+	if own and own.humanoid.Health > 0 then
+		own.thrown = nil
+		own.humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+		own.root.AssemblyLinearVelocity += velocity
+	end
+end
+
 -------------------------------------------------------------------------------
 
 local function update(deltaTime)
@@ -301,6 +425,7 @@ function Movement.Init()
 	ReplicatedStorage:WaitForChild("UseItem").OnClientEvent:Connect(function(itemId)
 		recover(ItemCatalog.ITEMS[itemId].use.stamina or 0)
 	end)
+	InventoryClient.Listen(watchBurden)
 	player.CharacterAdded:Connect(watchCharacter)
 	if player.Character then
 		task.spawn(watchCharacter, player.Character)

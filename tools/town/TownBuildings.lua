@@ -16,6 +16,17 @@ local C, M = Kit.Colors, Enum.Material
 local rgb, v3, turn, shade = Color3.fromRGB, Vector3.new, Kit.Turn, Kit.Shade
 local LYING = turn(0, 90) -- A tube across Z.
 
+-- Where somebody stands, looking at the square (see Townsfolk).
+local function spotFor(b, tag, x, z)
+	local spot = b.box(tag .. "Spot", x, 0.5, z, 2, 1, 2, C.Dark, M.SmoothPlastic, turn(180))
+	spot.Transparency = 1
+	spot.CanCollide = false
+	spot.CanQuery = false
+	spot.CanTouch = false
+	spot.CastShadow = false
+	CollectionService:AddTag(spot, tag)
+end
+
 ------------------------------------------------------------------------------- Town hall
 
 -- It stopped when everything did.
@@ -274,6 +285,8 @@ function Buildings.GeneralStore(b)
 	Kit.WallLamp(front, -3.8, 8.6, 18)
 	Kit.WallLamp(front, 3.8, 8.6)
 
+	spotFor(front, "Shop", 0, 3)
+
 	-- What is on sale today.
 	for side = -1, 1, 2 do
 		local stand = front.within("Stand", side * 11, 0, 8.6)
@@ -360,6 +373,7 @@ function Buildings.Missions(b)
 	Kit.Sign(front, 4, 12, 0.5, 15, 2.8, "MISSIONS", C.WoodDark, C.Cream)
 	Kit.WallLamp(front, 8.8, 8.4, 18)
 	Kit.Window(front, 13.4, 6.6, 4.6, 5, "lit", C.Wood)
+	spotFor(front, "Missions", 0, 4)
 	local board = front.turned(-9.4, 0, 0)
 	board.solid("Board", 0, 6, 0.5, 15, 7, 0.5, rgb(150, 112, 74), M.WoodPlanks)
 	for _, y in ipairs({ 2.6, 9.6 }) do

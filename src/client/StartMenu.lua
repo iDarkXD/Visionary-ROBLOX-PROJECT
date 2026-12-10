@@ -8,6 +8,7 @@ local InventoryLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitFor
 local InventoryClient = require(script.Parent:WaitForChild("InventoryClient"))
 local MenuScene = require(script.Parent:WaitForChild("MenuScene"))
 local StashMenu = require(script.Parent:WaitForChild("StashMenu"))
+local TopBar = require(script.Parent:WaitForChild("TopBar"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 
 local create, label, button = UiKit.create, UiKit.label, UiKit.button
@@ -24,11 +25,11 @@ local BACKGROUND_IMAGE = ""
 local MENU_CAMERA_PART_NAME = "MenuCamera"
 local MENU_CAMERA_STEP = "VisionaryStartMenuCamera"
 
-local TUTORIAL = "Leave the safe zone to explore and collect loot, but watch out for the zombies: at night there are more, and faster. Return to store it in the vault. If you die, or leave the game in the middle of a fight, you drop everything you were carrying in a chest.\n\n"
+local TUTORIAL = "Leave the safe zone to explore and collect loot, but watch out for the zombies: at night there are more, and faster. Return to store it in the vault. If you die out there, or leave the game in the middle of a fight, you drop everything you were carrying in a chest.\n\n"
 local CONTROLS = {
-	[Enum.PreferredInput.KeyboardAndMouse] = "Tab: inventory. 1-9: use slots. Click: attack. R: reload. F: flashlight. E: pick up, or hold it to open. Shift: run. C: crouch, or slide while running. Z: dive to the ground. V: switch camera. L: free the mouse in third person.",
-	[Enum.PreferredInput.Gamepad] = "Y: inventory. Bumpers: change weapon. Right trigger: attack. X: reload or pick up, or hold it to open. Press the sticks: left to run, right for the flashlight. B: crouch, or slide while running. D-pad: down to dive, up to switch camera, right and left to choose an item and use it.",
-	[Enum.PreferredInput.Touch] = "The buttons on the right are to attack, reload, run, crouch and dive, and those at the top, for the inventory, the camera and the flashlight. Tap a slot to use it, and a sign to pick something up. Hold the sign of a crate to open it.",
+	[Enum.PreferredInput.KeyboardAndMouse] = "Tab: inventory. 1-9: use slots. Click: attack, or switch on a flashlight. Right click: aim. R: reload. E: pick up, or hold it to open. Shift: run. C: crouch, or slide while running. Z: dive to the ground. V: switch camera. L: free the mouse in third person.",
+	[Enum.PreferredInput.Gamepad] = "Y: inventory. Bumpers: change weapon. Right trigger: attack, or switch on a flashlight. Left trigger: aim. X: reload or pick up, or hold it to open. Press the left stick to run. B: crouch, or slide while running. D-pad: down to dive, up to switch camera, right and left to choose an item and use it.",
+	[Enum.PreferredInput.Touch] = "The buttons on the right are to attack, aim, reload, run, crouch and dive, and those at the top, for the inventory and the camera. Attack also switches on a flashlight. Tap a slot to use it, and a sign to pick something up. Hold the sign of a crate to open it.",
 }
 
 local sections = {
@@ -184,8 +185,6 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 	})
 
 	local column = create("ScrollingFrame", gui, {
-		Position = UDim2.fromOffset(20, 64), -- Below the Roblox top bar buttons.
-		Size = UDim2.new(1, -40, 1, -76),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		CanvasSize = UDim2.fromOffset(0, 0),
@@ -208,13 +207,19 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 	play.LayoutOrder = 1
 
 	local panel = create("Frame", gui, {
-		Position = column.Position,
-		Size = column.Size,
-		BackgroundColor3 = Color3.fromRGB(16, 23, 24),
+		BackgroundColor3 = UiKit.DARK,
+		BackgroundTransparency = 0.15,
+		BorderSizePixel = 0,
 		Visible = false,
 	})
 	create("UISizeConstraint", panel, { MaxSize = Vector2.new(365, 330) })
-	create("UICorner", panel, { CornerRadius = UDim.new(0, 22) })
+	track(TopBar.Watch(function(height)
+		local top = height + 6
+		for _, each in ipairs({ column, panel }) do
+			each.Position = UDim2.fromOffset(20, top)
+			each.Size = UDim2.new(1, -40, 1, -top - 12)
+		end
+	end))
 	local heading = label(panel, "", 24, Enum.Font.GothamBold)
 	heading.Position = UDim2.fromOffset(20, 16)
 	heading.Size = UDim2.new(1, -40, 0, 40)

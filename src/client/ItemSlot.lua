@@ -9,8 +9,11 @@
 		slot:SetLocked(locked)        -- Stripes and a padlock.
 		slot:SetSelected(selected)
 		slot:SetTarget(isTarget)      -- true / false while dragging: can it be dropped here? nil otherwise.
-		slot:SetNumber("1")           -- In the top left corner.
-		slot:SetHint("Helmet")        -- What goes there, shown while it is empty.
+		slot:SetNumber("1")           -- In the bottom left corner.
+		slot:SetHint("Helmet")        -- What goes there, below. Over stripes while it is empty.
+		slot:SetWide()                -- Wider than tall, with the size of its frame in pixels: its
+		                              -- item is lying down, with its name.
+		slot:SetDetail("8 / 36")      -- In the bottom right corner.
 		slot:Reveal(delay)            -- Makes its item pop up after those seconds.
 ]]
 
@@ -21,14 +24,16 @@ local ItemCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChil
 local ItemIcon = require(script.Parent:WaitForChild("ItemIcon"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 
-local create, label, round, outline = UiKit.create, UiKit.label, UiKit.round, UiKit.outline
+local create, label, outline = UiKit.create, UiKit.label, UiKit.outline
 
 local ItemSlot = {}
 ItemSlot.__index = ItemSlot
 
-local RADIUS = 8
-local STRIPES = 9
-local EMPTY_TRANSPARENCY = 0.45
+local CORNER = 16 -- Pixels, of the triangle with the colour of the rarity.
+local EMPTY_STRIPES, LOCKED_STRIPES = 0.9, 0.8 -- Their transparency.
+local EMPTY, FULL, LIT = 0.5, 0.3, 0.15 -- That of the slots.
+local LINE = Color3.fromRGB(62, 67, 70)
+local WIDE_ICON = UDim2.fromScale(0.94, 0.9) -- The size of the item, where the slot is wide.
 local REVEAL_SECONDS = 0.35
 
 function ItemSlot.New(parent)
@@ -39,8 +44,7 @@ function ItemSlot.New(parent)
 		BackgroundColor3 = UiKit.DARK,
 		BorderSizePixel = 0,
 	})
-	round(frame, RADIUS)
-	local self = setmetatable({ frame = frame, stroke = outline(frame, UiKit.LINE, 0.7) }, ItemSlot)
+	local self = setmetatable({ frame = frame, stroke = outline(frame, LINE, 0.4) }, ItemSlot)
 	frame.MouseEnter:Connect(function()
 		self.hovered = true
 		self:_update()
@@ -59,14 +63,14 @@ function ItemSlot:SetEntry(entry)
 		self.key = key
 		if self.content then
 			self.content:Destroy()
-			self.content, self.amount, self.bar, self.rarity = nil, nil, nil, nil
+			self.content, self.amount, self.rarity, self.detail = nil, nil, nil, nil
 		end
 		if entry then
 			self:_showItem(entry)
 		end
 	end
 	if self.amount then
-		self.amount.Text = entry.amount and tostring(entry.amount) or ""
+		self.amount.Text = (entry.amount or 1) > 1 and "x" .. entry.amount or ""
 	end
 	self.entry = entry
 	self.frame.Name = entry and entry.id or self.locked and "Locked" or "Empty"
@@ -99,23 +103,46 @@ function ItemSlot:SetTarget(isTarget)
 end
 
 function ItemSlot:SetNumber(number)
-	local text = label(self.frame, number, 13, Enum.Font.GothamBold)
-	text.Position = UDim2.fromOffset(8, 5)
-	text.Size = UDim2.fromOffset(16, 16)
-	text.TextColor3 = UiKit.GOLD
+	local text = label(self.frame, number, 11, Enum.Font.GothamBold)
+	text.Position = UDim2.new(0, 5, 1, -17)
+	text.Size = UDim2.fromOffset(14, 14)
+	text.TextColor3 = UiKit.TEXT_DIM
 	text.TextStrokeTransparency = 0.5
 	text.ZIndex = 3
 end
 
 function ItemSlot:SetHint(hint)
-	local text = label(self.frame, hint, 10, Enum.Font.GothamBold)
-	text.Size = UDim2.fromScale(1, 1)
+	self.stripes = UiKit.stripes(self.frame, EMPTY_STRIPES)
+	local text = label(self.frame, hint, 9, Enum.Font.GothamBold)
+	text.Position = UDim2.new(0, 0, 1, -14)
+	text.Size = UDim2.new(1, 0, 0, 12)
 	text.TextXAlignment = Enum.TextXAlignment.Center
-	text.TextWrapped = true
 	text.TextColor3 = UiKit.TEXT_DIM
-	text.TextTransparency = 0.45
+	text.TextTransparency = 0.25
+	text.TextStrokeTransparency = 0.6
+	text.ZIndex = 3
 	self.hint = text
 	self:_update()
+end
+
+function ItemSlot:SetWide()
+	self.isWide = true
+end
+
+function ItemSlot:SetDetail(detail)
+	if not self.content then
+		return
+	end
+	if not self.detail then
+		local text = label(self.content, "", 12, Enum.Font.GothamBold)
+		text.Position = UDim2.new(0, 0, 1, -19)
+		text.Size = UDim2.new(1, -6, 0, 15)
+		text.TextXAlignment = Enum.TextXAlignment.Right
+		text.TextStrokeTransparency = 0.5
+		text.ZIndex = 2
+		self.detail = text
+	end
+	self.detail.Text = detail or ""
 end
 
 function ItemSlot:Reveal(delay)
@@ -134,16 +161,14 @@ function ItemSlot:_update()
 	if self.target then
 		stroke.Color, stroke.Transparency, stroke.Thickness = UiKit.GOLD, 0, self.hovered and 3 or 2
 	else
-		stroke.Color = lit and rarity.color or accent or UiKit.LINE
-		stroke.Transparency = self.selected and rarity and 0 or lit and 0.1 or accent and 0 or 0.7
-		stroke.Thickness = self.selected and rarity and 2 or 1
+		stroke.Color = self.selected and rarity and UiKit.TEXT or lit and rarity.color or accent or LINE
+		stroke.Transparency = (lit or accent) and 0 or 0.4
+		stroke.Thickness = 1
 	end
-	self.frame.BackgroundTransparency = lit and 0.12 or (self.entry and 0.3 or EMPTY_TRANSPARENCY)
-	if self.bar then
-		self.bar.BackgroundTransparency = lit and 0 or 0.35
-	end
+	self.frame.BackgroundTransparency = lit and LIT or self.entry and FULL or EMPTY
 	if self.hint then
-		self.hint.Visible = not self.entry
+		self.hint.Visible = not (self.entry and self.isWide)
+		self.stripes.Visible = not self.entry
 	end
 end
 
@@ -159,66 +184,74 @@ function ItemSlot:_showItem(entry)
 		BackgroundTransparency = 1,
 	})
 
-	-- The rarity shines from the bottom of the slot, like the light of the chests. The
-	-- rarities with an accent fill the whole slot, blending their two colours.
+	-- The rarity shines from a corner. The rarities with an accent fill the whole slot, blending
+	-- their two colours.
 	local glow = create("Frame", content, {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Color3.new(1, 1, 1),
 		BorderSizePixel = 0,
 	})
-	round(glow, RADIUS)
 	create("UIGradient", glow, {
-		Rotation = accent and 60 or 90,
+		Rotation = 45,
 		Color = ColorSequence.new(accent or color, color),
 		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, accent and 0.45 or 1),
-			NumberSequenceKeypoint.new(0.35, accent and 0.7 or 0.96),
-			NumberSequenceKeypoint.new(1, accent and 0.08 or 0.55),
+			NumberSequenceKeypoint.new(0, accent and 0.45 or 0.75),
+			NumberSequenceKeypoint.new(0.5, accent and 0.75 or 0.95),
+			NumberSequenceKeypoint.new(1, accent and 0.35 or 1),
 		}),
 	})
-	local bar = create("Frame", content, {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 1),
-		Size = UDim2.new(1, -16, 0, 2),
-		BackgroundColor3 = color,
+
+	-- To tell it at a glance.
+	local corner = create("Frame", content, {
+		Size = UDim2.fromOffset(CORNER, CORNER),
+		BackgroundColor3 = accent or color,
 		BorderSizePixel = 0,
 	})
+	create("UIGradient", corner, {
+		Rotation = 45,
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.499, 0),
+			NumberSequenceKeypoint.new(0.5, 1),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+	})
 
-	local icon = ItemIcon.New(content, entry.id)
-	if icon then
+	local size = self.frame.Size
+	local icon = self.isWide and ItemIcon.NewWide(content, entry.id, size.X.Offset / size.Y.Offset)
+		or ItemIcon.New(content, entry.id)
+	if icon and self.isWide then
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromScale(0.5, 0.54)
+		icon.Size = WIDE_ICON
+		local name = label(content, item.name, 11, Enum.Font.GothamBold)
+		name.Position = UDim2.fromOffset(0, 4)
+		name.Size = UDim2.new(1, -6, 0, 14)
+		name.TextXAlignment = Enum.TextXAlignment.Right
+		name.TextStrokeTransparency = 0.5
+		name.ZIndex = 2
+	elseif icon then
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromScale(0.5, 0.5)
 		icon.Size = UDim2.fromScale(0.92, 0.92)
 	else
-		local name = label(content, item.name, 12, Enum.Font.GothamBold)
+		local name = label(content, item.name, 10, Enum.Font.GothamBold)
 		name.Size = UDim2.fromScale(1, 1)
 		name.TextWrapped = true
 		name.TextXAlignment = Enum.TextXAlignment.Center
 	end
-	local amount = label(content, "", 14, Enum.Font.GothamBold)
-	amount.Position = UDim2.fromOffset(0, 5)
-	amount.Size = UDim2.new(1, -8, 0, 16)
+	local amount = label(content, "", 11, Enum.Font.GothamBold)
+	amount.Position = UDim2.fromOffset(0, 3)
+	amount.Size = UDim2.new(1, -5, 0, 13)
 	amount.TextXAlignment = Enum.TextXAlignment.Right
 	amount.TextStrokeTransparency = 0.5
 
-	self.content, self.amount, self.bar, self.rarity = content, amount, bar, rarity
+	self.content, self.amount, self.rarity = content, amount, rarity
 end
 
 -- Diagonal stripes and a padlock, all drawn with frames.
 function ItemSlot:_showPadlock()
-	local stripes = create("Frame", self.frame, {
-		Name = "Padlock",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = UiKit.LINE,
-		BorderSizePixel = 0,
-	})
-	round(stripes, RADIUS)
-	local keys = {}
-	for i = 0, STRIPES * 2 do
-		keys[i + 1] = NumberSequenceKeypoint.new(i / (STRIPES * 2), i % 2 == 0 and 1 or 0.8)
-	end
-	create("UIGradient", stripes, { Rotation = 45, Transparency = NumberSequence.new(keys) })
-
+	local stripes = UiKit.stripes(self.frame, LOCKED_STRIPES)
 	local icon = create("Frame", stripes, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -230,7 +263,7 @@ function ItemSlot:_showPadlock()
 		Size = UDim2.fromOffset(8, 14),
 		BackgroundTransparency = 1,
 	})
-	round(shackle, 4)
+	UiKit.round(shackle, 4)
 	create("UIStroke", shackle, { Color = UiKit.TEXT_DIM, Thickness = 2 })
 	local body = create("Frame", icon, {
 		Position = UDim2.fromOffset(0, 9),
@@ -238,7 +271,7 @@ function ItemSlot:_showPadlock()
 		BackgroundColor3 = UiKit.TEXT_DIM,
 		BorderSizePixel = 0,
 	})
-	round(body, 3)
+	UiKit.round(body, 3)
 	self.padlock = stripes
 end
 

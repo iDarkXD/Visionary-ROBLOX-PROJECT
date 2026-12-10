@@ -13,7 +13,10 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local HeldItem = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HeldItem"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Body = require(Shared:WaitForChild("Body"))
+local HeldItem = require(Shared:WaitForChild("HeldItem"))
+local Aiming = require(script.Parent:WaitForChild("Aiming"))
 local CameraFeel = require(script.Parent:WaitForChild("CameraFeel"))
 local HoldPoses = require(script.Parent:WaitForChild("HoldPoses"))
 local Keyframes = require(script.Parent:WaitForChild("Keyframes"))
@@ -23,12 +26,13 @@ local Spring = require(script.Parent:WaitForChild("Spring"))
 local ViewModel = {}
 
 local TURN = 2 * math.pi
-local SIDES = { Right = "Right Arm", Left = "Left Arm" }
+local SIDES = { Right = 1, Left = -1 }
 
 -- In studs, seen from the camera.
-local ARM = Vector3.new(0.27, 1.8, 0.27) -- Thinner than it is, so that it does not fill the screen.
-local PALM = 0.14 -- From the end of the arm to where it holds things.
-local SHOULDERS = { Right = Vector3.new(0.6, -1.3, -0.3), Left = Vector3.new(-0.5, -1.3, -0.3) }
+local THIN = Vector3.new(0.27, 0.9, 0.27) -- Times as they are, so that the arms do not fill the screen.
+local UPPER, LOWER = Body.LIMBS.RightArm.upper * THIN.Y, Body.LIMBS.RightArm.lower * THIN.Y
+local SHOULDERS = { Right = Vector3.new(0.72, -1.1, 0.1), Left = Vector3.new(-0.62, -1.1, 0.1) }
+local ELBOWS = Vector3.new(0.7, -1, 0.2) -- Where they point, the right one.
 local OUT_OF_SIGHT = { Right = Vector3.new(0.6, -2.6, -0.3), Left = Vector3.new(-0.5, -2.6, -0.3) }
 local BARE_RUN = Vector3.new(0.5, -0.72, -1.15) -- The right hand running with nothing in it.
 
@@ -37,6 +41,8 @@ local SLIDING = CFrame.new(-0.06, -0.05, 0) * CFrame.Angles(0, 0, math.rad(14))
 local WALL_DISTANCE = 2.6 -- Nearer than this to a wall, it is held closer.
 local AT_WALL = CFrame.new(0.05, -0.12, 0.45) * CFrame.Angles(math.rad(18), math.rad(16), 0)
 local SWAY, MAX_SWAY = 0.022, 0.09 -- How much it is left behind when turning.
+local AIM_HAND = 0.2 -- How much lower the right hand is while aiming, so that it does not cover the sight.
+local AIM_STEADY = 0.8 -- Share of all that movement that goes away while aiming.
 local RESPONSE = 28 -- How fast it goes from one position to another.
 
 local player = Players.LocalPlayer
@@ -63,7 +69,7 @@ local function hide()
 	lastCamera, muzzle = nil, nil
 end
 
--- `owner`: what moves it, "Held", "Magazine" or the name of an arm. `offset`: where it is in it.
+-- `owner`: what moves it, "Held", "Magazine" or a part of an arm. `offset`: where it is in it.
 local function addPiece(part, owner, offset)
 	part.Anchored = true
 	part.CanCollide = false
@@ -74,26 +80,27 @@ local function addPiece(part, owner, offset)
 	table.insert(view.pieces, { part = part, owner = owner, offset = offset })
 end
 
--- The arm, with the sleeves and the gloves over it (see Wardrobe), all made thinner.
-local function addArm(character, side)
-	local arm = character:FindFirstChild(SIDES[side])
-	if not arm then
+-- A part of an arm, with the sleeves and the gloves over it (see Wardrobe), all made thinner.
+-- `joint`: the one it turns around.
+local function addLimb(character, name, joint)
+	local limb = character:FindFirstChild(name)
+	if not limb then
 		return
 	end
-	local scale = ARM / arm.Size
+	local start = Body.REST[name] - Body.JOINTS[joint].at
 	local function add(part, offset)
 		local copy = part:Clone()
 		copy:ClearAllChildren()
-		copy.Size = part.Size * scale
+		copy.Size = part.Size * THIN
 		copy.Transparency = 0
 		copy.Parent = view.model
-		addPiece(copy, side, CFrame.new(offset.Position * scale))
+		addPiece(copy, joint, CFrame.new((start + offset) * THIN))
 	end
-	add(arm, CFrame.identity)
+	add(limb, Vector3.zero)
 	local worn = character:FindFirstChild("Worn")
 	for _, part in ipairs(worn and worn:GetDescendants() or {}) do
-		if part:IsA("BasePart") and part:GetAttribute("Limb") == arm.Name then
-			add(part, arm.CFrame:ToObjectSpace(part.CFrame))
+		if part:IsA("BasePart") and part:GetAttribute("Limb") == name then
+			add(part, limb.CFrame:PointToObjectSpace(part.Position))
 		end
 	end
 end
@@ -104,19 +111,10 @@ local function show(character, itemId)
 	model.Name = "ViewModel"
 	view = { character = character, itemId = itemId, model = model, pieces = {}, heldSince = os.clock() }
 
-	-- With a humanoid, the arms wear the player's shirt.
-	local humanoid = Instance.new("Humanoid")
-	humanoid.EvaluateStateMachine = false
-	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-	humanoid.Parent = model
-	for _, class in ipairs({ "Shirt", "BodyColors" }) do
-		local clothes = character:FindFirstChildOfClass(class)
-		if clothes then
-			clothes:Clone().Parent = model
-		end
-	end
 	for side in pairs(SIDES) do
-		addArm(character, side)
+		addLimb(character, side .. "UpperArm", side .. "Shoulder")
+		addLimb(character, side .. "LowerArm", side .. "Elbow")
+		addLimb(character, side .. "Hand", side .. "Elbow")
 	end
 
 	local held = itemId and HeldItem.New(itemId)
@@ -194,7 +192,13 @@ local function heldFrame(hold, move, seconds, deltaTime)
 	if move then
 		pose = Keyframes.At(move.view, seconds)
 	else
-		pose = CFrame.identity:Lerp(AT_WALL, blocked) * poses.rest:Lerp(poses.run, running)
+		local aim = Aiming.GetAmount()
+		pose = CFrame.identity:Lerp(AT_WALL, blocked * (1 - aim)) * poses.rest:Lerp(poses.run, running)
+		local sight = hold.sightAt and view.held:GetAttribute("Sight")
+		if sight then
+			-- With the sight in the middle of the view.
+			pose = pose:Lerp(CFrame.new(-sight.X, -sight.Y, -hold.sightAt - sight.Z), aim)
+		end
 	end
 	local isSudden = move ~= nil and not move.soft
 	view.pose = (view.pose or pose):Lerp(pose, isSudden and 1 or 1 - math.exp(-RESPONSE * deltaTime))
@@ -210,10 +214,13 @@ local function leftHand(move, seconds, deltaTime)
 	return view.left
 end
 
-local function armFrame(side, hand)
+-- Where the two parts of the arm are: from the shoulder, and from the elbow.
+local function armFrames(side, hand)
 	local shoulder = SHOULDERS[side]
-	local direction = (hand - shoulder).Unit
-	return CFrame.new(hand - direction * (ARM.Y / 2 - PALM)) * CFrame.fromRotationBetweenVectors(-Vector3.yAxis, direction)
+	local pole = ELBOWS * Vector3.new(SIDES[side], 1, 1)
+	local upper, lower = Body.Bend(shoulder, UPPER, LOWER, 1, hand, pole, 1)
+	upper = CFrame.new(shoulder) * upper
+	return upper, upper * CFrame.new(0, -UPPER, 0) * lower
 end
 
 -- With nothing in them, hands are only seen running.
@@ -229,7 +236,8 @@ local function update(deltaTime)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not (root and humanoid and humanoid.Health > 0 and controller.IsControllable() and controller.IsFirstPerson()) then
+	if not (root and humanoid and humanoid.Health > 0 and controller.IsControllable() and controller.IsFirstPerson())
+		or Aiming.IsScoped() then
 		hide()
 		return
 	end
@@ -251,14 +259,15 @@ local function update(deltaTime)
 	sliding = ease(sliding, (stance == "Slide" or stance == "Dive") and 1 or 0, 10, deltaTime)
 	blocked = ease(blocked, wallAhead(camera), 12, deltaTime)
 
-	local space = camera * motion(camera, root, deltaTime)
+	local space = camera * motion(camera, root, deltaTime):Lerp(CFrame.identity, AIM_STEADY * Aiming.GetAmount())
 	local hands = { Right = bareHand("Right"), Left = bareHand("Left") }
 	local frames = {}
 	if hold then
 		local inHand = heldFrame(hold, move, seconds, deltaTime)
 		frames.Held = space * inHand
 		frames.Magazine = frames.Held
-		hands.Right, hands.Left = inHand.Position, OUT_OF_SIGHT.Left
+		hands.Right = inHand * Vector3.new(0, -AIM_HAND * Aiming.GetAmount(), 0)
+		hands.Left = OUT_OF_SIGHT.Left
 		if hold.twoHands then
 			local left = leftHand(move, seconds, deltaTime)
 			hands.Left = inHand * left
@@ -272,7 +281,8 @@ local function update(deltaTime)
 		muzzle = nil
 	end
 	for side in pairs(SIDES) do
-		frames[side] = space * armFrame(side, hands[side])
+		local upper, lower = armFrames(side, hands[side])
+		frames[side .. "Shoulder"], frames[side .. "Elbow"] = space * upper, space * lower
 	end
 
 	local parts, places = {}, {}

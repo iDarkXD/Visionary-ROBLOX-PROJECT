@@ -5,6 +5,7 @@
 	keys (see Inputs).
 
 		TouchControls.Start(isInControl)  -- isInControl() says when to show them.
+		TouchControls.GetLeft() -> pixels from the left of the screen to the first of those buttons
 ]]
 
 local Players = game:GetService("Players")
@@ -25,7 +26,8 @@ local LARGE_JUMP = { middle = Vector2.new(-110, -150), size = 120 }
 
 -- Where each button is from that one, and its size; all of it in times its size.
 local AROUND_JUMP = {
-	{ action = "Attack", text = "ATTACK", at = Vector2.new(-1.35, -0.55), size = 1.15 },
+	{ action = "Attack", text = "ATTACK", at = Vector2.new(-1.35, -0.8), size = 1.15 },
+	{ action = "Aim", text = "AIM", at = Vector2.new(0.05, -2.2), size = 0.82 },
 	{ action = "Crouch", text = "CROUCH", at = Vector2.new(0, -1.22), size = 0.82 },
 	{ action = "Dive", text = "DIVE", at = Vector2.new(-0.85, -1.72), size = 0.82 },
 	{ action = "Run", text = "RUN", at = Vector2.new(-1.85, -1.72), size = 0.82 },
@@ -36,8 +38,9 @@ local TOP_SIZE = 48
 local AT_THE_TOP = {
 	{ action = "Inventory", text = "BAG", at = Vector2.new(-38, 36) },
 	{ action = "View", text = "VIEW", at = Vector2.new(-96, 36) },
-	{ action = "Light", text = "LIGHT", at = Vector2.new(-154, 36) },
 }
+
+local left = math.huge -- Where the ones around the jump button start: see GetLeft.
 
 local function newButton(gui, info, corner)
 	local button = create("TextButton", gui, {
@@ -60,6 +63,10 @@ local function newButton(gui, info, corner)
 	end
 end
 
+function TouchControls.GetLeft()
+	return left
+end
+
 function TouchControls.Start(isInControl)
 	local gui = create("ScreenGui", Players.LocalPlayer:WaitForChild("PlayerGui"), {
 		Name = "VisionaryTouchControls",
@@ -76,8 +83,11 @@ function TouchControls.Start(isInControl)
 	local function place()
 		local screen = gui.AbsoluteSize
 		local jump = math.min(screen.X, screen.Y) <= SMALL_SCREEN and SMALL_JUMP or LARGE_JUMP
+		left = math.huge
 		for index, info in ipairs(AROUND_JUMP) do
-			placers[index](jump.middle + info.at * jump.size, info.size * jump.size)
+			local middle, size = jump.middle + info.at * jump.size, info.size * jump.size
+			placers[index](middle, size)
+			left = math.min(left, screen.X + middle.X - size / 2)
 		end
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)

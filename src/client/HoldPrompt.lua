@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local ItemCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemCatalog"))
+local TouchControls = require(script.Parent:WaitForChild("TouchControls"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 
 local create, label = UiKit.create, UiKit.label
@@ -24,6 +25,8 @@ local HoldPrompt = {}
 local SIZE = Vector2.new(264, 68)
 local KEY_SIZE = 40
 local HEIGHT_ON_SCREEN = 0.68 -- Share of the screen, from the top. Above the Hud.
+local HEIGHT_ON_TOUCH_SCREEN = 0.6
+local TOUCH_MARGIN = 10 -- To the buttons.
 local CANCEL_SECONDS = 0.15
 local DONE_SECONDS = 2 -- Out of sight after completing it, while what it does happens.
 local HUMANOID_TIMEOUT = 10
@@ -45,6 +48,15 @@ local function keyName(prompt, inputType)
 	return "●" -- Touch: hold the prompt itself.
 end
 
+-- Where its middle is. On touch screens, clear of the buttons on the right.
+local function placeOn(gui, inputType)
+	if inputType ~= Enum.ProximityPromptInputType.Touch then
+		return UDim2.fromScale(0.5, HEIGHT_ON_SCREEN)
+	end
+	local rightmost = TouchControls.GetLeft() - TOUCH_MARGIN - SIZE.X / 2
+	return UDim2.new(0, math.min(gui.AbsoluteSize.X / 2, rightmost), HEIGHT_ON_TOUCH_SCREEN, 0)
+end
+
 local function show(prompt, inputType)
 	local color = colorOf(prompt)
 	local gui = create("ScreenGui", Players.LocalPlayer:WaitForChild("PlayerGui"), {
@@ -54,7 +66,7 @@ local function show(prompt, inputType)
 	})
 	local panel = create("TextButton", gui, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, HEIGHT_ON_SCREEN),
+		Position = placeOn(gui, inputType),
 		Size = UDim2.fromOffset(SIZE.X, SIZE.Y),
 		BackgroundColor3 = UiKit.DARK,
 		BackgroundTransparency = 0.25,
@@ -75,14 +87,10 @@ local function show(prompt, inputType)
 	UiKit.round(key, 8)
 
 	local x = 12 + KEY_SIZE + 14
-	local isHeld = prompt.HoldDuration > 0
-	local y = isHeld and 10 or 16
-	local title = label(panel, prompt.ObjectText, 16, Enum.Font.GothamBold)
-	title.Position = UDim2.fromOffset(x, y)
+	local title = label(panel, "", 16, Enum.Font.GothamBold)
 	title.Size = UDim2.new(1, -x - 12, 0, 20)
 	title.TextColor3 = color
-	local hint = label(panel, isHeld and "Hold to " .. prompt.ActionText:lower() or prompt.ActionText, 13, Enum.Font.Gotham)
-	hint.Position = UDim2.fromOffset(x, y + 20)
+	local hint = label(panel, "", 13, Enum.Font.Gotham)
 	hint.Size = UDim2.new(1, -x - 12, 0, 16)
 	hint.TextColor3 = UiKit.TEXT_DIM
 
@@ -92,7 +100,6 @@ local function show(prompt, inputType)
 		BackgroundColor3 = UiKit.LINE,
 		BackgroundTransparency = 0.6,
 		BorderSizePixel = 0,
-		Visible = isHeld,
 	})
 	UiKit.round(track, 3)
 	local fill = create("Frame", track, {
@@ -105,7 +112,20 @@ local function show(prompt, inputType)
 	local function fillTo(amount, seconds)
 		TweenService:Create(fill, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(amount, 1) }):Play()
 	end
+	local function showTexts()
+		local isHeld = prompt.HoldDuration > 0
+		local y = isHeld and 10 or 16
+		title.Text = prompt.ObjectText
+		title.Position = UDim2.fromOffset(x, y)
+		hint.Text = isHeld and "Hold to " .. prompt.ActionText:lower() or prompt.ActionText
+		hint.Position = UDim2.fromOffset(x, y + 20)
+		track.Visible = isHeld
+	end
+	showTexts()
 	local connections = {
+		prompt:GetPropertyChangedSignal("ObjectText"):Connect(showTexts),
+		prompt:GetPropertyChangedSignal("ActionText"):Connect(showTexts),
+		prompt:GetPropertyChangedSignal("HoldDuration"):Connect(showTexts),
 		prompt.PromptButtonHoldBegan:Connect(function()
 			fillTo(1, prompt.HoldDuration)
 		end),

@@ -25,6 +25,15 @@
       "SetLight": {
         "$className": "RemoteEvent"
       },
+      "SetAiming": {
+        "$className": "RemoteEvent"
+      },
+      "Shop": {
+        "$className": "RemoteEvent"
+      },
+      "Missions": {
+        "$className": "RemoteEvent"
+      },
       "SearchCrate": {
         "$className": "RemoteEvent"
       },

@@ -8,6 +8,7 @@
 	What the game looks for in it:
 		SafeSpawn        where players appear (see TestWorld)
 		tag "SafeZone"   volumes in which nobody gets hurt (see TestWorld)
+		tag "Shop", "Missions"   where those whom the players talk to stand (see Townsfolk)
 		tag "Vault"      the vault of the town hall (see Vault)
 		tag "NightLight" what is lit at night (see NightLights)
 ]]

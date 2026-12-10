@@ -7,6 +7,7 @@
 ]]
 
 return {
+	BAG_SECONDS = 1, -- What it takes to search a bag, which has no lid to break.
 	SECONDS = 2.5, -- From the start until the lid bursts open.
 	BLOWS = { 0.42, 0.95, 1.48 }, -- When each blow lands.
 	PULLS = { 1.85, 2.15, 2.45 }, -- When it pulls the hardest.

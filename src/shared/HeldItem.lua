@@ -5,25 +5,27 @@
 	and an invisible part, "Handle", where the right hand is, facing -Z.
 
 		HeldItem.New("Pistol")            -- The model, or nil if the item has none.
-		HeldItem.Attach(model, character) -- Puts it in the hands of an R6 body (on the server).
+		HeldItem.Attach(model, character) -- Puts it in the hands of a body (on the server).
 		HeldItem.Of(character)            -- The model it has in its hands, or nil.
 
 	Attributes of the model:
 		ItemId
 		Hold               how it is held: a name of HoldPoses, on the client
-		Support, Muzzle, Feed    points of it, seen from the handle (see `weapon` in ItemCatalog)
+		Support, Muzzle, Feed, Sight    points of it, seen from the handle (see `weapon` in ItemCatalog)
 
 	The parts of a model named "Magazine" are what the left hand takes out to reload it.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Body = require(script.Parent:WaitForChild("Body"))
 local ItemCatalog = require(script.Parent:WaitForChild("ItemCatalog"))
 
 local HeldItem = {}
 
 HeldItem.NAME = "HeldItem"
 HeldItem.JOINT = "Grip"
+HeldItem.HOLDER = "UpperTorso" -- The part of the body that it is joined to.
 HeldItem.CROWBAR = "Crowbar" -- Not an item: what crates are opened with.
 HeldItem.MAGAZINE = "Magazine"
 
@@ -31,7 +33,7 @@ local FOLDER_NAME = "ItemModels"
 local AIM = CFrame.Angles(0, math.pi / 2, 0) -- The models point to +X, and hands to -Z.
 local WEAPON_SCALE, ITEM_SCALE = 0.62, 0.42
 -- Until somebody moves it (see BodyAnimator), it is in front of the chest.
-local AT_REST = CFrame.new(0.4, 0.1, -1.1)
+local AT_REST = CFrame.new(Vector3.new(0.4, 0.1, -1.1) - Body.REST.UpperTorso)
 
 -- Held like items, but players cannot own them.
 local TOOLS = {
@@ -52,7 +54,8 @@ function HeldItem.New(itemId)
 	held.Name = HeldItem.NAME
 	held:SetAttribute("ItemId", itemId)
 	held:SetAttribute("Hold", item.hold or "Food")
-	for attribute, point in pairs({ Support = item.support or false, Muzzle = item.muzzle or false, Feed = item.feed or false }) do
+	for _, attribute in ipairs({ "Support", "Muzzle", "Feed", "Sight" }) do
+		local point = item[attribute:lower()]
 		if point then
 			held:SetAttribute(attribute, AIM * (point * scale - grip))
 		end
@@ -88,7 +91,7 @@ function HeldItem.New(itemId)
 end
 
 function HeldItem.Attach(held, character)
-	local torso = character:FindFirstChild("Torso")
+	local torso = character:FindFirstChild(HeldItem.HOLDER)
 	if not torso then
 		return
 	end

@@ -16,6 +16,7 @@
 		CameraController.SetDragEnabled(enabled: boolean)  -- e.g. disable while aiming down sights
 		CameraController.IsDragEnabled()   -> boolean
 		CameraController.IsFirstPerson()   -> boolean (chosen perspective; ignores wall compression)
+		CameraController.SetCrosshairHidden(hidden: boolean)  -- In first person only.
 		CameraController.SetPointerUnlocked(reason: string, unlocked: boolean)
 			-- Modal UIs: frees the mouse while any reason is active. In first person the
 			-- screen must also contain a visible GuiButton with Modal = true (Roblox rule).
@@ -248,6 +249,10 @@ end
 -- Each screen uses its own reason; the pointer stays free while any reason is active.
 function CameraController.SetPointerUnlocked(reason, unlocked)
 	CameraPointer.SetUnlocked(reason, unlocked)
+end
+
+function CameraController.SetCrosshairHidden(hidden)
+	CameraPointer.SetCrosshairHidden(hidden)
 end
 
 function CameraController.Init()

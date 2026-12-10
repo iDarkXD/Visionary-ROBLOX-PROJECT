@@ -19,6 +19,7 @@ local savedMouseBehavior
 local savedRotationType
 local shoulderHumanoid
 local windowFocused = true
+local crosshairHidden = false
 local unlockReasons = {} -- reason -> true while a modal UI needs a free mouse.
 
 -- Removes only the offset we added, so changes other systems made to CameraOffset
@@ -130,6 +131,11 @@ function CameraPointer.IsUnlocked()
 	return next(unlockReasons) ~= nil
 end
 
+-- In first person, while the player aims with the sights of a weapon (see Aiming).
+function CameraPointer.SetCrosshairHidden(hidden)
+	crosshairHidden = hidden
+end
+
 local function isAlive()
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	return humanoid ~= nil and humanoid.Health > 0
@@ -144,12 +150,13 @@ function CameraPointer.Update(camera, controllable, firstPerson)
 	local hasMouse = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 	local armed = player:GetAttribute("HeldSlot") ~= nil -- With a weapon in the hand (see ItemUse).
 	local active = free and hasMouse
+	local hidden = crosshairHidden and firstPerson
 	local nativeFirstPerson = firstPerson and UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
 
 	if not active or (firstPerson and not nativeFirstPerson) or (not firstPerson and not shiftLockWanted) then
 		releaseShiftLock(false)
 		cursor.Visible = false
-		crosshair.Visible = free and armed and not hasMouse
+		crosshair.Visible = free and armed and not hasMouse and not hidden
 		if savedIconEnabled ~= nil then
 			UserInputService.MouseIconEnabled = savedIconEnabled
 			savedIconEnabled = nil
@@ -162,7 +169,7 @@ function CameraPointer.Update(camera, controllable, firstPerson)
 	end
 	UserInputService.MouseIconEnabled = false
 	cursor.Visible = nativeFirstPerson and not armed
-	crosshair.Visible = (not firstPerson or armed) and isAlive()
+	crosshair.Visible = (not firstPerson or armed) and not hidden and isAlive()
 	if firstPerson then
 		releaseShiftLock(true)
 		cursor.ImageTransparency = UserInputService:IsKeyDown(REVEAL_KEY) and 0 or CURSOR_TRANSPARENCY

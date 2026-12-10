@@ -14,27 +14,30 @@ local TweenService = game:GetService("TweenService")
 local ItemCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemCatalog"))
 local ItemCard = require(script.Parent:WaitForChild("ItemCard"))
 local ItemSlot = require(script.Parent:WaitForChild("ItemSlot"))
+local TopBar = require(script.Parent:WaitForChild("TopBar"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 
 local create, label, button = UiKit.create, UiKit.label, UiKit.button
 
 local StashMenu = {}
 
-local TOP = 64 -- Below the Roblox top bar buttons.
-local SIDE = 20
-local HEADER_HEIGHT = 36
-local GRID_TOP = TOP + HEADER_HEIGHT + 14
+local TOP_MARGIN = 20
+local SIDE = 24
+local HEADER_HEIGHT = 32
+local GRID_GAP = 14
 local CARD_WIDTH = 440
 local SLOT_GAP = 6
 local SCROLL_BAR = 4
 -- A slot takes this share of the screen's height, within these limits in pixels.
-local SLOT_SHARE, SLOT_MIN, SLOT_MAX = 0.15, 58, 120
+local SLOT_SHARE, SLOT_MIN, SLOT_MAX = 0.1, 46, 100
 
 local ALL = "All Items"
 
 -- Covers `parent` (a ScreenGui) with the stash. onBack() is called when the player asks to
 -- leave; whoever opened it then calls Close(). Returns { firstButton, Close }.
 function StashMenu.Open(parent, stash, onBack)
+	local top = TopBar.GetHeight() + TOP_MARGIN
+	local gridTop = top + HEADER_HEIGHT + GRID_GAP
 	local root = create("Frame", parent, {
 		Name = "Stash",
 		Size = UDim2.fromScale(1, 1),
@@ -52,18 +55,17 @@ function StashMenu.Open(parent, stash, onBack)
 	})
 
 	local back = button(root, "Back", nil, false)
-	back.Position = UDim2.fromOffset(SIDE, TOP)
-	back.Size = UDim2.fromOffset(84, HEADER_HEIGHT)
+	back.Position = UDim2.fromOffset(SIDE, top)
+	back.Size = UDim2.fromOffset(70, HEADER_HEIGHT)
 	back.Activated:Connect(onBack)
 
-	local title = label(root, "STASH", 26, Enum.Font.GothamBlack)
-	title.Position = UDim2.fromOffset(SIDE + 102, TOP)
-	title.Size = UDim2.fromOffset(104, HEADER_HEIGHT)
-	title.TextColor3 = UiKit.GOLD
+	local title = UiKit.title(root, "Stash")
+	title.Position = UDim2.fromOffset(SIDE + 88, top)
+	title.Size = UDim2.fromOffset(100, HEADER_HEIGHT)
 
 	local tabs = create("ScrollingFrame", root, {
 		Name = "Categories",
-		Position = UDim2.fromOffset(SIDE + 214, TOP),
+		Position = UDim2.fromOffset(SIDE + 214, top),
 		Size = UDim2.new(1, -(SIDE + 214) - (SIDE + 100), 0, HEADER_HEIGHT),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
@@ -81,7 +83,7 @@ function StashMenu.Open(parent, stash, onBack)
 
 	local counter = label(root, "", 14, Enum.Font.GothamBold)
 	counter.AnchorPoint = Vector2.new(1, 0)
-	counter.Position = UDim2.new(1, -SIDE, 0, TOP)
+	counter.Position = UDim2.new(1, -SIDE, 0, top)
 	counter.Size = UDim2.fromOffset(100, HEADER_HEIGHT)
 	counter.TextXAlignment = Enum.TextXAlignment.Right
 	counter.TextColor3 = UiKit.TEXT_DIM
@@ -122,7 +124,7 @@ function StashMenu.Open(parent, stash, onBack)
 	end
 	local function placeScroll()
 		local bottom = card.frame.Visible and ItemCard.HEIGHT + 28 or 12
-		scroll.Size = UDim2.new(1, -2 * SIDE + 4 + SCROLL_BAR, 1, -GRID_TOP - bottom)
+		scroll.Size = UDim2.new(1, -2 * SIDE + 4 + SCROLL_BAR, 1, -gridTop - bottom)
 	end
 	-- On short screens the card takes room from the grid, and could hide the selected slot.
 	local selected
@@ -210,8 +212,8 @@ function StashMenu.Open(parent, stash, onBack)
 		scroll.CanvasPosition = Vector2.zero
 		for name, tab in pairs(tabButtons) do
 			local active = name == category
-			tab.BackgroundColor3 = active and UiKit.GOLD or UiKit.DARK
-			tab.BackgroundTransparency = active and 0 or 0.35
+			tab.BackgroundColor3 = active and UiKit.TEXT or UiKit.DARK
+			tab.BackgroundTransparency = active and 0.05 or 0.4
 			tab.TextColor3 = active and UiKit.DARK or UiKit.TEXT_DIM
 		end
 	end
@@ -226,7 +228,6 @@ function StashMenu.Open(parent, stash, onBack)
 			Font = Enum.Font.GothamBold,
 			BorderSizePixel = 0,
 		})
-		UiKit.round(tab, 14)
 		create("UIPadding", tab, { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) })
 		tab.Activated:Connect(function()
 			showCategory(category)
@@ -235,9 +236,9 @@ function StashMenu.Open(parent, stash, onBack)
 	end
 	showCategory(ALL)
 
-	scroll.Position = UDim2.fromOffset(SIDE - 2, GRID_TOP + 22)
+	scroll.Position = UDim2.fromOffset(SIDE - 2, gridTop + 22)
 	TweenService:Create(scroll, TweenInfo.new(0.35, Enum.EasingStyle.Quad), {
-		Position = UDim2.fromOffset(SIDE - 2, GRID_TOP),
+		Position = UDim2.fromOffset(SIDE - 2, gridTop),
 	}):Play()
 
 	return {

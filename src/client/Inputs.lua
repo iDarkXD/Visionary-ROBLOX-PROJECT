@@ -25,8 +25,8 @@ local ACTIONS = {
 		Crouch = { K.C, K.ButtonB },
 		Dive = { K.Z, K.DPadDown },
 		Attack = { K.MouseLeftButton, K.ButtonR2 },
+		Aim = { K.MouseRightButton, K.ButtonL2 },
 		Reload = { K.R, K.ButtonX },
-		Light = { K.F, K.ButtonR3 },
 		View = { K.V, K.DPadUp },
 		FreeMouse = { K.L },
 		NextWeapon = { K.ButtonR1 },
@@ -41,6 +41,8 @@ local ACTIONS = {
 		Inventory = { K.Tab, K.ButtonY },
 		Close = { K.ButtonB },
 		QuickMove = { K.ButtonX },
+		NextPage = { K.ButtonR1 },
+		PreviousPage = { K.ButtonL1 },
 	},
 }
 -- Above Roblox's own controls.

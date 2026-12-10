@@ -1,20 +1,23 @@
 --[[
 	Flashlight (ModuleScript, client only)
 
-	The flashlights of the players, on every client. Each one turns theirs on and off (see
-	Inputs): the server says who has it on with the attribute "Light" of their character.
+	The light of the flashlights that the players have in their hands (the items with `light` in
+	ItemCatalog), on every client. Attacking with one switches it on and off; the server tells the
+	others with the attribute "Light" of the character.
 
-		Flashlight.Start(CameraController)
-
-	TODO: decision pending. Everybody has one; it could be an item to find.
+		Flashlight.Start(CameraController, isInControl)
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local HeldItem = require(Shared:WaitForChild("HeldItem"))
+local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local Inputs = require(script.Parent:WaitForChild("Inputs"))
+local ViewModel = require(script.Parent:WaitForChild("ViewModel"))
 
 local Flashlight = {}
 
@@ -24,22 +27,34 @@ local LIGHTS = {
 	{ Angle = 55, Range = 60, Brightness = 6, Shadows = true },
 	{ Angle = 110, Range = 30, Brightness = 0.8, Shadows = false },
 }
--- Where it is: in first person, from the camera, on the side with nothing in the hands.
--- Otherwise from the head, because there the arms do not get in the way.
-local FROM_CAMERA = CFrame.new(-0.5, 0.15, -0.3)
-local FROM_HEAD = CFrame.new(0, 0.2, -0.75)
+local LENS = "Lens" -- The parts of its model that shine.
 local RESPONSE = 18 -- How fast it turns to where they look.
 
 local player = Players.LocalPlayer
 local controller -- CameraController
-local lamps = {} -- [character] = { attachment, frame }
+local lamps = {} -- [character] = { held, attachment, frame }
 
-local function livingHead(character)
+-- What that character holds if it is a flashlight, and their head. Or nil.
+local function flashlightOf(character)
+	local held = character and HeldItem.Of(character)
+	local item = held and ItemCatalog.ITEMS[held:GetAttribute("ItemId")]
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	return humanoid and humanoid.Health > 0 and character:FindFirstChild("Head") or nil
+	local head = character and character:FindFirstChild("Head")
+	if item and item.light and held.PrimaryPart and head and humanoid and humanoid.Health > 0 then
+		return held, head
+	end
+	return nil
 end
 
-local function newLamp()
+local function setLens(held, isOn)
+	for _, part in ipairs(held:GetDescendants()) do
+		if part.Name == LENS and part:IsA("BasePart") then
+			part.Material = isOn and Enum.Material.Neon or Enum.Material.Glass
+		end
+	end
+end
+
+local function newLamp(held)
 	local attachment = Instance.new("Attachment")
 	attachment.Name = "Flashlight"
 	for _, properties in ipairs(LIGHTS) do
@@ -51,25 +66,33 @@ local function newLamp()
 		light.Parent = attachment
 	end
 	attachment.Parent = workspace.Terrain
-	return { attachment = attachment }
+	setLens(held, true)
+	return { held = held, attachment = attachment }
 end
 
--- Where the light of that head comes out, and where it points.
-local function aimOf(head)
-	if head.Parent == player.Character and controller.IsFirstPerson() then
-		return controller.GetAimCFrame() * FROM_CAMERA
+-- Where the light comes out, and where it points.
+local function aimOf(character, held, head)
+	if character == player.Character and controller.IsFirstPerson() then
+		local aim = controller.GetAimCFrame()
+		return aim.Rotation + (ViewModel.GetMuzzle() or aim.Position)
 	end
-	return head.CFrame * FROM_HEAD
+	return head.CFrame.Rotation + held.PrimaryPart.CFrame * held:GetAttribute("Muzzle")
 end
 
 local function update(deltaTime)
 	for _, other in ipairs(Players:GetPlayers()) do
 		local character = other.Character
-		local head = character and character:GetAttribute("Light") and livingHead(character)
-		if head then
-			local lamp = lamps[character] or newLamp()
-			lamps[character] = lamp
-			local aim = aimOf(head)
+		local held, head = flashlightOf(character)
+		if held and character:GetAttribute("Light") then
+			local lamp = lamps[character]
+			if not lamp or lamp.held ~= held then
+				if lamp then
+					lamp.attachment:Destroy()
+				end
+				lamp = newLamp(held)
+				lamps[character] = lamp
+			end
+			local aim = aimOf(character, held, head)
 			lamp.frame = (lamp.frame or aim):Lerp(aim, 1 - math.exp(-RESPONSE * deltaTime)).Rotation + aim.Position
 			lamp.attachment.WorldCFrame = lamp.frame
 			lamp.seen = true
@@ -78,27 +101,28 @@ local function update(deltaTime)
 	for character, lamp in pairs(lamps) do
 		if not lamp.seen then
 			lamp.attachment:Destroy()
+			setLens(lamp.held, false)
 			lamps[character] = nil
 		end
 		lamp.seen = false
 	end
 end
 
-function Flashlight.Start(cameraController)
+function Flashlight.Start(cameraController, isInControl)
 	controller = cameraController
 	local setLight = ReplicatedStorage:WaitForChild("SetLight")
-	Inputs.OnPressed("Light", function()
+	Inputs.OnPressed("Attack", function()
 		local character = player.Character
-		local head = livingHead(character)
-		if head then
+		local held = flashlightOf(character)
+		if held and isInControl() then
 			local isOn = not character:GetAttribute("Light")
 			character:SetAttribute("Light", isOn or nil) -- Without waiting for the server.
 			setLight:FireServer(isOn)
-			Effects.Sound("LightSwitch", head.Position)
+			Effects.Sound("LightSwitch", held.PrimaryPart.Position)
 		end
 	end)
-	-- After the camera is where it is going to be seen from.
-	RunService:BindToRenderStep("VisionaryFlashlight", Enum.RenderPriority.Last.Value + 1, update)
+	-- After the view of what is in the hands.
+	RunService:BindToRenderStep("VisionaryFlashlight", Enum.RenderPriority.Last.Value + 2, update)
 end
 
 return Flashlight

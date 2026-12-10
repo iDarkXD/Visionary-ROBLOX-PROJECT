@@ -6,10 +6,10 @@
 		WornModels.Wear("Hoodie")               -- A model, or nil if it would not be seen.
 		WornModels.Stow("AssaultRifle", place)  -- A weapon put away: a name of PLACES.
 		WornModels.Attach(model, character)     -- Puts any of them on. The model is not parented.
-		WornModels.COVERS[itemId]               -- Accessories of the avatar that it hides.
 
-	The parts of these models have the attribute "Limb", the part of the body they go with, and
-	are where they would be on a body that stands at the origin looking to -Z.
+	The parts of these models are where they would be on a body that stands at the origin looking to
+	-Z (see Body), and have the attribute "Limb": the part of the body that they go with, or a name
+	of LIMBS, which is as many of them as it bends in.
 
 	TODO: decision pending (the team's own models). These are blocks, to test with. To replace
 	one, put in ReplicatedStorage.WornModels a model made like that, named as the item.
@@ -17,9 +17,11 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Body = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Body"))
+
 local WornModels = {}
 
--- Where each limb is on that body, and how big.
+-- The middle of each limb on that body, and how big it is.
 local LIMBS = {
 	Head = CFrame.new(0, 1.5, 0),
 	Torso = CFrame.identity,
@@ -31,11 +33,28 @@ local LIMBS = {
 local SIZES = { Torso = Vector3.new(2, 2, 1) }
 local LIMB_SIZE = Vector3.new(1, 2, 1)
 
-WornModels.COVERS = {
-	CombatHelmet = { Hat = true, Hair = true },
-	GasMask = { Face = true, Hat = true },
-	NightVision = { Face = true, Hat = true },
-}
+-- The parts that each limb has, from the top, and the joints between them.
+local PIECES = { Head = { "Head" }, Torso = { "UpperTorso", "Waist", "LowerTorso" } }
+for _, side in ipairs({ "Right", "Left" }) do
+	PIECES[side .. " Arm"] = { side .. "UpperArm", side .. "Elbow", side .. "LowerArm", side .. "Wrist", side .. "Hand" }
+	PIECES[side .. " Leg"] = { side .. "UpperLeg", side .. "Knee", side .. "LowerLeg", side .. "Ankle", side .. "Foot" }
+end
+-- Where clothes are cut, for the limb to bend; and where, besides, there is something round that
+-- closes the cut.
+local CUT = { Elbow = true, Knee = true, Ankle = true }
+local ROUND = { Elbow = true, Knee = true }
+local SMALLEST = 0.12 -- Anything shorter is not worth cutting.
+local ROUND_SIZE = 0.99 -- Not seen while the limb is straight.
+
+local function pieceAt(limb, height)
+	local pieces = PIECES[limb]
+	for i = 2, #pieces, 2 do
+		if height > Body.JOINTS[pieces[i]].at.Y then
+			return pieces[i - 1]
+		end
+	end
+	return pieces[#pieces]
+end
 
 local M = Enum.Material
 local rgb, v = Color3.fromRGB, Vector3.new
@@ -55,15 +74,39 @@ end
 local function newKit(model)
 	local kit = {}
 
-	function kit.block(limb, position, size, color, material, rotation)
+	local function newPart(piece, cframe, size, color, material)
 		local part = Instance.new("Part")
-		part.Name = limb
+		part.Name = piece
 		part.Size = size
-		part.CFrame = LIMBS[limb] * CFrame.new(position) * (rotation or CFrame.identity)
+		part.CFrame = cframe
 		part.Color = color
 		part.Material = material or M.Fabric
-		part:SetAttribute("Limb", limb)
+		part:SetAttribute("Limb", piece)
 		part.Parent = model
+		return part
+	end
+
+	-- If it is as straight as the limb, it is cut where this one bends.
+	function kit.block(limb, position, size, color, material, rotation)
+		local place = LIMBS[limb] * CFrame.new(position)
+		if rotation then
+			newPart(pieceAt(limb, place.Y), place * rotation, size, color, material)
+			return
+		end
+		local pieces = PIECES[limb]
+		local top, bottom = place.Y + size.Y / 2, place.Y - size.Y / 2
+		local function add(low)
+			local height = (top + low) / 2
+			newPart(pieceAt(limb, height), CFrame.new(place.X, height, place.Z), v(size.X, top - low, size.Z), color, material)
+		end
+		for i = 2, #pieces, 2 do
+			local y = Body.JOINTS[pieces[i]].at.Y
+			if CUT[pieces[i]:match("%u%l+$")] and y < top - SMALLEST and y > bottom + SMALLEST then
+				add(y)
+				top = y
+			end
+		end
+		add(bottom)
 	end
 
 	-- All around a limb, `thick` studs over it, from one height to another: 0 is the lowest part
@@ -72,7 +115,16 @@ local function newKit(model)
 		local size = SIZES[limb] or LIMB_SIZE
 		local low = (from - 0.5) * size.Y - (from == 0 and thick or 0)
 		local high = (to - 0.5) * size.Y + (to == 1 and thick or 0)
-		kit.block(limb, v(0, (low + high) / 2, 0), v(size.X + 2 * thick, high - low, size.Z + 2 * thick), color, material)
+		local width, depth = size.X + 2 * thick, size.Z + 2 * thick
+		kit.block(limb, v(0, (low + high) / 2, 0), v(width, high - low, depth), color, material)
+		local middle, pieces = LIMBS[limb].Position, PIECES[limb]
+		for i = 2, #pieces, 2 do
+			local y = Body.JOINTS[pieces[i]].at.Y
+			if ROUND[pieces[i]:match("%u%l+$")] and y < middle.Y + high - SMALLEST and y > middle.Y + low + SMALLEST then
+				local part = newPart(pieces[i + 1], CFrame.new(middle.X, y, middle.Z), v(width, depth, depth) * ROUND_SIZE, color, material)
+				part.Shape = Enum.PartType.Cylinder
+			end
+		end
 	end
 
 	-- fn(limb, sign) for the limb of each side: "Arm" or "Leg".
@@ -230,7 +282,22 @@ function CLOTHES.CombatBoots(k)
 	end)
 end
 
--- Not an item: what zombies have on.
+-- Not an item: what players have on under all the rest.
+function CLOTHES.Survivor(k)
+	local shirt, trousers, boots = rgb(74, 82, 90), rgb(52, 54, 60), rgb(40, 37, 36)
+	k.shell("Torso", 0.015, 0.03, 0.1, rgb(58, 46, 38), M.Leather)
+	k.block("Torso", v(0, -0.87, -0.52), v(0.26, 0.16, 0.03), rgb(150, 146, 136), M.Metal)
+	k.both("Arm", function(arm)
+		k.shell(arm, 0.02, 0.56, 1, shirt, M.SmoothPlastic)
+		k.shell(arm, 0.028, 0.56, 0.6, rgb(60, 67, 74), M.SmoothPlastic)
+	end)
+	k.both("Leg", function(leg)
+		k.shell(leg, 0.02, 0, 0.2, boots, M.Leather)
+		k.shell(leg, 0.028, 0.18, 0.22, trousers, M.SmoothPlastic)
+	end)
+end
+
+-- Nor this: what zombies have on.
 function CLOTHES.Zombie(k)
 	local shirt = ({ rgb(84, 82, 74), rgb(92, 74, 62), rgb(66, 78, 88) })[math.random(3)]
 	local trousers = ({ rgb(52, 54, 60), rgb(70, 62, 50) })[math.random(2)]
@@ -259,28 +326,81 @@ function CLOTHES.Zombie(k)
 	end
 end
 
+-- Nor this: what the Juggernaut has on, a suit against bombs with steel over it.
+function CLOTHES.Juggernaut(k)
+	local suit, suitDark, rust = rgb(74, 78, 66), rgb(52, 55, 47), rgb(104, 66, 46)
+	local blood, hazard, eyes = rgb(92, 16, 14), rgb(206, 158, 46), rgb(255, 54, 34)
+	k.shell("Torso", 0.22, 0, 1, suit)
+	k.shell("Torso", 0.28, 0.02, 0.16, BLACK)
+	k.block("Torso", v(0, 1.02, 0), v(1.7, 0.5, 1.5), suitDark) -- The collar.
+	-- The plates, with a hazard stripe across the chest.
+	k.block("Torso", v(0, 0.34, -0.8), v(2, 1.1, 0.26), STEEL_EDGE, M.CorrodedMetal)
+	k.block("Torso", v(0, -0.46, -0.78), v(1.7, 0.5, 0.22), STEEL, M.Metal)
+	for i = -2, 2 do
+		k.block("Torso", v(i * 0.38, 0.62, -0.945), v(0.16, 0.36, 0.03), i % 2 == 0 and hazard or BLACK, M.SmoothPlastic, turn(0, 0, -32))
+	end
+	k.block("Torso", v(0.5, 0, -0.945), v(0.7, 0.5, 0.03), blood, M.SmoothPlastic, turn(0, 0, 28))
+	k.block("Torso", v(0, 0.2, 0.82), v(1.9, 1.5, 0.3), STEEL_EDGE, M.CorrodedMetal)
+	for _, x in ipairs({ -0.6, 0.6 }) do
+		k.block("Torso", v(x, 0.3, 1.1), v(0.6, 1.5, 0.5), rust, M.CorrodedMetal)
+		k.block("Torso", v(x, 1.1, 1.1), v(0.3, 0.2, 0.3), BLACK, M.Metal)
+	end
+	k.both("Arm", function(arm, sign)
+		k.shell(arm, 0.16, 0.16, 1, suit)
+		k.shell(arm, 0.22, 0.46, 0.54, suitDark)
+		k.shell(arm, 0.2, 0, 0.2, BLACK)
+		k.block(arm, v(sign * 0.22, 0.86, 0), v(1.6, 0.9, 1.7), STEEL_EDGE, M.CorrodedMetal, turn(0, 0, sign * -14))
+		k.block(arm, v(sign * 0.3, 1.32, 0), v(1.3, 0.16, 1.4), rust, M.CorrodedMetal, turn(0, 0, sign * -14))
+		for _, z in ipairs({ -0.45, 0.45 }) do
+			k.block(arm, v(sign * 0.75, 1.36, z), v(0.2, 0.7, 0.2), STEEL, M.Metal, turn(0, 0, sign * -30))
+		end
+		k.block(arm, v(sign * 0.5, -0.3, 0), v(0.2, 0.7, 1.1), STEEL, M.Metal)
+		k.block(arm, v(0, -0.9, -0.62), v(1, 0.3, 0.2), STEEL, M.Metal)
+	end)
+	k.both("Leg", function(leg, sign)
+		k.shell(leg, 0.16, 0.1, 1, suit)
+		k.shell(leg, 0.22, 0, 0.18, BLACK)
+		k.block(leg, v(sign * 0.06, 0.5, -0.68), v(1, 0.9, 0.2), STEEL_EDGE, M.CorrodedMetal)
+		k.block(leg, v(0, -0.1, -0.72), v(0.8, 0.36, 0.26), hazard, M.Metal)
+		k.block(leg, v(0, -0.6, -0.66), v(0.9, 0.5, 0.18), STEEL, M.Metal)
+		k.block(leg, v(0, -0.94, -0.2), v(1.36, 0.24, 1.9), BLACK, M.Metal)
+	end)
+	-- A helmet like a furnace, with the fire inside.
+	k.block("Head", v(0, 0.06, 0), v(1.5, 1.4, 1.5), STEEL_EDGE, M.CorrodedMetal)
+	k.block("Head", v(0, 0.78, 0), v(1.2, 0.2, 1.2), STEEL, M.Metal)
+	k.block("Head", v(0, 0.14, -0.72), v(1.2, 0.36, 0.16), BLACK, M.SmoothPlastic)
+	k.block("Head", v(0, -0.36, -0.8), v(1, 0.5, 0.2), STEEL, M.Metal)
+	for i = -1, 1 do
+		k.block("Head", v(i * 0.26, -0.36, -0.92), v(0.1, 0.36, 0.04), BLACK, M.SmoothPlastic)
+	end
+	for _, sign in pairs(SIDES) do
+		k.block("Head", v(sign * 0.28, 0.14, -0.79), v(0.34, 0.12, 0.08), eyes, M.Neon)
+		k.block("Head", v(sign * 0.82, -0.1, 0.1), v(0.26, 0.7, 0.7), rust, M.CorrodedMetal)
+	end
+end
+
 ------------------------------------------------------------------------------- Things with a model of their own
 
 local ITEM_MODELS = "ItemModels"
 -- Of what is worn: its size and where it goes. The models look to +Z.
 local FACING = turn(0, 180, 0)
 local AS_ITS_MODEL = {
-	CombatHelmet = { scale = 0.8, limb = "Head", at = CFrame.new(0, 0.12, 0) * FACING },
-	GasMask = { scale = 0.85, limb = "Head", at = FACING },
-	NightVision = { scale = 0.5, limb = "Head", at = CFrame.new(0, 0, -0.75) * FACING },
-	Backpack = { scale = 0.8, limb = "Torso", at = CFrame.new(0, 0, 0.85) },
+	CombatHelmet = { scale = 0.8, limb = "Head", at = CFrame.new(0, 1.62, 0) * FACING },
+	GasMask = { scale = 0.85, limb = "Head", at = CFrame.new(0, 1.5, 0) * FACING },
+	NightVision = { scale = 0.5, limb = "Head", at = CFrame.new(0, 1.5, -0.75) * FACING },
+	Backpack = { scale = 0.8, limb = "UpperTorso", at = CFrame.new(0, 0, 0.85) },
 }
 
 local WEAPON_SCALE = 0.62 -- As in the hands.
 -- Where weapons go when they are not in the hands. The models point to +X.
-local PLACES = {
-	Back1 = { limb = "Torso", at = CFrame.new(-0.1, 0.15, 0.82) * turn(0, 0, 130) * turn(180, 0, 0) },
-	Back2 = { limb = "Torso", at = CFrame.new(0.1, 0.15, 1.02) * turn(0, 0, 50) },
+local PLACES = { -- at: from the middle of the body.
+	Back1 = { limb = "UpperTorso", at = CFrame.new(-0.1, 0.15, 0.82) * turn(0, 0, 130) * turn(180, 0, 0) },
+	Back2 = { limb = "UpperTorso", at = CFrame.new(0.1, 0.15, 1.02) * turn(0, 0, 50) },
 	-- On both sides of a backpack.
-	Pack1 = { limb = "Torso", at = CFrame.new(1, 0.45, 0.95) * turn(0, 180, 0) * turn(0, 0, 90) },
-	Pack2 = { limb = "Torso", at = CFrame.new(-1, 0.45, 0.95) * turn(0, 0, 90) },
-	Thigh = { limb = "Right Leg", at = CFrame.new(0.62, 0.5, -0.05) * turn(0, 90, 0) * turn(0, 0, -90) },
-	Hip = { limb = "Torso", at = CFrame.new(-1.08, -1.2, 0.25) * turn(0, -90, 0) * turn(0, 0, -55) },
+	Pack1 = { limb = "UpperTorso", at = CFrame.new(1, 0.45, 0.95) * turn(0, 180, 0) * turn(0, 0, 90) },
+	Pack2 = { limb = "UpperTorso", at = CFrame.new(-1, 0.45, 0.95) * turn(0, 0, 90) },
+	Thigh = { limb = "RightUpperLeg", at = CFrame.new(1.12, -1.5, -0.05) * turn(0, 90, 0) * turn(0, 0, -90) },
+	Hip = { limb = "LowerTorso", at = CFrame.new(-1.08, -1.2, 0.25) * turn(0, -90, 0) * turn(0, 0, -55) },
 }
 
 local function fromItemModel(itemId, scale, limb, cframe)
@@ -291,7 +411,7 @@ local function fromItemModel(itemId, scale, limb, cframe)
 	end
 	local model = template:Clone()
 	model:ScaleTo(scale)
-	model:PivotTo(LIMBS[limb] * cframe)
+	model:PivotTo(cframe)
 	for _, part in ipairs(model:GetDescendants()) do
 		if part:IsA("BasePart") then
 			part:SetAttribute("Limb", limb)
@@ -328,7 +448,10 @@ function WornModels.Attach(model, character)
 	for _, part in ipairs(model:GetDescendants()) do
 		if part:IsA("BasePart") then
 			local name = part:GetAttribute("Limb")
-			local limb, rest = character:FindFirstChild(name), LIMBS[name]
+			if LIMBS[name] then
+				name = pieceAt(name, part.Position.Y)
+			end
+			local limb, rest = character:FindFirstChild(name), Body.REST[name]
 			if not limb or not rest then
 				part:Destroy()
 				continue
@@ -340,7 +463,7 @@ function WornModels.Attach(model, character)
 			part.Massless = true
 			local weld = Instance.new("Weld")
 			weld.Part0, weld.Part1 = limb, part
-			weld.C0 = rest:Inverse() * part.CFrame
+			weld.C0 = CFrame.new(-rest) * part.CFrame
 			weld.Parent = part
 		end
 	end

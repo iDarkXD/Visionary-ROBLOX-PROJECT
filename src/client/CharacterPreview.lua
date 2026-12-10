@@ -48,14 +48,11 @@ function CharacterPreview.New(parent, size)
 	local viewport = create("ViewportFrame", parent, {
 		Name = "Character",
 		Size = UDim2.fromOffset(size.X, size.Y),
-		BackgroundColor3 = UiKit.DARK,
-		BackgroundTransparency = 0.6,
-		BorderSizePixel = 0,
+		BackgroundTransparency = 1,
 		Ambient = Color3.fromRGB(150, 150, 155),
 		LightColor = Color3.fromRGB(255, 244, 224),
 		LightDirection = Vector3.new(-0.6, -1, 0.9),
 	})
-	UiKit.round(viewport, 8)
 	local world = create("WorldModel", viewport, {})
 	local camera = create("Camera", viewport, { FieldOfView = FIELD_OF_VIEW })
 	local height = math.max(SIZE.Y, SIZE.X * size.Y / size.X)

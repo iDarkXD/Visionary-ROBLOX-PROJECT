@@ -1,9 +1,9 @@
 --[[
 	DeathLoot (ModuleScript, server only)
 
-	Whoever dies drops everything they carried in a chest, for anybody to loot. It shines in
-	the colour of the best item inside. The same goes for whoever leaves the game in the middle
-	of a fight (see Fights).
+	Whoever dies outside the safe zone drops everything they carried in a chest, for anybody to
+	loot. It shines in the colour of the best item inside. The same goes for whoever leaves the
+	game in the middle of a fight (see Fights).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -16,6 +16,7 @@ local LootChest = require(Shared:WaitForChild("LootChest"))
 local Crates = require(script.Parent.Crates)
 local Fights = require(script.Parent.Fights)
 local PlayerInventory = require(script.Parent.PlayerInventory)
+local TestWorld = require(script.Parent.TestWorld)
 
 local DeathLoot = {}
 
@@ -75,6 +76,10 @@ end
 function DeathLoot.Drop(player, character)
 	local root = rootOf(character)
 	local ground = root and groundBelow(root.Position, DROP_DISTANCE) or lastGround[player]
+	if ground and TestWorld.IsSafePosition(ground + Vector3.yAxis) then
+		PlayerInventory.CloseVault(player)
+		return -- They keep it all.
+	end
 	local yaw = root and select(2, root.CFrame:ToOrientation()) or 0
 	local entries = PlayerInventory.Empty(player)
 	if #entries == 0 or not ground then
@@ -90,7 +95,7 @@ function DeathLoot.Drop(player, character)
 	chest:PivotTo(CFrame.new(ground) * CFrame.Angles(0, yaw, 0))
 	addEmblem(chest)
 	chest.Parent = folder
-	Crates.Place(chest, player.DisplayName .. "'s Loot", entries, LIFETIME)
+	Crates.Place(chest, { title = player.DisplayName .. "'s Loot", contents = entries, lifetime = LIFETIME })
 end
 
 function DeathLoot.Start()

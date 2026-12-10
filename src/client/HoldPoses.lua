@@ -12,10 +12,14 @@
 		body, view     { rest, run, aim?, low? }: calm, running, after attacking, lying down
 		twoHands       the left hand holds it too
 		twist          how much the torso turns, so that the left hand gets there
-		attack, use    the moves: { body, torso?, view, loop? }, tracks of Keyframes
+		attack, use    the moves: { body, torso?, view, loop?, hit? }, tracks of Keyframes. `hit`:
+		               when an attack hits, since it starts
 		reload         another one, to reload. Its times are not seconds: 1 is when it ends
 		reloadOne      to put in just one shot, for the weapons that take them one by one
 		kick           how much it jumps when it shoots, for those that shoot
+		sightAt        how far from the eye its sight is while aiming with it, for those too
+		points         it always points where they look, seen from outside
+		under          how far below it the hands are, seen from outside, for it to be seen
 
 	The moves to reload have besides:
 		left           where the left hand goes, from the handle, or the name of a point of HeldItem
@@ -89,8 +93,10 @@ local RELOAD_SOUNDS = { { 0.2, "MagOut" }, { 0.63, "MagIn" }, { 0.84, "Bolt" } }
 
 HoldPoses.Long = {
 	twoHands = true,
-	twist = -34,
+	twist = -40,
+	under = 0.4,
 	kick = 1,
+	sightAt = 1.15,
 	body = {
 		rest = at(0.34, -0.5, -0.8, -24, 20),
 		aim = at(0.3, -0.02, -0.95),
@@ -153,7 +159,9 @@ HoldPoses.Long = {
 HoldPoses.Pistol = {
 	twoHands = true,
 	twist = -10,
+	under = 0.3,
 	kick = 1.5,
+	sightAt = 1.35,
 	body = {
 		rest = at(0.2, -0.55, -1, -38, 8),
 		aim = at(0.16, 0.02, -1.35),
@@ -202,6 +210,7 @@ HoldPoses.Melee = {
 		run = at(0.64, -0.7, -1, 66, 24, -20),
 	},
 	attack = {
+		hit = 0.24,
 		body = {
 			{ 0, at(1.2, -1.05, -0.75, 42, 6, -8) },
 			{ 0.15, at(1.35, 0.75, 0.1, 118, -30) },
@@ -223,6 +232,60 @@ HoldPoses.Melee = {
 			{ 0.36, at(-0.55, -0.6, -1.2, -24, 70, 84), QUICK },
 			{ 0.62, at(0.66, -0.6, -1.15, 48, 16, -10) },
 		},
+	},
+}
+
+-- A stab.
+HoldPoses.Knife = {
+	twist = 0,
+	under = 0.4,
+	body = {
+		rest = at(1.15, -0.95, -0.95, 40, 4, -8),
+		run = HoldPoses.Melee.body.run,
+		low = HoldPoses.Melee.body.low,
+	},
+	view = {
+		rest = at(0.6, -0.56, -1.2, 26, 22, -14),
+		run = HoldPoses.Melee.view.run,
+	},
+	attack = {
+		hit = 0.14,
+		body = {
+			{ 0, at(1.15, -0.95, -0.95, 40, 4, -8) },
+			{ 0.08, at(1.15, -0.25, -0.45, 12, 4, -10) },
+			{ 0.15, at(0.3, -0.05, -1.75, 2, 6, 30), HARD },
+			{ 0.2, at(0.28, -0.08, -1.7, 0, 6, 30) },
+			{ 0.36, at(1.15, -0.95, -0.95, 40, 4, -8) },
+		},
+		torso = {
+			{ 0, lean(0, 0, 0) },
+			{ 0.08, lean(4, -24, 0) },
+			{ 0.15, lean(-12, 22, 0), HARD },
+			{ 0.2, lean(-12, 22, 0) },
+			{ 0.36, lean(0, 0, 0) },
+		},
+		view = {
+			{ 0, at(0.6, -0.56, -1.2, 26, 22, -14) },
+			{ 0.08, at(0.72, -0.44, -0.85, 14, 10, -30) },
+			{ 0.15, at(0.16, -0.26, -1.9, 4, 6, 24), HARD },
+			{ 0.2, at(0.16, -0.28, -1.85, 2, 6, 26) },
+			{ 0.36, at(0.6, -0.56, -1.2, 26, 22, -14) },
+		},
+	},
+}
+
+HoldPoses.Flashlight = {
+	twist = 0,
+	points = true,
+	body = {
+		rest = at(0.8, -0.35, -1.3),
+		aim = at(0.8, -0.35, -1.3),
+		run = at(1, -0.7, -0.9, 4, 8),
+		low = at(0.6, 0, -1.45),
+	},
+	view = {
+		rest = at(0.5, -0.5, -1.15, 3, 4),
+		run = at(0.48, -0.62, -1, 14, 14, -6),
 	},
 }
 

@@ -2,7 +2,7 @@
 	Hud (ModuleScript, client only)
 
 	What is always at the bottom of the screen: health (green), stamina (yellow), the ammo that is
-	left and the hotbar. What is in a slot of it is used (see ItemUse, on the server) by touching it
+	left, whether the player carries too much, and the hotbar. What is in a slot of it is used (see ItemUse, on the server) by touching it
 	or with its key, from 1 to 9. With a gamepad, some buttons change of weapon and others choose
 	one of the rest and use it (see Inputs).
 
@@ -30,9 +30,12 @@ local Hud = {}
 
 local HEALTH = Color3.fromRGB(92, 204, 96)
 local STAMINA = Color3.fromRGB(250, 206, 72)
-local WARNING = Color3.fromRGB(255, 110, 90)
+local WARNING = UiKit.WARNING
 
 local SLOT, GAP = 56, 6
+-- The ones of the weapons are wider; less in narrow screens, such as a phone's.
+local WIDE_SLOT, NARROW_WIDE_SLOT, NARROW_SCREEN = 112, 84, 900
+local SIDE_SHARE, TOUCH_SIDE_SHARE = 0.05, 0.17 -- Of the screen, at each side, that is left for other things.
 local WEAPON_SLOTS, GROUP_GAP = 4, 18 -- Between the weapons and the quick access.
 local HEALTH_HEIGHT, STAMINA_HEIGHT, BAR_GAP = 14, 8, 5
 local SLOTS_Y = HEALTH_HEIGHT + STAMINA_HEIGHT + BAR_GAP + 9
@@ -40,11 +43,16 @@ local BOTTOM_MARGIN = 12
 local FIGHT_SIZE, FIGHT_MARGIN = Vector2.new(330, 46), 10
 local DESIGN_HEIGHT = 600 -- Screen height it was designed for.
 local MIN_SCALE, MAX_SCALE = 0.62, 1.5
-local MESSAGE_SECONDS = 2
+local MIN_FIGHT_SCALE = 0.8
+local MESSAGE_SECONDS = 3
+local AMMO_WIDTH = 135
+local BURDENS = { -- See Movement.GetBurden.
+	Heavy = { text = "OVERWEIGHT", color = STAMINA },
+	Stuck = { text = "TOO HEAVY", color = WARNING },
+}
 local BAR_RESPONSE = 12
 
 local COUNT = #InventoryLayout.HOTBAR
-local WIDTH = COUNT * (SLOT + GAP) - GAP + GROUP_GAP
 
 local player = Players.LocalPlayer
 local useItem
@@ -105,12 +113,25 @@ local function useChosen()
 	end
 end
 
+-- The ones of the weapons, that wide. Returns how wide they are altogether.
+local function placeSlots(weaponWidth)
+	local x = 0
+	for index, slot in ipairs(slots) do
+		local width = index <= WEAPON_SLOTS and weaponWidth or SLOT
+		slot.frame.Position = UDim2.fromOffset(x, SLOTS_Y)
+		slot.frame.Size = UDim2.fromOffset(width, SLOT)
+		x += width + GAP + (index == WEAPON_SLOTS and GROUP_GAP or 0)
+	end
+	return x - GAP
+end
+
 local function addSlots(panel)
 	for index = 1, COUNT do
 		local slot = ItemSlot.New(panel)
-		slot.frame.Position = UDim2.fromOffset((index - 1) * (SLOT + GAP) + (index > WEAPON_SLOTS and GROUP_GAP or 0), SLOTS_Y)
-		slot.frame.Size = UDim2.fromOffset(SLOT, SLOT)
 		slot.frame.Selectable = false
+		if index <= WEAPON_SLOTS then
+			slot:SetWide()
+		end
 		slot:SetNumber(tostring(index))
 		local function useIt()
 			use(index)
@@ -145,7 +166,6 @@ local function addSlots(panel)
 				BorderSizePixel = 0,
 				ZIndex = 4,
 			})
-			UiKit.round(shade, 8)
 			local info = TweenInfo.new(player:GetAttribute("UseSeconds") or 1, Enum.EasingStyle.Linear)
 			TweenService:Create(shade, info, { Size = UDim2.fromScale(1, 0) }):Play()
 		end
@@ -190,6 +210,8 @@ local function addBars(panel)
 	local _, staminaFill = addBar(panel, HEALTH_HEIGHT + BAR_GAP, STAMINA_HEIGHT, STAMINA)
 	local ammoText = addText(panel, -32, 28, 24, Enum.Font.GothamBlack, Enum.TextXAlignment.Right)
 	ammoText.RichText = true
+	local burdenText = addText(panel, -38, 34, 14, Enum.Font.GothamBlack, Enum.TextXAlignment.Left)
+	burdenText.RichText = true
 
 	local shownHealth, shownStamina = 1, 1
 	return function(humanoid, deltaTime)
@@ -207,6 +229,19 @@ local function addBars(panel)
 		ammoText.Text = loaded and ('<font size="12">%s</font>  %d<font size="14">  / %d</font>')
 			:format(isReloading and "RELOADING" or "AMMO", loaded, spare) or ""
 		ammoText.TextColor3 = loaded == 0 and not isReloading and WARNING or UiKit.TEXT
+		-- On touch screens, the button to attack is on the right.
+		local isTouch = Inputs.IsTouch()
+		ammoText.TextXAlignment = isTouch and Enum.TextXAlignment.Left or Enum.TextXAlignment.Right
+
+		local burden = BURDENS[Movement.GetBurden()]
+		burdenText.Visible = burden ~= nil
+		if burden then
+			local state = InventoryClient.Get()
+			burdenText.Text = ('%s\n<font size="11">%.1f / %s</font>'):format(burden.text,
+				InventoryLayout.GetTotalWeight(state) / 1000, UiKit.kilos(InventoryLayout.GetCapacity(state.Equipment)))
+			burdenText.TextColor3 = burden.color
+			burdenText.Position = UDim2.fromOffset(0, isTouch and -70 or -38)
+		end
 	end
 end
 
@@ -237,7 +272,12 @@ end
 
 -- Returns what shows a message for a while.
 local function addMessage(panel)
-	local text = addText(panel, -30, 20, 14, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+	local text = addText(panel, -90, 80, 14, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+	-- If it is long, in several lines: the ammo is beside it.
+	text.Position = UDim2.fromOffset(AMMO_WIDTH, -90)
+	text.Size = UDim2.new(1, -2 * AMMO_WIDTH, 0, 80)
+	text.TextWrapped = true
+	text.TextYAlignment = Enum.TextYAlignment.Bottom
 	local last
 	return function(message, isGood)
 		local this = {}
@@ -266,20 +306,23 @@ function Hud.Init(isVisible)
 		Name = "Panel",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -BOTTOM_MARGIN),
-		Size = UDim2.fromOffset(WIDTH, SLOTS_Y + SLOT),
 		BackgroundTransparency = 1,
 	})
 	local fightSign, updateFight = addFight()
-	local scales = { create("UIScale", panel, {}), create("UIScale", fightSign, {}) }
+	local panelScale, fightScale = create("UIScale", panel, {}), create("UIScale", fightSign, {})
+	addSlots(panel)
 	local function fit()
-		for _, scale in ipairs(scales) do
-			scale.Scale = math.clamp(gui.AbsoluteSize.Y / DESIGN_HEIGHT, MIN_SCALE, MAX_SCALE)
-		end
+		local screen = gui.AbsoluteSize
+		local scale = screen.Y / DESIGN_HEIGHT
+		local width = placeSlots(screen.X < NARROW_SCREEN and NARROW_WIDE_SLOT or WIDE_SLOT)
+		local room = screen.X * (1 - 2 * (UserInputService.TouchEnabled and TOUCH_SIDE_SHARE or SIDE_SHARE))
+		panel.Size = UDim2.fromOffset(width, SLOTS_Y + SLOT)
+		panelScale.Scale = math.max(0.1, math.min(math.clamp(scale, MIN_SCALE, MAX_SCALE), room / width))
+		fightScale.Scale = math.clamp(scale, MIN_FIGHT_SCALE, MAX_SCALE)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()
 
-	addSlots(panel)
 	local updateBars = addBars(panel)
 	local showMessage = addMessage(panel)
 	InventoryClient.Listen(function(state, message, _, isGood)

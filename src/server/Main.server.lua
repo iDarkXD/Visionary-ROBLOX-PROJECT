@@ -9,8 +9,11 @@ local Drops = require(script.Parent.Drops)
 local Fights = require(script.Parent.Fights)
 local HeldItems = require(script.Parent.HeldItems)
 local ItemUse = require(script.Parent.ItemUse)
+local Levels = require(script.Parent.Levels)
 local Magazines = require(script.Parent.Magazines)
+local Missions = require(script.Parent.Missions)
 local PlayerInventory = require(script.Parent.PlayerInventory)
+local Shop = require(script.Parent.Shop)
 local TestWorld = require(script.Parent.TestWorld)
 local Vault = require(script.Parent.Vault)
 local Wardrobe = require(script.Parent.Wardrobe)
@@ -20,6 +23,7 @@ local requestSpawn = ReplicatedStorage:WaitForChild("RequestSpawn")
 local setStance = ReplicatedStorage:WaitForChild("SetStance")
 local setLook = ReplicatedStorage:WaitForChild("SetLook")
 local setLight = ReplicatedStorage:WaitForChild("SetLight")
+local setAiming = ReplicatedStorage:WaitForChild("SetAiming")
 local RETRY_DELAY = 2
 local MAX_RETRY_DELAY = 15
 local HUMANOID_TIMEOUT = 10
@@ -71,7 +75,7 @@ end
 local function watchCharacter(player, session, character)
 	local scheduled = false
 	local function scheduleRespawn()
-		if scheduled or not needsCharacter(player, session, character) then
+		if scheduled or session.inMenu or not needsCharacter(player, session, character) then
 			return
 		end
 		scheduled = true
@@ -103,14 +107,47 @@ local function watchCharacter(player, session, character)
 	end
 end
 
+-- With StreamingEnabled, a player without a character has nothing to stream around and
+-- would see an empty world behind the menu.
+local function streamMenuScene(player)
+	if not player.Character then
+		player.ReplicationFocus = spawnLocation
+	end
+end
+
+-- Back to the start menu. They keep it all, so not in the middle of a fight.
+local function leaveWorld(player, session)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 or session.loading then
+		return
+	elseif Fights.IsIn(player) then
+		PlayerInventory.Notify(player, "You cannot leave in the middle of a fight")
+		return
+	end
+	session.inMenu = true
+	PlayerInventory.CloseVault(player)
+	PlayerInventory.SetCrates(player, {})
+	player.Character = nil
+	character:Destroy()
+	streamMenuScene(player)
+end
+
 Avatar.Start() -- Before anybody can come into the world.
 
-requestSpawn.OnServerEvent:Connect(function(player)
+-- The client asks to come into the world or, with `toMenu`, to leave it.
+requestSpawn.OnServerEvent:Connect(function(player, toMenu)
 	if player.Parent ~= Players then
 		return
 	end
 
 	local session = sessions[player]
+	if toMenu then
+		if session then
+			leaveWorld(player, session)
+		end
+		return
+	end
 	if not session then
 		session = { loading = false, pendingRespawns = 0 }
 		sessions[player] = session
@@ -121,6 +158,7 @@ requestSpawn.OnServerEvent:Connect(function(player)
 	end
 
 	PlayerInventory.WaitUntilLoaded(player)
+	session.inMenu = false
 	-- A client request must not skip the respawn delay.
 	if session.pendingRespawns == 0 then
 		loadCharacter(player, session, nil)
@@ -148,6 +186,12 @@ setLight.OnServerEvent:Connect(function(player, isOn)
 	end
 end)
 
+setAiming.OnServerEvent:Connect(function(player, isAiming)
+	if player.Character then
+		player.Character:SetAttribute("Aiming", isAiming == true or nil)
+	end
+end)
+
 PlayerInventory.Start()
 HeldItems.Start()
 Crates.Start()
@@ -160,14 +204,10 @@ Vault.Start()
 Wardrobe.Start()
 Combat.Start()
 Zombies.Start()
+Shop.Start()
+Missions.Start()
+Levels.Start()
 
--- With StreamingEnabled, a player without a character has nothing to stream around and
--- would see an empty world behind the menu.
-local function streamMenuScene(player)
-	if not player.Character then
-		player.ReplicationFocus = spawnLocation
-	end
-end
 Players.PlayerAdded:Connect(streamMenuScene)
 for _, player in ipairs(Players:GetPlayers()) do
 	streamMenuScene(player)
