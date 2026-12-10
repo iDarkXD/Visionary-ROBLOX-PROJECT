@@ -4,16 +4,47 @@ local TestWorld = {}
 local SAFE_ZONE_TAG = "SafeZone"
 local createdSpawn
 
-local function block(parent, name, size, position, color, material, className)
-	local part = Instance.new(className or "Part")
+local ZONE_SIZE = Vector3.new(64, 36, 64)
+-- From the spawn surface: covers 4 studs below it (to tolerate positions at floor level) and 32 above.
+local ZONE_CENTER_OFFSET = Vector3.new(0, 14, 0)
+-- Default menu shot, relative to the spawn. A MenuCamera part placed in the map replaces it.
+local MENU_CAMERA_OFFSET = Vector3.new(-44, 20, -29)
+local MENU_LOOK_OFFSET = Vector3.new(186, 43, 41)
+
+local function invisiblePart(name, size, cframe)
+	local part = Instance.new("Part")
 	part.Name = name
 	part.Anchored = true
+	part.Transparency = 1
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
 	part.Size = size
-	part.Position = position
-	part.Color = color
-	part.Material = material
-	part.Parent = parent
+	part.CFrame = cframe
 	return part
+end
+
+-- The map owns the spawn: everything else is placed around it. With several spawns,
+-- name the safe one "SafeSpawn".
+local function findSpawn()
+	local named = workspace:FindFirstChild("SafeSpawn", true)
+	if named and named:IsA("SpawnLocation") then
+		return named
+	end
+	return workspace:FindFirstChildWhichIsA("SpawnLocation", true)
+end
+
+local function createFallbackSpawn(parent)
+	warn("TestWorld: the map has no SpawnLocation; creating one at the origin.")
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "SafeSpawn"
+	spawn.Anchored = true
+	spawn.Neutral = true
+	spawn.Duration = 0
+	spawn.Size = Vector3.new(8, 1, 8)
+	spawn.Position = Vector3.new(0, 0.5, 0)
+	spawn.Parent = parent
+	return spawn
 end
 
 function TestWorld.IsSafePosition(position)
@@ -32,56 +63,30 @@ function TestWorld.IsSafePosition(position)
 	return false
 end
 
--- Builds the world once; later calls return the same spawn.
+-- Sets up the safe zone and the menu shot around the map's spawn, once; later calls
+-- return the same spawn.
 function TestWorld.Create()
 	if createdSpawn then
 		return createdSpawn
 	end
 	local world = Instance.new("Folder")
 	world.Name = "VisionaryTestWorld"
-	local concrete = Color3.fromRGB(114, 121, 113)
-	local steel = Color3.fromRGB(71, 83, 76)
-	local exterior = Color3.fromRGB(105, 89, 63)
-
-	block(world, "SafeZoneFloor", Vector3.new(64, 2, 64), Vector3.new(0, -1, 0), concrete, Enum.Material.Concrete)
-	block(world, "Exterior", Vector3.new(120, 2, 100), Vector3.new(92, -1, 0), exterior, Enum.Material.Ground)
-	block(world, "Path", Vector3.new(76, 0.2, 12), Vector3.new(65, 0.1, 0), concrete, Enum.Material.Concrete)
-
-	for _, z in ipairs({ -31, 31 }) do
-		block(world, "PerimeterWall", Vector3.new(64, 7, 2), Vector3.new(0, 3.5, z), steel, Enum.Material.Metal)
-	end
-	block(world, "BackWall", Vector3.new(2, 7, 60), Vector3.new(-31, 3.5, 0), steel, Enum.Material.Metal)
-	for _, z in ipairs({ -18, 18 }) do
-		block(world, "GateWall", Vector3.new(2, 7, 24), Vector3.new(31, 3.5, z), steel, Enum.Material.Metal)
-	end
-
-	local spawn = block(world, "SafeSpawn", Vector3.new(8, 1, 8), Vector3.new(0, 0.5, 0), Color3.fromRGB(55, 122, 102), Enum.Material.Metal, "SpawnLocation")
-	spawn.Neutral = true
-	spawn.Duration = 0
-
-	-- Y spans -4 to 32 so points at or slightly under floor level still count as safe.
-	local zone = block(world, "SafeZoneBounds", Vector3.new(64, 36, 64), Vector3.new(0, 14, 0), concrete, Enum.Material.SmoothPlastic)
-	zone.Transparency = 1
-	zone.CanCollide = false
-	zone.CanTouch = false
-	zone.CanQuery = false
-	CollectionService:AddTag(zone, SAFE_ZONE_TAG)
-
-	for _, position in ipairs({ Vector3.new(56, 2, -10), Vector3.new(72, 2, 10), Vector3.new(94, 2, -9) }) do
-		block(world, "Cover", Vector3.new(8, 4, 3), position, concrete, Enum.Material.Concrete)
-	end
-	block(world, "Outpost", Vector3.new(22, 10, 16), Vector3.new(112, 5, -16), steel, Enum.Material.CorrodedMetal)
 	world.Parent = workspace
 
-	local menuCamera = Instance.new("Part")
-	menuCamera.Name = "MenuCamera"
-	menuCamera.Anchored = true
-	menuCamera.Transparency = 1
-	menuCamera.CanCollide = false
-	menuCamera.CanTouch = false
-	menuCamera.CanQuery = false
-	menuCamera.CFrame = CFrame.lookAt(Vector3.new(6, 24, 40), Vector3.new(53, 3, -3))
-	menuCamera.Parent = workspace
+	local spawn = findSpawn() or createFallbackSpawn(world)
+	local ground = spawn.Position + Vector3.new(0, spawn.Size.Y / 2, 0)
+
+	local zone = invisiblePart("SafeZoneBounds", ZONE_SIZE, CFrame.new(ground + ZONE_CENTER_OFFSET))
+	CollectionService:AddTag(zone, SAFE_ZONE_TAG)
+	zone.Parent = world
+
+	if not workspace:FindFirstChild("MenuCamera") then
+		invisiblePart(
+			"MenuCamera",
+			Vector3.one,
+			CFrame.lookAt(ground + MENU_CAMERA_OFFSET, ground + MENU_LOOK_OFFSET)
+		).Parent = workspace
+	end
 
 	createdSpawn = spawn
 	return spawn

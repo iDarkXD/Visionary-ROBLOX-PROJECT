@@ -272,8 +272,11 @@ check("R4 no client script waits for Roblox's PlayerModule",
       not any('WaitForChild("PlayerModule")' in f.read_text(encoding="utf-8") for f in (ROOT / "src/client").glob("*.lua")))
 
 # --- R3 Bug #6: safe zone bounds, read from TestWorld.lua ---
-m = re.search(r'"SafeZoneBounds", Vector3\.new\(([^)]*)\), Vector3\.new\(([^)]*)\)', source("src/server/TestWorld.lua"))
-size, centre = ([float(v) for v in g.split(",")] for g in m.groups())
+def world_vector(name):
+    m = re.search(name + r" = Vector3\.new\(([^)]*)\)", source("src/server/TestWorld.lua"))
+    return [float(v) for v in m.group(1).split(",")]
+# Coordinates relative to the spawn surface, which the map decides.
+size, centre = world_vector("ZONE_SIZE"), world_vector("ZONE_CENTER_OFFSET")
 def safe(x, y, z): return all(abs(a - c) <= d / 2 for a, c, d in zip((x, y, z), centre, size))
 check("R3#6 floor level and slightly below are safe", safe(0, 0, 0) and safe(0, -0.01, 0) and safe(32, 4, 0))
 check("R3#6 outside the gate and far below are not safe", not safe(33, 4, 0) and not safe(0, -10, 0))

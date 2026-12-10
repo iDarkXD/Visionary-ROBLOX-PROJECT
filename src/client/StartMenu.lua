@@ -3,12 +3,17 @@ local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local MenuScene = require(script.Parent:WaitForChild("MenuScene"))
+
 local StartMenu = {}
 
--- Optional asset uploaded to Roblox with the background artwork only.
+-- Uploaded from assets/ui/logo_visionary.png (1024x256).
+local LOGO_IMAGE = "rbxassetid://106379048234575"
+-- Image asset id of assets/ui/menu_background.png once uploaded, e.g. "rbxassetid://123".
+-- Empty: the 3D scene of MenuScene is shown instead.
 local BACKGROUND_IMAGE = ""
--- Optional BasePart in Workspace whose CFrame frames the scene behind the menu.
--- Without it, the camera is frozen where it was when the menu opened.
+-- Until the 3D scene is ready (or if there is none), this BasePart in Workspace frames the
+-- map instead. Without it, the camera is frozen where it was when the menu opened.
 local MENU_CAMERA_PART_NAME = "MenuCamera"
 local MENU_CAMERA_STEP = "VisionaryStartMenuCamera"
 
@@ -24,6 +29,8 @@ local sections = {
 
 -- Lifetime state of the open menu (nil when closed).
 local openState
+-- Field of view to give back to the game when the menu closes.
+local savedFieldOfView
 
 local function create(className, parent, properties)
 	local instance = Instance.new(className)
@@ -49,7 +56,7 @@ local function button(parent, title, subtitle, primary)
 	local fill = primary and Color3.fromRGB(24, 64, 113) or Color3.fromRGB(15, 21, 22)
 	local item = create("TextButton", parent, {
 		Name = title,
-		Size = UDim2.new(1, -5, 0, 52),
+		Size = UDim2.new(1, -5, 0, 36),
 		BackgroundColor3 = fill,
 		BackgroundTransparency = primary and 0.08 or 0.18,
 		Modal = true,
@@ -61,17 +68,17 @@ local function button(parent, title, subtitle, primary)
 		Color = primary and Color3.fromRGB(111, 162, 225) or Color3.fromRGB(129, 141, 134),
 		Transparency = 0.35,
 	})
-	local titleLabel = label(item, title, 18, Enum.Font.GothamBold)
+	local titleLabel = label(item, title, 15, Enum.Font.GothamBold)
 	titleLabel.Position = UDim2.fromOffset(19, 0)
 	titleLabel.Size = UDim2.new(1, -38, 1, 0)
 	if subtitle then
-		local hint = label(item, subtitle, 13, Enum.Font.Gotham)
+		local hint = label(item, subtitle, 12, Enum.Font.Gotham)
 		hint.Size = UDim2.new(0.44, -19, 1, 0)
 		hint.Position = UDim2.fromScale(0.56, 0)
 		hint.TextXAlignment = Enum.TextXAlignment.Right
 		hint.TextColor3 = Color3.fromRGB(195, 204, 206)
 		local function resizeText()
-			hint.Visible = item.AbsoluteSize.X >= 365
+			hint.Visible = item.AbsoluteSize.X >= 310
 			titleLabel.Size = hint.Visible and UDim2.new(0.56, -19, 1, 0) or UDim2.new(1, -38, 1, 0)
 		end
 		item:GetPropertyChangedSignal("AbsoluteSize"):Connect(resizeText)
@@ -85,15 +92,19 @@ end
 -- The framing part is looked up here because it may replicate after the menu opens.
 local function lockMenuCamera()
 	local frozenShot
+	savedFieldOfView = nil
 	RunService:BindToRenderStep(MENU_CAMERA_STEP, Enum.RenderPriority.Camera.Value + 1, function()
 		local camera = workspace.CurrentCamera
 		if not camera then
 			return
 		end
 		frozenShot = frozenShot or camera.CFrame
+		savedFieldOfView = savedFieldOfView or camera.FieldOfView
 		local framePart = workspace:FindFirstChild(MENU_CAMERA_PART_NAME)
 		camera.CameraType = Enum.CameraType.Scriptable
-		camera.CFrame = framePart and framePart:IsA("BasePart") and framePart.CFrame or frozenShot
+		local sceneShot, sceneFieldOfView = MenuScene.GetShot()
+		camera.FieldOfView = sceneFieldOfView or savedFieldOfView
+		camera.CFrame = sceneShot or framePart and framePart:IsA("BasePart") and framePart.CFrame or frozenShot
 	end)
 end
 
@@ -102,6 +113,7 @@ local function unlockMenuCamera()
 	local camera = workspace.CurrentCamera
 	if camera then
 		camera.CameraType = Enum.CameraType.Custom
+		camera.FieldOfView = savedFieldOfView or camera.FieldOfView
 	end
 end
 
@@ -128,6 +140,7 @@ function StartMenu.Close()
 	if state.cameraLocked then
 		unlockMenuCamera()
 	end
+	MenuScene.Hide()
 end
 
 -- enterWorld() requests the spawn and yields; returns the Humanoid, or nil on timeout.
@@ -150,6 +163,11 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 	-- Do not wait for Roblox's PlayerModule here; its location depends on the place settings.
 	lockMenuCamera()
 	state.cameraLocked = true
+	if BACKGROUND_IMAGE == "" then
+		task.spawn(MenuScene.Show, function()
+			return openState == state
+		end)
+	end
 
 	local function track(connection)
 		table.insert(connections, connection)
@@ -177,16 +195,22 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 		BorderSizePixel = 0,
 	})
 	create("UIGradient", shade, {
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.03),
-			NumberSequenceKeypoint.new(0.5, 0.23),
-			NumberSequenceKeypoint.new(1, 0.68),
+		-- The artwork is already dark on the left, so it needs a little less shading than the 3D scene.
+		Transparency = BACKGROUND_IMAGE ~= "" and NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.35),
+			NumberSequenceKeypoint.new(0.5, 0.85),
+			NumberSequenceKeypoint.new(1, 1),
+		}) or NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.25),
+			NumberSequenceKeypoint.new(0.45, 0.75),
+			NumberSequenceKeypoint.new(0.7, 1),
+			NumberSequenceKeypoint.new(1, 1),
 		}),
 	})
 
 	local column = create("ScrollingFrame", gui, {
-		Position = UDim2.fromOffset(20, 48),
-		Size = UDim2.new(1, -40, 1, -60),
+		Position = UDim2.fromOffset(20, 64), -- Below the Roblox top bar buttons.
+		Size = UDim2.new(1, -40, 1, -76),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		CanvasSize = UDim2.fromOffset(0, 0),
@@ -194,16 +218,17 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		ScrollBarThickness = 4,
 	})
-	create("UISizeConstraint", column, { MaxSize = Vector2.new(460, math.huge) })
-	create("UIListLayout", column, { Padding = UDim.new(0, 9), SortOrder = Enum.SortOrder.LayoutOrder })
+	create("UISizeConstraint", column, { MaxSize = Vector2.new(365, math.huge) })
+	create("UIListLayout", column, { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
 	create("UIPadding", column, { PaddingLeft = UDim.new(0, 2), PaddingBottom = UDim.new(0, 6) })
-	local logo = label(column, "VISIONARY", 49, Enum.Font.Arcade)
-	logo.LayoutOrder = 0
-	logo.Size = UDim2.new(1, -5, 0, 78)
-	logo.TextScaled = true
-	logo.TextColor3 = Color3.fromRGB(244, 214, 134)
-	create("UITextSizeConstraint", logo, { MaxTextSize = 60 })
-	create("UIStroke", logo, { Color = Color3.fromRGB(24, 28, 20), Thickness = 2 })
+	create("ImageLabel", column, {
+		Name = "Logo",
+		LayoutOrder = 0,
+		Size = UDim2.new(1, -5, 0, 92),
+		BackgroundTransparency = 1,
+		Image = LOGO_IMAGE,
+		ScaleType = Enum.ScaleType.Fit,
+	})
 	local play, playLabel = button(column, "Play Multiplayer", "Enter the World", true)
 	play.LayoutOrder = 1
 
@@ -213,7 +238,7 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 		BackgroundColor3 = Color3.fromRGB(16, 23, 24),
 		Visible = false,
 	})
-	create("UISizeConstraint", panel, { MaxSize = Vector2.new(460, 330) })
+	create("UISizeConstraint", panel, { MaxSize = Vector2.new(365, 330) })
 	create("UICorner", panel, { CornerRadius = UDim.new(0, 22) })
 	local heading = label(panel, "", 24, Enum.Font.GothamBold)
 	heading.Position = UDim2.fromOffset(20, 16)
@@ -229,10 +254,10 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 	create("UITextSizeConstraint", summary, { MaxTextSize = 16 })
 	local drag, dragLabel = button(panel, "Camera Drag", nil, false)
 	drag.Position = UDim2.fromOffset(16, 70)
-	drag.Size = UDim2.new(1, -32, 0, 52)
+	drag.Size = UDim2.new(1, -32, 0, 40)
 	local back = button(panel, "Back", nil, false)
-	back.Position = UDim2.new(0, 16, 1, -64)
-	back.Size = UDim2.new(1, -32, 0, 52)
+	back.Position = UDim2.new(0, 16, 1, -56)
+	back.Size = UDim2.new(1, -32, 0, 40)
 
 	local function selectForGamepad(item)
 		if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
