@@ -1,12 +1,18 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Crates = require(script.Parent.Crates)
+local DeathLoot = require(script.Parent.DeathLoot)
+local ItemUse = require(script.Parent.ItemUse)
+local PlayerInventory = require(script.Parent.PlayerInventory)
 local TestWorld = require(script.Parent.TestWorld)
 local spawnLocation = TestWorld.Create()
 local requestSpawn = ReplicatedStorage:WaitForChild("RequestSpawn")
+local setStance = ReplicatedStorage:WaitForChild("SetStance")
 local RETRY_DELAY = 2
 local MAX_RETRY_DELAY = 15
 local HUMANOID_TIMEOUT = 10
+local STANCES = { Crouch = true, Slide = true, Dive = true, Prone = true }
 
 local sessions = {}
 
@@ -58,6 +64,7 @@ local function watchCharacter(player, session, character)
 		end
 		scheduled = true
 		task.spawn(respawn, player, session, character)
+		DeathLoot.Drop(player, character)
 	end
 
 	-- Fallback for characters removed without Humanoid.Died (void, scripted Destroy).
@@ -99,6 +106,19 @@ requestSpawn.OnServerEvent:Connect(function(player)
 		loadCharacter(player, session, nil)
 	end
 end)
+
+-- The player's own client moves the character (see Movement); the attribute lets the others
+-- pose it.
+setStance.OnServerEvent:Connect(function(player, stance)
+	if player.Character then
+		player.Character:SetAttribute("Stance", STANCES[stance] and stance or nil)
+	end
+end)
+
+PlayerInventory.Start()
+Crates.Start()
+DeathLoot.Start()
+ItemUse.Start()
 
 -- With StreamingEnabled, a player without a character has nothing to stream around and
 -- would see an empty world behind the menu.

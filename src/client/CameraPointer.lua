@@ -14,6 +14,7 @@ local cursor
 local crosshair
 local savedIconEnabled
 local shiftLockActive = false
+local shiftLockWanted = true -- The player can turn it off, to use the mouse in third person.
 local savedMouseBehavior
 local savedRotationType
 local shoulderHumanoid
@@ -116,6 +117,10 @@ function CameraPointer.ReleaseShiftLock()
 	releaseShiftLock(false)
 end
 
+function CameraPointer.ToggleShiftLock()
+	shiftLockWanted = not shiftLockWanted
+end
+
 function CameraPointer.SetUnlocked(reason, unlocked)
 	assert(type(reason) == "string", "CameraPointer.SetUnlocked: reason must be a string")
 	unlockReasons[reason] = unlocked and true or nil
@@ -134,7 +139,7 @@ function CameraPointer.Update(camera, controllable, firstPerson)
 		and not UserInputService:GetFocusedTextBox()
 	local nativeFirstPerson = firstPerson and UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
 
-	if not active or (firstPerson and not nativeFirstPerson) then
+	if not active or (firstPerson and not nativeFirstPerson) or (not firstPerson and not shiftLockWanted) then
 		releaseShiftLock(false)
 		cursor.Visible = false
 		crosshair.Visible = false

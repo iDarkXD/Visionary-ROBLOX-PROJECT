@@ -7,6 +7,18 @@
       "RequestSpawn": {
         "$className": "RemoteEvent"
       },
+      "InventoryAction": {
+        "$className": "RemoteEvent"
+      },
+      "InventoryState": {
+        "$className": "RemoteEvent"
+      },
+      "SetStance": {
+        "$className": "RemoteEvent"
+      },
+      "UseItem": {
+        "$className": "RemoteEvent"
+      },
       "Shared": {
         "$path": "src/shared"
       }

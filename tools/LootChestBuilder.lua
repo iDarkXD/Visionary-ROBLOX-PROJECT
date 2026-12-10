@@ -5,7 +5,9 @@
 	To use (Studio, edit mode): put this file in a ModuleScript and run require(module).Install()
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local GeometryService = game:GetService("GeometryService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Builder = {}
 
@@ -13,6 +15,11 @@ local BODY = Color3.fromRGB(52, 51, 50)
 local FRAME = Color3.fromRGB(78, 76, 74)
 local DARK = Color3.fromRGB(28, 28, 31)
 local DEFAULT_GLOW = Color3.fromRGB(255, 205, 70)
+
+-- Where the lid rests on the box, and the line it turns around when it opens.
+local LID_HEIGHT = 1.72
+local HINGE = CFrame.new(0, LID_HEIGHT, 1.25)
+local OPEN_ANGLES = Vector3.new(105, 0, 0)
 
 local YAW = { front = 0, back = math.pi, left = math.pi / 2, right = -math.pi / 2 }
 
@@ -31,19 +38,22 @@ local function makePart(size, cframe, color, className)
 	return part
 end
 
--- All the metal pieces, and the glowing strips apart.
+-- The metal pieces and the glowing strips, of the box and of the lid.
 local function makePieces()
-	local metal, glow = {}, {}
+	local box, lid = { metal = {}, glow = {} }, { metal = {}, glow = {} }
 	local v = Vector3.new
+	local function listsFor(cframe)
+		return cframe.Y > LID_HEIGHT and lid or box
+	end
 	local function add(size, cframe, color, className)
-		table.insert(metal, makePart(size, cframe, color, className))
+		table.insert(listsFor(cframe).metal, makePart(size, cframe, color, className))
 	end
 	local function strip(size, cframe)
 		local part = makePart(size, cframe, DEFAULT_GLOW)
 		part.Name = "Glow"
 		part.Material = Enum.Material.Neon
 		part.CastShadow = false
-		table.insert(glow, part)
+		table.insert(listsFor(cframe).glow, part)
 	end
 	local function at(x, y, z)
 		return CFrame.new(x, y, z)
@@ -52,6 +62,7 @@ local function makePieces()
 	-- Box and lid. The lid's top has bevelled edges.
 	add(v(5, 1.5, 2.4), at(0, 0.75, 0), BODY)
 	add(v(5.2, 0.22, 2.6), at(0, 1.61, 0), FRAME)
+	strip(v(4.5, 0.06, 1.9), at(0, 1.7, 0)) -- The light inside, under the lid.
 	add(v(5.1, 0.28, 2.5), at(0, 1.86, 0), BODY)
 	add(v(4.5, 0.25, 1.9), at(0, 2.125, 0), BODY)
 	add(v(1.3, 0.04, 1.5), at(0, 2.26, 0), FRAME)
@@ -106,20 +117,21 @@ local function makePieces()
 			add(v(0.14, 0.34, 0.2), face * at(x, 0.96, -2.6), FRAME)
 		end
 	end
-	return metal, glow
+	return box, lid
 end
 
--- Joins the metal into one object: a chest is then about 25 instances instead of 90.
-local function joinMetal(parts)
+-- Joins parts into one object that keeps their colours: a chest is then about 25 instances
+-- instead of 90.
+local function join(parts, name, material)
 	local first = table.remove(parts, 1)
 	local joined = GeometryService:UnionAsync(first, parts, {
 		CollisionFidelity = Enum.CollisionFidelity.Box,
 		RenderFidelity = Enum.RenderFidelity.Automatic,
 		SplitApart = false,
 	})[1]
-	joined.Name = "Metal"
+	joined.Name = name
 	joined.UsePartColor = false
-	joined.Material = Enum.Material.Slate
+	joined.Material = material
 	joined.Anchored = true
 	joined.CanCollide = false
 	joined.CanTouch = false
@@ -127,8 +139,20 @@ local function joinMetal(parts)
 	return joined
 end
 
-local function addBeam(model)
-	local holder = makePart(Vector3.new(0.4, 0.4, 0.4), CFrame.new(0, 2.2, 0), DEFAULT_GLOW)
+-- Adds an empty lid, which turns around `hinge` to open (see ChestEffects).
+local function addLid(model, hinge, openAngles)
+	local lid = Instance.new("Model")
+	lid.Name = "Lid"
+	lid.WorldPivot = hinge
+	lid:SetAttribute("OpenAngles", openAngles)
+	CollectionService:AddTag(lid, "ChestLid")
+	lid.Parent = model
+	return lid
+end
+
+-- The light that comes out of the chest at that height. Returns the attachment at its foot.
+local function addBeam(model, height, scale)
+	local holder = makePart(Vector3.new(0.4, 0.4, 0.4), CFrame.new(0, height, 0), DEFAULT_GLOW)
 	holder.Name = "LootBeam"
 	holder.Transparency = 1
 	holder.CastShadow = false
@@ -139,7 +163,7 @@ local function addBeam(model)
 	bottom.Parent = holder
 	local top = Instance.new("Attachment")
 	top.Name = "Top"
-	top.Position = Vector3.new(0, 20, 0)
+	top.Position = Vector3.new(0, 20 * scale, 0)
 	top.Parent = holder
 
 	-- Several widths on top of each other give it a soft edge. Name, width, transparency at the lid.
@@ -149,7 +173,7 @@ local function addBeam(model)
 		local beam = Instance.new("Beam")
 		beam.Name = layer[1]
 		beam.Attachment0, beam.Attachment1 = bottom, top
-		beam.Width0, beam.Width1 = layer[2], layer[2] * 0.55
+		beam.Width0, beam.Width1 = layer[2] * scale, layer[2] * scale * 0.55
 		beam.FaceCamera = true
 		beam.LightEmission = 0.5
 		beam.LightInfluence = 0
@@ -172,7 +196,7 @@ local function addBeam(model)
 	pool.LightEmission = 1
 	pool.LightInfluence = 0
 	pool.Brightness = 2
-	pool.Size = NumberSequence.new(1.5)
+	pool.Size = NumberSequence.new(1.5 * scale)
 	pool.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.55), NumberSequenceKeypoint.new(1, 1),
 	})
@@ -188,50 +212,70 @@ local function addBeam(model)
 	sparks.LightInfluence = 0
 	sparks.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.24), NumberSequenceKeypoint.new(1, 0) })
 	sparks.Lifetime = NumberRange.new(1.2, 2.4)
-	sparks.Rate = 8
+	sparks.Rate = 8 * scale
 	sparks.Speed = NumberRange.new(1.2, 3.2)
 	sparks.SpreadAngle = Vector2.new(20, 20)
 	sparks.Parent = bottom
 
 	local light = Instance.new("PointLight")
 	light.Brightness = 1.5
-	light.Range = 11
+	light.Range = 11 * scale
 	light.Parent = top:Clone()
 	light.Parent.Name = "LightPoint"
 	light.Parent.Position = Vector3.new(0, 1.3, 0)
 	light.Parent.Parent = holder
+	return bottom
 end
 
-function Builder.Install()
-	local model = Instance.new("Model")
-	model.Name = "LootChest"
-
-	-- What players bump into and click: a plain box, cheaper than the real shape.
-	local hitbox = makePart(Vector3.new(5.2, 2.3, 2.7), CFrame.new(0, 1.15, 0), DEFAULT_GLOW)
+-- What players bump into and click: a plain box, cheaper than the real shape.
+local function addHitbox(model, size)
+	local hitbox = makePart(size, CFrame.new(0, size.Y / 2, 0), DEFAULT_GLOW)
 	hitbox.Name = "Hitbox"
 	hitbox.Transparency = 1
 	hitbox.CastShadow = false
 	hitbox.CanCollide = true
 	hitbox.CanQuery = true
-	hitbox.PivotOffset = CFrame.new(0, -1.15, 0)
+	hitbox.PivotOffset = CFrame.new(0, -size.Y / 2, 0)
 	hitbox.Parent = model
 	model.PrimaryPart = hitbox
+end
 
-	local metal, glow = makePieces()
-	joinMetal(metal).Parent = model
-	for _, part in ipairs(glow) do
-		part.Parent = model
-	end
-	addBeam(model)
-
-	local storage = game:GetService("ReplicatedStorage")
-	require(storage.Shared.LootChest).SetColor(model, DEFAULT_GLOW)
-	local previous = storage:FindFirstChild(model.Name)
+-- Puts the finished model in ReplicatedStorage, in place of the previous one.
+local function install(model)
+	local previous = ReplicatedStorage:FindFirstChild(model.Name)
 	if previous then
 		previous:Destroy()
 	end
-	model.Parent = storage
+	model.Parent = ReplicatedStorage
 	return model
+end
+
+-- Shared with RelicChestBuilder.
+Builder.YAW = YAW
+Builder.MakePart = makePart
+Builder.Join = join
+Builder.AddBeam = addBeam
+Builder.AddLid = addLid
+Builder.AddHitbox = addHitbox
+Builder.Place = install
+
+function Builder.Install()
+	local model = Instance.new("Model")
+	model.Name = "LootChest"
+	addHitbox(model, Vector3.new(5.2, 2.3, 2.7))
+
+	local box, lid = makePieces()
+	for _, half in ipairs({ { box, model }, { lid, addLid(model, HINGE, OPEN_ANGLES) } }) do
+		local pieces, parent = half[1], half[2]
+		join(pieces.metal, "Metal", Enum.Material.Slate).Parent = parent
+		for _, part in ipairs(pieces.glow) do
+			part.Parent = parent
+		end
+	end
+	addBeam(model, 2.2, 1)
+
+	require(ReplicatedStorage.Shared.LootChest).SetColor(model, DEFAULT_GLOW)
+	return install(model)
 end
 
 return Builder

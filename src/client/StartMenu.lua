@@ -4,6 +4,11 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local MenuScene = require(script.Parent:WaitForChild("MenuScene"))
+local StashData = require(script.Parent:WaitForChild("StashData"))
+local StashMenu = require(script.Parent:WaitForChild("StashMenu"))
+local UiKit = require(script.Parent:WaitForChild("UiKit"))
+
+local create, label, button = UiKit.create, UiKit.label, UiKit.button
 
 local StartMenu = {}
 
@@ -18,12 +23,12 @@ local MENU_CAMERA_PART_NAME = "MenuCamera"
 local MENU_CAMERA_STEP = "VisionaryStartMenuCamera"
 
 local sections = {
-	{ id = "Tutorial", title = "Tutorial", subtitle = "Learn to Play", summary = "Leave the safe zone to explore and collect loot. Return to store it in your vault. If you die outside, you drop the loot you were carrying.\n\nPress V to switch camera views. In first person, hold L to make the pointer opaque." },
+	{ id = "Tutorial", title = "Tutorial", subtitle = "Learn to Play", summary = "Leave the safe zone to explore and collect loot. Return to store it in your vault. If you die, you drop everything you were carrying in a chest.\n\nTab: inventory. 1-9: use slots. Hold E: open crates. Shift: run. C: crouch, or slide while running. Z: dive to the ground. V: switch camera. L: free the mouse in third person." },
 	{ id = "Character", title = "Character & Auras", subtitle = "Customize Loadout", summary = "Character and aura customization is in development." },
 	{ id = "WeaponSkins", title = "Weapon Skins", subtitle = "Gun Skins & Wraps", summary = "Weapon customization is in development." },
 	{ id = "Shop", title = "Shop", subtitle = "Spins & Gamepasses", summary = "The shop is in development." },
 	{ id = "UpdateLog", title = "Update Log", subtitle = "Patch Notes", summary = "The first prototype includes the start menu, first- and third-person views, and an adjustable camera drag setting." },
-	{ id = "Stash", title = "Stash", subtitle = "Stored Equipment", summary = "The vault is in development." },
+	{ id = "Stash", title = "Stash", subtitle = "Stored Equipment" },
 	{ id = "Settings", title = "Settings", subtitle = "Camera Controls" },
 }
 
@@ -31,61 +36,6 @@ local sections = {
 local openState
 -- Field of view to give back to the game when the menu closes.
 local savedFieldOfView
-
-local function create(className, parent, properties)
-	local instance = Instance.new(className)
-	for name, value in pairs(properties) do
-		instance[name] = value
-	end
-	instance.Parent = parent
-	return instance
-end
-
-local function label(parent, content, size, font)
-	return create("TextLabel", parent, {
-		BackgroundTransparency = 1,
-		Text = content,
-		TextSize = size,
-		Font = font,
-		TextColor3 = Color3.fromRGB(244, 244, 239),
-		TextXAlignment = Enum.TextXAlignment.Left,
-	})
-end
-
-local function button(parent, title, subtitle, primary)
-	local fill = primary and Color3.fromRGB(24, 64, 113) or Color3.fromRGB(15, 21, 22)
-	local item = create("TextButton", parent, {
-		Name = title,
-		Size = UDim2.new(1, -5, 0, 36),
-		BackgroundColor3 = fill,
-		BackgroundTransparency = primary and 0.08 or 0.18,
-		Modal = true,
-		Text = "",
-	})
-	create("UICorner", item, { CornerRadius = UDim.new(0, 26) })
-	create("UIStroke", item, {
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		Color = primary and Color3.fromRGB(111, 162, 225) or Color3.fromRGB(129, 141, 134),
-		Transparency = 0.35,
-	})
-	local titleLabel = label(item, title, 15, Enum.Font.GothamBold)
-	titleLabel.Position = UDim2.fromOffset(19, 0)
-	titleLabel.Size = UDim2.new(1, -38, 1, 0)
-	if subtitle then
-		local hint = label(item, subtitle, 12, Enum.Font.Gotham)
-		hint.Size = UDim2.new(0.44, -19, 1, 0)
-		hint.Position = UDim2.fromScale(0.56, 0)
-		hint.TextXAlignment = Enum.TextXAlignment.Right
-		hint.TextColor3 = Color3.fromRGB(195, 204, 206)
-		local function resizeText()
-			hint.Visible = item.AbsoluteSize.X >= 310
-			titleLabel.Size = hint.Visible and UDim2.new(0.56, -19, 1, 0) or UDim2.new(1, -38, 1, 0)
-		end
-		item:GetPropertyChangedSignal("AbsoluteSize"):Connect(resizeText)
-		resizeText()
-	end
-	return item, titleLabel
-end
 
 -- Keeps the camera on a fixed shot while the menu is open, so the player cannot look
 -- around or zoom behind it. Re-applied every frame in case something resets CameraType.
@@ -275,6 +225,31 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 
 	local entering = false
 	local openedFrom
+	local stash -- The stash menu while it is open.
+
+	local function firstButton()
+		if stash then
+			return stash.firstButton
+		elseif panel.Visible then
+			return drag.Visible and drag or back
+		end
+		return play
+	end
+
+	local function goBack()
+		if stash then
+			stash.Close()
+			stash = nil
+			MenuScene.SetShot(nil)
+		elseif panel.Visible then
+			panel.Visible = false
+		else
+			return
+		end
+		column.Visible = true
+		selectForGamepad(openedFrom)
+	end
+
 	for index, section in ipairs(sections) do
 		local item = button(column, section.title, section.subtitle, false)
 		item.LayoutOrder = index + 1
@@ -283,24 +258,21 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 				return
 			end
 			openedFrom = item
-			heading.Text = section.title
-			summary.Text = section.summary or ""
-			drag.Visible = section.id == "Settings"
-			updateDragLabel()
 			column.Visible = false
-			panel.Visible = true
-			selectForGamepad(drag.Visible and drag or back)
+			if section.id == "Stash" then
+				MenuScene.SetShot("StashCamera")
+				stash = StashMenu.Open(gui, StashData.Get(), goBack)
+			else
+				heading.Text = section.title
+				summary.Text = section.summary or ""
+				drag.Visible = section.id == "Settings"
+				updateDragLabel()
+				panel.Visible = true
+			end
+			selectForGamepad(firstButton())
 		end)
 	end
 
-	local function goBack()
-		if not panel.Visible then
-			return
-		end
-		panel.Visible = false
-		column.Visible = true
-		selectForGamepad(openedFrom)
-	end
 	back.Activated:Connect(goBack)
 
 	-- Gamepad: select something when the player switches to a controller mid-menu,
@@ -308,7 +280,7 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 	track(UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
 		local selected = GuiService.SelectedObject
 		if selected == nil or not selected:IsDescendantOf(gui) then
-			selectForGamepad(panel.Visible and (drag.Visible and drag or back) or play)
+			selectForGamepad(firstButton())
 		end
 	end))
 	track(UserInputService.InputBegan:Connect(function(input)

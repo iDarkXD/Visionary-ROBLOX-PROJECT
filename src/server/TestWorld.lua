@@ -1,4 +1,10 @@
 local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
+local LootChest = require(Shared:WaitForChild("LootChest"))
 
 local TestWorld = {}
 local SAFE_ZONE_TAG = "SafeZone"
@@ -10,6 +16,10 @@ local ZONE_CENTER_OFFSET = Vector3.new(0, 14, 0)
 -- Default menu shot, relative to the spawn. A MenuCamera part placed in the map replaces it.
 local MENU_CAMERA_OFFSET = Vector3.new(-44, 20, -29)
 local MENU_LOOK_OFFSET = Vector3.new(186, 43, 41)
+-- In Studio, a chest of each rarity stands in a row in front of the spawn, to look at them.
+local SHOW_CHESTS = true
+local SHOWCASE_DISTANCE = 26
+local SHOWCASE_SPACING = 8
 
 local function invisiblePart(name, size, cframe)
 	local part = Instance.new("Part")
@@ -63,6 +73,27 @@ function TestWorld.IsSafePosition(position)
 	return false
 end
 
+local function showChests(spawn, parent)
+	local count = 0
+	for _ in pairs(ItemCatalog.RARITIES) do
+		count += 1
+	end
+	for name, rarity in pairs(ItemCatalog.RARITIES) do
+		if ReplicatedStorage:FindFirstChild(rarity.chest) then
+			local x = (rarity.order - (count + 1) / 2) * SHOWCASE_SPACING
+			local spot = spawn.CFrame * CFrame.new(x, 0, -SHOWCASE_DISTANCE)
+			local ground = workspace:Raycast(spot.Position + Vector3.new(0, 10, 0), Vector3.new(0, -30, 0))
+			local chest = LootChest.ForRarity(name)
+			chest.Name = name .. "Chest"
+			-- Chests face -Z: turned around, they face whoever spawns.
+			chest:PivotTo((spot - spot.Position + (ground and ground.Position or spot.Position)) * CFrame.Angles(0, math.pi, 0))
+			chest.Parent = parent
+		else
+			warn(("TestWorld: ReplicatedStorage has no %s model."):format(rarity.chest))
+		end
+	end
+end
+
 -- Sets up the safe zone and the menu shot around the map's spawn, once; later calls
 -- return the same spawn.
 function TestWorld.Create()
@@ -86,6 +117,10 @@ function TestWorld.Create()
 			Vector3.one,
 			CFrame.lookAt(ground + MENU_CAMERA_OFFSET, ground + MENU_LOOK_OFFSET)
 		).Parent = workspace
+	end
+
+	if SHOW_CHESTS and RunService:IsStudio() then
+		showChests(spawn, world)
 	end
 
 	createdSpawn = spawn

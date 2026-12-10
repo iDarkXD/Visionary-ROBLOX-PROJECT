@@ -384,10 +384,15 @@ local function buildScene(models)
 	motes.Acceleration = Vector3.new(0.12, 0.03, 0)
 	motes.Parent = dust
 
-	-- Framing. The menu reads this part's CFrame.
-	local camera = part(scene, "MenuCamera", Vector3.one, CFrame.lookAt(Vector3.new(0, 7.6, 0), Vector3.new(0, 7.3, -30)), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
-	camera.Transparency = 1
-	camera.CastShadow = false
+	-- Framings. The menu reads these parts' CFrames.
+	for name, shot in pairs({
+		MenuCamera = CFrame.lookAt(Vector3.new(0, 7.6, 0), Vector3.new(0, 7.3, -30)),
+		StashCamera = CFrame.lookAt(Vector3.new(4, 5.2, -15), Vector3.new(4.5, 8.2, -29)),
+	}) do
+		local camera = part(scene, name, Vector3.one, shot, Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
+		camera.Transparency = 1
+		camera.CastShadow = false
+	end
 
 	-- Shadows are the costly part of the scene; these are too small or too far to miss theirs.
 	local shadowless = { Pine = true, Bush = true, Supplies = true, Jeep = true, Fence = true, Rotor = true, LootChests = true, TowerGuard = true }

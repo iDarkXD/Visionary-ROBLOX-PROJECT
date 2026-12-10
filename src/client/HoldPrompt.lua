@@ -1,0 +1,139 @@
+--[[
+	HoldPrompt (ModuleScript, client only)
+
+	How the game shows any ProximityPrompt whose Style is Custom: the key to hold, what it does
+	and a bar that fills up meanwhile. If the prompt is in a crate, in the colour of its rarity.
+]]
+
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local ItemCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemCatalog"))
+local UiKit = require(script.Parent:WaitForChild("UiKit"))
+
+local create, label = UiKit.create, UiKit.label
+
+local HoldPrompt = {}
+
+local SIZE = Vector2.new(264, 68)
+local KEY_SIZE = 40
+local HEIGHT_ON_SCREEN = 0.68 -- Share of the screen, from the top. Above the Hud.
+local CANCEL_SECONDS = 0.15
+local DONE_SECONDS = 2 -- Out of sight after completing it, while what it does happens.
+
+local function colorOf(prompt)
+	local model = prompt:FindFirstAncestorOfClass("Model")
+	local rarity = model and ItemCatalog.RARITIES[model:GetAttribute("Rarity")]
+	return rarity and rarity.color or UiKit.GOLD
+end
+
+local function keyName(prompt, inputType)
+	if inputType == Enum.ProximityPromptInputType.Keyboard then
+		return prompt.KeyboardKeyCode.Name
+	elseif inputType == Enum.ProximityPromptInputType.Gamepad then
+		return (prompt.GamepadKeyCode.Name:gsub("Button", ""))
+	end
+	return "●" -- Touch: hold the prompt itself.
+end
+
+local function show(prompt, inputType)
+	local color = colorOf(prompt)
+	local gui = create("ScreenGui", Players.LocalPlayer:WaitForChild("PlayerGui"), {
+		Name = "VisionaryPrompt",
+		ResetOnSpawn = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	})
+	local panel = create("TextButton", gui, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, HEIGHT_ON_SCREEN),
+		Size = UDim2.fromOffset(SIZE.X, SIZE.Y),
+		BackgroundColor3 = UiKit.DARK,
+		BackgroundTransparency = 0.25,
+		AutoButtonColor = false,
+		Selectable = false,
+		Text = "",
+	})
+	UiKit.round(panel, 12)
+	UiKit.outline(panel, color, 0.35)
+
+	local key = label(panel, keyName(prompt, inputType), 20, Enum.Font.GothamBlack)
+	key.Position = UDim2.fromOffset(12, (SIZE.Y - KEY_SIZE) / 2)
+	key.Size = UDim2.fromOffset(KEY_SIZE, KEY_SIZE)
+	key.TextXAlignment = Enum.TextXAlignment.Center
+	key.TextColor3 = UiKit.DARK
+	key.BackgroundColor3 = UiKit.TEXT
+	key.BackgroundTransparency = 0
+	UiKit.round(key, 8)
+
+	local x = 12 + KEY_SIZE + 14
+	local title = label(panel, prompt.ObjectText, 16, Enum.Font.GothamBold)
+	title.Position = UDim2.fromOffset(x, 10)
+	title.Size = UDim2.new(1, -x - 12, 0, 20)
+	title.TextColor3 = color
+	local hint = label(panel, "Hold to " .. prompt.ActionText:lower(), 13, Enum.Font.Gotham)
+	hint.Position = UDim2.fromOffset(x, 30)
+	hint.Size = UDim2.new(1, -x - 12, 0, 16)
+	hint.TextColor3 = UiKit.TEXT_DIM
+
+	local track = create("Frame", panel, {
+		Position = UDim2.fromOffset(x, 51),
+		Size = UDim2.new(1, -x - 14, 0, 5),
+		BackgroundColor3 = UiKit.LINE,
+		BackgroundTransparency = 0.6,
+		BorderSizePixel = 0,
+	})
+	UiKit.round(track, 3)
+	local fill = create("Frame", track, {
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+	})
+	UiKit.round(fill, 3)
+
+	local function fillTo(amount, seconds)
+		TweenService:Create(fill, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(amount, 1) }):Play()
+	end
+	local connections = {
+		prompt.PromptButtonHoldBegan:Connect(function()
+			fillTo(1, prompt.HoldDuration)
+		end),
+		prompt.PromptButtonHoldEnded:Connect(function()
+			fillTo(0, CANCEL_SECONDS)
+		end),
+		prompt.Triggered:Connect(function()
+			gui.Enabled = false
+			task.wait(DONE_SECONDS)
+			gui.Enabled = true
+		end),
+	}
+	if inputType == Enum.ProximityPromptInputType.Touch then
+		panel.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.Touch then
+				prompt:InputHoldBegin()
+			end
+		end)
+		panel.InputEnded:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.Touch then
+				prompt:InputHoldEnd()
+			end
+		end)
+	end
+
+	prompt.PromptHidden:Wait()
+	for _, connection in ipairs(connections) do
+		connection:Disconnect()
+	end
+	gui:Destroy()
+end
+
+function HoldPrompt.Start()
+	ProximityPromptService.PromptShown:Connect(function(prompt, inputType)
+		if prompt.Style == Enum.ProximityPromptStyle.Custom then
+			show(prompt, inputType)
+		end
+	end)
+end
+
+return HoldPrompt

@@ -1,7 +1,7 @@
 --[[
 	CameraController (ModuleScript, client only)
 
-	First/third person toggle (V) plus a small cosmetic "drag" that makes the view
+	First/third person toggle (V), shift-lock toggle in third person (L) plus a small cosmetic "drag" that makes the view
 	lag slightly behind fast horizontal turns.
 
 	Public API (call Init once, from Main.client.lua):
@@ -29,6 +29,7 @@ local CameraPointer = require(script.Parent.CameraPointer)
 local CameraController = {}
 
 local TOGGLE_KEY = Enum.KeyCode.V
+local SHIFT_LOCK_KEY = Enum.KeyCode.L -- In third person. In first person, CameraPointer uses it.
 local THIRD_PERSON_DISTANCE = 8
 local DRAG_INTENSITY = 0.012 -- Seconds of angular lag. Set to 0 to disable.
 local DRAG_MAX_ANGLE = math.rad(3)
@@ -142,7 +143,13 @@ local function onDragStep(deltaTime)
 end
 
 local function onInputBegan(input, gameProcessed)
-	if gameProcessed or input.KeyCode ~= TOGGLE_KEY or UserInputService:GetFocusedTextBox() then
+	if gameProcessed or UserInputService:GetFocusedTextBox() then
+		return
+	end
+	if input.KeyCode == SHIFT_LOCK_KEY and not isViewFirstPerson() then
+		CameraPointer.ToggleShiftLock()
+	end
+	if input.KeyCode ~= TOGGLE_KEY then
 		return
 	end
 

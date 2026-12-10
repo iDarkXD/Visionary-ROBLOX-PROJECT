@@ -8,6 +8,7 @@
 
 	Pieces the script looks for (all optional except MenuCamera):
 		MenuCamera (BasePart)  framing of the shot
+		StashCamera (BasePart) framing while the stash is open
 		Rotor (Model)          spins around its pivot's Z axis (windmill)
 		Soldier (Model)        breathes gently
 ]]
@@ -15,6 +16,7 @@
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local MenuTerrain = require(script.Parent:WaitForChild("MenuTerrain"))
 
@@ -27,6 +29,7 @@ local ROTOR_SPEED = math.rad(28) -- Radians per second.
 -- Slow camera drift: studs sideways/up and seconds per cycle.
 local SWAY = Vector2.new(0.9, 0.3)
 local SWAY_PERIOD = 18
+local SHOT_CHANGE_TIME = 1.1 -- Seconds to glide from one shot to another.
 
 -- Sunset, applied only on this client and only while the menu is open.
 local LIGHTING = {
@@ -58,6 +61,7 @@ local SUN_SIZE = 8 -- Degrees.
 local DEPTH_OF_FIELD = { FocusDistance = 40, InFocusRadius = 55, NearIntensity = 0.25, FarIntensity = 0.12 }
 
 local current -- { scene, camera, connection, restore } while shown.
+local shotName -- Part that frames the shot; nil for the main one.
 
 local function applyTemporarily(instance, properties, restore)
 	for name, value in pairs(properties) do
@@ -162,6 +166,7 @@ function MenuScene.Show(isStillWanted)
 end
 
 function MenuScene.Hide()
+	shotName = nil
 	local shown = current
 	if not shown then
 		return
@@ -180,6 +185,26 @@ function MenuScene.Hide()
 	end
 end
 
+local function currentFraming()
+	local part = shotName and current.scene:FindFirstChild(shotName, true)
+	local target = part and part:IsA("BasePart") and part.CFrame or current.camera.CFrame
+	local progress = current.glideFrom and (os.clock() - current.glideStarted) / SHOT_CHANGE_TIME or 1
+	if progress >= 1 then
+		return target
+	end
+	return current.glideFrom:Lerp(target, TweenService:GetValue(progress, Enum.EasingStyle.Cubic, Enum.EasingDirection.InOut))
+end
+
+-- Glides to the shot framed by the part with that name (nil, or a part the scene does not
+-- have: the main shot).
+function MenuScene.SetShot(name)
+	if current then
+		current.glideFrom = currentFraming()
+		current.glideStarted = os.clock()
+	end
+	shotName = name
+end
+
 -- Returns the CFrame and field of view for this frame, or nil while no scene is shown.
 function MenuScene.GetShot()
 	if not current then
@@ -188,7 +213,7 @@ function MenuScene.GetShot()
 	local phase = (os.clock() - current.started) * 2 * math.pi / SWAY_PERIOD
 	local drift = CFrame.new(math.sin(phase) * SWAY.X, math.sin(phase * 2) * SWAY.Y, 0)
 		* CFrame.Angles(0, math.rad(0.8) * math.sin(phase), 0)
-	return current.camera.CFrame * drift, FIELD_OF_VIEW
+	return currentFraming() * drift, FIELD_OF_VIEW
 end
 
 return MenuScene

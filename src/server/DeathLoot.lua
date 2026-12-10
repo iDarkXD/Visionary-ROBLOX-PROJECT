@@ -1,0 +1,114 @@
+--[[
+	DeathLoot (ModuleScript, server only)
+
+	Whoever dies drops everything they carried in a chest, for anybody to loot. It shines in
+	the colour of the best item inside.
+]]
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
+local LootChest = require(Shared:WaitForChild("LootChest"))
+local Crates = require(script.Parent.Crates)
+local PlayerInventory = require(script.Parent.PlayerInventory)
+
+local DeathLoot = {}
+
+local LIFETIME = 300 -- Seconds. TODO: decision pending.
+local CHEST_SCALE = 0.8
+local EMBLEM, EMBLEM_SCALE, EMBLEM_HEIGHT = "DeathToken", 0.8, 3.2 -- Floats above the chest.
+local DROP_DISTANCE = 500
+local TRACK_SECONDS = 0.5
+
+local lastGround = {} -- [player] = the last solid ground they were on, for those who fall into the void.
+local folder
+
+local function groundBelow(position, distance)
+	local params = RaycastParams.new()
+	params.RespectCanCollide = true
+	local characters = {}
+	for _, player in ipairs(Players:GetPlayers()) do
+		table.insert(characters, player.Character)
+	end
+	params.FilterDescendantsInstances = characters
+	local hit = workspace:Raycast(position, Vector3.new(0, -distance, 0), params)
+	return hit and hit.Position
+end
+
+local function rootOf(character)
+	return character and character:FindFirstChild("HumanoidRootPart")
+end
+
+local function bestRarity(entries)
+	local best = "Common"
+	for _, entry in ipairs(entries) do
+		local rarity = entry.rarity or ItemCatalog.ITEMS[entry.id].rarity
+		if ItemCatalog.RARITIES[rarity].order > ItemCatalog.RARITIES[best].order then
+			best = rarity
+		end
+	end
+	return best
+end
+
+local function addEmblem(chest)
+	local models = ReplicatedStorage:FindFirstChild("ItemModels")
+	local template = models and models:FindFirstChild(EMBLEM)
+	if not template then
+		return
+	end
+	local emblem = template:Clone()
+	emblem:ScaleTo(EMBLEM_SCALE)
+	emblem:PivotTo(chest:GetPivot() * CFrame.new(0, EMBLEM_HEIGHT, 0))
+	emblem:SetAttribute("Spin", 60)
+	emblem:SetAttribute("Bob", 0.15)
+	CollectionService:AddTag(emblem, "ChestPiece")
+	emblem.Parent = chest
+end
+
+-- To be called when a character dies or disappears.
+function DeathLoot.Drop(player, character)
+	local root = rootOf(character)
+	local ground = root and groundBelow(root.Position, DROP_DISTANCE) or lastGround[player]
+	local entries = PlayerInventory.Empty(player)
+	if #entries == 0 or not ground then
+		return
+	end
+
+	local rarity = bestRarity(entries)
+	local chest = LootChest.New(ItemCatalog.RARITIES[rarity].color)
+	chest.Name = "DeathLoot"
+	chest:SetAttribute("Rarity", rarity)
+	chest:ScaleTo(CHEST_SCALE)
+	local yaw = root and select(2, root.CFrame:ToOrientation()) or 0
+	chest:PivotTo(CFrame.new(ground) * CFrame.Angles(0, yaw, 0))
+	addEmblem(chest)
+	chest.Parent = folder
+	Crates.Place(chest, player.DisplayName .. "'s Loot", entries, LIFETIME)
+end
+
+function DeathLoot.Start()
+	folder = Instance.new("Folder")
+	folder.Name = "DeathLoot"
+	folder.Parent = workspace
+
+	Players.PlayerRemoving:Connect(function(player)
+		lastGround[player] = nil
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(TRACK_SECONDS)
+			for _, player in ipairs(Players:GetPlayers()) do
+				local root = rootOf(player.Character)
+				local ground = root and groundBelow(root.Position, 10)
+				if ground then
+					lastGround[player] = ground
+				end
+			end
+		end
+	end)
+end
+
+return DeathLoot
