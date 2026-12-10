@@ -5,7 +5,9 @@
 		{ [container] = { entry or false... }, Crate?, crateRarity?, crateTitle? }
 
 		InventoryClient.Get() -> that, or nil until it arrives
-		InventoryClient.Listen(callback)  -- callback(state, message?, previousState?) on each change
+		InventoryClient.Listen(callback)
+			-- callback(state, message?, previousState?, isGood?) on each change. isGood: the
+			-- message is good news.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,11 +29,11 @@ function InventoryClient.Listen(callback)
 end
 
 function InventoryClient.Start()
-	ReplicatedStorage:WaitForChild("InventoryState").OnClientEvent:Connect(function(newState, message)
+	ReplicatedStorage:WaitForChild("InventoryState").OnClientEvent:Connect(function(newState, message, isGood)
 		local previous = state
 		state = newState
 		for _, callback in ipairs(listeners) do
-			task.spawn(callback, newState, message, previous)
+			task.spawn(callback, newState, message, previous, isGood)
 		end
 	end)
 end

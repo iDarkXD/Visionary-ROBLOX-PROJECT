@@ -1,0 +1,205 @@
+--[[
+	Effects (ModuleScript, client only)
+
+	What is seen and heard for a moment, only on this client.
+
+		Effects.Sound("Rifle", position)                       -- A name of SOUNDS.
+		Effects.Sparks(position, direction, amount)
+		Effects.Dust(position, direction, amount, color)       -- A puff.
+		Effects.Splinters(position, direction, amount, color)  -- Pieces that fly off and fall.
+		Effects.Flash(position)                                -- Of a shot.
+		Effects.Tracer(from, to)                               -- The trail of a bullet.
+]]
+
+local ContentProvider = game:GetService("ContentProvider")
+local Debris = game:GetService("Debris")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Effects = {}
+
+-- TODO: decision pending (the team's own sounds). All of them are free for any Roblox game.
+-- range: studs at which they are no longer heard. start: seconds of it that are left out.
+local SOUNDS = {
+	Rifle = { id = "rbxassetid://9114727430", volume = 0.6, range = 500 },
+	Pistol = { id = "rbxassetid://9117396996", volume = 0.6, range = 400 },
+	Shotgun = { id = "rbxassetid://9112910245", volume = 0.8, range = 500 },
+	Sniper = { id = "rbxassetid://9117400892", volume = 0.9, pitch = 0.85, range = 700 },
+	Silenced = { id = "rbxassetid://9119135796", volume = 0.5, range = 120 },
+	Empty = { id = "rbxassetid://9117396156", volume = 0.5, range = 40 },
+	MagOut = { id = "rbxassetid://9113104335", volume = 0.7, range = 40 },
+	MagIn = { id = "rbxassetid://9113104337", volume = 0.5, range = 40 },
+	Bolt = { id = "rbxassetid://9113104517", volume = 0.45, pitch = 0.8, start = 0.2, range = 40 },
+	Shell = { id = "rbxassetid://9113104208", volume = 0.45, pitch = 1.15, range = 40 },
+	Swing = { id = "rbxassetid://9120972321", volume = 0.6, range = 60 },
+	Flesh = { id = "rbxasset://sounds/splat.wav", volume = 0.5, pitch = 0.85, range = 90 },
+	MetalHit = { id = "rbxassetid://9116674243", volume = 0.7, range = 120 },
+	Clang = { id = "rbxassetid://9119074309", volume = 0.6, range = 120 },
+	Break = { id = "rbxassetid://9120803189", volume = 0.9, range = 150 },
+	Creak = { id = "rbxassetid://9116604303", volume = 0.6, range = 90 },
+	LightSwitch = { id = "rbxassetid://9114480271", volume = 2, start = 0.12, range = 20 },
+	PickUp = { id = "rbxassetid://9113248978", volume = 0.7, start = 0.1, range = 40 },
+	VaultOpen = { id = "rbxassetid://9116604318", volume = 0.8, range = 90 },
+	VaultClose = { id = "rbxassetid://9116580704", volume = 0.8, range = 90 },
+	Growl1 = { id = "rbxassetid://121066883602737", volume = 0.7, range = 110 },
+	Growl2 = { id = "rbxassetid://129294628821291", volume = 0.7, range = 110 },
+	Growl3 = { id = "rbxassetid://100949226522885", volume = 0.7, range = 110 },
+	Growl4 = { id = "rbxassetid://130156156621885", volume = 0.7, range = 110 },
+}
+local SOUND_SECONDS = 6
+local SPARK, SMOKE = "rbxasset://textures/particles/sparkles_main.dds", "rbxasset://textures/particles/smoke_main.dds"
+local SPLINTER_SECONDS = 2.2
+local FLASH_SECONDS = 0.06
+local BULLET_SPEED, TRAIL = 900, 14 -- Studs per second, and studs.
+
+local random = Random.new()
+
+local function attachmentAt(position, direction)
+	local attachment = Instance.new("Attachment")
+	-- What it throws goes towards its Y axis.
+	attachment.CFrame = CFrame.new(position) * CFrame.fromRotationBetweenVectors(Vector3.yAxis, direction or Vector3.yAxis)
+	attachment.Parent = workspace.Terrain
+	return attachment
+end
+
+local function emit(attachment, amount, properties)
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Enabled = false
+	for name, value in pairs(properties) do
+		emitter[name] = value
+	end
+	emitter.Parent = attachment
+	emitter:Emit(amount)
+	Debris:AddItem(attachment, emitter.Lifetime.Max + 0.1)
+end
+
+function Effects.Sound(name, position)
+	local info = SOUNDS[name]
+	local attachment = attachmentAt(position)
+	local sound = Instance.new("Sound")
+	sound.SoundId = info.id
+	sound.Volume = info.volume
+	sound.PlaybackSpeed = (info.pitch or 1) * random:NextNumber(0.94, 1.06)
+	sound.RollOffMode = Enum.RollOffMode.InverseTapered
+	sound.RollOffMinDistance = 8
+	sound.RollOffMaxDistance = info.range
+	sound.TimePosition = info.start or 0
+	sound.Parent = attachment
+	sound:Play()
+	Debris:AddItem(attachment, SOUND_SECONDS)
+end
+
+function Effects.Sparks(position, direction, amount)
+	emit(attachmentAt(position, direction), amount, {
+		Texture = SPARK,
+		Color = ColorSequence.new(Color3.fromRGB(255, 226, 150), Color3.fromRGB(255, 120, 40)),
+		LightEmission = 1,
+		Brightness = 3,
+		Size = NumberSequence.new(0.16, 0.02),
+		Lifetime = NumberRange.new(0.15, 0.5),
+		Speed = NumberRange.new(8, 22),
+		SpreadAngle = Vector2.new(50, 50),
+		Acceleration = Vector3.new(0, -50, 0),
+		Orientation = Enum.ParticleOrientation.VelocityParallel,
+		Squash = NumberSequence.new(1.5),
+	})
+end
+
+function Effects.Dust(position, direction, amount, color)
+	emit(attachmentAt(position, direction), amount, {
+		Texture = SMOKE,
+		Color = ColorSequence.new(color),
+		Size = NumberSequence.new(0.4, 1.6),
+		Transparency = NumberSequence.new(0.35, 1),
+		Lifetime = NumberRange.new(0.3, 0.7),
+		Speed = NumberRange.new(2, 6),
+		SpreadAngle = Vector2.new(60, 60),
+		Rotation = NumberRange.new(0, 360),
+		Drag = 4,
+	})
+end
+
+function Effects.Splinters(position, direction, amount, color)
+	for _ = 1, amount do
+		local piece = Instance.new("Part")
+		piece.Size = Vector3.new(random:NextNumber(0.1, 0.3), random:NextNumber(0.05, 0.1), random:NextNumber(0.2, 0.7))
+		piece.Color = color:Lerp(Color3.new(), random:NextNumber(0, 0.4))
+		piece.Material = Enum.Material.Metal
+		piece.CanQuery = false
+		piece.CanTouch = false
+		piece.CastShadow = false
+		piece.CustomPhysicalProperties = PhysicalProperties.new(0.2, 0.5, 0.45)
+		piece.CFrame = CFrame.new(position) * CFrame.fromOrientation(random:NextNumber(0, 6), random:NextNumber(0, 6), 0)
+		piece.Parent = workspace
+		piece.AssemblyLinearVelocity = (direction + random:NextUnitVector() * 0.7) * random:NextNumber(10, 24)
+		piece.AssemblyAngularVelocity = random:NextUnitVector() * 25
+		TweenService:Create(piece, TweenInfo.new(0.5, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, SPLINTER_SECONDS - 0.5),
+			{ Transparency = 1 }):Play()
+		Debris:AddItem(piece, SPLINTER_SECONDS)
+	end
+end
+
+function Effects.Flash(position)
+	local attachment = attachmentAt(position)
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 206, 130)
+	light.Brightness = 2
+	light.Range = 12
+	light.Parent = attachment
+	task.delay(FLASH_SECONDS, light.Destroy, light)
+	emit(attachment, 2, {
+		Texture = SPARK,
+		Color = ColorSequence.new(Color3.fromRGB(255, 220, 150)),
+		LightEmission = 1,
+		Brightness = 3,
+		Size = NumberSequence.new(0.7, 0.2),
+		Lifetime = NumberRange.new(FLASH_SECONDS),
+		Speed = NumberRange.new(0),
+		Rotation = NumberRange.new(0, 360),
+	})
+end
+
+function Effects.Tracer(from, to)
+	local path = to - from
+	local distance = path.Magnitude
+	if distance < 4 then
+		return
+	end
+	local direction = path / distance
+	local trail = Instance.new("Part")
+	trail.Anchored = true
+	trail.CanCollide = false
+	trail.CanQuery = false
+	trail.CanTouch = false
+	trail.CastShadow = false
+	trail.Material = Enum.Material.Neon
+	trail.Color = Color3.fromRGB(255, 214, 140)
+	trail.Transparency = 0.35
+	trail.Parent = workspace
+	local travelled = 0
+	local connection
+	connection = RunService.RenderStepped:Connect(function(deltaTime)
+		local length = math.min(TRAIL, distance - travelled)
+		if length <= 0 then
+			connection:Disconnect()
+			trail:Destroy()
+			return
+		end
+		trail.Size = Vector3.new(0.05, 0.05, length)
+		trail.CFrame = CFrame.lookAlong(from + direction * (travelled + length / 2), direction)
+		travelled += BULLET_SPEED * deltaTime
+	end)
+end
+
+-- Loads the sounds ahead of time, or the first one of each kind would be late.
+function Effects.Start()
+	local sounds = {}
+	for _, info in pairs(SOUNDS) do
+		local sound = Instance.new("Sound")
+		sound.SoundId = info.id
+		table.insert(sounds, sound)
+	end
+	task.spawn(ContentProvider.PreloadAsync, ContentProvider, sounds)
+end
+
+return Effects

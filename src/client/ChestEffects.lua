@@ -10,13 +10,19 @@
 	Tagged "ChestLid", a model that swings around its pivot to open. Attributes:
 		OpenAngles (Vector3)  degrees it turns from closed to open
 
-	The lids follow the attributes of the chest, set by Crates on the server: they rattle while
-	it is "Opening" and go up, with a burst of light, when it is "Open".
+	The lids follow the attributes of the chest, set by Crates on the server: while somebody is
+	"Opening" it, they jump with the blows of the crowbar, and they burst open when it is "Open".
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+
+local CrateTiming = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CrateTiming"))
+local CameraFeel = require(script.Parent:WaitForChild("CameraFeel"))
+local Effects = require(script.Parent:WaitForChild("Effects"))
 
 local ChestEffects = {}
 
@@ -28,8 +34,20 @@ local BOB_SPEED = 1.6 -- Radians per second.
 local LID_STIFFNESS = 90
 local LID_DAMPING = 9
 local LID_BOUNCE = 0.35 -- Share of its speed that it keeps when it falls shut.
-local RATTLE_SPEED, RATTLE_AMOUNT = 55, 0.07
 local MAX_STEP = 1 / 30
+
+-- Breaking it open. Speeds are what each thing gives the lid; a loose lid is a bit open.
+local BLOW_SPEED, PULL_SPEED, BURST_SPEED = 1.1, 1.6, 12
+local LOOSE = 0.1
+local BREAKER_DISTANCE = 12 -- Studs from a chest to whoever is breaking it.
+local METAL = Color3.fromRGB(84, 88, 94)
+local steps = {} -- { at, pull }, in order.
+for _, seconds in ipairs(CrateTiming.BLOWS) do
+	table.insert(steps, { at = seconds, pull = false })
+end
+for _, seconds in ipairs(CrateTiming.PULLS) do
+	table.insert(steps, { at = seconds, pull = true })
+end
 
 local BURST_SPARKS = 70
 local BURST_SECONDS = 1.4
@@ -37,6 +55,7 @@ local BURST_BRIGHTNESS, BURST_RANGE, BURST_WIDTH = 5, 1.6, 2.6 -- Times the norm
 
 local pieces = {} -- [part] = { hitbox, rest (its pivot, relative to the hitbox), spin, bob }
 local lids = {} -- [model] = { chest, hitbox, rest, angles, amount (0 closed, 1 open), speed }
+local breaking = {} -- [chest] = { since (time of the server), done (how many steps) }
 local watched = {} -- [chest] = true
 local started = false
 
@@ -73,6 +92,83 @@ local function burst(chest)
 	end
 end
 
+-- Where the crowbar hits a chest, and the way out of the chest there: on the side of whoever is
+-- breaking it.
+local function hitPoint(hitbox)
+	local from = hitbox.CFrame * Vector3.new(0, 0, -hitbox.Size.Z)
+	for _, player in ipairs(Players:GetPlayers()) do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and player.Character:GetAttribute("Prying")
+			and (root.Position - hitbox.Position).Magnitude < BREAKER_DISTANCE then
+			from = root.Position
+		end
+	end
+	local half = hitbox.Size / 2
+	local point = hitbox.CFrame:PointToObjectSpace(from)
+	local side
+	if math.abs(point.X) / half.X > math.abs(point.Z) / half.Z then
+		side = Vector3.new(math.sign(point.X), 0, 0)
+	else
+		side = Vector3.new(0, 0, math.sign(point.Z))
+	end
+	local along = Vector3.new(math.clamp(point.X, -half.X, half.X) * 0.7, half.Y * 0.35, math.clamp(point.Z, -half.Z, half.Z) * 0.7)
+	local onSurface = along * (Vector3.one - side:Abs()) + side * half
+	return hitbox.CFrame * onSurface, hitbox.CFrame:VectorToWorldSpace((side + Vector3.yAxis * 0.5).Unit)
+end
+
+local function pushLids(chest, speed)
+	for _, data in pairs(lids) do
+		if data.chest == chest then
+			data.speed += speed
+		end
+	end
+end
+
+local function hit(chest, step)
+	local hitbox = chest:FindFirstChild("Hitbox")
+	if not hitbox then
+		return
+	end
+	local point, out = hitPoint(hitbox)
+	if step.pull then
+		pushLids(chest, PULL_SPEED)
+		Effects.Sound("Creak", point)
+		Effects.Dust(point, out, 3, METAL)
+		CameraFeel.Shake(0.25, point)
+	else
+		pushLids(chest, BLOW_SPEED)
+		Effects.Sound("Clang", point)
+		Effects.Sparks(point, out, 14)
+		Effects.Splinters(point, out, 2, METAL)
+		CameraFeel.Shake(0.6, point)
+	end
+end
+
+local function breakOpen(chest)
+	burst(chest)
+	local hitbox = chest:FindFirstChild("Hitbox")
+	if hitbox then
+		local point, out = hitPoint(hitbox)
+		pushLids(chest, BURST_SPEED)
+		Effects.Sound("Break", point)
+		Effects.Sound("MetalHit", point)
+		Effects.Sparks(point, out, 30)
+		Effects.Splinters(point, out, 12, METAL)
+		Effects.Dust(point, out, 10, METAL)
+		CameraFeel.Shake(1, point)
+	end
+end
+
+local function updateBreaking(now)
+	for chest, state in pairs(breaking) do
+		local nextStep = steps[state.done + 1]
+		if nextStep and now - state.since >= nextStep.at then
+			state.done += 1
+			hit(chest, nextStep)
+		end
+	end
+end
+
 local function watchChest(chest)
 	if watched[chest] then
 		return
@@ -80,11 +176,15 @@ local function watchChest(chest)
 	watched[chest] = true
 	chest:GetAttributeChangedSignal("Open"):Connect(function()
 		if chest:GetAttribute("Open") then
-			burst(chest)
+			breakOpen(chest)
 		end
 	end)
+	chest:GetAttributeChangedSignal("Opening"):Connect(function()
+		local since = chest:GetAttribute("Opening")
+		breaking[chest] = since and { since = since, done = 0 } or nil
+	end)
 	chest.Destroying:Once(function()
-		watched[chest] = nil
+		watched[chest], breaking[chest] = nil, nil
 	end)
 end
 
@@ -122,29 +222,26 @@ local function addLid(lid)
 	end
 end
 
-local function updateLid(lid, data, deltaTime, now)
-	local target = data.chest:GetAttribute("Open") and 1 or 0
-	local rattle = 0
-	if target == 0 and data.chest:GetAttribute("Opening") then
-		rattle = math.abs(math.sin(now * RATTLE_SPEED)) * RATTLE_AMOUNT * (0.5 + 0.5 * math.sin(now * 9))
+local function updateLid(lid, data, deltaTime)
+	local target = 0
+	if data.chest:GetAttribute("Open") then
+		target = 1
+	elseif breaking[data.chest] then
+		target = LOOSE * breaking[data.chest].done / #steps
 	end
-	local resting = data.amount == target and data.speed == 0
-	if resting and rattle == 0 and not data.rattled then
+	if data.amount == target and data.speed == 0 then
 		return
 	end
-	data.rattled = rattle ~= 0
 
-	if not resting then
-		data.speed += ((target - data.amount) * LID_STIFFNESS - data.speed * LID_DAMPING) * deltaTime
-		data.amount += data.speed * deltaTime
-		if data.amount < 0 then
-			data.amount, data.speed = 0, -data.speed * LID_BOUNCE
-		end
-		if math.abs(target - data.amount) < 0.002 and math.abs(data.speed) < 0.05 then
-			data.amount, data.speed = target, 0
-		end
+	data.speed += ((target - data.amount) * LID_STIFFNESS - data.speed * LID_DAMPING) * deltaTime
+	data.amount += data.speed * deltaTime
+	if data.amount < 0 then
+		data.amount, data.speed = 0, -data.speed * LID_BOUNCE
 	end
-	local angles = data.angles * (data.amount + rattle)
+	if math.abs(target - data.amount) < 0.002 and math.abs(data.speed) < 0.05 then
+		data.amount, data.speed = target, 0
+	end
+	local angles = data.angles * data.amount
 	lid:PivotTo(data.hitbox.CFrame * data.rest * CFrame.Angles(angles.X, angles.Y, angles.Z))
 end
 
@@ -162,9 +259,10 @@ local function update(deltaTime)
 				* CFrame.Angles(0, now * piece.spin, 0))
 		end
 	end
+	updateBreaking(workspace:GetServerTimeNow())
 	for lid, data in pairs(lids) do
 		if (data.hitbox.Position - eye).Magnitude < RANGE then
-			updateLid(lid, data, math.min(deltaTime, MAX_STEP), now)
+			updateLid(lid, data, math.min(deltaTime, MAX_STEP))
 		end
 	end
 end

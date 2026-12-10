@@ -7,7 +7,8 @@
 		Backpack, Vest, Pants, Shirt    the pockets of what the player wears there
 		Equipment                       what the player wears
 		Hotbar                          weapons (slots 1 to 4) and quick access (5 to 9)
-		Crate                           the crate the player is looting, as big as its contents
+		Crate                           what the player has open: a crate, or the vault with their
+		                                stash; as big as its contents
 ]]
 
 local ItemCatalog = require(script.Parent:WaitForChild("ItemCatalog"))
@@ -17,6 +18,8 @@ local InventoryLayout = {}
 -- TODO: decision pending (inventory capacity; the pockets of each item are in ItemCatalog).
 InventoryLayout.BAG_SLOTS = 18
 InventoryLayout.CRATE_SLOTS = 10
+InventoryLayout.STASH_SLOTS = 30
+InventoryLayout.LOCKED_STASH_SLOTS = 6 -- Shown after those, for when it can grow.
 
 local ANY = "Any"
 

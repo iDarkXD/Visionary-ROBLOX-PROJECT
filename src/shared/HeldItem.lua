@@ -1,0 +1,108 @@
+--[[
+	HeldItem (ModuleScript, shared)
+
+	What a body has in its hands: a model with the item's own (from ReplicatedStorage.ItemModels)
+	and an invisible part, "Handle", where the right hand is, facing -Z.
+
+		HeldItem.New("Pistol")            -- The model, or nil if the item has none.
+		HeldItem.Attach(model, character) -- Puts it in the hands of an R6 body (on the server).
+		HeldItem.Of(character)            -- The model it has in its hands, or nil.
+
+	Attributes of the model:
+		ItemId
+		Hold               how it is held: a name of HoldPoses, on the client
+		Support, Muzzle, Feed    points of it, seen from the handle (see `weapon` in ItemCatalog)
+
+	The parts of a model named "Magazine" are what the left hand takes out to reload it.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local ItemCatalog = require(script.Parent:WaitForChild("ItemCatalog"))
+
+local HeldItem = {}
+
+HeldItem.NAME = "HeldItem"
+HeldItem.JOINT = "Grip"
+HeldItem.CROWBAR = "Crowbar" -- Not an item: what crates are opened with.
+HeldItem.MAGAZINE = "Magazine"
+
+local FOLDER_NAME = "ItemModels"
+local AIM = CFrame.Angles(0, math.pi / 2, 0) -- The models point to +X, and hands to -Z.
+local WEAPON_SCALE, ITEM_SCALE = 0.62, 0.42
+-- Until somebody moves it (see BodyAnimator), it is in front of the chest.
+local AT_REST = CFrame.new(0.4, 0.1, -1.1)
+
+-- Held like items, but players cannot own them.
+local TOOLS = {
+	[HeldItem.CROWBAR] = { hold = "Crowbar", grip = Vector3.new(-1.2, 0, 0), support = Vector3.new(-0.55, 0, 0) },
+}
+
+function HeldItem.New(itemId)
+	local folder = ReplicatedStorage:FindFirstChild(FOLDER_NAME)
+	local template = folder and folder:FindFirstChild(itemId)
+	local item = TOOLS[itemId] or ItemCatalog.ITEMS[itemId]
+	if not template or not item then
+		return nil
+	end
+	local scale = item.grip and WEAPON_SCALE or ITEM_SCALE
+	local grip = (item.grip or Vector3.zero) * scale
+
+	local held = Instance.new("Model")
+	held.Name = HeldItem.NAME
+	held:SetAttribute("ItemId", itemId)
+	held:SetAttribute("Hold", item.hold or "Food")
+	for attribute, point in pairs({ Support = item.support or false, Muzzle = item.muzzle or false, Feed = item.feed or false }) do
+		if point then
+			held:SetAttribute(attribute, AIM * (point * scale - grip))
+		end
+	end
+
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Size = Vector3.one * 0.2
+	handle.Transparency = 1
+	handle.CanCollide = false
+	handle.CanQuery = false
+	handle.CanTouch = false
+	handle.Massless = true
+	handle.CFrame = CFrame.identity
+	handle.Parent = held
+	held.PrimaryPart = handle
+
+	local model = template:Clone()
+	model:ScaleTo(scale)
+	model:PivotTo(AIM * CFrame.new(-grip))
+	for _, part in ipairs(model:GetDescendants()) do
+		if part:IsA("BasePart") then
+			part.Anchored = false
+			part.CanCollide = false
+			part.Massless = true
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0, weld.Part1 = handle, part
+			weld.Parent = part
+		end
+	end
+	model.Parent = held
+	return held
+end
+
+function HeldItem.Attach(held, character)
+	local torso = character:FindFirstChild("Torso")
+	if not torso then
+		return
+	end
+	local joint = Instance.new("Motor6D")
+	joint.Name = HeldItem.JOINT
+	joint.Part0, joint.Part1 = torso, held.PrimaryPart
+	joint.C0 = AT_REST
+	joint.Parent = held
+	held:PivotTo(torso.CFrame * AT_REST)
+	held.Parent = character
+end
+
+function HeldItem.Of(character)
+	return character:FindFirstChild(HeldItem.NAME)
+end
+
+return HeldItem

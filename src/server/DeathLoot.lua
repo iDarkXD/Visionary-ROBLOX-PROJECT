@@ -2,7 +2,8 @@
 	DeathLoot (ModuleScript, server only)
 
 	Whoever dies drops everything they carried in a chest, for anybody to loot. It shines in
-	the colour of the best item inside.
+	the colour of the best item inside. The same goes for whoever leaves the game in the middle
+	of a fight (see Fights).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -13,6 +14,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local LootChest = require(Shared:WaitForChild("LootChest"))
 local Crates = require(script.Parent.Crates)
+local Fights = require(script.Parent.Fights)
 local PlayerInventory = require(script.Parent.PlayerInventory)
 
 local DeathLoot = {}
@@ -21,6 +23,7 @@ local LIFETIME = 300 -- Seconds. TODO: decision pending.
 local CHEST_SCALE = 0.8
 local EMBLEM, EMBLEM_SCALE, EMBLEM_HEIGHT = "DeathToken", 0.8, 3.2 -- Floats above the chest.
 local DROP_DISTANCE = 500
+local FALL_SECONDS = 1.3 -- What the body takes to fall: the chest comes out after that.
 local TRACK_SECONDS = 0.5
 
 local lastGround = {} -- [player] = the last solid ground they were on, for those who fall into the void.
@@ -68,21 +71,22 @@ local function addEmblem(chest)
 	emblem.Parent = chest
 end
 
--- To be called when a character dies or disappears.
+-- To be called when a character dies or disappears. Yields.
 function DeathLoot.Drop(player, character)
 	local root = rootOf(character)
 	local ground = root and groundBelow(root.Position, DROP_DISTANCE) or lastGround[player]
+	local yaw = root and select(2, root.CFrame:ToOrientation()) or 0
 	local entries = PlayerInventory.Empty(player)
 	if #entries == 0 or not ground then
 		return
 	end
 
+	task.wait(FALL_SECONDS)
 	local rarity = bestRarity(entries)
 	local chest = LootChest.New(ItemCatalog.RARITIES[rarity].color)
 	chest.Name = "DeathLoot"
 	chest:SetAttribute("Rarity", rarity)
 	chest:ScaleTo(CHEST_SCALE)
-	local yaw = root and select(2, root.CFrame:ToOrientation()) or 0
 	chest:PivotTo(CFrame.new(ground) * CFrame.Angles(0, yaw, 0))
 	addEmblem(chest)
 	chest.Parent = folder
@@ -94,7 +98,13 @@ function DeathLoot.Start()
 	folder.Name = "DeathLoot"
 	folder.Parent = workspace
 
+	PlayerInventory.OnLeaving(function(player)
+		if Fights.IsIn(player) then
+			task.spawn(DeathLoot.Drop, player, player.Character)
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player)
+		task.wait() -- It is needed until they have dropped it all.
 		lastGround[player] = nil
 	end)
 	task.spawn(function()

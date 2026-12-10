@@ -1,13 +1,18 @@
 --[[
 	CameraController (ModuleScript, client only)
 
-	First/third person toggle (V), shift-lock toggle in third person (L) plus a small cosmetic "drag" that makes the view
-	lag slightly behind fast horizontal turns.
+	First/third person toggle and shift-lock toggle in third person (their keys are in Inputs).
+	Whoever dies in first person sees their body from outside until they come back.
+
+	It also adds to the view, without turning where the player looks, a small cosmetic "drag" that
+	makes it lag slightly behind fast horizontal turns, and the feel of the body (see CameraFeel).
 
 	Public API (call Init once, from Main.client.lua):
 		CameraController.Init()
+		CameraController.IsControllable()  -> boolean: not in a menu, a cutscene...
+		CameraController.SetFeel(feel)     -- feel(deltaTime, firstPerson) -> CFrame to add, each frame
 		CameraController.GetAimCFrame()    -> CFrame currently shown on screen (use for aiming/raycasts)
-		CameraController.GetBaseCFrame()   -> CFrame without the drag offset
+		CameraController.GetBaseCFrame()   -> CFrame without what is added to it
 		CameraController.SetDragEnabled(enabled: boolean)  -- e.g. disable while aiming down sights
 		CameraController.IsDragEnabled()   -> boolean
 		CameraController.IsFirstPerson()   -> boolean (chosen perspective; ignores wall compression)
@@ -18,23 +23,25 @@
 	Weapon systems: build shot rays from GetAimCFrame(). It returns the same value at any
 	point of the frame (input events, RenderStepped, Heartbeat), so the bullet always goes
 	where the on-screen crosshair points. Do not read workspace.CurrentCamera.CFrame directly
-	for aiming: depending on when it is read it may or may not include the drag offset.
+	for aiming: depending on when it is read it may or may not include what is added to it.
 ]]
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
-local CameraPointer = require(script.Parent.CameraPointer)
+local CameraPointer = require(script.Parent:WaitForChild("CameraPointer"))
+local Inputs = require(script.Parent:WaitForChild("Inputs"))
+
 local CameraController = {}
 
-local TOGGLE_KEY = Enum.KeyCode.V
-local SHIFT_LOCK_KEY = Enum.KeyCode.L -- In third person. In first person, CameraPointer uses it.
 local THIRD_PERSON_DISTANCE = 8
 local DRAG_INTENSITY = 0.012 -- Seconds of angular lag. Set to 0 to disable.
 local DRAG_MAX_ANGLE = math.rad(3)
 local DRAG_RESPONSE = 18 -- Higher values make the effect respond and settle faster.
 local MIN_HORIZONTAL_LOOK = 0.05 -- Below this the view is almost vertical and yaw is not reliable.
+local HUMANOID_TIMEOUT = 10
+local DEATH_PITCH = math.rad(-28) -- Looking down at the body.
 
 local player = Players.LocalPlayer
 
@@ -43,9 +50,12 @@ local dragEnabled = true
 local previousYaw
 local dragAngle = 0
 
--- Drag bookkeeping for the frame currently on screen.
+local getFeel
+
+-- What was added to the frame currently on screen.
 local renderedCamera
 local appliedOffset -- World-space transform the drag multiplied onto the base CFrame.
+local appliedFeel -- And what the feel of the body multiplied after it.
 local appliedCFrame
 local baseCFrame
 local displayedCFrame
@@ -54,9 +64,8 @@ local function isCameraControllable(camera)
 	return camera ~= nil and camera.CameraType == Enum.CameraType.Custom and not UserInputService.VREnabled
 end
 
--- Removes the drag offset before Roblox updates the camera. Only our own offset is undone,
--- so changes other scripts made after us (recoil, shake...) are kept and the drag never
--- accumulates into the real camera rotation.
+-- Removes what was added before Roblox updates the camera. Only our own is undone, so changes
+-- other scripts made after us are kept and it never accumulates into the real camera rotation.
 local function restoreCamera()
 	-- If another system took the camera over (Scriptable cutscene, menu, death or spectator
 	-- camera), its CFrame no longer belongs to us: forget the offset without touching it.
@@ -65,11 +74,12 @@ local function restoreCamera()
 		if current == appliedCFrame then
 			renderedCamera.CFrame = baseCFrame
 		else
-			renderedCamera.CFrame = appliedOffset:Inverse() * current
+			renderedCamera.CFrame = appliedOffset:Inverse() * current * appliedFeel:Inverse()
 		end
 	end
 	renderedCamera = nil
 	appliedOffset = nil
+	appliedFeel = nil
 	appliedCFrame = nil
 end
 
@@ -104,6 +114,27 @@ local function isViewFirstPerson()
 	return player.CameraMode == Enum.CameraMode.LockFirstPerson
 end
 
+-- The turn that the drag adds to the view, in world space.
+local function computeDrag(camera, cameraCFrame, deltaTime)
+	if not dragEnabled or DRAG_INTENSITY <= 0 then
+		previousYaw = nil
+		dragAngle = 0
+		return CFrame.identity
+	end
+
+	local targetAngle = computeTargetAngle(cameraCFrame.LookVector, deltaTime)
+	local blend = 1 - math.exp(-DRAG_RESPONSE * deltaTime)
+	dragAngle += (targetAngle - dragAngle) * blend
+	if math.abs(dragAngle) < 0.0001 then
+		return CFrame.identity
+	end
+
+	-- Orbit around the focus point: in third person the character stays centred,
+	-- in first person the focus is the head so this is a rotation in place.
+	local pivot = camera.Focus.Position
+	return CFrame.new(pivot) * CFrame.Angles(0, dragAngle, 0) * CFrame.new(-pivot)
+end
+
 local function onDragStep(deltaTime)
 	local camera = workspace.CurrentCamera
 	local controllable = isCameraControllable(camera)
@@ -117,42 +148,28 @@ local function onDragStep(deltaTime)
 	baseCFrame = cameraCFrame
 	displayedCFrame = cameraCFrame
 
-	if not dragEnabled or DRAG_INTENSITY <= 0 then
-		previousYaw = nil
-		dragAngle = 0
+	local offset = computeDrag(camera, cameraCFrame, deltaTime)
+	local feel = getFeel and getFeel(deltaTime, isViewFirstPerson()) or CFrame.identity
+	if offset == CFrame.identity and feel == CFrame.identity then
 		return
 	end
-
-	local targetAngle = computeTargetAngle(cameraCFrame.LookVector, deltaTime)
-	local blend = 1 - math.exp(-DRAG_RESPONSE * deltaTime)
-	dragAngle += (targetAngle - dragAngle) * blend
-	if math.abs(dragAngle) < 0.0001 then
-		return
-	end
-
-	-- Orbit around the focus point: in third person the character stays centred,
-	-- in first person the focus is the head so this is a rotation in place.
-	local pivot = camera.Focus.Position
-	local offset = CFrame.new(pivot) * CFrame.Angles(0, dragAngle, 0) * CFrame.new(-pivot)
 
 	renderedCamera = camera
 	appliedOffset = offset
-	camera.CFrame = offset * cameraCFrame
+	appliedFeel = feel
+	camera.CFrame = offset * cameraCFrame * feel
 	appliedCFrame = camera.CFrame
 	displayedCFrame = appliedCFrame
 end
 
-local function onInputBegan(input, gameProcessed)
-	if gameProcessed or UserInputService:GetFocusedTextBox() then
-		return
-	end
-	if input.KeyCode == SHIFT_LOCK_KEY and not isViewFirstPerson() then
+-- In first person CameraPointer uses the same key, while it is down.
+local function toggleShiftLock()
+	if not isViewFirstPerson() then
 		CameraPointer.ToggleShiftLock()
 	end
-	if input.KeyCode ~= TOGGLE_KEY then
-		return
-	end
+end
 
+local function toggleView()
 	local camera = workspace.CurrentCamera
 	if not isCameraControllable(camera) then
 		return
@@ -169,6 +186,25 @@ local function onInputBegan(input, gameProcessed)
 	end
 end
 
+-- Out of the body of whoever dies in first person, and back when they have another one.
+local function watchDeath(character)
+	local humanoid = character:WaitForChild("Humanoid", HUMANOID_TIMEOUT)
+	if not humanoid then
+		return
+	end
+	humanoid.Died:Once(function()
+		if character == player.Character and isViewFirstPerson() then
+			toggleView()
+			local camera = workspace.CurrentCamera
+			local _, yaw = camera.CFrame:ToOrientation()
+			camera.CFrame = CFrame.new(camera.CFrame.Position) * CFrame.fromOrientation(DEATH_PITCH, yaw, 0)
+			player.CharacterAdded:Once(function()
+				player.CameraMode = Enum.CameraMode.LockFirstPerson
+			end)
+		end
+	end)
+end
+
 function CameraController.GetAimCFrame()
 	if displayedCFrame then
 		return displayedCFrame
@@ -183,6 +219,14 @@ function CameraController.GetBaseCFrame()
 	end
 	local camera = workspace.CurrentCamera
 	return camera and camera.CFrame
+end
+
+function CameraController.IsControllable()
+	return initialized and isCameraControllable(workspace.CurrentCamera)
+end
+
+function CameraController.SetFeel(feel)
+	getFeel = feel
 end
 
 function CameraController.SetDragEnabled(enabled)
@@ -219,8 +263,13 @@ function CameraController.Init()
 	player.CameraMode = Enum.CameraMode.LockFirstPerson
 	CameraPointer.Init()
 
-	UserInputService.InputBegan:Connect(onInputBegan)
+	Inputs.OnPressed("View", toggleView)
+	Inputs.OnPressed("FreeMouse", toggleShiftLock)
 	player.CharacterAdded:Connect(resetDrag)
+	player.CharacterAdded:Connect(watchDeath)
+	if player.Character then
+		task.spawn(watchDeath, player.Character)
+	end
 	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(resetDrag)
 
 	-- Restore the native pose before Roblox reads it for movement or updates its camera.

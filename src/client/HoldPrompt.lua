@@ -1,8 +1,12 @@
 --[[
 	HoldPrompt (ModuleScript, client only)
 
-	How the game shows any ProximityPrompt whose Style is Custom: the key to hold, what it does
-	and a bar that fills up meanwhile. If the prompt is in a crate, in the colour of its rarity.
+	How the game shows any ProximityPrompt whose Style is Custom: the key to press, what it does
+	and, if it has to be held, a bar that fills up meanwhile. If the prompt is of something with a
+	rarity, like a crate, in its colour. The dead get none.
+
+		HoldPrompt.Start()
+		HoldPrompt.IsShown() -> whether there is some on the screen
 ]]
 
 local Players = game:GetService("Players")
@@ -22,6 +26,9 @@ local KEY_SIZE = 40
 local HEIGHT_ON_SCREEN = 0.68 -- Share of the screen, from the top. Above the Hud.
 local CANCEL_SECONDS = 0.15
 local DONE_SECONDS = 2 -- Out of sight after completing it, while what it does happens.
+local HUMANOID_TIMEOUT = 10
+
+local shown = 0 -- How many.
 
 local function colorOf(prompt)
 	local model = prompt:FindFirstAncestorOfClass("Model")
@@ -68,12 +75,14 @@ local function show(prompt, inputType)
 	UiKit.round(key, 8)
 
 	local x = 12 + KEY_SIZE + 14
+	local isHeld = prompt.HoldDuration > 0
+	local y = isHeld and 10 or 16
 	local title = label(panel, prompt.ObjectText, 16, Enum.Font.GothamBold)
-	title.Position = UDim2.fromOffset(x, 10)
+	title.Position = UDim2.fromOffset(x, y)
 	title.Size = UDim2.new(1, -x - 12, 0, 20)
 	title.TextColor3 = color
-	local hint = label(panel, "Hold to " .. prompt.ActionText:lower(), 13, Enum.Font.Gotham)
-	hint.Position = UDim2.fromOffset(x, 30)
+	local hint = label(panel, isHeld and "Hold to " .. prompt.ActionText:lower() or prompt.ActionText, 13, Enum.Font.Gotham)
+	hint.Position = UDim2.fromOffset(x, y + 20)
 	hint.Size = UDim2.new(1, -x - 12, 0, 16)
 	hint.TextColor3 = UiKit.TEXT_DIM
 
@@ -83,6 +92,7 @@ local function show(prompt, inputType)
 		BackgroundColor3 = UiKit.LINE,
 		BackgroundTransparency = 0.6,
 		BorderSizePixel = 0,
+		Visible = isHeld,
 	})
 	UiKit.round(track, 3)
 	local fill = create("Frame", track, {
@@ -121,14 +131,35 @@ local function show(prompt, inputType)
 		end)
 	end
 
+	shown += 1
 	prompt.PromptHidden:Wait()
+	shown -= 1
 	for _, connection in ipairs(connections) do
 		connection:Disconnect()
 	end
 	gui:Destroy()
 end
 
+local function watchCharacter(character)
+	ProximityPromptService.Enabled = true
+	local humanoid = character:WaitForChild("Humanoid", HUMANOID_TIMEOUT)
+	if humanoid then
+		humanoid.Died:Once(function()
+			ProximityPromptService.Enabled = false
+		end)
+	end
+end
+
+function HoldPrompt.IsShown()
+	return shown > 0
+end
+
 function HoldPrompt.Start()
+	local player = Players.LocalPlayer
+	player.CharacterAdded:Connect(watchCharacter)
+	if player.Character then
+		task.spawn(watchCharacter, player.Character)
+	end
 	ProximityPromptService.PromptShown:Connect(function(prompt, inputType)
 		if prompt.Style == Enum.ProximityPromptStyle.Custom then
 			show(prompt, inputType)

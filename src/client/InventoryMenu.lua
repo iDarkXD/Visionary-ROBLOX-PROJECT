@@ -1,14 +1,15 @@
 --[[
 	InventoryMenu (ModuleScript, client only)
 
-	The player's inventory, opened with Tab or by opening a crate: the crate on the left, what
-	the player wears in the middle, what they carry on the right, one section for each of their
-	pockets, and their weapons and quick access below. It only asks the server for changes (see
-	PlayerInventory) and shows its answer.
+	The player's inventory: what they wear in the middle, what they carry on the right, one
+	section for each of their pockets, and their weapons and quick access below. On the left, the
+	crate or the vault they have open or, if none, the crates nearby (see NearbyCrates). It only
+	asks the server for changes (see PlayerInventory) and shows its answer.
 
-		Drag                          move to another slot
-		Right click or double click   equip, put away or take
-		Click                         details
+		                          Mouse                         Gamepad  Touch
+		Move to another slot      drag                                   hold and drag
+		Equip, put away, take     right click or double click   X        double tap
+		Details                   click                         A        tap
 ]]
 
 local GuiService = game:GetService("GuiService")
@@ -21,25 +22,33 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
+local CharacterPreview = require(script.Parent:WaitForChild("CharacterPreview"))
+local Inputs = require(script.Parent:WaitForChild("Inputs"))
 local InventoryClient = require(script.Parent:WaitForChild("InventoryClient"))
 local ItemCard = require(script.Parent:WaitForChild("ItemCard"))
 local ItemIcon = require(script.Parent:WaitForChild("ItemIcon"))
 local ItemSlot = require(script.Parent:WaitForChild("ItemSlot"))
+local NearbyCrates = require(script.Parent:WaitForChild("NearbyCrates"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 
 local create, label, button = UiKit.create, UiKit.label, UiKit.button
 
 local InventoryMenu = {}
 
-local TOGGLE_KEY = Enum.KeyCode.Tab
 local POINTER_REASON = "Inventory"
 -- What is written over the pockets, and in the empty slots of the equipment.
 local NAMES = { Bag = "INVENTORY", LegArmor = "LEG ARMOR" }
 -- Clothes and what goes over them: their slots are drawn joined.
 local LAYERS = { Shirt = "Vest", Pants = "LegArmor" }
 local DRAG_DISTANCE = 8 -- Pixels the pointer must move for a press to become a drag.
+local TOUCH_HOLD_SECONDS = 0.18 -- And a finger has to wait, or else it is scrolling.
 local DOUBLE_CLICK_SECONDS = 0.3
 local MESSAGE_SECONDS = 2.5
+local HELP = {
+	[Enum.PreferredInput.KeyboardAndMouse] = "Drag to move  ·  Right click to equip, put away or take",
+	[Enum.PreferredInput.Gamepad] = "Select an item and press X to equip, put away or take",
+	[Enum.PreferredInput.Touch] = "Hold to drag  ·  Double tap to equip, put away or take",
+}
 
 -- Everything is laid out on a canvas of this size, which is then scaled to fit the screen.
 local CANVAS = Vector2.new(1190, 524)
@@ -48,14 +57,14 @@ local SLOT = 68
 local PITCH = SLOT + 6
 local ROWS_Y = 74
 local LEFT, MIDDLE, RIGHT = 0, 400, 752
-local CRATE_COLUMNS, CRATE_ROWS, BAG_COLUMNS = 5, 2, 6
+local CRATE_COLUMNS, CRATE_ROWS, VAULT_ROWS, BAG_COLUMNS = 5, 2, 4, 6
 local PANEL_WIDTH = CRATE_COLUMNS * PITCH - 6
+local CARD_Y = ROWS_Y + CRATE_ROWS * PITCH + 44
 local EQUIPMENT_ROWS = 5 -- Two columns, on either side of the character.
 local SECTION_TITLE, SECTION_GAP = 26, 6
 local SCROLL_EDGE = 3 -- Room around the slots, or their borders would be cut.
 local REVEAL_DELAY = 0.12 -- Seconds between one item of the crate and the next.
 local EQUIPMENT_WIDTH = 316
-local CHARACTER_SIZE = Vector2.new(4.4, 6.4) -- Studs, hats included.
 local HOTBAR_Y = 456
 local HOTBAR_GAP = 24 -- Between the weapons and the quick access.
 local WEAPON_SLOTS = 4
@@ -109,14 +118,51 @@ local function spotUnder(position)
 	return found
 end
 
+-- The spot whose slot is that button, or nil.
+local function spotOf(guiObject)
+	local found
+	forEachSlot(function(slot, spot)
+		if slot.frame == guiObject then
+			found = spot
+		end
+	end)
+	return found
+end
+
 -- What the button of the card does with the item there.
 local function actionName(spot, entry)
 	if spot.container == "Crate" then
 		return "Take"
-	elseif InventoryLayout.IsStorage(spot.container) then
-		return ItemCatalog.ITEMS[entry.id].slot and "Equip" or "To quick access"
+	elseif not InventoryLayout.IsStorage(spot.container) then
+		return "To inventory"
+	elseif state.atVault then
+		return "Store in the vault"
 	end
-	return "To inventory"
+	return ItemCatalog.ITEMS[entry.id].slot and "Equip" or "To quick access"
+end
+
+------------------------------------------------------------------------------- The left side
+
+-- The vault takes more room while there are no details to show.
+local function arrangeLeft()
+	local isOpen = state.Crate ~= nil
+	local rows = state.atVault and not view.card.frame.Visible and VAULT_ROWS or CRATE_ROWS
+	view.crate.Visible = isOpen
+	view.back.Visible = isOpen
+	view.nearby:SetVisible(not isOpen)
+	view.crateWindow.Size = UDim2.fromOffset(PANEL_WIDTH + 2 * SCROLL_EDGE + 6, rows * PITCH - 6 + 2 * SCROLL_EDGE)
+	view.all.Position = UDim2.fromOffset(LEFT, ROWS_Y + rows * PITCH + 2)
+end
+
+-- Scrolls the crate until the selected slot is seen.
+local function revealSelected()
+	if view.selected and view.selected.container == "Crate" then
+		local frame, window = slotAt(view.selected).frame, view.crateWindow
+		local hidden = frame.AbsolutePosition.Y + frame.AbsoluteSize.Y - window.AbsolutePosition.Y - window.AbsoluteSize.Y
+		if hidden > 0 then
+			window.CanvasPosition += Vector2.new(0, hidden + SCROLL_EDGE)
+		end
+	end
 end
 
 ------------------------------------------------------------------------------- Selecting and dragging
@@ -134,6 +180,7 @@ local function select(spot)
 	else
 		view.card:Hide()
 	end
+	arrangeLeft()
 end
 
 local function quickMove(spot)
@@ -176,12 +223,34 @@ local function endDrag()
 	end)
 end
 
+local function isTouch(input)
+	return input.UserInputType == Enum.UserInputType.Touch
+end
+
 local function isPointer(input)
-	return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
+	return input.UserInputType == Enum.UserInputType.MouseButton1 or isTouch(input)
 end
 
 local function pointOf(input)
 	return Vector2.new(input.Position.X, input.Position.Y)
+end
+
+local function setScrolling(enabled)
+	view.crateWindow.ScrollingEnabled = enabled
+	view.storage.ScrollingEnabled = enabled
+end
+
+local function onPointerPressed(spot, input)
+	local press = { spot = spot, start = pointOf(input), input = input, canDrag = not isTouch(input) }
+	view.press = press
+	if isTouch(input) then
+		task.delay(TOUCH_HOLD_SECONDS, function()
+			if view and view.press == press then
+				press.canDrag = true
+				setScrolling(false)
+			end
+		end)
+	end
 end
 
 local function onPointerMoved(input)
@@ -193,15 +262,21 @@ local function onPointerMoved(input)
 	if view.drag then
 		moveGhost(position)
 	elseif (position - press.start).Magnitude > DRAG_DISTANCE and entryAt(press.spot) then
-		startDrag(press, position)
+		if press.canDrag then
+			startDrag(press, position)
+		else
+			view.press = nil -- It is scrolling.
+		end
 	end
 end
 
 local function onPointerReleased(input)
-	if not (view and view.press and isPointer(input)) then
+	local press = view and view.press
+	if not press or not isPointer(input) or (isTouch(input) and input ~= press.input) then
 		return
 	end
 	view.press = nil
+	setScrolling(true)
 	local drag = view.drag
 	if drag then
 		endDrag()
@@ -218,7 +293,7 @@ local function connectSlot(slot, spot)
 	local lastClick = 0
 	frame.InputBegan:Connect(function(input)
 		if isPointer(input) and entryAt(spot) then
-			view.press = { spot = spot, start = pointOf(input), input = input }
+			onPointerPressed(spot, input)
 		end
 	end)
 	frame.Activated:Connect(function()
@@ -260,16 +335,19 @@ local function scrollingWindow(parent, name, x, y, width, height)
 	})
 end
 
+local function addSlot(parent, x, y)
+	local slot = ItemSlot.New(parent)
+	slot.frame.Position = UDim2.fromOffset(x, y)
+	slot.frame.Size = UDim2.fromOffset(SLOT, SLOT)
+	return slot
+end
+
 -- positionOf(index) -> x, y inside the parent.
 local function addSlots(parent, container, count, positionOf)
 	local slots = {}
 	for index = 1, count do
-		local slot = ItemSlot.New(parent)
-		local x, y = positionOf(index)
-		slot.frame.Position = UDim2.fromOffset(x, y)
-		slot.frame.Size = UDim2.fromOffset(SLOT, SLOT)
-		connectSlot(slot, { container = container, slot = index })
-		slots[index] = slot
+		slots[index] = addSlot(parent, positionOf(index))
+		connectSlot(slots[index], { container = container, slot = index })
 	end
 	view.slots[container] = slots
 	return slots
@@ -281,40 +359,124 @@ local function inGrid(columns, x, y)
 	end
 end
 
--- The player's character, as it looks now.
-local function addCharacter(parent)
-	local viewport = create("ViewportFrame", parent, {
-		Name = "Character",
-		Position = UDim2.fromOffset(MIDDLE + PITCH, ROWS_Y),
-		Size = UDim2.fromOffset(EQUIPMENT_WIDTH - 2 * PITCH, EQUIPMENT_ROWS * PITCH - 6),
-		BackgroundColor3 = UiKit.DARK,
-		BackgroundTransparency = 0.6,
-		BorderSizePixel = 0,
-		Ambient = Color3.fromRGB(150, 150, 155),
-		LightColor = Color3.fromRGB(255, 244, 224),
-		LightDirection = Vector3.new(-0.6, -1, 0.9),
-	})
-	UiKit.round(viewport, 8)
-	local character = player.Character
-	if not character then
-		return
+local function buildHeader(canvas)
+	local title = label(canvas, "INVENTORY", 26, Enum.Font.GothamBlack)
+	title.Size = UDim2.fromOffset(200, 36)
+	title.TextColor3 = UiKit.GOLD
+
+	local help = label(canvas, "", 13, Enum.Font.Gotham)
+	help.AnchorPoint = Vector2.new(0.5, 0)
+	help.Position = UDim2.fromOffset(CANVAS.X / 2, 0)
+	help.Size = UDim2.fromOffset(560, 36)
+	help.TextXAlignment = Enum.TextXAlignment.Center
+	help.TextColor3 = UiKit.TEXT_DIM
+	view.help = help
+
+	local close, closeText = button(canvas, "Close", nil, false)
+	close.AnchorPoint = Vector2.new(1, 0)
+	close.Position = UDim2.fromOffset(CANVAS.X, 0)
+	close.Size = UDim2.fromOffset(120, 36)
+	close.Activated:Connect(InventoryMenu.Close)
+	view.closeText = closeText
+end
+
+-- The crate or the vault, the crates nearby and, below, the details of what is selected.
+local function buildLeft(canvas)
+	view.leftTitle = heading(canvas, "", LEFT, ROWS_Y - 28, PANEL_WIDTH - 96)
+	view.leftTitle.TextTruncate = Enum.TextTruncate.AtEnd
+	local back, backText = button(canvas, "Back", nil, false)
+	back.Position = UDim2.fromOffset(LEFT + PANEL_WIDTH - 88, ROWS_Y - 31)
+	back.Size = UDim2.fromOffset(88, 26)
+	backText.TextSize = 12
+	backText.Position = UDim2.new()
+	backText.Size = UDim2.fromScale(1, 1)
+	backText.TextXAlignment = Enum.TextXAlignment.Center
+	back.Activated:Connect(function()
+		action:FireServer("CloseCrate")
+	end)
+	view.back, view.backText = back, backText
+
+	local crate = create("Frame", canvas, { Name = "Crate", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+	view.crate = crate
+	view.crateWindow = scrollingWindow(crate, "Slots", LEFT, ROWS_Y, PANEL_WIDTH, CRATE_ROWS * PITCH - 6)
+	view.crateWindow:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if view then
+			revealSelected()
+		end
+	end)
+	local all, allText = button(crate, "Take all", nil, true)
+	all.Size = UDim2.fromOffset(PANEL_WIDTH, 32)
+	allText.TextXAlignment = Enum.TextXAlignment.Center
+	all.Activated:Connect(function()
+		action:FireServer(state.atVault and "StoreAll" or "TakeAll")
+	end)
+	view.all, view.allText = all, allText
+
+	view.nearby = NearbyCrates.New(canvas, PANEL_WIDTH)
+	view.nearby.frame.Position = UDim2.fromOffset(LEFT, ROWS_Y)
+
+	view.card = ItemCard.New(canvas, function()
+		if view.selected then
+			quickMove(view.selected)
+		end
+	end)
+	view.card.frame.Position = UDim2.fromOffset(LEFT, CARD_Y)
+	view.card.frame.Size = UDim2.fromOffset(PANEL_WIDTH, ItemCard.HEIGHT + 42)
+end
+
+-- What the player wears.
+local function buildEquipment(canvas)
+	heading(canvas, "EQUIPMENT", MIDDLE, ROWS_Y - 28, EQUIPMENT_WIDTH)
+	local preview = CharacterPreview.New(canvas, Vector2.new(EQUIPMENT_WIDTH - 2 * PITCH, EQUIPMENT_ROWS * PITCH - 6))
+	preview.Position = UDim2.fromOffset(MIDDLE + PITCH, ROWS_Y)
+	local function positionOf(index)
+		local x = index <= EQUIPMENT_ROWS and MIDDLE or MIDDLE + EQUIPMENT_WIDTH - SLOT
+		return x, ROWS_Y + (index - 1) % EQUIPMENT_ROWS * PITCH
 	end
-	character.Archivable = true
-	local double = character:Clone()
-	for _, item in ipairs(double:GetDescendants()) do
-		if item:IsA("LuaSourceContainer") then
-			item:Destroy()
+	for index, kind in ipairs(InventoryLayout.EQUIPMENT) do
+		if LAYERS[kind] then
+			local x, y = positionOf(index)
+			create("Frame", canvas, {
+				Name = "Layers",
+				Position = UDim2.fromOffset(x + SLOT / 2 - 14, y + SLOT),
+				Size = UDim2.fromOffset(28, PITCH - SLOT),
+				BackgroundColor3 = UiKit.GOLD,
+				BackgroundTransparency = 0.4,
+				BorderSizePixel = 0,
+			})
 		end
 	end
-	double:PivotTo(CFrame.identity)
-	double.Parent = create("WorldModel", viewport, {})
-	local camera = create("Camera", viewport, { FieldOfView = 30 })
-	-- Far enough for the whole character to fit, standing with the arms at its sides.
-	local shape = viewport.Size
-	local height = math.max(CHARACTER_SIZE.Y, CHARACTER_SIZE.X * shape.Y.Offset / shape.X.Offset)
-	local distance = height / 2 / math.tan(math.rad(15))
-	camera.CFrame = CFrame.lookAt(Vector3.new(0, -0.15, -distance), Vector3.new(0, -0.15, 0))
-	viewport.CurrentCamera = camera
+	local slots = addSlots(canvas, "Equipment", #InventoryLayout.EQUIPMENT, positionOf)
+	for index, kind in ipairs(InventoryLayout.EQUIPMENT) do
+		slots[index]:SetHint(NAMES[kind] or kind:upper())
+	end
+end
+
+-- What the player carries, one section for each of their pockets.
+local function buildStorage(canvas)
+	local top = ROWS_Y - 28
+	view.storage = scrollingWindow(canvas, "Storage", RIGHT, top, BAG_COLUMNS * PITCH - 6, HOTBAR_Y - 8 - top)
+	for _, container in ipairs(InventoryLayout.STORAGE) do
+		local section = create("Frame", view.storage, { Name = container, BackgroundTransparency = 1 })
+		local title = heading(section, "", 0, 0, BAG_COLUMNS * PITCH)
+		addSlots(section, container, InventoryLayout.SIZES[container], inGrid(BAG_COLUMNS, 0, SECTION_TITLE + 2))
+		view.sections[container] = { frame = section, title = title }
+	end
+end
+
+-- Weapons and quick access.
+local function buildHotbar(canvas)
+	local count = InventoryLayout.SIZES.Hotbar
+	local start = (CANVAS.X - (count * PITCH - 6 + HOTBAR_GAP)) / 2
+	local slots = addSlots(canvas, "Hotbar", count, function(index)
+		return start + (index - 1) * PITCH + (index > WEAPON_SLOTS and HOTBAR_GAP or 0), HOTBAR_Y
+	end)
+	for index, kind in ipairs(InventoryLayout.HOTBAR) do
+		slots[index]:SetNumber(tostring(index))
+		if index <= WEAPON_SLOTS then
+			slots[index]:SetHint(kind:upper())
+		end
+	end
 end
 
 local function build()
@@ -350,93 +512,14 @@ local function build()
 	fit()
 
 	view = { gui = gui, slots = {}, sections = {} }
-
-	local title = label(canvas, "INVENTORY", 26, Enum.Font.GothamBlack)
-	title.Size = UDim2.fromOffset(200, 36)
-	title.TextColor3 = UiKit.GOLD
-	local help = label(canvas, "Drag to move  ·  Right click to equip, put away or take", 13, Enum.Font.Gotham)
-	help.AnchorPoint = Vector2.new(0.5, 0)
-	help.Position = UDim2.fromOffset(CANVAS.X / 2, 0)
-	help.Size = UDim2.fromOffset(560, 36)
-	help.TextXAlignment = Enum.TextXAlignment.Center
-	help.TextColor3 = UiKit.TEXT_DIM
-	view.help, view.helpText = help, help.Text
-	local close = button(canvas, "Close [Tab]", nil, false)
-	close.AnchorPoint = Vector2.new(1, 0)
-	close.Position = UDim2.fromOffset(CANVAS.X, 0)
-	close.Size = UDim2.fromOffset(120, 36)
-	close.Activated:Connect(InventoryMenu.Close)
-	view.close = close
-
-	-- Left: the crate, and the details of what is selected.
-	local crate = create("Frame", canvas, { Name = "Crate", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
-	view.crate = crate
-	view.crateTitle = heading(crate, "", LEFT, ROWS_Y - 28, PANEL_WIDTH)
-	view.crateTitle.TextTruncate = Enum.TextTruncate.AtEnd
-	view.crateWindow = scrollingWindow(crate, "Slots", LEFT, ROWS_Y, PANEL_WIDTH, CRATE_ROWS * PITCH - 6)
-	local takeAll, takeAllText = button(crate, "Take all", nil, true)
-	takeAll.Position = UDim2.fromOffset(LEFT, ROWS_Y + CRATE_ROWS * PITCH + 2)
-	takeAll.Size = UDim2.fromOffset(PANEL_WIDTH, 32)
-	takeAllText.TextXAlignment = Enum.TextXAlignment.Center
-	takeAll.Activated:Connect(function()
-		action:FireServer("TakeAll")
-	end)
-	view.takeAll = takeAll
-	view.card = ItemCard.New(canvas, function()
-		if view.selected then
-			quickMove(view.selected)
-		end
-	end)
-	view.card.frame.Size = UDim2.fromOffset(PANEL_WIDTH, ItemCard.HEIGHT + 42)
-
-	-- Middle: what the player wears.
-	heading(canvas, "EQUIPMENT", MIDDLE, ROWS_Y - 28, EQUIPMENT_WIDTH)
-	addCharacter(canvas)
-	local function equipmentAt(index)
-		local x = index <= EQUIPMENT_ROWS and MIDDLE or MIDDLE + EQUIPMENT_WIDTH - SLOT
-		return x, ROWS_Y + (index - 1) % EQUIPMENT_ROWS * PITCH
-	end
-	for index, kind in ipairs(InventoryLayout.EQUIPMENT) do
-		if LAYERS[kind] then
-			local x, y = equipmentAt(index)
-			create("Frame", canvas, {
-				Name = "Layers",
-				Position = UDim2.fromOffset(x + SLOT / 2 - 14, y + SLOT),
-				Size = UDim2.fromOffset(28, PITCH - SLOT),
-				BackgroundColor3 = UiKit.GOLD,
-				BackgroundTransparency = 0.4,
-				BorderSizePixel = 0,
-			})
-		end
-	end
-	local equipment = addSlots(canvas, "Equipment", #InventoryLayout.EQUIPMENT, equipmentAt)
-	for index, kind in ipairs(InventoryLayout.EQUIPMENT) do
-		equipment[index]:SetHint(NAMES[kind] or kind:upper())
-	end
-
-	-- Right: what the player carries, one section for each of their pockets.
-	local top = ROWS_Y - 28
-	view.storage = scrollingWindow(canvas, "Storage", RIGHT, top, BAG_COLUMNS * PITCH - 6, HOTBAR_Y - 8 - top)
-	for _, container in ipairs(InventoryLayout.STORAGE) do
-		local section = create("Frame", view.storage, { Name = container, BackgroundTransparency = 1 })
-		local title = heading(section, "", 0, 0, BAG_COLUMNS * PITCH)
-		addSlots(section, container, InventoryLayout.SIZES[container], inGrid(BAG_COLUMNS, 0, SECTION_TITLE + 2))
-		view.sections[container] = { frame = section, title = title }
-	end
-
-	-- Below: weapons and quick access.
-	local count = InventoryLayout.SIZES.Hotbar
-	local start = (CANVAS.X - (count * PITCH - 6 + HOTBAR_GAP)) / 2
-	local hotbar = addSlots(canvas, "Hotbar", count, function(index)
-		return start + (index - 1) * PITCH + (index > WEAPON_SLOTS and HOTBAR_GAP or 0), HOTBAR_Y
-	end)
-	for index, kind in ipairs(InventoryLayout.HOTBAR) do
-		hotbar[index]:SetNumber(tostring(index))
-		if index <= WEAPON_SLOTS then
-			hotbar[index]:SetHint(kind:upper())
-		end
-	end
+	buildHeader(canvas)
+	buildLeft(canvas)
+	buildEquipment(canvas)
+	buildStorage(canvas)
+	buildHotbar(canvas)
 end
+
+------------------------------------------------------------------------------- Keeping it up to date
 
 -- Shows a section for each of the pockets there are, side by side when they fit.
 local function arrangeStorage()
@@ -467,59 +550,111 @@ local function arrangeStorage()
 	view.storage.CanvasSize = UDim2.fromOffset(0, y + rowHeight)
 end
 
--- Makes as many slots as the crate needs.
+-- Makes as many slots as what is open has; the vault has some more, locked.
 local function arrangeCrate()
 	local count = state.Crate and #state.Crate or 0
 	if view.slots.Crate and #view.slots.Crate == count then
 		return
 	end
 	view.crateWindow:ClearAllChildren()
-	addSlots(view.crateWindow, "Crate", count, inGrid(CRATE_COLUMNS, SCROLL_EDGE, SCROLL_EDGE))
+	local positionOf = inGrid(CRATE_COLUMNS, SCROLL_EDGE, SCROLL_EDGE)
+	addSlots(view.crateWindow, "Crate", count, positionOf)
+	if state.atVault then
+		for _ = 1, InventoryLayout.LOCKED_STASH_SLOTS do
+			count += 1
+			local slot = addSlot(view.crateWindow, positionOf(count))
+			slot.frame.Selectable = false
+			slot:SetLocked(true)
+		end
+	end
 	view.crateWindow.CanvasSize = UDim2.fromOffset(0, math.ceil(count / CRATE_COLUMNS) * PITCH)
 	view.crateWindow.CanvasPosition = Vector2.zero
 end
 
+local function showTitle()
+	if state.atVault then
+		local used = 0
+		for _, entry in ipairs(state.Crate) do
+			used += entry and 1 or 0
+		end
+		view.leftTitle.Text = ("VAULT  ·  %d / %d"):format(used, #state.Crate)
+		view.leftTitle.TextColor3 = UiKit.GOLD
+		view.allText.Text = "Store everything"
+		view.backText.Text = "Close vault"
+	elseif state.Crate then
+		view.leftTitle.Text = state.crateTitle:upper()
+		view.leftTitle.TextColor3 = ItemCatalog.RARITIES[state.crateRarity].color
+		view.allText.Text = "Take all"
+		view.backText.Text = "Close crate"
+	else
+		view.leftTitle.Text = "NEARBY"
+		view.leftTitle.TextColor3 = UiKit.TEXT_DIM
+	end
+end
+
+-- The items of a crate that has just been opened pop up one after another.
+local function revealCrate()
+	local revealed = 0
+	for _, slot in ipairs(view.slots.Crate) do
+		if slot.entry then
+			slot:Reveal(revealed * REVEAL_DELAY)
+			revealed += 1
+		end
+	end
+end
+
+local function showMessage(message)
+	local shown = {}
+	view.message = shown
+	view.help.Text = message
+	view.help.TextColor3 = Color3.fromRGB(255, 110, 90)
+	task.delay(MESSAGE_SECONDS, function()
+		if view and view.message == shown then
+			view.message = nil
+			view.help.Text = HELP[UserInputService.PreferredInput] or ""
+			view.help.TextColor3 = UiKit.TEXT_DIM
+		end
+	end)
+end
+
+-- With a gamepad there must always be something selected.
+local function selectForGamepad()
+	local selected = GuiService.SelectedObject
+	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+		and not (selected and selected:IsDescendantOf(view.gui)) then
+		GuiService.SelectedObject = state.Crate and view.all or view.slots.Bag[1].frame
+	end
+end
+
+local function showForDevice()
+	if not view.message then
+		view.help.Text = HELP[UserInputService.PreferredInput] or ""
+	end
+	local key = Inputs.NameOf("Close") or Inputs.NameOf("Inventory")
+	view.closeText.Text = key and ("Close [%s]"):format(key) or "Close"
+	selectForGamepad()
+end
+
 local function refresh(message)
-	local looting = state.Crate ~= nil
 	arrangeCrate()
 	arrangeStorage()
 	forEachSlot(function(slot, spot)
 		slot:SetEntry(entryAt(spot))
 	end)
-
-	view.crate.Visible = looting
-	if looting then
-		view.crateTitle.Text = state.crateTitle:upper()
-		view.crateTitle.TextColor3 = ItemCatalog.RARITIES[state.crateRarity].color
-		if not view.looting then
-			local revealed = 0
-			for _, slot in ipairs(view.slots.Crate) do
-				if slot.entry then
-					slot:Reveal(revealed * REVEAL_DELAY)
-					revealed += 1
-				end
-			end
-		end
+	showTitle()
+	local looting = state.Crate ~= nil and not state.atVault
+	if looting and not view.looting then
+		revealCrate()
 	end
 	view.looting = looting
-	view.card.frame.Position = UDim2.fromOffset(LEFT, looting and ROWS_Y + CRATE_ROWS * PITCH + 44 or ROWS_Y)
 
 	if view.drag and not entryAt(view.drag.spot) then
 		endDrag()
 	end
 	select(view.selected)
-
+	selectForGamepad()
 	if message then
-		local shown = {}
-		view.message = shown
-		view.help.Text = message
-		view.help.TextColor3 = Color3.fromRGB(255, 110, 90)
-		task.delay(MESSAGE_SECONDS, function()
-			if view and view.message == shown then
-				view.help.Text = view.helpText
-				view.help.TextColor3 = UiKit.TEXT_DIM
-			end
-		end)
+		showMessage(message)
 	end
 end
 
@@ -537,10 +672,9 @@ function InventoryMenu.Open()
 	view.blur = create("BlurEffect", Lighting, { Name = "VisionaryInventoryBlur", Size = 10 })
 	controller.SetPointerUnlocked(POINTER_REASON, true)
 	ProximityPromptService.Enabled = false
+	GuiService.TouchControlsEnabled = false -- The ones to move and jump.
 	refresh()
-	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
-		GuiService.SelectedObject = state.Crate and view.takeAll or view.slots.Bag[1].frame
-	end
+	showForDevice()
 end
 
 function InventoryMenu.Close()
@@ -552,10 +686,12 @@ function InventoryMenu.Close()
 	if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(closing.gui) then
 		GuiService.SelectedObject = nil
 	end
+	closing.nearby:Destroy()
 	closing.gui:Destroy()
 	closing.blur:Destroy()
 	controller.SetPointerUnlocked(POINTER_REASON, false)
 	ProximityPromptService.Enabled = true
+	GuiService.TouchControlsEnabled = true
 	if state.Crate then
 		action:FireServer("CloseCrate")
 	end
@@ -576,22 +712,27 @@ function InventoryMenu.Init(cameraController, mayOpen)
 		end
 	end)
 
-	-- Roblox may claim Tab for its player list, so "processed" is not looked at here.
-	UserInputService.InputBegan:Connect(function(input)
-		if UserInputService:GetFocusedTextBox() then
-			return
-		elseif input.KeyCode == TOGGLE_KEY then
-			if view then
-				InventoryMenu.Close()
-			else
-				InventoryMenu.Open()
-			end
-		elseif view and input.KeyCode == Enum.KeyCode.ButtonB then
+	Inputs.OnPressed("Inventory", function()
+		if view then
 			InventoryMenu.Close()
+		else
+			InventoryMenu.Open()
+		end
+	end)
+	Inputs.OnPressed("Close", InventoryMenu.Close)
+	Inputs.OnPressed("QuickMove", function()
+		local spot = view and spotOf(GuiService.SelectedObject)
+		if spot then
+			quickMove(spot)
 		end
 	end)
 	UserInputService.InputChanged:Connect(onPointerMoved)
 	UserInputService.InputEnded:Connect(onPointerReleased)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+		if view then
+			showForDevice()
+		end
+	end)
 
 	local function watchCharacter(character)
 		InventoryMenu.Close()

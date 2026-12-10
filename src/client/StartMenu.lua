@@ -1,10 +1,12 @@
 local Players = game:GetService("Players")
 local GuiService = game:GetService("GuiService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local InventoryLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("InventoryLayout"))
+local InventoryClient = require(script.Parent:WaitForChild("InventoryClient"))
 local MenuScene = require(script.Parent:WaitForChild("MenuScene"))
-local StashData = require(script.Parent:WaitForChild("StashData"))
 local StashMenu = require(script.Parent:WaitForChild("StashMenu"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 
@@ -22,8 +24,15 @@ local BACKGROUND_IMAGE = ""
 local MENU_CAMERA_PART_NAME = "MenuCamera"
 local MENU_CAMERA_STEP = "VisionaryStartMenuCamera"
 
+local TUTORIAL = "Leave the safe zone to explore and collect loot, but watch out for the zombies: at night there are more, and faster. Return to store it in the vault. If you die, or leave the game in the middle of a fight, you drop everything you were carrying in a chest.\n\n"
+local CONTROLS = {
+	[Enum.PreferredInput.KeyboardAndMouse] = "Tab: inventory. 1-9: use slots. Click: attack. R: reload. F: flashlight. E: pick up, or hold it to open. Shift: run. C: crouch, or slide while running. Z: dive to the ground. V: switch camera. L: free the mouse in third person.",
+	[Enum.PreferredInput.Gamepad] = "Y: inventory. Bumpers: change weapon. Right trigger: attack. X: reload or pick up, or hold it to open. Press the sticks: left to run, right for the flashlight. B: crouch, or slide while running. D-pad: down to dive, up to switch camera, right and left to choose an item and use it.",
+	[Enum.PreferredInput.Touch] = "The buttons on the right are to attack, reload, run, crouch and dive, and those at the top, for the inventory, the camera and the flashlight. Tap a slot to use it, and a sign to pick something up. Hold the sign of a crate to open it.",
+}
+
 local sections = {
-	{ id = "Tutorial", title = "Tutorial", subtitle = "Learn to Play", summary = "Leave the safe zone to explore and collect loot. Return to store it in your vault. If you die, you drop everything you were carrying in a chest.\n\nTab: inventory. 1-9: use slots. Hold E: open crates. Shift: run. C: crouch, or slide while running. Z: dive to the ground. V: switch camera. L: free the mouse in third person." },
+	{ id = "Tutorial", title = "Tutorial", subtitle = "Learn to Play" },
 	{ id = "Character", title = "Character & Auras", subtitle = "Customize Loadout", summary = "Character and aura customization is in development." },
 	{ id = "WeaponSkins", title = "Weapon Skins", subtitle = "Gun Skins & Wraps", summary = "Weapon customization is in development." },
 	{ id = "Shop", title = "Shop", subtitle = "Spins & Gamepasses", summary = "The shop is in development." },
@@ -65,6 +74,22 @@ local function unlockMenuCamera()
 		camera.CameraType = Enum.CameraType.Custom
 		camera.FieldOfView = savedFieldOfView or camera.FieldOfView
 	end
+end
+
+-- What the player has in the vault, for StashMenu.
+local function getStash()
+	local state = InventoryClient.Get()
+	local entries = {}
+	for _, entry in ipairs(state and state.Stash or {}) do
+		if entry then
+			table.insert(entries, entry)
+		end
+	end
+	return {
+		entries = entries,
+		unlocked = InventoryLayout.STASH_SLOTS,
+		total = InventoryLayout.STASH_SLOTS + InventoryLayout.LOCKED_STASH_SLOTS,
+	}
 end
 
 function StartMenu.IsOpen()
@@ -261,10 +286,13 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 			column.Visible = false
 			if section.id == "Stash" then
 				MenuScene.SetShot("StashCamera")
-				stash = StashMenu.Open(gui, StashData.Get(), goBack)
+				stash = StashMenu.Open(gui, getStash(), goBack)
 			else
 				heading.Text = section.title
 				summary.Text = section.summary or ""
+				if section.id == "Tutorial" then
+					summary.Text = TUTORIAL .. CONTROLS[UserInputService.PreferredInput]
+				end
 				drag.Visible = section.id == "Settings"
 				updateDragLabel()
 				panel.Visible = true

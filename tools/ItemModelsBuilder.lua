@@ -7,7 +7,8 @@
 	To replace an item with a better model, delete the one here and give the new one the same
 	name, facing +Z. Its IconAngles attribute (degrees) is how it is turned in the icon.
 
-	To use (Studio, edit mode): put this file in a ModuleScript and run require(module).Install()
+	To use (Studio, edit mode): put this file in a ModuleScript and run require(module).Install(),
+	or Install("Crowbar") to rebuild just that one.
 ]]
 
 local GeometryService = game:GetService("GeometryService")
@@ -101,7 +102,8 @@ local function newKit(model)
 		union.CanTouch = false
 		union.CanQuery = false
 		union.Size = size
-		union.CFrame = CFrame.new(position + Vector3.new(0, size.Y / 2, 0))
+		-- What is seen of it stands on the middle of the part, like the ball it was cut from.
+		union.CFrame = CFrame.new(position)
 		union.Parent = model
 		return union
 	end
@@ -123,6 +125,11 @@ local function cartridge(k, base, caseWidth, caseHeight, tipWidth, tipHeight, ti
 	k.ellipsoid(v(caseWidth, caseHeight * 0.22, caseWidth), up(caseHeight), BRASS, M.Metal, 0, 0, tilt)
 	k.cylinder(tipWidth * 1.1, tipHeight * 0.3, "y", up(caseHeight * 1.08 + tipHeight * 0.1), BRASS, M.Metal, 0, 0, tilt)
 	k.ellipsoid(v(tipWidth, tipHeight * 1.6, tipWidth), up(caseHeight * 1.08 + tipHeight * 0.2), COPPER, M.Metal, 0, 0, tilt)
+end
+
+-- What a weapon is reloaded with (see HeldItem).
+local function magazine(piece)
+	piece.Name = "Magazine"
 end
 
 -- id -> function(kit), returning the icon angles (or nil for the default ones).
@@ -149,8 +156,8 @@ function ITEMS.AssaultRifle(k)
 	k.block(v(0.26, 0.55, 0.2), v(-0.56, -0.5, 0), TAN, nil, 0, 0, -18)
 	k.block(v(0.36, 0.04, 0.1), v(-0.24, -0.4, 0), BLACK)
 	k.block(v(0.04, 0.18, 0.06), v(-0.26, -0.32, 0), BLACK)
-	k.block(v(0.36, 0.45, 0.18), v(0.24, -0.45, 0), TAN, nil, 0, 0, 8)
-	k.block(v(0.36, 0.42, 0.18), v(0.34, -0.82, 0), TAN, nil, 0, 0, 20)
+	magazine(k.block(v(0.36, 0.45, 0.18), v(0.24, -0.45, 0), TAN, nil, 0, 0, 8))
+	magazine(k.block(v(0.36, 0.42, 0.18), v(0.34, -0.82, 0), TAN, nil, 0, 0, 20))
 	k.block(v(0.5, 0.12, 0.18), v(-0.05, 0.37, 0), BLACK)
 	k.cylinder(0.3, 0.55, "x", v(-0.05, 0.54, 0), GUN_DARK)
 	k.cylinder(0.24, 0.57, "x", v(-0.05, 0.54, 0), LENS)
@@ -192,7 +199,7 @@ function ITEMS.SniperRifle(k)
 	k.block(v(0.36, 0.2, 0.2), v(3.2, 0.16, 0), BLACK)
 	k.cylinder(0.07, 0.3, "z", v(-0.5, 0.14, 0.22), STEEL, M.Metal)
 	k.ellipsoid(Vector3.one * 0.15, v(-0.5, 0.12, 0.38), BLACK)
-	k.block(v(0.36, 0.28, 0.18), v(0.1, -0.32, 0), BLACK)
+	magazine(k.block(v(0.36, 0.28, 0.18), v(0.1, -0.32, 0), BLACK))
 	k.block(v(0.32, 0.04, 0.1), v(-0.56, -0.32, 0), BLACK)
 	k.block(v(0.1, 0.24, 0.16), v(-0.4, 0.36, 0), BLACK)
 	k.block(v(0.1, 0.24, 0.16), v(0.3, 0.36, 0), BLACK)
@@ -217,8 +224,8 @@ function ITEMS.Smg(k)
 	k.block(v(1.4, 0.06, 0.16), v(0, 0.26, 0), BLACK)
 	k.block(v(0.24, 0.5, 0.2), v(-0.5, -0.46, 0), BLACK, nil, 0, 0, -14)
 	k.block(v(0.36, 0.04, 0.1), v(-0.18, -0.36, 0), BLACK)
-	k.block(v(0.24, 0.95, 0.16), v(0.3, -0.62, 0), GUN_DARK, nil, 0, 0, 5)
-	k.block(v(0.28, 0.08, 0.2), v(0.34, -1.1, 0), BLACK, nil, 0, 0, 5)
+	magazine(k.block(v(0.24, 0.95, 0.16), v(0.3, -0.62, 0), GUN_DARK, nil, 0, 0, 5))
+	magazine(k.block(v(0.28, 0.08, 0.2), v(0.34, -1.1, 0), BLACK, nil, 0, 0, 5))
 	k.cylinder(0.07, 0.85, "x", v(-1.12, 0.14, 0.08), STEEL, M.Metal)
 	k.cylinder(0.07, 0.85, "x", v(-1.12, 0.14, -0.08), STEEL, M.Metal)
 	k.block(v(0.1, 0.5, 0.26), v(-1.56, 0, 0), BLACK)
@@ -236,7 +243,8 @@ function ITEMS.Pistol(k)
 	k.block(v(1.2, 0.16, 0.22), v(0.12, 0, 0), BLACK)
 	k.block(v(0.42, 0.82, 0.22), v(-0.34, -0.44, 0), TAN, nil, 0, 0, -14)
 	k.block(v(0.3, 0.5, 0.24), v(-0.35, -0.44, 0), rgb(146, 120, 82), nil, 0, 0, -14)
-	k.block(v(0.46, 0.08, 0.24), v(-0.45, -0.86, 0), BLACK, nil, 0, 0, -14)
+	magazine(k.block(v(0.46, 0.08, 0.24), v(-0.45, -0.86, 0), BLACK, nil, 0, 0, -14))
+	magazine(k.block(v(0.28, 0.74, 0.16), v(-0.35, -0.47, 0), GUN_DARK, nil, 0, 0, -14)) -- Inside the grip.
 	k.block(v(0.34, 0.05, 0.1), v(0.1, -0.28, 0), BLACK)
 	k.block(v(0.05, 0.24, 0.1), v(0.27, -0.17, 0), BLACK)
 	k.block(v(0.05, 0.18, 0.06), v(0.06, -0.15, 0), GUN_DARK)
@@ -257,6 +265,26 @@ function ITEMS.Machete(k)
 		k.block(v(0.1, 0.29, 0.2), v(-0.4 - i * 0.24, -0.01 * i, 0), rgb(74, 46, 28), M.Fabric, 0, 0, 4)
 	end
 	k.block(v(0.14, 0.36, 0.22), v(-1.1, -0.05, 0), GUN_DARK, M.Metal, 0, 0, 4)
+	return v(6, -20, 40)
+end
+
+-- Not an item: what crates are broken open with (see HeldItem).
+function ITEMS.Crowbar(k)
+	local paint, worn = rgb(140, 40, 34), rgb(122, 112, 104)
+	k.cylinder(0.17, 2.7, "x", v(-0.15, 0, 0), paint, M.Metal)
+	k.cylinder(0.18, 0.5, "x", v(-1.05, 0, 0), rgb(96, 34, 30), M.CorrodedMetal)
+	k.block(v(0.5, 0.07, 0.2), v(-1.68, 0.06, 0), worn, M.Metal, 0, 0, -14)
+	-- The hook, bent down.
+	local radius, steps = 0.3, 6
+	for i = 1, steps do
+		local turn = math.rad(90 - (i - 0.5) * 150 / steps)
+		k.cylinder(0.17, 0.2, "x", v(1.2 + math.cos(turn) * radius, -radius + math.sin(turn) * radius, 0),
+			i < steps and paint or worn, M.Metal, 0, 0, math.deg(turn) - 90)
+	end
+	-- And its two claws.
+	for _, side in ipairs({ -1, 1 }) do
+		k.block(v(0.34, 0.07, 0.07), v(1.23, -0.64, side * 0.06), worn, M.Metal, 0, 0, 24)
+	end
 	return v(6, -20, 40)
 end
 
@@ -735,24 +763,34 @@ end
 
 -------------------------------------------------------------------------------
 
-function Builder.Install()
-	local folder = Instance.new("Folder")
-	folder.Name = "ItemModels"
-	local count = 0
-	for id, build in pairs(ITEMS) do
-		local model = Instance.new("Model")
-		model.Name = id
-		model:SetAttribute("IconAngles", build(newKit(model)))
-		model.WorldPivot = CFrame.new()
-		model.Parent = folder
-		count += 1
-	end
-	local previous = ReplicatedStorage:FindFirstChild(folder.Name)
+local function replace(parent, instance)
+	local previous = parent:FindFirstChild(instance.Name)
 	if previous then
 		previous:Destroy()
 	end
-	folder.Parent = ReplicatedStorage
-	return count
+	instance.Parent = parent
+end
+
+local function buildModel(id)
+	local model = Instance.new("Model")
+	model.Name = id
+	model:SetAttribute("IconAngles", ITEMS[id](newKit(model)))
+	model.WorldPivot = CFrame.new()
+	return model
+end
+
+-- All of them, or only the one with that id.
+function Builder.Install(onlyId)
+	if onlyId then
+		replace(ReplicatedStorage.ItemModels, buildModel(onlyId))
+		return
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "ItemModels"
+	for id in pairs(ITEMS) do
+		buildModel(id).Parent = folder
+	end
+	replace(ReplicatedStorage, folder)
 end
 
 return Builder

@@ -19,6 +19,21 @@
       "UseItem": {
         "$className": "RemoteEvent"
       },
+      "SetLook": {
+        "$className": "UnreliableRemoteEvent"
+      },
+      "SetLight": {
+        "$className": "RemoteEvent"
+      },
+      "SearchCrate": {
+        "$className": "RemoteEvent"
+      },
+      "Attack": {
+        "$className": "RemoteEvent"
+      },
+      "Combat": {
+        "$className": "RemoteEvent"
+      },
       "Shared": {
         "$path": "src/shared"
       }

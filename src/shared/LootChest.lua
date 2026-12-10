@@ -12,7 +12,9 @@
 
 		LootChest.SetColor(chest, newColor) -- Recolours an existing chest.
 
-	A chest made with ForRarity can be opened by players: see Crates, on the server.
+	A chest made with ForRarity can be opened by players: see Crates, on the server, which puts a
+	ProximityPrompt in its Hitbox. That prompt says the name of the crate (ObjectText) and whether
+	there is something inside (Enabled).
 
 	SetColor changes the parts named "Glow" and every beam, particle and light inside, except
 	those named "Accent". The floating pieces are moved by ChestEffects, on each client.
@@ -27,6 +29,7 @@ local LootChest = {}
 
 -- Chests players can open have this tag, and their rarity in the attribute "Rarity".
 LootChest.TAG = "LootChest"
+LootChest.SEARCH_DISTANCE = 20 -- Studs from a player to a chest that they can open from the inventory.
 
 local DEFAULT_TEMPLATE = "LootChest"
 local WHITE = Color3.new(1, 1, 1)

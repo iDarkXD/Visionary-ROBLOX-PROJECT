@@ -66,7 +66,7 @@ function ItemCard.New(parent, onAction)
 end
 
 function ItemCard:Show(entry, actionText)
-	local item = ItemCatalog.ITEMS[entry.id]
+	local item, loaded = ItemCatalog.ITEMS[entry.id], ItemCatalog.GetLoaded(entry)
 	local rarityName = entry.rarity or item.rarity
 	local color = ItemCatalog.RARITIES[rarityName].color
 	if self.shownId ~= entry.id then
@@ -79,6 +79,7 @@ function ItemCard:Show(entry, actionText)
 	self.stroke.Color = color
 	self.name.Text = item.name
 	self.kind.Text = rarityName .. "  ·  " .. item.category .. (entry.amount and "  ·  x" .. entry.amount or "")
+		.. (loaded and ("  ·  %d/%d"):format(loaded, item.attack.magazine) or "")
 		.. (item.pockets and "  ·  +" .. item.pockets .. " slots" or "")
 	self.kind.TextColor3 = color
 	self.description.Text = item.description

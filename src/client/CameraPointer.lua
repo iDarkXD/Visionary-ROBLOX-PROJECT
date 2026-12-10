@@ -130,19 +130,26 @@ function CameraPointer.IsUnlocked()
 	return next(unlockReasons) ~= nil
 end
 
+local function isAlive()
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health > 0
+end
+
 function CameraPointer.Update(camera, controllable, firstPerson)
-	local active = controllable
+	local free = controllable
 		and windowFocused
 		and next(unlockReasons) == nil
-		and UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 		and not GuiService.MenuIsOpen
 		and not UserInputService:GetFocusedTextBox()
+	local hasMouse = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+	local armed = player:GetAttribute("HeldSlot") ~= nil -- With a weapon in the hand (see ItemUse).
+	local active = free and hasMouse
 	local nativeFirstPerson = firstPerson and UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
 
 	if not active or (firstPerson and not nativeFirstPerson) or (not firstPerson and not shiftLockWanted) then
 		releaseShiftLock(false)
 		cursor.Visible = false
-		crosshair.Visible = false
+		crosshair.Visible = free and armed and not hasMouse
 		if savedIconEnabled ~= nil then
 			UserInputService.MouseIconEnabled = savedIconEnabled
 			savedIconEnabled = nil
@@ -154,8 +161,8 @@ function CameraPointer.Update(camera, controllable, firstPerson)
 		savedIconEnabled = UserInputService.MouseIconEnabled
 	end
 	UserInputService.MouseIconEnabled = false
-	cursor.Visible = nativeFirstPerson
-	crosshair.Visible = not firstPerson
+	cursor.Visible = nativeFirstPerson and not armed
+	crosshair.Visible = (not firstPerson or armed) and isAlive()
 	if firstPerson then
 		releaseShiftLock(true)
 		cursor.ImageTransparency = UserInputService:IsKeyDown(REVEAL_KEY) and 0 or CURSOR_TRANSPARENCY

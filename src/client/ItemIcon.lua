@@ -1,7 +1,7 @@
 --[[
 	ItemIcon (ModuleScript, client only)
 
-	Draws an item's 3D model (ReplicatedStorage.ItemModels) inside a menu.
+	Draws an item's 3D model (ReplicatedStorage.ItemModels), or any other, inside a menu.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,11 +18,11 @@ local SPIN_START = math.rad(-30)
 
 local ZOOM = MARGIN / math.tan(math.rad(FIELD_OF_VIEW / 2))
 
--- Lowest and highest corner of everything in the model.
+-- The middle and the size of everything that is seen in the model.
 local function bounds(model)
 	local low, high = Vector3.one * math.huge, Vector3.one * -math.huge
 	for _, part in ipairs(model:GetDescendants()) do
-		if part:IsA("BasePart") then
+		if part:IsA("BasePart") and part.Transparency < 1 then
 			for corner = 0, 7 do
 				local sign = Vector3.new(corner % 2, corner // 2 % 2, corner // 4) - Vector3.one / 2
 				local position = part.CFrame * (part.Size * sign)
@@ -41,7 +41,11 @@ function ItemIcon.New(parent, itemId, spinning)
 	if not (template and template:IsA("Model")) then
 		return nil
 	end
+	return ItemIcon.OfModel(parent, template:Clone(), template:GetAttribute("IconAngles"), spinning)
+end
 
+-- The same with any model, which it keeps, turned those degrees (a Vector3).
+function ItemIcon.OfModel(parent, model, pose, spinning)
 	local viewport = Instance.new("ViewportFrame")
 	viewport.Name = "Icon"
 	viewport.Size = UDim2.fromScale(1, 1)
@@ -50,8 +54,6 @@ function ItemIcon.New(parent, itemId, spinning)
 	viewport.LightColor = Color3.fromRGB(255, 244, 224)
 	viewport.LightDirection = Vector3.new(0.6, -1, -0.9)
 
-	local model = template:Clone()
-	local pose = template:GetAttribute("IconAngles")
 	if spinning or typeof(pose) ~= "Vector3" then
 		pose = Vector3.zero
 	end

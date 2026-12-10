@@ -2,7 +2,8 @@
 	LootTable (ModuleScript, server only)
 
 	What comes out of a crate. The first item is always a weapon or a piece of gear of the
-	crate's own rarity; the rest are a mix of gear, which can be worse, and supplies.
+	crate's own rarity; the rest are a mix of gear, which can be worse, and supplies. And what a
+	zombie drops, if anything.
 
 	TODO: decision pending. Every number here is a first proposal for the team to balance.
 ]]
@@ -34,6 +35,18 @@ local AMOUNTS = {
 	Weapons = { 1, 2 },
 }
 local EXCLUDED = { DeathToken = true } -- Only dropped by players.
+-- What zombies drop: an item and how many, or gear of that rarity, or nothing. Out of 100.
+local ZOMBIE_DROPS = {
+	{ chance = 40 },
+	{ chance = 14, id = "PistolAmmo", amount = { 8, 20 } },
+	{ chance = 12, id = "RifleAmmo", amount = { 8, 20 } },
+	{ chance = 8, id = "ShotgunShells", amount = { 3, 8 } },
+	{ chance = 12, id = "Bandage", amount = { 1, 2 } },
+	{ chance = 5, id = "CannedFood", amount = { 1, 1 } },
+	{ chance = 5, id = "WaterBottle", amount = { 1, 1 } },
+	{ chance = 3, gear = "Common" },
+	{ chance = 1, gear = "Uncommon" },
+}
 
 local random = Random.new()
 
@@ -80,6 +93,23 @@ function LootTable.Roll(crateRarity)
 		end
 	end
 	return loot
+end
+
+-- Returns { id, rarity?, amount? }, or nil.
+function LootTable.RollZombie()
+	local roll = random:NextNumber(0, 100)
+	for _, drop in ipairs(ZOMBIE_DROPS) do
+		roll -= drop.chance
+		if roll < 0 then
+			if drop.gear then
+				return { id = pick(gear), rarity = drop.gear }
+			elseif drop.id then
+				return { id = drop.id, amount = random:NextInteger(drop.amount[1], drop.amount[2]) }
+			end
+			return nil
+		end
+	end
+	return nil
 end
 
 return LootTable

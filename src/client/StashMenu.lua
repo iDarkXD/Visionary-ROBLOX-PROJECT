@@ -1,8 +1,11 @@
 --[[
 	StashMenu (ModuleScript, client only)
 
-	The stash: a grid with everything the player keeps, filters by category and a card with the
-	details of the selected item. It only shows what it is given (see StashData).
+	The stash: a grid with everything the player keeps in the vault, filters by category and a
+	card with the details of the selected item. It only shows what it is given:
+
+		{ unlocked = slots the player has, total = slots shown (the rest appear locked),
+		entries = { { id, amount?, rarity? }... } }
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -178,6 +181,14 @@ function StashMenu.Open(parent, stash, onBack)
 		end
 	end
 	local items = #slots
+	if items == 0 then
+		local hint = label(root, "Nothing here yet. Store what you find in the vault of the safe zone.", 15, Enum.Font.GothamBold)
+		hint.AnchorPoint = Vector2.new(0.5, 1)
+		hint.Position = UDim2.new(0.5, 0, 1, -28)
+		hint.Size = UDim2.new(1, -2 * SIDE, 0, 22)
+		hint.TextXAlignment = Enum.TextXAlignment.Center
+		hint.TextColor3 = UiKit.TEXT_DIM
+	end
 	while #slots < stash.total do
 		local slot = newSlot()
 		slot.frame.Selectable = false

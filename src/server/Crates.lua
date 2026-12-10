@@ -1,16 +1,19 @@
 --[[
 	Crates (ModuleScript, server only)
 
-	Lets players open loot chests: hold E next to one. What is inside is shared by everybody.
+	Lets players break loot chests open: holding E next to one, or from the inventory, which lists
+	the ones nearby (through the RemoteEvent SearchCrate: the client sends the chest, or nil to
+	stop; the server sends nil back when it is over). What is inside is shared by everybody.
 
 	The chests of the world are any model tagged LootChest.TAG in Workspace (LootChest.ForRarity
 	makes them). Their loot is decided the first time somebody opens them; once empty, their
 	light goes out and some time later they are full again. Crates.Place adds one with loot of
 	its own, which disappears once empty.
 
-	Each client animates the chests (see ChestEffects) following two attributes:
-		Opening  somebody is holding E
-		Open     its lid is up
+	Each client animates all of it following these attributes (the times are the server's):
+		of the chest       Opening  since when somebody is breaking it open (see ChestEffects)
+		                   Open     its lid is up
+		of the character   Prying   since when it is breaking one open (see BodyAnimator)
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -18,33 +21,36 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CrateTiming = require(Shared:WaitForChild("CrateTiming"))
+local HeldItem = require(Shared:WaitForChild("HeldItem"))
 local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local LootChest = require(Shared:WaitForChild("LootChest"))
+local HeldItems = require(script.Parent.HeldItems)
 local LootTable = require(script.Parent.LootTable)
 local PlayerInventory = require(script.Parent.PlayerInventory)
 
 local Crates = {}
 
-local HOLD_SECONDS = 2.5
-local LID_SECONDS = 1 -- What its animation takes, before showing what is inside.
-local REACH = 10 -- Studs from the player to open it...
-local MAX_DISTANCE = 16 -- ...and to keep looting it.
+local REACH = 7 -- Studs from the player to open it with E...
+local MAX_DISTANCE = LootChest.SEARCH_DISTANCE -- ...and to do it from the inventory, or keep looting it.
 local REFILL_SECONDS = 60 -- TODO: decision pending.
 local CHECK_SECONDS = 0.5
 local GONE_SECONDS = 1.5 -- From emptying a chest of Crates.Place to its disappearing.
 
 -- [chest model] = { chest, hitbox, rarity, title, prompt, contents (nil until opened),
--- onChanged, temporary (from Crates.Place), holding = { [player] = true }, openedAt }
+-- onChanged, temporary (from Crates.Place), holding = { [player] = since when }, openedAt }
 local crates = {}
+local searches = {} -- [player] = { crate }, while they open one from the inventory.
+local searchRemote
 
-local function isNear(player, crate)
+local function isNear(player, crate, distance)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	return humanoid ~= nil and humanoid.Health > 0 and root ~= nil
 		and crate.hitbox:IsDescendantOf(workspace)
-		and (root.Position - crate.hitbox.Position).Magnitude <= MAX_DISTANCE
+		and (root.Position - crate.hitbox.Position).Magnitude <= (distance or MAX_DISTANCE)
 end
 
 local function isBeingLooted(crate)
@@ -65,10 +71,36 @@ local function closeForAll(crate)
 end
 
 local function setHolding(crate, player, holding)
-	crate.holding[player] = holding or nil
-	crate.chest:SetAttribute("Opening", next(crate.holding) ~= nil)
+	if (crate.holding[player] ~= nil) == holding then
+		return
+	end
+	crate.holding[player] = holding and workspace:GetServerTimeNow() or nil
+	local first
+	for _, since in pairs(crate.holding) do
+		first = math.min(since, first or since)
+	end
+	crate.chest:SetAttribute("Opening", first)
+
+	-- From afar, searching it from the inventory, it would be odd to hit the air.
+	local prying = holding and isNear(player, crate, REACH + 1)
+	HeldItems.Override(player, prying and HeldItem.CROWBAR or nil)
 	if player.Character then
-		player.Character:SetAttribute("Reaching", holding or nil)
+		player.Character:SetAttribute("Prying", prying and crate.holding[player] or nil)
+	end
+end
+
+local function endSearch(player)
+	local search = searches[player]
+	if search then
+		searches[player] = nil
+		setHolding(search.crate, player, false)
+	end
+end
+
+local function stopSearching(player)
+	endSearch(player)
+	if player.Parent then
+		searchRemote:FireClient(player, nil)
 	end
 end
 
@@ -77,6 +109,11 @@ local function remove(chest)
 	if crate then
 		crates[chest] = nil
 		closeForAll(crate)
+		for player, search in pairs(table.clone(searches)) do
+			if search.crate == crate then
+				stopSearching(player)
+			end
+		end
 		for player in pairs(crate.holding) do
 			setHolding(crate, player, false)
 		end
@@ -121,10 +158,34 @@ local function onOpened(crate, player)
 		crate.openedAt = os.clock()
 		crate.chest:SetAttribute("Open", true)
 	end
-	task.wait(crate.openedAt + LID_SECONDS - os.clock())
+	task.wait(crate.openedAt + CrateTiming.LID_SECONDS - os.clock())
 	if crates[crate.chest] == crate and crate.contents and isNear(player, crate) then
 		PlayerInventory.OpenCrate(player, crate)
 	end
+end
+
+-- What the client asks for: to open that chest from the inventory, or to stop.
+local function onSearch(player, chest)
+	endSearch(player)
+	if chest == nil then
+		return
+	end
+	local crate = crates[chest]
+	if not crate or not crate.prompt.Enabled or not isNear(player, crate) then
+		stopSearching(player)
+		return
+	end
+	local search = { crate = crate }
+	searches[player] = search
+	setHolding(crate, player, true)
+	task.delay(CrateTiming.SECONDS, function()
+		if searches[player] == search then
+			stopSearching(player)
+			if crate.prompt.Enabled then
+				onOpened(crate, player)
+			end
+		end
+	end)
 end
 
 local function add(chest, title, contents)
@@ -154,9 +215,9 @@ local function add(chest, title, contents)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Style = Enum.ProximityPromptStyle.Custom -- Shown by HoldPrompt.
 	prompt.ObjectText = crate.title
-	prompt.ActionText = "Open"
+	prompt.ActionText = "Break open"
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.HoldDuration = HOLD_SECONDS
+	prompt.HoldDuration = CrateTiming.SECONDS
 	prompt.MaxActivationDistance = REACH
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = hitbox
@@ -171,6 +232,7 @@ local function add(chest, title, contents)
 	end)
 	crate.prompt = prompt
 	crates[chest] = crate
+	CollectionService:AddTag(chest, LootChest.TAG) -- For the list of crates nearby.
 end
 
 -- Adds a chest, already in Workspace, with that list of items inside. It is gone once empty
@@ -190,10 +252,13 @@ function Crates.Start()
 		add(chest)
 	end)
 	CollectionService:GetInstanceRemovedSignal(LootChest.TAG):Connect(remove)
+	searchRemote = ReplicatedStorage:WaitForChild("SearchCrate")
+	searchRemote.OnServerEvent:Connect(onSearch)
 	for _, chest in ipairs(CollectionService:GetTagged(LootChest.TAG)) do
 		add(chest)
 	end
 	Players.PlayerRemoving:Connect(function(player)
+		endSearch(player)
 		for _, crate in pairs(crates) do
 			if crate.holding[player] then
 				setHolding(crate, player, false)
@@ -201,7 +266,7 @@ function Crates.Start()
 		end
 	end)
 
-	-- Walking away closes it, and the lid falls once nobody is looting it.
+	-- Walking away closes it or stops the search, and the lid falls once nobody is looting it.
 	task.spawn(function()
 		while true do
 			task.wait(CHECK_SECONDS)
@@ -210,10 +275,13 @@ function Crates.Start()
 				if crate and not isNear(player, crate) then
 					PlayerInventory.CloseCrate(player)
 				end
+				if searches[player] and not isNear(player, searches[player].crate) then
+					stopSearching(player)
+				end
 			end
 			for chest, crate in pairs(crates) do
 				if chest:GetAttribute("Open") and crate.contents
-					and os.clock() > crate.openedAt + LID_SECONDS + CHECK_SECONDS and not isBeingLooted(crate) then
+					and os.clock() > crate.openedAt + CrateTiming.LID_SECONDS + CHECK_SECONDS and not isBeingLooted(crate) then
 					chest:SetAttribute("Open", false)
 				end
 			end

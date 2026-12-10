@@ -29,8 +29,9 @@ ItemCatalog.CATEGORIES = { "Weapons", "Gear", "Ammo", "Medical", "Supplies" }
 --   slot     where it is worn or carried: a name of InventoryLayout.EQUIPMENT or HOTBAR
 --   pockets  how many slots of its own it adds to the inventory while worn
 --   stack    how many fit in one slot (items without it take a slot each)
---   grip     the point of its model (studs) that the hand holds: it can be held
 --   use      { seconds, health?, stamina? }: how long it takes to use, and what it gives back
+--   hold     how it is held: a name of HoldPoses, on the client
+-- And weapons, what `weapon` takes below.
 local function item(name, category, rarity, description, extra)
 	local data = { name = name, category = category, rarity = rarity, description = description }
 	for key, value in pairs(extra or {}) do
@@ -39,17 +40,63 @@ local function item(name, category, rarity, description, extra)
 	return data
 end
 
-local function weapon(slot, gripX, gripY)
-	return { slot = slot, grip = Vector3.new(gripX, gripY, 0) }
+-- `points` are of its model: where the right hand holds it (grip), where the left one does
+-- (support), where the bullets come out (muzzle) and where they are put in (feed). `attack` has:
+--   damage, seconds    of each hit, and from one attack to the next
+--   reach              studs
+-- And if it shoots:
+--   ammo               item it spends
+--   magazine, reload   shots it holds, and the seconds it takes to fill it...
+--   oneByOne           ...or to put each one in, if they go in one by one
+--   automatic          it keeps shooting while the button is down
+--   pellets            bullets in each shot, if it is not just one
+--   spread             degrees
+--   sound, recoil      a name of Effects, on the client, and degrees
+local function weapon(slot, hold, points, attack)
+	return {
+		slot = slot,
+		hold = hold,
+		grip = points.grip,
+		support = points.support,
+		muzzle = points.muzzle,
+		feed = points.feed,
+		attack = attack,
+	}
+end
+
+local function at(x, y)
+	return Vector3.new(x, y, 0)
 end
 
 ItemCatalog.ITEMS = {
-	AssaultRifle = item("Assault Rifle", "Weapons", "Rare", "Reliable automatic rifle for fights at any range.", weapon("Primary", -0.56, -0.5)),
-	PumpShotgun = item("Pump Shotgun", "Weapons", "Uncommon", "Devastating up close. Slow to reload, shell by shell.", weapon("Primary", -1.02, -0.1)),
-	SniperRifle = item("Sniper Rifle", "Weapons", "Epic", "Bolt-action rifle with a long-range scope.", weapon("Primary", -0.95, -0.4)),
-	Smg = item("Silenced SMG", "Weapons", "Uncommon", "Light, fast and quiet. Made for tight spaces.", weapon("Primary", -0.5, -0.46)),
-	Pistol = item("Pistol", "Weapons", "Common", "A sidearm for when everything else runs dry.", weapon("Secondary", -0.34, -0.44)),
-	Machete = item("Machete", "Weapons", "Common", "Never needs ammo.", weapon("Melee", -0.62, 0)),
+	-- TODO: decision pending (balance of the weapons).
+	AssaultRifle = item("Assault Rifle", "Weapons", "Rare", "Reliable automatic rifle for fights at any range.",
+		weapon("Primary", "Long",
+			{ grip = at(-0.56, -0.5), support = at(0.95, -0.08), muzzle = at(2.75, 0.12), feed = at(0.29, -0.63) },
+			{ damage = 24, seconds = 0.11, reach = 400, ammo = "RifleAmmo", magazine = 30, reload = 2.2, automatic = true,
+				spread = 1.1, sound = "Rifle", recoil = 0.55 })),
+	PumpShotgun = item("Pump Shotgun", "Weapons", "Uncommon", "Devastating up close. Slow to reload, shell by shell.",
+		weapon("Primary", "Long",
+			{ grip = at(-1.02, -0.1), support = at(0.6, -0.2), muzzle = at(2.7, 0.1), feed = at(-0.1, -0.2) },
+			{ damage = 13, seconds = 0.9, reach = 120, ammo = "ShotgunShells", magazine = 6, reload = 0.55, oneByOne = true,
+				pellets = 8, spread = 4, sound = "Shotgun", recoil = 2.4 })),
+	SniperRifle = item("Sniper Rifle", "Weapons", "Epic", "Bolt-action rifle with a long-range scope.",
+		weapon("Primary", "Long",
+			{ grip = at(-0.95, -0.4), support = at(0.55, -0.15), muzzle = at(3.38, 0.16), feed = at(0.1, -0.32) },
+			{ damage = 120, seconds = 1.3, reach = 900, ammo = "RifleAmmo", magazine = 5, reload = 2.8,
+				spread = 0.1, sound = "Sniper", recoil = 3 })),
+	Smg = item("Silenced SMG", "Weapons", "Uncommon", "Light, fast and quiet. Made for tight spaces.",
+		weapon("Primary", "Long",
+			{ grip = at(-0.5, -0.46), support = at(0.85, -0.1), muzzle = at(2.2, 0.08), feed = at(0.32, -0.86) },
+			{ damage = 16, seconds = 0.08, reach = 250, ammo = "PistolAmmo", magazine = 30, reload = 1.9, automatic = true,
+				spread = 2, sound = "Silenced", recoil = 0.4 })),
+	Pistol = item("Pistol", "Weapons", "Common", "A sidearm for when everything else runs dry.",
+		weapon("Secondary", "Pistol",
+			{ grip = at(-0.34, -0.44), support = at(-0.34, -0.55), muzzle = at(0.85, 0.24), feed = at(-0.45, -0.86) },
+			{ damage = 26, seconds = 0.2, reach = 250, ammo = "PistolAmmo", magazine = 12, reload = 1.5,
+				spread = 1.2, sound = "Pistol", recoil = 1 })),
+	Machete = item("Machete", "Weapons", "Common", "Never needs ammo.",
+		weapon("Melee", "Melee", { grip = at(-0.62, 0) }, { damage = 40, seconds = 0.65, reach = 7.5 })),
 	Grenade = item("Frag Grenade", "Weapons", "Rare", "Pull the pin, throw it, get to cover.", { stack = 5 }),
 
 	CombatHelmet = item("Combat Helmet", "Gear", "Uncommon", "Can make the difference on a headshot.", { slot = "Helmet" }),
@@ -73,16 +120,23 @@ ItemCatalog.ITEMS = {
 	PistolAmmo = item("Pistol Ammo", "Ammo", "Common", "Rounds for pistols and SMGs.", { stack = 300 }),
 	ShotgunShells = item("Shotgun Shells", "Ammo", "Common", "Buckshot for shotguns.", { stack = 100 }),
 
-	FirstAidKit = item("First Aid Kit", "Medical", "Rare", "Treats serious wounds.", { stack = 5, use = { seconds = 4, health = 75 } }),
-	Bandage = item("Bandage", "Medical", "Common", "Stops the bleeding.", { stack = 20, use = { seconds = 2, health = 20 } }),
+	FirstAidKit = item("First Aid Kit", "Medical", "Rare", "Treats serious wounds.", { stack = 5, hold = "Medical", use = { seconds = 4, health = 75 } }),
+	Bandage = item("Bandage", "Medical", "Common", "Stops the bleeding.", { stack = 20, hold = "Medical", use = { seconds = 2, health = 20 } }),
 	Antidote = item("Antidote", "Medical", "Epic", "Cures infection before it is too late.", { stack = 5 }),
 
-	CannedFood = item("Canned Food", "Supplies", "Common", "Best before: long ago. Still food.", { stack = 10, use = { seconds = 2.5, stamina = 60 } }),
-	WaterBottle = item("Water Bottle", "Supplies", "Common", "Clean water, hard to come by.", { stack = 10, use = { seconds = 1.5, stamina = 100 } }),
+	CannedFood = item("Canned Food", "Supplies", "Common", "Best before: long ago. Still food.", { stack = 10, hold = "Food", use = { seconds = 2.5, stamina = 60 } }),
+	WaterBottle = item("Water Bottle", "Supplies", "Common", "Clean water, hard to come by.", { stack = 10, hold = "Drink", use = { seconds = 1.5, stamina = 100 } }),
 	WorldMap = item("Found Map", "Supplies", "Uncommon", "Someone marked a spot on it."),
 	CarKey = item("Car Key", "Supplies", "Rare", "It has to open something out there."),
 	Radio = item("Radio", "Supplies", "Uncommon", "Mostly static. Mostly."),
 	DeathToken = item("Death Token", "Supplies", "Legendary", "Taken from a fallen survivor.", { stack = 99 }),
 }
+
+-- The shots that a weapon of an inventory (an entry: see PlayerInventory) has in it, or nil if
+-- it does not shoot. They are found full.
+function ItemCatalog.GetLoaded(entry)
+	local attack = ItemCatalog.ITEMS[entry.id].attack
+	return attack and attack.magazine and (entry.loaded or attack.magazine) or nil
+end
 
 return ItemCatalog
