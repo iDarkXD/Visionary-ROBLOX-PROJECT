@@ -14,7 +14,10 @@
 		Kind      a name of ZombieKinds
 		Armor     share of the damage that its body does not take
 		Attacks   how many times it has struck
+		WindUp    from starting to strike to hitting, in seconds (see ZombieKinds)
+		Chasing   it is going after somebody
 		Charges   how many times it has got ready to charge
+		GoneAt    dead, when its body disappears, in server time (workspace:GetServerTimeNow())
 
 	TODO: decision pending. All these numbers are a first proposal for the team to balance.
 ]]
@@ -51,6 +54,14 @@ local JUGGERNAUT_CHANCE = 0.06 -- Of coming out, each time that zombies do, at n
 local JUGGERNAUT_DISTANCE = NumberRange.new(70, 110)
 local JUGGERNAUT_NEWS = "A Juggernaut is out there tonight"
 local CORPSE_SECONDS = 8
+-- Where its arms are when it falls, if it was going after somebody: up to the front, as the
+-- clients show them (see poseZombieArm in BodyAnimator). If not, they hang as at rest.
+local REACHING = {
+	{ "RightShoulder", CFrame.Angles(math.rad(78), 0, 0) },
+	{ "RightElbow", CFrame.Angles(math.rad(14), 0, 0) },
+	{ "LeftShoulder", CFrame.Angles(math.rad(62), 0, 0) },
+	{ "LeftElbow", CFrame.Angles(math.rad(34), 0, 0) },
+}
 local FALL_SECONDS = 0.7 -- What the body takes to fall: its bag appears after that...
 local DROP_DISTANCE = 30 -- ...on the ground, if it is not farther down than this.
 
@@ -154,6 +165,7 @@ local function newBody(kindName)
 	body.Name = kindName
 	body:SetAttribute("Kind", kindName)
 	body:SetAttribute("Armor", kind.armor)
+	body:SetAttribute("WindUp", kind.windUp)
 	local skin = kind.skins[random:NextInteger(1, #kind.skins)]
 	for _, part in ipairs(body:GetDescendants()) do
 		if part:IsA("BasePart") then
@@ -228,10 +240,13 @@ local function spawnAt(ground, kindName)
 			break
 		end
 	end
-	Ragdoll.Watch(model)
+	Ragdoll.Watch(model, function()
+		return model:GetAttribute("Chasing") and kind == ZombieKinds.Zombie and REACHING or nil
+	end)
 	humanoid.Died:Once(function()
 		forget(model)
 		Debris:AddItem(model, CORPSE_SECONDS)
+		model:SetAttribute("GoneAt", workspace:GetServerTimeNow() + CORPSE_SECONDS)
 		if kind.bounty then
 			payBounty(data.hunters, kind.bounty, kindName .. " bounty")
 		end
@@ -523,6 +538,9 @@ local function think(model, data, prey, params, now)
 		wander(data, now)
 	end
 	data.target = character
+	if model:GetAttribute("Chasing") ~= (character ~= nil) then
+		model:SetAttribute("Chasing", character ~= nil)
+	end
 end
 
 -------------------------------------------------------------------------------

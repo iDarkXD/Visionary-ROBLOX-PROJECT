@@ -14,6 +14,9 @@
 		Reloading   since when it is reloading (see Magazines)
 		Aiming      it aims with its weapon (see Aiming)
 		Attacks     of a zombie, how many times it has attacked (see Zombies)
+		WindUp      of a zombie, the seconds from starting a blow to hitting
+		Chasing     of a zombie, it goes after somebody
+		GoneAt      of a dead zombie, when its body disappears: it fades away before
 		Kind        of a zombie, a name of ZombieKinds
 
 	The people of the town, with the tag "Person", are moved too (see Townsfolk).
@@ -25,6 +28,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Body = require(Shared:WaitForChild("Body"))
@@ -82,7 +86,10 @@ local AIM_SECONDS = 2.5 -- With the weapon up, after attacking.
 local MAX_NECK = math.rad(85)
 local CRAWL_SPEED = 9 -- Faster than this while prone, it skids.
 
--- The zombies' way to strike, on top of their arms.
+-- The zombies' ways to strike. The times are those of a blow that hits at ZOMBIE_HIT, and they
+-- are stretched to hit when the server says (see strikeTime).
+local ZOMBIE_HIT, JUGGERNAUT_HIT = 0.55, 0.9
+-- With both arms from above, on top of their arms.
 local ZOMBIE_ATTACK = {
 	{ 0, turn(0) },
 	{ 0.4, turn(75, 0, 0) },
@@ -95,6 +102,42 @@ local ZOMBIE_ELBOW = {
 	{ 0.55, turn(-10), Keyframes.HARD },
 	{ 0.95, turn(0) },
 }
+
+-- The body goes with the blow, bending at the waist.
+local ZOMBIE_LUNGE = {
+	{ 0, turn(0) },
+	{ 0.4, turn(10) },
+	{ 0.55, turn(-22), Keyframes.HARD },
+	{ 1.05, turn(0) },
+}
+-- Or with one arm, across: around the shoulder, seen from the chest. [side] = its track.
+local ZOMBIE_SWIPE, ZOMBIE_SWIPE_LUNGE = {}, {}
+for _, side in ipairs({ 1, -1 }) do
+	ZOMBIE_SWIPE[side] = {
+		{ 0, turn(0) },
+		{ 0.4, turn(8, -side * 55, 0) },
+		{ 0.55, turn(-12, side * 42, 0), Keyframes.HARD },
+		{ 1, turn(0) },
+	}
+	ZOMBIE_SWIPE_LUNGE[side] = {
+		{ 0, turn(0) },
+		{ 0.4, turn(4, -side * 20, 0) },
+		{ 0.55, turn(-14, side * 24, 0), Keyframes.HARD },
+		{ 1.05, turn(0) },
+	}
+end
+local ZOMBIE_SWIPE_ELBOW = {
+	{ 0, turn(0) },
+	{ 0.4, turn(55) },
+	{ 0.55, turn(-10), Keyframes.HARD },
+	{ 1, turn(0) },
+}
+local REACH_SPEED = 9 -- Faster than this, a zombie has its arms up, reaching, even if it goes after nobody.
+local LIMP_DUTY = 0.25 -- How much less a lame leg stays on the ground, at most.
+local GAZE_DISTANCE, GAZE_YAW = 45, math.rad(70) -- Zombies look at the nearest player, this near.
+local EYES = Vector3.new(0, 1.5, 0)
+local FADE_SECONDS = 1 -- What a dead zombie takes to fade away.
+local LAME_SHARE = 0.7 -- Of the zombies, how many limp.
 
 -- And the Juggernaut's: both fists from over its head.
 local JUGGERNAUT_ATTACK = {
@@ -135,6 +178,46 @@ local function stepAt(phase, duty)
 	return -math.cos(progress * math.pi), math.sin(progress * math.pi)
 end
 
+-- The share of the step that a foot spends on the ground, and how far it goes, ahead and behind.
+local function gaitOf(body)
+	local duty = math.clamp(0.62 - body.speed * 0.011, 0.36, 0.6)
+	if body.zombie then
+		return duty, math.min(1.4, 0.55 + body.speed * 0.07)
+	end
+	return duty, math.min(1.4, 0.35 + body.speed * 0.06)
+end
+
+-- How it steps with that leg: as gaitOf, and how high it lifts the foot, from 0 to 1. A lame leg
+-- stays less on the ground, and goes as much less far so that it does not slide on it.
+local function legGaitOf(body, side)
+	local duty, stride = gaitOf(body)
+	if side == body.limpSide then
+		local less = 1 - LIMP_DUTY * body.limp
+		return duty * less, stride * less, lerp(1, 0.35, body.limp)
+	end
+	return duty, stride, 1
+end
+
+-- How much a lame zombie rests on its bad leg now, from 0 to 1.
+local function limpDip(body)
+	if body.limp == 0 then
+		return 0
+	end
+	local duty = legGaitOf(body, body.limpSide)
+	local phase = (body.phase + (body.limpSide > 0 and 0 or 0.5)) % 1
+	return phase < duty and math.sin(phase / duty * math.pi) * body.limp or 0
+end
+
+-- The seconds of the tracks of a blow, `seconds` after it began: they are stretched, or shrunk,
+-- for it to hit when the server hurts (see Zombies).
+local function strikeTime(body, seconds, hit)
+	local windUp = body.character:GetAttribute("WindUp") or hit
+	if seconds < windUp then
+		return seconds * hit / windUp
+	end
+	return hit + seconds - windUp
+end
+
 ------------------------------------------------------------------------------- What it is doing
 
 local function stanceOf(character)
@@ -166,6 +249,31 @@ local function updateGround(body, velocity, deltaTime)
 	end
 end
 
+-- A zombie looks at the nearest player, turning its head as far as it can.
+local function updateGaze(body, deltaTime)
+	local root = body.root
+	local eyes = root.CFrame * (EYES * body.scale)
+	local nearest, nearestDistance = nil, GAZE_DISTANCE * body.scale
+	for _, player in ipairs(Players:GetPlayers()) do
+		local character = player.Character
+		local head = character and character:FindFirstChild("Head")
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local distance = head and (head.Position - eyes).Magnitude
+		if distance and humanoid.Health > 0 and distance < nearestDistance then
+			nearest, nearestDistance = head, distance
+		end
+	end
+	local yaw, pitch = 0, 0
+	if nearest then
+		local toward = root.CFrame:VectorToObjectSpace(nearest.Position - eyes).Unit
+		yaw = math.clamp(math.atan2(-toward.X, -toward.Z), -GAZE_YAW, GAZE_YAW)
+		pitch = math.asin(math.clamp(toward.Y, -1, 1))
+	end
+	ease(body.weights, "gaze", nearest and 1 or 0, 4, deltaTime)
+	ease(body, "gazeYaw", yaw, 6, deltaTime)
+	ease(body, "gazePitch", pitch, 6, deltaTime)
+end
+
 local function updateState(body, now, deltaTime)
 	local root, weights = body.root, body.weights
 	local stance = stanceOf(body.character)
@@ -187,7 +295,13 @@ local function updateState(body, now, deltaTime)
 	ease(weights, "run", thrown and 0 or math.clamp((speed - 17) / 5, 0, 1), thrown and 24 or 8, deltaTime)
 	if speed > 0.6 and not thrown then
 		body.direction = flat.Unit
-		body.phase += (body.zombie and 0.75 or 1.1) * deltaTime + speed * 0.058 * deltaTime
+		if body.zombie then
+			-- As fast as the feet do not slide: on the ground, each one goes 2 * stride studs.
+			local duty, stride = gaitOf(body)
+			body.phase += speed * duty / (2 * stride) * deltaTime
+		else
+			body.phase += 1.1 * deltaTime + speed * 0.058 * deltaTime
+		end
 	end
 
 	-- The torso turns to where it walks, as much as it can without looking away.
@@ -206,6 +320,12 @@ local function updateState(body, now, deltaTime)
 	body.landing:Update(deltaTime)
 	body.kick:Update(deltaTime)
 	body.flinch:Update(deltaTime)
+
+	if body.zombie then
+		local reaching = body.character:GetAttribute("Chasing") or speed > REACH_SPEED or now - body.attackedAt < AIM_SECONDS
+		ease(weights, "reach", reaching and 1 or 0, 4, deltaTime)
+		updateGaze(body, deltaTime)
+	end
 
 	local aiming = now - body.attackedAt < AIM_SECONDS or body.character:GetAttribute("Aiming") or stance ~= nil and stance ~= "Stand"
 	ease(weights, "aiming", aiming and 1 or 0, 10, deltaTime)
@@ -251,7 +371,9 @@ local function poseTorso(body, move, seconds, now)
 	local rest = math.sin(now * 0.45 + body.seed) * (1 - weights.move) * upright
 	local bob = weights.move * (lerp(0.08, 0.14, weights.run) + lerp(0.1, 0.2, weights.run) * (1 + math.cos(body.phase * 2 * TURN)) / 2)
 	local low = (0.05 + 0.02 * breath) * (1 - weights.move) * upright
-	local shift = CFrame.new(sway * 0.07 * weights.move + rest * 0.05, -bob - low - math.max(0, landing), 0)
+	-- A lame zombie drops onto its bad leg.
+	local dip = body.zombie and limpDip(body) * weights.move or 0
+	local shift = CFrame.new(sway * 0.07 * weights.move + rest * 0.05, -bob - low - math.max(0, landing) - dip * 0.14, 0)
 
 	local pitch = -ahead * lerp(5, 13, weights.run) - landing * 26 + breath * 0.8 + body.flinch.value.X
 	local roll = -aside * 5 + math.clamp(body.spin * body.speed * 0.09, -9, 9)
@@ -259,7 +381,7 @@ local function poseTorso(body, move, seconds, now)
 	local yaw = -swing * lerp(6, 11, weights.run) * weights.move + rest * 3
 	if body.zombie then
 		pitch -= 14
-		roll += sway * 7 * weights.move
+		roll += sway * 7 * weights.move - (body.limpSide or 0) * dip * 8
 		yaw *= 1.6
 	end
 	pitch += math.deg(body.look) * 0.2 * weights.held
@@ -273,6 +395,12 @@ local function poseTorso(body, move, seconds, now)
 	local waist = pelvis.Rotation:Inverse() * breast
 	if move and move.torso then
 		waist *= Keyframes.At(move.torso, seconds)
+	end
+	if body.zombie and not body.juggernaut then
+		local strike = strikeTime(body, now - body.attackedAt, ZOMBIE_HIT)
+		if strike < Keyframes.Length(ZOMBIE_LUNGE) then
+			waist *= Keyframes.At(body.swipe and ZOMBIE_SWIPE_LUNGE[body.swipe] or ZOMBIE_LUNGE, strike)
+		end
 	end
 	local hips = pelvis * HIPS:Inverse()
 	return hips, hips * WAIST * waist * WAIST:Inverse(), waist
@@ -315,13 +443,10 @@ local function poseLeg(body, hips, side, now)
 	local toes = side > 0 and -50 * weights.Crouch or 0
 
 	-- Walking.
-	local duty = math.clamp(0.62 - body.speed * 0.011, 0.36, 0.6)
+	local duty, stride, high = legGaitOf(body, side)
 	local along, lift = stepAt(body.phase + (side > 0 and 0 or 0.5), duty)
-	local stride = math.min(1.4, 0.35 + body.speed * 0.06) * lerp(1, 0.75, weights.Crouch)
-	if body.zombie and side < 0 then
-		stride *= 0.6 -- It limps.
-		lift *= 0.3
-	end
+	stride *= lerp(1, 0.75, weights.Crouch)
+	lift *= high
 	-- The foot that has been left behind goes higher, with the knee bent.
 	local rise = lift * lerp(0.45, 0.95, weights.run) + math.max(0, -along) * 0.25 * weights.run
 	local step = ground + Vector3.new(side * 0.45, rise, 0) + body.direction * along * stride
@@ -386,22 +511,44 @@ local function poseZombieArm(body, side, now)
 		local swing = -side * math.cos(body.phase * TURN) * body.weights.move
 		local shoulder = turn(16 + math.sin(now * 1.4 + seed) * 4 + swing * lerp(16, 46, body.weights.run), side * 4, side * 16)
 		local elbow = turn(34 + swing * 10)
-		local strike = now - body.attackedAt
+		local strike = strikeTime(body, now - body.attackedAt, JUGGERNAUT_HIT)
 		if strike < Keyframes.Length(JUGGERNAUT_ATTACK) then
 			shoulder *= Keyframes.At(JUGGERNAUT_ATTACK, strike)
 			elbow *= Keyframes.At(JUGGERNAUT_ELBOW, strike)
 		end
 		return { shoulder, elbow, CFrame.identity }
 	end
+	local weights = body.weights
+	-- Up to the front, reaching for whoever it goes after...
 	local pitch = (side > 0 and 78 or 62) + math.sin(now * 1.9 + seed) * 6 + math.cos(body.phase * TURN) * side * 7
 	local shoulder = turn(pitch, side * (4 + math.sin(now * 1.3 + seed) * 4), 0)
 	local elbow = turn((side > 0 and 14 or 34) + math.sin(now * 2.3 + seed) * 8)
-	local strike = now - body.attackedAt - (side > 0 and 0 or 0.06)
-	if strike < Keyframes.Length(ZOMBIE_ATTACK) then
-		shoulder *= Keyframes.At(ZOMBIE_ATTACK, strike)
-		elbow *= Keyframes.At(ZOMBIE_ELBOW, strike)
+	local wrist = turn(-18)
+	-- ...or hanging, swinging with its steps while it wanders.
+	if weights.reach < 0.99 then
+		local swing = -side * math.cos(body.phase * TURN) * weights.move
+		local hanging = turn(8 + swing * 18 + math.sin(now * 1.9 + seed) * 3, side * 4, side * 7)
+		shoulder = hanging:Lerp(shoulder, weights.reach)
+		elbow = turn(22 + swing * 8 + math.sin(now * 2.3 + seed) * 5):Lerp(elbow, weights.reach)
+		wrist = turn(-8):Lerp(wrist, weights.reach)
 	end
-	return { shoulder, elbow, turn(-18) }
+	local seconds = now - body.attackedAt
+	if body.swipe then
+		if body.swipe == side then
+			local strike = strikeTime(body, seconds, ZOMBIE_HIT)
+			if strike < Keyframes.Length(ZOMBIE_SWIPE[side]) then
+				shoulder = Keyframes.At(ZOMBIE_SWIPE[side], strike) * shoulder
+				elbow *= Keyframes.At(ZOMBIE_SWIPE_ELBOW, strike)
+			end
+		end
+	else
+		local strike = strikeTime(body, seconds - (side > 0 and 0 or 0.06), ZOMBIE_HIT)
+		if strike < Keyframes.Length(ZOMBIE_ATTACK) then
+			shoulder *= Keyframes.At(ZOMBIE_ATTACK, strike)
+			elbow *= Keyframes.At(ZOMBIE_ELBOW, strike)
+		end
+	end
+	return { shoulder, elbow, wrist }
 end
 
 -- Where what it holds is, seen from the middle of the character.
@@ -439,7 +586,10 @@ end
 local function poseHead(body, chest)
 	local wanted = CFrame.Angles(body.look * 0.85, 0, 0)
 	if body.zombie then
-		wanted = turn(10, 0, 14 + math.sin(body.phase * TURN) * 6)
+		-- Its head to a side, unless it looks at somebody.
+		local gaze = body.weights.gaze
+		local roll = (14 + math.sin(body.phase * TURN) * 6) * (1 - 0.6 * gaze)
+		wanted = CFrame.Angles(0, body.gazeYaw, 0) * turn(lerp(10, math.deg(body.gazePitch), gaze), 0, roll)
 	end
 	local axis, angle = (chest.Rotation:Inverse() * wanted):ToAxisAngle()
 	return CFrame.fromAxisAngle(axis, math.min(angle, MAX_NECK))
@@ -526,6 +676,23 @@ end
 
 ------------------------------------------------------------------------------- Whose bodies
 
+-- A dead zombie, before its body disappears.
+local function fadeAway(character)
+	local goneAt = character:GetAttribute("GoneAt")
+	if not goneAt then
+		return
+	end
+	local untilFade = goneAt - FADE_SECONDS - workspace:GetServerTimeNow()
+	task.delay(math.max(0, untilFade), function()
+		local info = TweenInfo.new(math.clamp(goneAt - workspace:GetServerTimeNow(), 0, FADE_SECONDS), Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		for _, item in ipairs(character:GetDescendants()) do
+			if (item:IsA("BasePart") or item:IsA("Decal")) and item.Transparency < 1 then
+				TweenService:Create(item, info, { Transparency = 1 }):Play()
+			end
+		end
+	end)
+end
+
 local function add(character, isZombie)
 	if bodies[character] then
 		return
@@ -549,7 +716,10 @@ local function add(character, isZombie)
 		floorParams = floorParams,
 		seed = math.random() * 100,
 		-- How much it is doing each thing, from 0 to 1.
-		weights = { Crouch = 0, Slide = 0, Dive = 0, Prone = 0, move = 0, run = 0, air = 0, held = 0, aiming = 0 },
+		weights = {
+			Crouch = 0, Slide = 0, Dive = 0, Prone = 0, move = 0, run = 0, air = 0, held = 0, aiming = 0,
+			reach = 0, gaze = 0, -- Of zombies.
+		},
 		lying = 0,
 		velocity = Vector3.zero,
 		speed = 0,
@@ -562,6 +732,11 @@ local function add(character, isZombie)
 		look = 0,
 		twist = 0,
 		attackedAt = -math.huge,
+		swipe = nil, -- The arm of a zombie's blow across, or nil if it is with both from above.
+		limp = 0, -- How lame a zombie is, from 0 to 1, and of which leg: 1 the right one, -1 the left one.
+		limpSide = nil,
+		gazeYaw = 0,
+		gazePitch = 0,
 		landing = Spring.New(0, 130, 15),
 		kick = Spring.New(0, 260, 22),
 		flinch = Spring.New(Vector3.zero, 160, 13),
@@ -569,6 +744,9 @@ local function add(character, isZombie)
 		tracks = {},
 	}
 	bodies[character] = body
+	if isZombie and not body.juggernaut and math.random() < LAME_SHARE then
+		body.limp, body.limpSide = lerp(0.5, 1, math.random()), math.random() < 0.5 and 1 or -1
+	end
 
 	local animator = humanoid:FindFirstChildOfClass("Animator")
 	if animator then
@@ -585,7 +763,16 @@ local function add(character, isZombie)
 	end)
 	character:GetAttributeChangedSignal("Attacks"):Connect(function()
 		body.attackedAt = os.clock()
+		-- One blow with both arms, the next one across with one, and the next with the other.
+		local attacks = character:GetAttribute("Attacks") or 0
+		body.swipe = not body.juggernaut and attacks % 2 == 1 and (attacks % 4 == 1 and 1 or -1) or nil
 	end)
+	if isZombie then
+		character:GetAttributeChangedSignal("GoneAt"):Connect(function()
+			fadeAway(character)
+		end)
+		fadeAway(character)
+	end
 end
 
 local function isPosable(body)

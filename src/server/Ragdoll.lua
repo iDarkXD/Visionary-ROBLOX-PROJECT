@@ -4,7 +4,10 @@
 	Bodies that fall limp when they die, instead of in pieces. For those whose humanoid has
 	BreakJointsOnDeath turned off (see Avatar).
 
-		Ragdoll.Watch(character)
+		Ragdoll.Watch(character, poseOf)
+			-- poseOf: optional. When it dies, it says where some limbs are, if they are not at rest:
+			-- nil, or a list of { joint name (see Body), rotation around the joint }, from the body
+			-- outwards. The clients may have shown them like that, while the server never moved them.
 ]]
 
 local PhysicsService = game:GetService("PhysicsService")
@@ -51,10 +54,26 @@ local function loosen(joint, constraint, axes)
 	joint.Enabled = false
 end
 
-local function fall(character)
+-- The limbs where they were seen, before they fall: each part turned around its joint, with all
+-- that hangs from it.
+local function pose(joints, list)
+	for _, entry in ipairs(list) do
+		local joint = joints[entry[1]]
+		if joint and joint.Part0 and joint.Part1 then
+			joint.Enabled = false
+			joint.Part1.CFrame = joint.Part0.CFrame * joint.C0 * entry[2] * joint.C1:Inverse()
+		end
+	end
+end
+
+local function fall(character, poseOf)
 	local joints = Body.FindJoints(character)
 	if not joints then
 		return
+	end
+	local list = poseOf and poseOf()
+	if list then
+		pose(joints, list)
 	end
 	for name, joint in pairs(joints) do
 		local kind = name:gsub("^Right", ""):gsub("^Left", "")
@@ -91,11 +110,11 @@ local function fall(character)
 	torso.AssemblyAngularVelocity += Vector3.yAxis:Cross(toward.Unit) * TOPPLE_SPIN
 end
 
-function Ragdoll.Watch(character)
+function Ragdoll.Watch(character, poseOf)
 	local humanoid = character:WaitForChild("Humanoid", 10)
 	if humanoid then
 		humanoid.Died:Once(function()
-			fall(character)
+			fall(character, poseOf)
 		end)
 	end
 end
