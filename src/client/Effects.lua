@@ -30,6 +30,9 @@ local SOUNDS = {
 	MagOut = { id = "rbxassetid://9113104335", volume = 0.7, range = 40 },
 	MagIn = { id = "rbxassetid://9113104337", volume = 0.5, range = 40 },
 	Bolt = { id = "rbxassetid://9113104517", volume = 0.45, pitch = 0.8, start = 0.2, range = 40 },
+	-- TODO: decision pending (a sound of its own). The bolt's, higher, for now.
+	PumpBack = { id = "rbxassetid://9113104517", volume = 0.5, pitch = 1.1, start = 0.2, range = 50 },
+	PumpForward = { id = "rbxassetid://9113104517", volume = 0.5, pitch = 1.3, start = 0.2, range = 50 },
 	Shell = { id = "rbxassetid://9113104208", volume = 0.45, pitch = 1.15, range = 40 },
 	Swing = { id = "rbxassetid://9120972321", volume = 0.6, range = 60 },
 	Flesh = { id = "rbxasset://sounds/splat.wav", volume = 0.5, pitch = 0.85, range = 90 },

@@ -26,6 +26,7 @@ local ACTIONS = {
 		Dive = { K.Z, K.DPadDown },
 		Attack = { K.MouseLeftButton, K.ButtonR2 },
 		Reload = { K.R, K.ButtonX },
+		Inspect = { K.T },
 		Light = { K.F, K.ButtonR3 },
 		View = { K.V, K.DPadUp },
 		FreeMouse = { K.L },
