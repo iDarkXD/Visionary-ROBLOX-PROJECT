@@ -6,6 +6,7 @@
 	seen and heard does not wait for it. It also shows the attacks of the other players.
 
 	Reloading is the server's (see Magazines), and the clients move the hands (see HoldPoses).
+	So is inspecting what is in the hand: the client asks, the server tells everybody (see Combat).
 
 		Weapons.Start(CameraController, isInControl)
 		Weapons.OnHit(callback)  -- callback(isHead, isDead): the player hurt something.
@@ -30,6 +31,7 @@ local HoldPoses = require(script.Parent:WaitForChild("HoldPoses"))
 local HoldPrompt = require(script.Parent:WaitForChild("HoldPrompt"))
 local Inputs = require(script.Parent:WaitForChild("Inputs"))
 local InventoryClient = require(script.Parent:WaitForChild("InventoryClient"))
+local Movement = require(script.Parent:WaitForChild("Movement"))
 local ViewModel = require(script.Parent:WaitForChild("ViewModel"))
 
 local Weapons = {}
@@ -58,6 +60,7 @@ local nextAttackAt = 0
 local left = 0
 local shotAt = -math.huge
 local reloadAskedAt = -math.huge
+local stopAskedAt = -math.huge -- Of inspecting.
 
 ------------------------------------------------------------------------------- What is in the hand
 
@@ -197,6 +200,19 @@ local function showShot(weapon, muzzle, positions)
 	end
 end
 
+-- What is heard of the move after a shot (the bolt, the pump...), while it has the same in the hands.
+local function playAfterShot(character)
+	local held = HeldItem.Of(character)
+	local hold = held and HoldPoses[held:GetAttribute("Hold")]
+	for _, sound in ipairs(hold and hold.attack and hold.attack.sounds or {}) do
+		task.delay(sound[1], function()
+			if HeldItem.Of(character) == held and held.PrimaryPart then
+				Effects.Sound(sound[2], held:GetPivot().Position)
+			end
+		end)
+	end
+end
+
 -- Another player attacked.
 local function onShot(character, positions)
 	local held = character and HeldItem.Of(character)
@@ -212,6 +228,7 @@ local function onShot(character, positions)
 		return
 	end
 	showShot(weapon, muzzle, positions)
+	playAfterShot(character)
 	for _, position in ipairs(positions) do
 		Effects.Sparks(position, muzzle - position, 3)
 	end
@@ -299,8 +316,31 @@ local function attack()
 	if loaded then
 		left, shotAt = loaded - 1, now
 		shoot(weapon, root)
+		playAfterShot(root.Parent)
 	else
 		strike(weapon, root)
+	end
+end
+
+-- To look at what is in the hand, if it has a way to be looked at.
+local function inspect()
+	local root, weapon = livingRoot(), heldWeapon()
+	if not root or not weapon or not isFree(root) or isReloading() or os.clock() < nextAttackAt then
+		return
+	end
+	local held = HeldItem.Of(root.Parent)
+	local hold = held and HoldPoses[held:GetAttribute("Hold")]
+	if hold and hold.inspect then
+		combatRemote:FireServer("Inspect")
+	end
+end
+
+-- Running puts an end to it.
+local function stopInspecting()
+	local character, now = player.Character, os.clock()
+	if character and character:GetAttribute("Inspecting") and Movement.IsRunning() and now - stopAskedAt > ASK_SECONDS then
+		stopAskedAt = now
+		combatRemote:FireServer("StopInspect")
 	end
 end
 
@@ -310,7 +350,7 @@ local function onReloading(character)
 	if not since or not held then
 		return
 	end
-	local move, seconds = HoldPoses.ReloadOf(held:GetAttribute("ItemId"))
+	local move, seconds = HoldPoses.ReloadOf(held:GetAttribute("ItemId"), character:GetAttribute("ReloadEmpty"))
 	for _, sound in ipairs(move and move.sounds or {}) do
 		task.wait(since + sound[1] * seconds - workspace:GetServerTimeNow())
 		if character:GetAttribute("Reloading") ~= since or HeldItem.Of(character) ~= held then
@@ -346,7 +386,9 @@ function Weapons.Start(cameraController, isPlayerInControl)
 			reload()
 		end
 	end)
+	Inputs.OnPressed("Inspect", inspect)
 	RunService.Heartbeat:Connect(function()
+		stopInspecting()
 		local weapon = heldWeapon()
 		if weapon and weapon.automatic and Inputs.IsDown("Attack") then
 			attack()

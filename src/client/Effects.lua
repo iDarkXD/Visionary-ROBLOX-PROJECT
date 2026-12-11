@@ -30,6 +30,12 @@ local SOUNDS = {
 	MagOut = { id = "rbxassetid://9113104335", volume = 0.7, range = 40 },
 	MagIn = { id = "rbxassetid://9113104337", volume = 0.5, range = 40 },
 	Bolt = { id = "rbxassetid://9113104517", volume = 0.45, pitch = 0.8, start = 0.2, range = 40 },
+	-- The whole move after a shot, in one sound: the pump back at 0.03 s and forward at 0.2 s, and
+	-- the bolt up at 0.03, back at 0.12, forward at 0.366 and down at 0.541 (see HoldPoses).
+	-- TODO: upload the project's armas/sonidos/acciones/corredera_escopeta.ogg and
+	-- cerrojo_francotirador.ogg to Roblox and put their ids here. Until then, the bolt's.
+	ShotgunPump = { id = "rbxassetid://9113104517", volume = 0.55, pitch = 1.2, start = 0.2, range = 50 },
+	SniperBolt = { id = "rbxassetid://9113104517", volume = 0.5, pitch = 0.8, start = 0.2, range = 50 },
 	Shell = { id = "rbxassetid://9113104208", volume = 0.45, pitch = 1.15, range = 40 },
 	Swing = { id = "rbxassetid://9120972321", volume = 0.6, range = 60 },
 	Flesh = { id = "rbxasset://sounds/splat.wav", volume = 0.5, pitch = 0.85, range = 90 },

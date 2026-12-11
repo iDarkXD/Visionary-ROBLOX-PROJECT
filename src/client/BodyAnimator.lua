@@ -12,6 +12,7 @@
 		LookPitch   how high it looks, in degrees (see Movement)
 		Prying      since when it is breaking a crate open (see Crates)
 		Reloading   since when it is reloading (see Magazines)
+		ReloadEmpty, Inspecting    see HoldPoses
 		Attacks     of a zombie, how many times it has attacked (see Zombies)
 
 	Animations played on the character's Animator win over this, in the joints that they move.
@@ -319,16 +320,18 @@ end
 local function poseHeld(body, hold, torso, move, seconds)
 	local weights, poses = body.weights, hold.body
 	local level = CFrame.new(torso * CHEST)
-	if move then
-		return level * CFrame.Angles(body.look * 0.5, 0, 0) * Keyframes.At(move.body, seconds)
-	end
 	local aim = level * CFrame.Angles(body.look, 0, 0)
-	local pose = level * CFrame.Angles(body.look * 0.5, 0, 0) * poses.rest
-	if poses.aim then
-		pose = pose:Lerp(aim * poses.aim, weights.aiming)
+	local pose
+	if move then
+		pose = (move.aimed and aim or level * CFrame.Angles(body.look * 0.5, 0, 0)) * Keyframes.At(move.body, seconds)
+	else
+		pose = level * CFrame.Angles(body.look * 0.5, 0, 0) * poses.rest
+		if poses.aim then
+			pose = pose:Lerp(aim * poses.aim, weights.aiming)
+		end
+		pose = pose:Lerp(level * poses.run, weights.run * (1 - weights.aiming))
+		pose = pose:Lerp(aim * poses.low, math.min(1, weights.Dive + weights.Prone))
 	end
-	pose = pose:Lerp(level * poses.run, weights.run * (1 - weights.aiming))
-	pose = pose:Lerp(aim * poses.low, math.min(1, weights.Dive + weights.Prone))
 	local kick = body.kick.value
 	return pose * CFrame.new(0, 0, kick * 0.5) * CFrame.Angles(kick * 0.3, 0, 0)
 end

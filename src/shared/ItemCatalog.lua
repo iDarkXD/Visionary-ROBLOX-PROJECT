@@ -48,6 +48,7 @@ end
 --   ammo               item it spends
 --   magazine, reload   shots it holds, and the seconds it takes to fill it...
 --   oneByOne           ...or to put each one in, if they go in one by one
+--   emptyReload        seconds to fill it when it was empty: the bolt or the slide is pulled too
 --   automatic          it keeps shooting while the button is down
 --   pellets            bullets in each shot, if it is not just one
 --   spread             degrees
@@ -73,27 +74,27 @@ ItemCatalog.ITEMS = {
 	AssaultRifle = item("Assault Rifle", "Weapons", "Rare", "Reliable automatic rifle for fights at any range.",
 		weapon("Primary", "Long",
 			{ grip = at(-0.56, -0.5), support = at(0.95, -0.08), muzzle = at(2.75, 0.12), feed = at(0.29, -0.63) },
-			{ damage = 24, seconds = 0.11, reach = 400, ammo = "RifleAmmo", magazine = 30, reload = 2.2, automatic = true,
+			{ damage = 24, seconds = 0.11, reach = 400, ammo = "RifleAmmo", magazine = 30, reload = 2.2, emptyReload = 2.6, automatic = true,
 				spread = 1.1, sound = "Rifle", recoil = 0.55 })),
 	PumpShotgun = item("Pump Shotgun", "Weapons", "Uncommon", "Devastating up close. Slow to reload, shell by shell.",
-		weapon("Primary", "Long",
+		weapon("Primary", "Shotgun",
 			{ grip = at(-1.02, -0.1), support = at(0.6, -0.2), muzzle = at(2.7, 0.1), feed = at(-0.1, -0.2) },
 			{ damage = 13, seconds = 0.9, reach = 120, ammo = "ShotgunShells", magazine = 6, reload = 0.55, oneByOne = true,
 				pellets = 8, spread = 4, sound = "Shotgun", recoil = 2.4 })),
 	SniperRifle = item("Sniper Rifle", "Weapons", "Epic", "Bolt-action rifle with a long-range scope.",
-		weapon("Primary", "Long",
+		weapon("Primary", "Sniper",
 			{ grip = at(-0.95, -0.4), support = at(0.55, -0.15), muzzle = at(3.38, 0.16), feed = at(0.1, -0.32) },
-			{ damage = 120, seconds = 1.3, reach = 900, ammo = "RifleAmmo", magazine = 5, reload = 2.8,
+			{ damage = 120, seconds = 1.3, reach = 900, ammo = "RifleAmmo", magazine = 5, reload = 2.8, emptyReload = 3.2,
 				spread = 0.1, sound = "Sniper", recoil = 3 })),
 	Smg = item("Silenced SMG", "Weapons", "Uncommon", "Light, fast and quiet. Made for tight spaces.",
 		weapon("Primary", "Long",
 			{ grip = at(-0.5, -0.46), support = at(0.85, -0.1), muzzle = at(2.2, 0.08), feed = at(0.32, -0.86) },
-			{ damage = 16, seconds = 0.08, reach = 250, ammo = "PistolAmmo", magazine = 30, reload = 1.9, automatic = true,
+			{ damage = 16, seconds = 0.08, reach = 250, ammo = "PistolAmmo", magazine = 30, reload = 1.9, emptyReload = 2.3, automatic = true,
 				spread = 2, sound = "Silenced", recoil = 0.4 })),
 	Pistol = item("Pistol", "Weapons", "Common", "A sidearm for when everything else runs dry.",
 		weapon("Secondary", "Pistol",
 			{ grip = at(-0.34, -0.44), support = at(-0.34, -0.55), muzzle = at(0.85, 0.24), feed = at(-0.45, -0.86) },
-			{ damage = 26, seconds = 0.2, reach = 250, ammo = "PistolAmmo", magazine = 12, reload = 1.5,
+			{ damage = 26, seconds = 0.2, reach = 250, ammo = "PistolAmmo", magazine = 12, reload = 1.5, emptyReload = 1.8,
 				spread = 1.2, sound = "Pistol", recoil = 1 })),
 	Machete = item("Machete", "Weapons", "Common", "Never needs ammo.",
 		weapon("Melee", "Melee", { grip = at(-0.62, 0) }, { damage = 40, seconds = 0.65, reach = 7.5 })),

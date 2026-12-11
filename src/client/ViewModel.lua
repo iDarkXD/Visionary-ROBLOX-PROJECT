@@ -45,6 +45,9 @@ local controller -- CameraController
 -- While it is on screen: { character, itemId, model, hold, held, heldSince, pieces, pose (of
 -- what is held), left (where the left hand is in it) }.
 local view
+-- What the character has in the hands, and since when: also while it is not on screen, so that
+-- going back to first person does not take it out again.
+local heldModel, heldSince
 local attackedAt = -math.huge
 local lastCamera
 local muzzle
@@ -102,7 +105,7 @@ local function show(character, itemId)
 	hide()
 	local model = Instance.new("Model")
 	model.Name = "ViewModel"
-	view = { character = character, itemId = itemId, model = model, pieces = {}, heldSince = os.clock() }
+	view = { character = character, itemId = itemId, model = model, pieces = {}, heldSince = heldSince or os.clock() }
 
 	-- With a humanoid, the arms wear the player's shirt.
 	local humanoid = Instance.new("Humanoid")
@@ -134,7 +137,9 @@ local function show(character, itemId)
 		held.Parent = model
 	end
 	model.Parent = workspace.CurrentCamera
-	draw.value, draw.speed = 1, 0
+	if not (view.hold and view.hold.draw) then
+		draw.value, draw.speed = 1, 0 -- What has no move of its own to be taken out comes up from below.
+	end
 end
 
 ------------------------------------------------------------------------------- Where things are, seen from the camera
@@ -229,15 +234,19 @@ local function update(deltaTime)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local model = character and HeldItem.Of(character)
+	if model ~= heldModel then
+		heldModel, heldSince = model, os.clock()
+	end
 	if not (root and humanoid and humanoid.Health > 0 and controller.IsControllable() and controller.IsFirstPerson()) then
 		hide()
 		return
 	end
-	local model = HeldItem.Of(character)
 	local itemId = model and model:GetAttribute("ItemId")
 	if not view or view.character ~= character or view.itemId ~= itemId or not view.model.Parent then
 		show(character, itemId)
 	end
+	view.heldSince = heldSince
 
 	local camera = controller.GetAimCFrame()
 	local stance = Movement.GetStance()
