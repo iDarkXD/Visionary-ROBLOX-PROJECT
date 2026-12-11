@@ -3,7 +3,7 @@
 
 	The low graphics, for weaker devices: without shadows, without the effects of the light, and with
 	less of what is far (see FarDetails). The player chooses them in the settings of the menu, and they
-	are remembered (see Settings, on the server).
+	are remembered (see Settings, on the server). Until then, phones and tablets have them.
 
 		Graphics.Start()
 		Graphics.IsLow() -> boolean
@@ -13,12 +13,14 @@
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local FarDetails = require(script.Parent:WaitForChild("FarDetails"))
 
 local Graphics = {}
 
-local ATTRIBUTE = "LowGraphics" -- Of the player.
+local ATTRIBUTE = "LowGraphics" -- Of the player: what they have chosen, if anything.
+local IS_MOBILE = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 local EXPENSIVE = { BloomEffect = true, SunRaysEffect = true, DepthOfFieldEffect = true, Clouds = true }
 
 local player = Players.LocalPlayer
@@ -59,7 +61,11 @@ local function apply()
 end
 
 function Graphics.IsLow()
-	return player:GetAttribute(ATTRIBUTE) == true
+	local chosen = player:GetAttribute(ATTRIBUTE)
+	if chosen == nil then
+		return IS_MOBILE
+	end
+	return chosen
 end
 
 function Graphics.SetLow(isLow)

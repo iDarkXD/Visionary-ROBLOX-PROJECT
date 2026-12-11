@@ -25,6 +25,7 @@ local InventoryClient = require(script.Parent:WaitForChild("InventoryClient"))
 local InventoryPage = require(script.Parent:WaitForChild("InventoryPage"))
 local LevelPage = require(script.Parent:WaitForChild("LevelPage"))
 local MenuShell = require(script.Parent:WaitForChild("MenuShell"))
+local SettingsPage = require(script.Parent:WaitForChild("SettingsPage"))
 local SpinPage = require(script.Parent:WaitForChild("SpinPage"))
 
 local InventoryMenu = {}
@@ -34,6 +35,7 @@ local PAGES = {
 	{ name = "Economy", icon = "Coin", module = EconomyPage },
 	{ name = "Levels", icon = "Bars", module = LevelPage },
 	{ name = "Spins", icon = "Spark", module = SpinPage },
+	{ name = "Settings", icon = "Sliders", module = SettingsPage },
 }
 local INVENTORY = 1
 local LEAVE, SURE = "Main Menu", "Press again to leave"

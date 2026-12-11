@@ -13,8 +13,9 @@
 		CameraController.SetFeel(feel)     -- feel(deltaTime, firstPerson) -> CFrame to add, each frame
 		CameraController.GetAimCFrame()    -> CFrame currently shown on screen (use for aiming/raycasts)
 		CameraController.GetBaseCFrame()   -> CFrame without what is added to it
-		CameraController.SetDragEnabled(enabled: boolean)  -- e.g. disable while aiming down sights
+		CameraController.SetDragEnabled(enabled: boolean)  -- What the player wants: see OptionList.
 		CameraController.IsDragEnabled()   -> boolean
+		CameraController.SetDragPaused(paused: boolean)    -- There is none meanwhile, such as when aiming.
 		CameraController.IsFirstPerson()   -> boolean (chosen perspective; ignores wall compression)
 		CameraController.SetCrosshairHidden(hidden: boolean)  -- In first person only.
 		CameraController.SetPointerUnlocked(reason: string, unlocked: boolean)
@@ -47,7 +48,7 @@ local DEATH_PITCH = math.rad(-28) -- Looking down at the body.
 local player = Players.LocalPlayer
 
 local initialized = false
-local dragEnabled = true
+local dragEnabled, dragPaused = true, false
 local previousYaw
 local dragAngle = 0
 
@@ -117,7 +118,7 @@ end
 
 -- The turn that the drag adds to the view, in world space.
 local function computeDrag(camera, cameraCFrame, deltaTime)
-	if not dragEnabled or DRAG_INTENSITY <= 0 then
+	if not dragEnabled or dragPaused or DRAG_INTENSITY <= 0 then
 		previousYaw = nil
 		dragAngle = 0
 		return CFrame.identity
@@ -239,6 +240,13 @@ end
 
 function CameraController.IsDragEnabled()
 	return dragEnabled
+end
+
+function CameraController.SetDragPaused(paused)
+	dragPaused = paused == true
+	if dragPaused then
+		resetDrag()
+	end
 end
 
 function CameraController.IsFirstPerson()

@@ -8,9 +8,9 @@ local UserInputService = game:GetService("UserInputService")
 
 local InventoryLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("InventoryLayout"))
 local LoadingScreen = require(ReplicatedFirst:WaitForChild("LoadingScreen"))
-local Graphics = require(script.Parent:WaitForChild("Graphics"))
 local InventoryClient = require(script.Parent:WaitForChild("InventoryClient"))
 local MenuScene = require(script.Parent:WaitForChild("MenuScene"))
+local OptionList = require(script.Parent:WaitForChild("OptionList"))
 local StashMenu = require(script.Parent:WaitForChild("StashMenu"))
 local TopBar = require(script.Parent:WaitForChild("TopBar"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
@@ -259,18 +259,12 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 	summary.TextScaled = true
 	summary.TextYAlignment = Enum.TextYAlignment.Top
 	create("UITextSizeConstraint", summary, { MaxTextSize = 16 })
-	local drag, dragLabel = button(panel, "Camera Drag", nil, false)
-	drag.Position = UDim2.fromOffset(16, 70)
-	drag.Size = UDim2.new(1, -32, 0, 40)
-	local graphics, graphicsLabel = button(panel, "Low Graphics", nil, false)
-	graphics.Position = UDim2.fromOffset(16, 116)
-	graphics.Size = UDim2.new(1, -32, 0, 40)
-	local graphicsHint = label(panel, "For weaker devices: without shadows, and with less detail far away.", 12, Enum.Font.Gotham)
-	graphicsHint.Position = UDim2.fromOffset(20, 162)
-	graphicsHint.Size = UDim2.new(1, -40, 0, 32)
-	graphicsHint.TextColor3 = UiKit.TEXT_DIM
-	graphicsHint.TextWrapped = true
-	graphicsHint.TextYAlignment = Enum.TextYAlignment.Top
+	local settings = create("Frame", panel, {
+		Position = UDim2.fromOffset(15, 66),
+		Size = UDim2.new(1, -23, 1, -130),
+		BackgroundTransparency = 1,
+	})
+	local options = OptionList.New(settings)
 	local back = button(panel, "Back", nil, false)
 	back.Position = UDim2.new(0, 16, 1, -56)
 	back.Size = UDim2.new(1, -32, 0, 40)
@@ -281,22 +275,6 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 		end
 	end
 
-	local function updateDragLabel()
-		dragLabel.Text = cameraController.IsDragEnabled() and "Camera Drag · On" or "Camera Drag · Off"
-	end
-	drag.Activated:Connect(function()
-		cameraController.SetDragEnabled(not cameraController.IsDragEnabled())
-		updateDragLabel()
-	end)
-
-	local function updateGraphicsLabel()
-		graphicsLabel.Text = Graphics.IsLow() and "Low Graphics · On" or "Low Graphics · Off"
-	end
-	graphics.Activated:Connect(function()
-		Graphics.SetLow(not Graphics.IsLow())
-		updateGraphicsLabel()
-	end)
-
 	local entering = false
 	local openedFrom
 	local stash -- The stash menu while it is open.
@@ -305,7 +283,7 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 		if stash then
 			return stash.firstButton
 		elseif panel.Visible then
-			return drag.Visible and drag or back
+			return settings.Visible and options.first or back
 		end
 		return play
 	end
@@ -342,11 +320,8 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 				if section.id == "Tutorial" then
 					summary.Text = TUTORIAL .. CONTROLS[UserInputService.PreferredInput]
 				end
-				for _, each in ipairs({ drag, graphics, graphicsHint }) do
-					each.Visible = section.id == "Settings"
-				end
-				updateDragLabel()
-				updateGraphicsLabel()
+				settings.Visible = section.id == "Settings"
+				options:Refresh()
 				panel.Visible = true
 			end
 			selectForGamepad(firstButton())

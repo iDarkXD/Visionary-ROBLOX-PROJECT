@@ -56,7 +56,7 @@ local MIN_BAR = 40 -- The least height of the bar.
 local SIDE, SMALL_SIDE, BELOW_BAR = 24, 8, 12 -- What is left around the canvas.
 local HELP_HEIGHT = 22
 local TAB_PADDING, NARROW_PADDING = 14, 8
-local NARROW_BAR = 470 -- Narrower than this, its tabs have no icon.
+local NARROW_BAR = 720 -- Narrower than this, its tabs have no icon.
 
 local player = Players.LocalPlayer
 local controller -- CameraController
@@ -114,6 +114,14 @@ function ICONS.Spark(parent)
 	local big, small = block(parent, 1, 5, 8, 8), block(parent, 10, 1, 4, 4)
 	big.Rotation, small.Rotation = 45, 45
 	return painter(big, small)
+end
+
+-- Two lines, with a knob on each one.
+function ICONS.Sliders(parent)
+	return painter(
+		block(parent, 0, 3, 14, 2), block(parent, 8, 1, 4, 6, 1),
+		block(parent, 0, 10, 14, 2), block(parent, 2, 8, 4, 6, 1)
+	)
 end
 
 -- An arrow to the left.

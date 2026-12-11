@@ -2,7 +2,7 @@
 	Settings (ModuleScript, server only)
 
 	What the players choose in the settings of the menu. It is saved with what they carry, and it is in
-	attributes of the player. Through the RemoteEvent SaveSetting, from the client: name, value.
+	attributes of the player, those that they have chosen. Through the RemoteEvent SaveSetting, from the client: name, value.
 ]]
 
 local Players = game:GetService("Players")
@@ -12,7 +12,7 @@ local PlayerInventory = require(script.Parent.PlayerInventory)
 
 local Settings = {}
 
-local DEFAULTS = { LowGraphics = false } -- What can be chosen, and what it is until then.
+local TYPES = { LowGraphics = "boolean" } -- What can be chosen.
 
 -- { [name] = value }, or nil if it is not loaded.
 local function dataOf(player)
@@ -22,8 +22,10 @@ local function dataOf(player)
 	end
 	local saved = type(record.settings) == "table" and record.settings or {}
 	local data = {}
-	for name, default in pairs(DEFAULTS) do
-		data[name] = type(saved[name]) == type(default) and saved[name] or default
+	for name, kind in pairs(TYPES) do
+		if type(saved[name]) == kind then
+			data[name] = saved[name]
+		end
 	end
 	record.settings = data
 	return data
@@ -37,7 +39,7 @@ local function onPlayerAdded(player)
 end
 
 local function save(player, name, value)
-	if type(name) ~= "string" or DEFAULTS[name] == nil or type(value) ~= type(DEFAULTS[name]) then
+	if type(name) ~= "string" or TYPES[name] == nil or type(value) ~= TYPES[name] then
 		return
 	end
 	PlayerInventory.WaitUntilLoaded(player)

@@ -134,7 +134,7 @@ local function update(deltaTime)
 	if isAiming ~= wasAiming then
 		wasAiming = isAiming
 		Movement.SetAiming(isAiming)
-		controller.SetDragEnabled(not isAiming)
+		controller.SetDragPaused(isAiming)
 		controller.SetCrosshairHidden(isAiming)
 		if player.Character then
 			player.Character:SetAttribute("Aiming", isAiming or nil) -- Without waiting for the server.
