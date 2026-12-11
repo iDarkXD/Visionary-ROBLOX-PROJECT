@@ -16,6 +16,7 @@
 		shell.size                       -- Vector2, of the canvas.
 		shell.isSmall                    -- It is on a small screen, such as a phone's.
 		shell.gui                        -- The ScreenGui of the canvas.
+		shell.back                       -- The one behind it, all over the screen.
 		shell:AddTab(name, icon, onPressed?, isRight?) -> the button, and light(isShown)
 			-- icon: one of ICONS. isRight: beside the button to close.
 		shell:AddLine(isRight?)          -- Between one tab and the next.
@@ -106,6 +107,13 @@ end
 
 function ICONS.Bars(parent)
 	return painter(block(parent, 1, 9, 3, 5), block(parent, 6, 5, 3, 9), block(parent, 11, 0, 3, 14))
+end
+
+-- A big diamond, and a small one.
+function ICONS.Spark(parent)
+	local big, small = block(parent, 1, 5, 8, 8), block(parent, 10, 1, 4, 4)
+	big.Rotation, small.Rotation = 45, 45
+	return painter(big, small)
 end
 
 -- An arrow to the left.
@@ -300,6 +308,7 @@ function MenuShell.New(info)
 		BackgroundColor3 = UiKit.DARK,
 		BackgroundTransparency = STRIP_TRANSPARENCY,
 		BorderSizePixel = 0,
+		ZIndex = 2, -- Over whatever a menu adds there.
 	})
 	self.bar = self:_newGui("Visionary" .. info.name .. "Bar", 6, Enum.ScreenInsets.TopbarSafeInsets)
 	self:_buildBar(info.onClose)

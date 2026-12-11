@@ -29,15 +29,17 @@
 
 	HoldPoses.MoveOf(hold, character, attackedAt, heldSince) -> the move being made with it, if
 	any, and the seconds since it started. The last two are times of os.clock.
-	HoldPoses.ReloadOf(itemId) -> the move to reload that item, and the seconds it takes; or nil
+	HoldPoses.ReloadOf(itemId, character) -> its move to reload that item, and the seconds it takes; or nil
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateTiming = require(Shared:WaitForChild("CrateTiming"))
 local HeldItem = require(Shared:WaitForChild("HeldItem"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
+local Perks = require(Shared:WaitForChild("Perks"))
 local Keyframes = require(script.Parent:WaitForChild("Keyframes"))
 
 local HARD, QUICK = Keyframes.HARD, Keyframes.QUICK
@@ -380,13 +382,14 @@ HoldPoses.Drink = {
 	},
 }
 
-function HoldPoses.ReloadOf(itemId)
+function HoldPoses.ReloadOf(itemId, character)
 	local item = ItemCatalog.ITEMS[itemId]
 	local hold, attack = item and HoldPoses[item.hold], item and item.attack
 	if not hold or not attack or not attack.reload then
 		return nil
 	end
-	return attack.oneByOne and hold.reloadOne or hold.reload, attack.reload
+	local seconds = Perks.ReloadSeconds(Players:GetPlayerFromCharacter(character), attack)
+	return attack.oneByOne and hold.reloadOne or hold.reload, seconds
 end
 
 local function reloading(character, attackedAt)
@@ -394,7 +397,7 @@ local function reloading(character, attackedAt)
 	if not since or not held then
 		return nil
 	end
-	local move, length = HoldPoses.ReloadOf(held:GetAttribute("ItemId"))
+	local move, length = HoldPoses.ReloadOf(held:GetAttribute("ItemId"), character)
 	local seconds = workspace:GetServerTimeNow() - since
 	if not move or os.clock() - attackedAt < seconds then
 		return nil -- It has shot since then.
@@ -432,7 +435,8 @@ function HoldPoses.MoveOf(hold, character, attackedAt, heldSince)
 	elseif not hold.use then
 		return nil
 	elseif prying then
-		return hold.use, workspace:GetServerTimeNow() - prying
+		local seconds = workspace:GetServerTimeNow() - prying
+		return hold.use, seconds / Perks.OpenSeconds(Players:GetPlayerFromCharacter(character), 1)
 	end
 	local seconds = now - heldSince
 	return hold.use, hold.use.loop and seconds % Keyframes.Length(hold.use.body) or seconds

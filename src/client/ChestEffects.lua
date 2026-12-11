@@ -181,7 +181,7 @@ end
 local function updateBreaking(now)
 	for chest, state in pairs(breaking) do
 		local nextStep = steps[state.done + 1]
-		if nextStep and now - state.since >= nextStep.at then
+		if nextStep and (now - state.since) * (chest:GetAttribute("OpeningSpeed") or 1) >= nextStep.at then
 			state.done += 1
 			hit(chest, nextStep)
 		end

@@ -29,6 +29,7 @@ local ROTOR_SPEED = math.rad(28) -- Radians per second.
 -- Slow camera drift: studs sideways/up and seconds per cycle.
 local SWAY = Vector2.new(0.9, 0.3)
 local SWAY_PERIOD = 18
+local FRAME_SECONDS = 0.03 -- What is put in the world in each frame.
 local SHOT_CHANGE_TIME = 1.1 -- Seconds to glide from one shot to another.
 
 -- Sunset, applied only on this client and only while the menu is open.
@@ -125,9 +126,32 @@ local function animate(scene)
 	end)
 end
 
+-- Puts the scene in the world, some of it in each frame. Returns whether it is all there.
+local function addSlowly(scene, isStillWanted)
+	local pieces = scene:GetChildren()
+	for _, piece in ipairs(pieces) do
+		piece.Parent = nil
+	end
+	scene.Parent = workspace
+	local began = os.clock()
+	for _, piece in ipairs(pieces) do
+		if isStillWanted() then
+			piece.Parent = scene
+		else
+			piece:Destroy()
+		end
+		if os.clock() - began > FRAME_SECONDS then
+			task.wait()
+			began = os.clock()
+		end
+	end
+	return isStillWanted()
+end
+
 -- Yields until the scene is available. Does nothing if the place has no scene.
 -- isStillWanted() is checked after waiting, in case the menu closed meanwhile.
-function MenuScene.Show(isStillWanted)
+-- onProgress(share): optional.
+function MenuScene.Show(isStillWanted, onProgress)
 	if current then
 		return
 	end
@@ -146,14 +170,18 @@ function MenuScene.Show(isStillWanted)
 		scene:Destroy()
 		return
 	end
-	local hideTerrain = MenuTerrain.Show(isStillWanted)
+	local hideTerrain = MenuTerrain.Show(isStillWanted, onProgress)
 	if not hideTerrain then
 		scene:Destroy()
 		return
 	end
+	if not addSlowly(scene, isStillWanted) then
+		scene:Destroy()
+		hideTerrain()
+		return
+	end
 	local restore, owned = {}, {}
 	applySunset(restore, owned)
-	scene.Parent = workspace
 	current = {
 		scene = scene,
 		camera = camera,
@@ -183,6 +211,11 @@ function MenuScene.Hide()
 	for _, instance in ipairs(shown.owned) do
 		instance:Destroy()
 	end
+end
+
+-- The model, or nil while it is not shown.
+function MenuScene.GetModel()
+	return current and current.scene
 end
 
 local function currentFraming()

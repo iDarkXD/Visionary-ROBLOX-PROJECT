@@ -5,7 +5,8 @@
 	have to keep the weapon in their hands until it is done.
 
 		Magazines.Reload(player)         -- The player wants to reload what they hold.
-		Magazines.Shoot(player, weapon)  -- Spends a shot of it. Returns whether they could.
+		Magazines.Shoot(player, weapon)  -- Spends a shot of it, but not in the shooting range.
+		                                    Returns whether they could.
 
 	While one reloads, the attribute "Reloading" of their character is since when, in time of the
 	server. With weapons that take the shots one by one, since when they are putting that one in.
@@ -15,9 +16,12 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local ItemCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemCatalog"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
+local Perks = require(Shared:WaitForChild("Perks"))
 local ItemUse = require(script.Parent.ItemUse)
 local PlayerInventory = require(script.Parent.PlayerInventory)
+local ShootingRange = require(script.Parent.ShootingRange)
 
 local Magazines = {}
 
@@ -33,20 +37,20 @@ end
 
 -- Whether there is room in the weapon and something to fill it with.
 local function canFill(player, reload)
-	return ItemCatalog.GetLoaded(reload.weapon) < reload.attack.magazine
+	return ItemCatalog.GetLoaded(reload.weapon) < Perks.Magazine(player, reload.attack)
 		and PlayerInventory.Count(player, reload.attack.ammo) > 0
 end
 
-local function begin(reload)
-	reload.doneAt = os.clock() + reload.attack.reload
+local function begin(player, reload)
+	reload.doneAt = os.clock() + Perks.ReloadSeconds(player, reload.attack)
 	reload.character:SetAttribute("Reloading", workspace:GetServerTimeNow())
 end
 
 local function fill(player, reload)
 	local oneByOne = reload.attack.oneByOne
-	PlayerInventory.Load(player, reload.weapon, oneByOne and 1 or reload.attack.magazine)
+	PlayerInventory.Load(player, reload.weapon, oneByOne and 1 or Perks.Magazine(player, reload.attack))
 	if oneByOne and canFill(player, reload) then
-		begin(reload)
+		begin(player, reload)
 	else
 		stop(player)
 	end
@@ -72,7 +76,7 @@ function Magazines.Reload(player)
 	local reload = { weapon = weapon, attack = attack, character = player.Character }
 	if canFill(player, reload) then
 		reloads[player] = reload
-		begin(reload)
+		begin(player, reload)
 	end
 end
 
@@ -82,6 +86,9 @@ function Magazines.Shoot(player, weapon)
 		return false
 	end
 	stop(player)
+	if ShootingRange.IsIn(player) then
+		return ItemCatalog.GetLoaded(weapon) > 0
+	end
 	return PlayerInventory.Shoot(player, weapon)
 end
 

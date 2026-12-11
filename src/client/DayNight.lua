@@ -3,15 +3,19 @@
 
 	The light of the world at each time of the day (see DayCycle). By day it is the one that the
 	place has in Lighting; at night there is only the moon, barely enough to see (see Flashlight),
-	apart from the lamps (see NightLights).
+	apart from the lamps (see NightLights). And each land of the map has its own air (see Climate).
 
 		DayNight.Start(isPaused)  -- isPaused() -> boolean: something else is lighting the scene.
 ]]
 
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local DayCycle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DayCycle"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local DayCycle = require(Shared:WaitForChild("DayCycle"))
+local Perks = require(Shared:WaitForChild("Perks"))
+local Climate = require(script.Parent:WaitForChild("Climate"))
 
 local DayNight = {}
 
@@ -61,6 +65,8 @@ local HOURS = {
 	{ 16.5, day }, { 18, twilight }, { 19.2, night }, { 24, night },
 }
 
+local NIGHT_EYES = 1.1 -- What is added to the exposure of the night, for those who see in the dark (see Perks).
+
 local correction
 
 local function between(a, b, amount)
@@ -82,7 +88,7 @@ local function updateAir(from, to, amount)
 		end
 	end
 	for property in pairs(night.air) do
-		atmosphere[property] = between(from.air[property], to.air[property], amount)
+		atmosphere[property] = Climate.Air(property, between(from.air[property], to.air[property], amount))
 	end
 end
 
@@ -101,6 +107,10 @@ local function update()
 	correction.Saturation = between(from[2].saturation, to[2].saturation, amount)
 	for _, property in ipairs(PROPERTIES) do
 		Lighting[property] = between(from[2][property], to[2][property], amount)
+	end
+	if Perks.Has(Players.LocalPlayer, "Night Eyes") then
+		local darkness = (from[2] == night and 1 - amount or 0) + (to[2] == night and amount or 0)
+		Lighting.ExposureCompensation += NIGHT_EYES * darkness
 	end
 end
 

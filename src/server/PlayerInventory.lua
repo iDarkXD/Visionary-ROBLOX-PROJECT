@@ -36,6 +36,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Currencies = require(Shared:WaitForChild("Currencies"))
 local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
+local Perks = require(Shared:WaitForChild("Perks"))
 local PlayerData = require(script.Parent.PlayerData)
 
 local PlayerInventory = {}
@@ -45,12 +46,14 @@ local POCKETS_FULL = "No room for what is in its pockets"
 local NOT_LOADED = "Your things could not be loaded. What you get this time will not be saved"
 local START_MONEY = { Virions = 150 } -- TODO: decision pending.
 local SAVE_SECONDS = 120
+-- Skills make some stacks and magazines bigger. The most, to know whether what was saved makes sense.
+local MEDICAL, MOST_SKILL = "Medical", 2
 local SHOTS_SECONDS = 0.2 -- How often, at most, the player is told about the shots they make.
 -- Of what the player earns and spends: how much is remembered, and the seconds between two things
 -- of the same kind to count as one.
 local LOG_LENGTH, LOG_TOGETHER = 30, 120
 
--- [player] = { [container] = { entry or false... }, Stash = the same, crates (the ones they can
+-- [player] = { player, [container] = { entry or false... }, Stash = the same, crates (the ones they can
 -- reach: see SetCrates), vault (the hitbox of the one they have open), money ({ [currency] =
 -- amount }), wallet (see the state), hasNewWallet, record (see GetRecord) }, once loaded.
 local inventories = {}
@@ -119,17 +122,21 @@ local function accepts(inventory, spot, entry)
 end
 
 -- How many more units of `entry` fit on top of `other`.
-local function stackRoom(entry, other)
-	local stack = ItemCatalog.ITEMS[entry.id].stack
+local function stackRoom(inventory, entry, other)
+	local item = ItemCatalog.ITEMS[entry.id]
+	local stack = item.stack
 	if not stack or not other or other.id ~= entry.id or other.rarity ~= entry.rarity then
 		return 0
 	end
-	return stack - other.amount
+	if item.category == MEDICAL then
+		stack = math.floor(stack * (1 + Perks.Share(inventory.player, "Med Bag")))
+	end
+	return math.max(0, stack - other.amount)
 end
 
 -- Whether `entry` fits where that spot is without going over the weight that place is for.
 local function isLightFor(inventory, spot, entry)
-	local most = InventoryLayout.MostWeight(spot.container, inventory.Equipment)
+	local most = InventoryLayout.MostWeight(spot.container, inventory.Equipment, inventory.player)
 	return InventoryLayout.GetWeight(spot.contents) + ItemCatalog.GetWeight(entry) <= most
 end
 
@@ -212,7 +219,7 @@ local function move(inventory, from, to)
 	end
 
 	local other = to.contents[to.slot]
-	local stacked = stackRoom(entry, other)
+	local stacked = stackRoom(inventory, entry, other)
 	if stacked > 0 then
 		local moved = math.min(stacked, entry.amount)
 		other.amount += moved
@@ -250,7 +257,7 @@ local function store(inventory, from, inVault)
 		end)
 	end
 	try(function(entry, other)
-		return stackRoom(entry, other) > 0
+		return stackRoom(inventory, entry, other) > 0
 	end)
 	try(function(entry, other, spot)
 		return not other and isLightFor(inventory, spot, entry)
@@ -272,7 +279,7 @@ local function moveToReady(inventory, from)
 	local spots = InventoryLayout.ReadySpots(entry.id)
 	for _, spot in ipairs(spots) do
 		spot.contents = inventory[spot.container]
-		if stackRoom(entry, spot.contents[spot.slot]) > 0 then
+		if stackRoom(inventory, entry, spot.contents[spot.slot]) > 0 then
 			return move(inventory, from, spot)
 		end
 	end
@@ -369,7 +376,7 @@ local function sort(inventory)
 		local contents, entries = inventory[container], {}
 		for slot, entry in ipairs(contents) do
 			for _, other in ipairs(entries) do
-				local moved = entry and math.min(stackRoom(entry, other), entry.amount or 0) or 0
+				local moved = entry and math.min(stackRoom(inventory, entry, other), entry.amount or 0) or 0
 				if moved > 0 then
 					other.amount += moved
 					entry.amount -= moved
@@ -402,8 +409,8 @@ local function readEntry(saved)
 	return {
 		id = saved.id,
 		rarity = ItemCatalog.RARITIES[saved.rarity] and saved.rarity or nil,
-		amount = item.stack and math.clamp(amount, 1, item.stack) or nil,
-		loaded = magazine and math.clamp(loaded, 0, magazine) or nil,
+		amount = item.stack and math.clamp(amount, 1, item.stack * (item.category == MEDICAL and MOST_SKILL or 1)) or nil,
+		loaded = magazine and math.clamp(loaded, 0, magazine * MOST_SKILL) or nil,
 	}
 end
 
@@ -687,6 +694,27 @@ function PlayerInventory.Take(player, itemId, amount)
 	return true
 end
 
+-- Takes one unit of an item from what the player carries or, if there is none, from their stash. Returns
+-- whether there was any.
+function PlayerInventory.TakeOne(player, itemId)
+	if PlayerInventory.Take(player, itemId, 1) then
+		return true
+	end
+	local stash = inventories[player] and inventories[player].Stash or {}
+	for slot, entry in ipairs(stash) do
+		if entry and entry.id == itemId then
+			if (entry.amount or 1) > 1 then
+				entry.amount -= 1
+			else
+				stash[slot] = false
+			end
+			send(player)
+			return true
+		end
+	end
+	return false
+end
+
 -- Takes from the player what they carry in a slot, if it is that item. Returns it, or nil.
 function PlayerInventory.TakeFrom(player, container, slot, itemId)
 	local inventory = inventories[player]
@@ -707,7 +735,7 @@ function PlayerInventory.Load(player, weapon, most)
 	local inventory = inventories[player]
 	local attack = ItemCatalog.ITEMS[weapon.id].attack
 	local loaded = ItemCatalog.GetLoaded(weapon)
-	local goal = math.min(attack.magazine, loaded + most)
+	local goal = math.min(math.max(loaded, Perks.Magazine(player, attack)), loaded + most)
 	if not inventory then
 		return
 	end
@@ -729,7 +757,7 @@ function PlayerInventory.Shoot(player, weapon)
 	if not inventory or loaded == 0 then
 		return false
 	end
-	weapon.loaded = loaded - 1
+	weapon.loaded = loaded - (Perks.Roll(player, "Thrifty") and 0 or 1)
 	if not inventory.shooting then
 		inventory.shooting = true
 		task.delay(SHOTS_SECONDS, function()
@@ -747,7 +775,7 @@ end
 local function give(inventory, entry)
 	local from = { container = InventoryLayout.CRATE, slot = 1, contents = { entry } }
 	for slot, other in ipairs(inventory.Hotbar) do
-		if stackRoom(entry, other) > 0 then
+		if stackRoom(inventory, entry, other) > 0 then
 			move(inventory, from, { container = "Hotbar", slot = slot, contents = inventory.Hotbar })
 		end
 	end
@@ -864,6 +892,7 @@ local function onPlayerAdded(player)
 		return
 	end
 	inventories[player] = fromSaved(saved or {})
+	inventories[player].player = player
 	for currency, amount in pairs(inventories[player].money) do
 		player:SetAttribute(currency, amount)
 	end

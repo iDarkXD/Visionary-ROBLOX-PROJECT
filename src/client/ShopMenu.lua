@@ -1,7 +1,7 @@
 --[[
 	ShopMenu (ModuleScript, client only)
 
-	The store of the town: what it sells and, in another tab, what the player carries, to sell it.
+	The stores of the town: what one sells and, in another tab, what the player carries, to sell it.
 	It only asks the server (see Shop).
 
 		                Mouse            Gamepad   Touch
@@ -45,7 +45,7 @@ local PRICE = ('%%s <font color="#%s">%s</font>')
 
 local player = Players.LocalPlayer
 local remote
--- While it is open: { screen, window, mode ("Buy" or "Sell"), goods, slots, selected (the key of
+-- While it is open: { store, screen, window, mode ("Buy" or "Sell"), goods, slots, selected (the key of
 -- one of the goods), card, hint, lightTabs }.
 local view
 
@@ -56,12 +56,14 @@ local function listGoods()
 	local goods = {}
 	if view.mode == "Buy" then
 		for number, offer in ipairs(ShopCatalog.STOCK) do
-			table.insert(goods, {
-				key = number,
-				entry = { id = offer.id, amount = offer.amount },
-				price = offer.price,
-				ask = { "Buy", number },
-			})
+			if offer.store == view.store then
+				table.insert(goods, {
+					key = number,
+					entry = { id = offer.id, amount = offer.amount },
+					price = ShopCatalog.BuyPrice(offer, player),
+					ask = { "Buy", number },
+				})
+			end
 		end
 		return goods
 	end
@@ -72,7 +74,7 @@ local function listGoods()
 				table.insert(goods, {
 					key = container .. slot .. entry.id,
 					entry = entry,
-					price = ShopCatalog.SellPrice(entry),
+					price = ShopCatalog.SellPrice(entry, player),
 					ask = { "Sell", container, slot, entry.id },
 				})
 			end
@@ -188,17 +190,17 @@ local function addCard(canvas)
 	view.hint.TextColor3 = UiKit.TEXT_DIM
 end
 
-local function open()
+local function open(store)
 	local screen = Screen.Open({
 		name = "Shop",
 		icon = "Coin",
-		title = "General Store",
+		title = ShopCatalog.STORES[store],
 		size = SIZE,
 		onClose = function()
 			view = nil
 		end,
 	})
-	view = { screen = screen, slots = {}, goods = {}, lightTabs = {} }
+	view = { store = store, screen = screen, slots = {}, goods = {}, lightTabs = {} }
 	addTabs(screen.canvas)
 	view.window = UiKit.scroller(screen.canvas, "Goods")
 	view.window.Position = UDim2.fromOffset(-EDGE, TOP - EDGE)
@@ -209,9 +211,9 @@ end
 
 function ShopMenu.Init(mayOpen)
 	remote = ReplicatedStorage:WaitForChild("Shop")
-	remote.OnClientEvent:Connect(function(what)
+	remote.OnClientEvent:Connect(function(what, store)
 		if what == "Open" and not view and mayOpen() then
-			open()
+			open(store)
 		end
 	end)
 	InventoryClient.Listen(function(_, message, _, isGood)

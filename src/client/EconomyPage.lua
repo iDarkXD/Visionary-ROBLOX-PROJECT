@@ -10,7 +10,10 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Currencies = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Currencies"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Currencies = require(Shared:WaitForChild("Currencies"))
+local SkillCatalog = require(Shared:WaitForChild("SkillCatalog"))
+local TraitCatalog = require(Shared:WaitForChild("TraitCatalog"))
 local Inputs = require(script.Parent:WaitForChild("Inputs"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 
@@ -32,8 +35,6 @@ local COUNT_SECONDS = 0.5 -- What an amount takes to go to another one.
 local MENU_HEADER, BACK = 46, Vector2.new(64, 28)
 local LINE_HEIGHT, LIST_GAP = 24, 18 -- Of the lists of each menu.
 -- What is in the menu of each currency: lists of things and what is said of them.
--- TODO: decision pending: how the last two are earned, and what they are for.
-local SOON = { { "Coming soon", "" } }
 local MENUS = {
 	Virions = {
 		earn = {
@@ -43,8 +44,17 @@ local MENUS = {
 		},
 		spend = { { "General Store", "weapons, gear and supplies, in town" } },
 	},
-	HonorCoins = { earn = SOON, spend = SOON },
-	DeathTokens = { earn = SOON, spend = SOON },
+	HonorCoins = {
+		earn = { { "Win duels", "against other players (coming soon)" } },
+		spend = {
+			{ "Your first class", "is free" },
+			{ "Change your class", ("%d each time"):format(SkillCatalog.LEAVE_PRICE.amount) },
+		},
+	},
+	DeathTokens = {
+		earn = { { "Defeat players", "outside the safe zone (coming soon)" } },
+		spend = { { "Reset your traits", ("%d each time"):format(TraitCatalog.RESET_PRICE.amount) } },
+	},
 }
 
 local player = Players.LocalPlayer

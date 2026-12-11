@@ -22,16 +22,19 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local ItemCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemCatalog"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
+local Perks = require(Shared:WaitForChild("Perks"))
+local Damage = require(script.Parent.Damage)
 local Fights = require(script.Parent.Fights)
 local ItemUse = require(script.Parent.ItemUse)
 local Magazines = require(script.Parent.Magazines)
+local ShootingRange = require(script.Parent.ShootingRange)
 local Zombies = require(script.Parent.Zombies)
 
 local Combat = {}
 
 local ZOMBIE_TAG = "Zombie"
-local HEAD_DAMAGE = 2 -- Times the normal.
 -- What is forgiven, because what each player sees is a little late.
 local ORIGIN_DISTANCE = 16 -- From the player to where they say they shoot: the camera may be behind.
 local HIT_DISTANCE = 12 -- From a zombie to where they say they hit it.
@@ -39,6 +42,8 @@ local WALL_DISTANCE = 2.5 -- From a wall to what is hit behind it.
 local EARLY = 0.85 -- Share of the time between attacks that has to pass.
 local HEARD_DISTANCE = 600
 local PUSH = 14 -- Studs per second, of the one that kills.
+local SWEEP = math.rad(65) -- A blow that hits several, hits those within that angle.
+local SWEEP_MARGIN = 1.5 -- Studs.
 
 local nextAttack = {} -- [player] = time
 local listeners = {}
@@ -78,23 +83,62 @@ local function isClear(from, to)
 	return hit == nil or (hit.Position - to).Magnitude < WALL_DISTANCE
 end
 
+-- The skills of those who strike with a blade, once it has hit that zombie.
+local function afterBlow(player, zombie, isDead, direction)
+	local shove = Perks.Of(player, "Shove")
+	local away = direction * Vector3.new(1, 0, 1)
+	if isDead then
+		local own = player.Character:FindFirstChildOfClass("Humanoid")
+		own.Health = math.min(own.MaxHealth, own.Health + Perks.Of(player, "Bloodthirst"))
+	elseif shove > 0 and away.Magnitude > 0.1 then
+		Zombies.Shove(zombie, away.Unit * shove)
+	end
+end
+
 -- Returns whether it was in the head, and whether that was the end of it.
-local function hurt(player, zombie, humanoid, attack, hit, direction)
-	local isHead = hit.part.Name == "Head"
+local function hurt(player, zombie, humanoid, attack, hit, direction, isUnaware)
+	local isHead, isMelee = hit.part.Name == "Head", attack.ammo == nil
+	local damage = Damage.Of(player, zombie, attack, { isHead = isHead, isUnaware = isUnaware })
 	Zombies.Alert(zombie, player)
 	local hunters = Zombies.GetHunters(zombie)
-	humanoid:TakeDamage(attack.damage * (isHead and HEAD_DAMAGE or 1 - (zombie:GetAttribute("Armor") or 0)))
+	humanoid:TakeDamage(damage)
 	Fights.Join(player)
 	local isDead = humanoid.Health <= 0
+	if isMelee then
+		afterBlow(player, zombie, isDead, direction)
+	end
 	if isDead then
+		Damage.OnKill(player)
 		for _, listener in ipairs(listeners) do
-			task.spawn(listener, player, zombie, { isHead = isHead, isMelee = attack.ammo == nil, hunters = hunters })
+			task.spawn(listener, player, zombie, { isHead = isHead, isMelee = isMelee, hunters = hunters })
 		end
 	end
 	if isDead and direction.Magnitude > 0.1 then
 		zombie.HumanoidRootPart.AssemblyLinearVelocity += (direction.Unit + Vector3.yAxis * 0.3) * PUSH
 	end
 	return isHead, isDead
+end
+
+-- The other zombies that a blow hits, for those who can hit several: the nearest ones in front, as
+-- hits (see onAttack).
+local function sweep(player, root, attack, struck)
+	local found = {}
+	local reach = attack.reach * (1 + Perks.Share(player, "Long Arm")) + SWEEP_MARGIN
+	local toward = (struck.HumanoidRootPart.Position - root.Position) * Vector3.new(1, 0, 1)
+	for _, zombie in ipairs(CollectionService:GetTagged(ZOMBIE_TAG)) do
+		local torso = zombie:FindFirstChild("UpperTorso")
+		if zombie ~= struck and torso and zombieOf(torso) then
+			local offset = torso.Position - root.Position
+			if offset.Magnitude < reach and (offset * Vector3.new(1, 0, 1)):Angle(toward) < SWEEP
+				and isClear(root.Position + Vector3.yAxis, torso.Position) then
+				table.insert(found, { part = torso, position = torso.Position, distance = offset.Magnitude })
+			end
+		end
+	end
+	table.sort(found, function(a, b)
+		return a.distance < b.distance
+	end)
+	return { table.unpack(found, 1, Perks.Of(player, "Cleave")) }
 end
 
 -- What the player has in their hands, if they can attack with it now.
@@ -106,7 +150,8 @@ local function weaponOf(player)
 		return nil
 	end
 	-- A little early is fine, but not time after time.
-	nextAttack[player] = math.max(now - attack.seconds * (1 - EARLY), nextAttack[player] or 0) + attack.seconds
+	local seconds = attack.seconds / (1 + (attack.ammo and 0 or Perks.Share(player, "Quick Hands")))
+	nextAttack[player] = math.max(now - seconds * (1 - EARLY), nextAttack[player] or 0) + seconds
 	return attack
 end
 
@@ -120,20 +165,43 @@ local function onAttack(player, origin, hits)
 		return
 	end
 
+	Zombies.Reveal(player)
 	local positions = {}
 	local anyHit, anyHead, anyDead = false, false, false
-	for i = 1, attack.pellets or 1 do
+	local isUnaware = {} -- [zombie] = whether it was not after them before this.
+	local times = {} -- [zombie] = how many times it has been hit.
+	local struck
+	local pellets, isMelee = attack.pellets or 1, attack.ammo == nil
+	local reach = attack.reach * (1 + (isMelee and Perks.Share(player, "Long Arm") or 0))
+	local function land(zombie, humanoid, hit)
+		if isUnaware[zombie] == nil then
+			isUnaware[zombie] = not Zombies.IsAfter(zombie, player)
+		end
+		local isHead, isDead = hurt(player, zombie, humanoid, attack, hit, hit.position - origin, isUnaware[zombie])
+		anyHit, anyHead, anyDead = true, anyHead or isHead, anyDead or isDead
+	end
+	for i = 1, pellets * (1 + (isMelee and 0 or Perks.Of(player, "Piercing"))) do
 		local hit = hits[i]
 		if type(hit) ~= "table" or not isPoint(hit.position) then
 			break
 		end
 		table.insert(positions, hit.position)
 		local zombie, humanoid = zombieOf(hit.part)
-		if zombie and (hit.position - origin).Magnitude < attack.reach + ORIGIN_DISTANCE
+		if zombie and (times[zombie] or 0) < pellets
+			and (hit.position - origin).Magnitude < reach + ORIGIN_DISTANCE
 			and (zombie.HumanoidRootPart.Position - hit.position).Magnitude < HIT_DISTANCE
 			and isClear(root.Position + Vector3.yAxis, hit.position) then
-			local isHead, isDead = hurt(player, zombie, humanoid, attack, hit, hit.position - origin)
-			anyHit, anyHead, anyDead = true, anyHead or isHead, anyDead or isDead
+			times[zombie] = (times[zombie] or 0) + 1
+			struck = zombie
+			land(zombie, humanoid, hit)
+		elseif not zombie and not isMelee then
+			local isTarget, isMiddle = ShootingRange.Hit(hit.part)
+			anyHit, anyHead = anyHit or isTarget, anyHead or isMiddle
+		end
+	end
+	if struck and isMelee and Perks.Has(player, "Cleave") then
+		for _, hit in ipairs(sweep(player, root, attack, struck)) do
+			land(zombieOf(hit.part), hit.part.Parent:FindFirstChildOfClass("Humanoid"), hit)
 		end
 	end
 	if anyHit then

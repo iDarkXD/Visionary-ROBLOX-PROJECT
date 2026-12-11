@@ -13,6 +13,8 @@
 ]]
 
 local ItemCatalog = require(script.Parent:WaitForChild("ItemCatalog"))
+local Perks = require(script.Parent:WaitForChild("Perks"))
+local TraitCatalog = require(script.Parent:WaitForChild("TraitCatalog"))
 
 local InventoryLayout = {}
 
@@ -80,15 +82,16 @@ function InventoryLayout.Usable(container, equipment)
 	return worn and ItemCatalog.ITEMS[worn.id].pockets or 0
 end
 
--- The weight that container is for, in grams, given what the player wears.
-function InventoryLayout.MostWeight(container, equipment)
+-- The weight that container is for, in grams, given what the player wears, their skills and their traits.
+function InventoryLayout.MostWeight(container, equipment, player)
+	local times = 1 + Perks.Share(player, "Strong Back") + TraitCatalog.Share(player, "Capacity")
 	if container == "Bag" then
-		return InventoryLayout.BAG_WEIGHT
+		return InventoryLayout.BAG_WEIGHT * times
 	elseif not wornIn[container] then
 		return math.huge
 	end
 	local worn = equipment[wornIn[container]]
-	return worn and ItemCatalog.ITEMS[worn.id].holds or 0
+	return (worn and ItemCatalog.ITEMS[worn.id].holds or 0) * (times + Perks.Share(player, "Big Pockets"))
 end
 
 -- What everything in there weighs, in grams. contents: a list of entries, or false.
@@ -109,18 +112,18 @@ function InventoryLayout.GetTotalWeight(inventory)
 	return total
 end
 
--- What they can carry without trouble, given what they wear.
-function InventoryLayout.GetCapacity(equipment)
+-- What they can carry without trouble, given what they wear and their skills.
+function InventoryLayout.GetCapacity(equipment, player)
 	local total = 0
 	for _, container in ipairs(InventoryLayout.STORAGE) do
-		total += InventoryLayout.MostWeight(container, equipment)
+		total += InventoryLayout.MostWeight(container, equipment, player)
 	end
 	return total
 end
 
 -- How much of that the player carries: 1 is all of it, and there can be more.
-function InventoryLayout.GetLoad(inventory)
-	return InventoryLayout.GetTotalWeight(inventory) / InventoryLayout.GetCapacity(inventory.Equipment)
+function InventoryLayout.GetLoad(inventory, player)
+	return InventoryLayout.GetTotalWeight(inventory) / InventoryLayout.GetCapacity(inventory.Equipment, player)
 end
 
 -- Whether an item can be put in that slot, given what the player wears.

@@ -2,15 +2,19 @@
 	LootTable (ModuleScript, server only)
 
 	What comes out of a crate. The first item is always a weapon or a piece of gear of the
-	crate's own rarity; the rest are a mix of gear, which can be worse, and supplies. And what
-	there is in the bag that a zombie leaves, if it leaves any.
+	crate's own rarity; the rest are a mix of gear, which can be worse, and supplies, and there may be a spin
+	(see SpinCatalog). And what
+	there is in the bag that a zombie leaves, if it leaves any. The skills of whoever opens the crate, or
+	has hurt the zombie, count (see Perks).
 
 	TODO: decision pending. Every number here is a first proposal for the team to balance.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local ItemCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemCatalog"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
+local Perks = require(Shared:WaitForChild("Perks"))
 
 local LootTable = {}
 
@@ -25,7 +29,20 @@ local COUNTS = {
 	Outworldly = { 5, 7 },
 	Godly = { 6, 8 },
 }
+-- The chance that there is a spin too.
+local SPIN = "BranchSpin"
+local SPIN_CHANCES = {
+	Common = 0.15,
+	Uncommon = 0.25,
+	Rare = 0.4,
+	Epic = 0.6,
+	Legendary = 0.8,
+	Mythic = 1,
+	Outworldly = 1,
+	Godly = 1,
+}
 local GEAR_CHANCE = 0.45 -- For the items after the first.
+local FOOD = "CannedFood" -- Of those who know how to get some out of a zombie.
 local KEEP_RARITY_CHANCE = 0.35 -- Otherwise one rarity less, and it is tried again.
 -- Fewest and most units of the items that stack.
 local AMOUNTS = {
@@ -47,6 +64,7 @@ local ZOMBIE_THINGS = {
 	{ chance = 3, id = "Flashlight" },
 	{ chance = 3, gear = "Common" },
 	{ chance = 1, gear = "Uncommon" },
+	{ chance = 1, id = SPIN, amount = { 1, 1 } },
 }
 local BAGS = {
 	Zombie = { chance = 0.6, count = { 1, 2 }, virions = { 3, 9 }, things = ZOMBIE_THINGS, always = {} },
@@ -56,6 +74,7 @@ local BAGS = {
 		{ id = "RifleAmmo", amount = { 60, 120 } },
 		{ id = "ShotgunShells", amount = { 15, 25 } },
 		{ id = "FirstAidKit", amount = { 2, 3 } },
+		{ id = SPIN, amount = { 1, 2 } },
 	} },
 }
 
@@ -63,7 +82,9 @@ local random = Random.new()
 
 local gear, supplies = {}, {} -- Item ids.
 for id, item in pairs(ItemCatalog.ITEMS) do
-	table.insert(item.slot and gear or supplies, id)
+	if id ~= SPIN then
+		table.insert(item.slot and gear or supplies, id)
+	end
 end
 
 local rarities = {} -- Names, from worst to best.
@@ -90,16 +111,33 @@ local function rollSupplies()
 	return { id = id, amount = item.stack and math.min(item.stack, random:NextInteger(range[1], range[2])) or nil }
 end
 
--- Returns a list of { id, rarity?, amount? }.
-function LootTable.Roll(crateRarity)
+-- A better rarity than that one, if there is.
+local function better(rarity)
+	return rarities[ItemCatalog.RARITIES[rarity].order + 1] or rarity
+end
+
+-- Gear of that rarity; or better, with that chance.
+local function newGear(rarity, luck)
+	return { id = pick(gear), rarity = random:NextNumber() < luck and better(rarity) or rarity }
+end
+
+-- player: who opens it. Returns a list of { id, rarity?, amount? }.
+function LootTable.Roll(crateRarity, player)
 	local range = COUNTS[crateRarity]
-	local loot = { { id = pick(gear), rarity = crateRarity } }
-	for _ = 2, random:NextInteger(range[1], range[2]) do
+	local luck = Perks.Share(player, "Lucky")
+	local loot = { newGear(crateRarity, luck) }
+	if Perks.Roll(player, "Jackpot") then
+		table.insert(loot, newGear(crateRarity, luck))
+	end
+	for _ = 2, random:NextInteger(range[1], range[2]) + Perks.Of(player, "Thorough") do
 		if random:NextNumber() < GEAR_CHANCE then
-			table.insert(loot, { id = pick(gear), rarity = rollRarity(crateRarity) })
+			table.insert(loot, newGear(rollRarity(crateRarity), luck))
 		else
 			table.insert(loot, rollSupplies())
 		end
+	end
+	if random:NextNumber() < SPIN_CHANCES[crateRarity] then
+		table.insert(loot, { id = SPIN, amount = 1 })
 	end
 	return loot
 end
@@ -120,25 +158,28 @@ local function pickThing(things)
 	return things[#things]
 end
 
-local function newEntry(thing)
+local function newEntry(thing, luck)
 	if thing.gear then
-		return { id = pick(gear), rarity = thing.gear }
+		return newGear(thing.gear, luck)
 	end
 	return { id = thing.id, amount = thing.amount and random:NextInteger(thing.amount[1], thing.amount[2]) or nil }
 end
 
 -- What a zombie of that kind leaves: a list of { id, rarity?, amount? } and some Virions; or nil.
-function LootTable.RollBag(kind)
+-- hunters: the players who have hurt it.
+function LootTable.RollBag(kind, hunters)
 	local bag = BAGS[kind]
-	if random:NextNumber() > bag.chance then
-		return nil
+	local food = random:NextNumber() < Perks.Best(hunters, "Game Meat") and { id = FOOD, amount = 1 } or nil
+	if random:NextNumber() > bag.chance * (1 + Perks.Best(hunters, "Looter")) then
+		return food and { food } or nil
 	end
-	local entries = {}
+	local entries = { food }
+	local luck = kind == "Juggernaut" and Perks.Best(hunters, "Trophy") or 0
 	for _, thing in ipairs(bag.always) do
-		table.insert(entries, newEntry(thing))
+		table.insert(entries, newEntry(thing, luck))
 	end
 	for _ = 1, random:NextInteger(bag.count[1], bag.count[2]) do
-		table.insert(entries, newEntry(pickThing(bag.things)))
+		table.insert(entries, newEntry(pickThing(bag.things), luck))
 	end
 	return entries, random:NextInteger(bag.virions[1], bag.virions[2])
 end

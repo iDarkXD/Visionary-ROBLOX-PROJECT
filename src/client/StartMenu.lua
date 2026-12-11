@@ -1,15 +1,20 @@
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local GuiService = game:GetService("GuiService")
+local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local InventoryLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("InventoryLayout"))
+local LoadingScreen = require(ReplicatedFirst:WaitForChild("LoadingScreen"))
+local Graphics = require(script.Parent:WaitForChild("Graphics"))
 local InventoryClient = require(script.Parent:WaitForChild("InventoryClient"))
 local MenuScene = require(script.Parent:WaitForChild("MenuScene"))
 local StashMenu = require(script.Parent:WaitForChild("StashMenu"))
 local TopBar = require(script.Parent:WaitForChild("TopBar"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
+local WorldLoading = require(script.Parent:WaitForChild("WorldLoading"))
 
 local create, label, button = UiKit.create, UiKit.label, UiKit.button
 
@@ -24,6 +29,7 @@ local BACKGROUND_IMAGE = ""
 -- map instead. Without it, the camera is frozen where it was when the menu opened.
 local MENU_CAMERA_PART_NAME = "MenuCamera"
 local MENU_CAMERA_STEP = "VisionaryStartMenuCamera"
+local IMAGE_SECONDS = 4 -- The most that they are waited for.
 
 local TUTORIAL = "Leave the safe zone to explore and collect loot, but watch out for the zombies: at night there are more, and faster. Return to store it in the vault. If you die out there, or leave the game in the middle of a fight, you drop everything you were carrying in a chest.\n\n"
 local CONTROLS = {
@@ -39,7 +45,7 @@ local sections = {
 	{ id = "Shop", title = "Shop", subtitle = "Spins & Gamepasses", summary = "The shop is in development." },
 	{ id = "UpdateLog", title = "Update Log", subtitle = "Patch Notes", summary = "The first prototype includes the start menu, first- and third-person views, and an adjustable camera drag setting." },
 	{ id = "Stash", title = "Stash", subtitle = "Stored Equipment" },
-	{ id = "Settings", title = "Settings", subtitle = "Camera Controls" },
+	{ id = "Settings", title = "Settings", subtitle = "Camera & Graphics" },
 }
 
 -- Lifetime state of the open menu (nil when closed).
@@ -93,6 +99,33 @@ local function getStash()
 	}
 end
 
+-- The scene and the images of the menu, behind the LoadingScreen. Yields.
+local function prepare(state, gui)
+	local text = "Preparing the menu"
+	LoadingScreen.Show(text)
+	if BACKGROUND_IMAGE == "" then
+		MenuScene.Show(function()
+			return openState == state
+		end, function(share)
+			LoadingScreen.Say(text, share)
+		end)
+	end
+	local areLoaded = false
+	task.spawn(function()
+		ContentProvider:PreloadAsync({ gui, MenuScene.GetModel() })
+		areLoaded = true
+	end)
+	LoadingScreen.Say("Loading images")
+	local limit = os.clock() + IMAGE_SECONDS
+	while not areLoaded and os.clock() < limit and openState == state do
+		task.wait(0.1)
+	end
+	WorldLoading.Settle()
+	if openState == state then
+		LoadingScreen.Hide()
+	end
+end
+
 function StartMenu.IsOpen()
 	return openState ~= nil
 end
@@ -139,12 +172,6 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 	-- Do not wait for Roblox's PlayerModule here; its location depends on the place settings.
 	lockMenuCamera()
 	state.cameraLocked = true
-	if BACKGROUND_IMAGE == "" then
-		task.spawn(MenuScene.Show, function()
-			return openState == state
-		end)
-	end
-
 	local function track(connection)
 		table.insert(connections, connection)
 		return connection
@@ -235,6 +262,15 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 	local drag, dragLabel = button(panel, "Camera Drag", nil, false)
 	drag.Position = UDim2.fromOffset(16, 70)
 	drag.Size = UDim2.new(1, -32, 0, 40)
+	local graphics, graphicsLabel = button(panel, "Low Graphics", nil, false)
+	graphics.Position = UDim2.fromOffset(16, 116)
+	graphics.Size = UDim2.new(1, -32, 0, 40)
+	local graphicsHint = label(panel, "For weaker devices: without shadows, and with less detail far away.", 12, Enum.Font.Gotham)
+	graphicsHint.Position = UDim2.fromOffset(20, 162)
+	graphicsHint.Size = UDim2.new(1, -40, 0, 32)
+	graphicsHint.TextColor3 = UiKit.TEXT_DIM
+	graphicsHint.TextWrapped = true
+	graphicsHint.TextYAlignment = Enum.TextYAlignment.Top
 	local back = button(panel, "Back", nil, false)
 	back.Position = UDim2.new(0, 16, 1, -56)
 	back.Size = UDim2.new(1, -32, 0, 40)
@@ -251,6 +287,14 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 	drag.Activated:Connect(function()
 		cameraController.SetDragEnabled(not cameraController.IsDragEnabled())
 		updateDragLabel()
+	end)
+
+	local function updateGraphicsLabel()
+		graphicsLabel.Text = Graphics.IsLow() and "Low Graphics · On" or "Low Graphics · Off"
+	end
+	graphics.Activated:Connect(function()
+		Graphics.SetLow(not Graphics.IsLow())
+		updateGraphicsLabel()
 	end)
 
 	local entering = false
@@ -298,8 +342,11 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 				if section.id == "Tutorial" then
 					summary.Text = TUTORIAL .. CONTROLS[UserInputService.PreferredInput]
 				end
-				drag.Visible = section.id == "Settings"
+				for _, each in ipairs({ drag, graphics, graphicsHint }) do
+					each.Visible = section.id == "Settings"
+				end
 				updateDragLabel()
+				updateGraphicsLabel()
 				panel.Visible = true
 			end
 			selectForGamepad(firstButton())
@@ -332,7 +379,7 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 	end
 
 	play.Activated:Connect(function()
-		if entering then
+		if entering or LoadingScreen.IsOpen() then
 			return
 		end
 		entering = true
@@ -361,6 +408,7 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 	end)
 
 	selectForGamepad(play)
+	task.spawn(prepare, state, gui)
 end
 
 return StartMenu

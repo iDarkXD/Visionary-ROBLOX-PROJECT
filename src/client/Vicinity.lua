@@ -25,6 +25,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local LootChest = require(Shared:WaitForChild("LootChest"))
+local Perks = require(Shared:WaitForChild("Perks"))
 local ItemIcon = require(script.Parent:WaitForChild("ItemIcon"))
 local ItemSlot = require(script.Parent:WaitForChild("ItemSlot"))
 local ProgressRing = require(script.Parent:WaitForChild("ProgressRing"))
@@ -175,7 +176,8 @@ end
 ------------------------------------------------------------------------------- Opening it
 
 function Vicinity:_start(row)
-	self.searches[row.chest] = { since = os.clock(), seconds = row.prompt.HoldDuration }
+	local seconds = Perks.OpenSeconds(Players.LocalPlayer, row.chest:GetAttribute("Seconds") or 0)
+	self.searches[row.chest] = { since = os.clock(), seconds = seconds }
 	self.remote:FireServer(row.chest, true)
 end
 

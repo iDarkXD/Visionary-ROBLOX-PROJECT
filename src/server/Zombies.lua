@@ -8,6 +8,9 @@
 		Zombies.Start()
 		Zombies.Alert(zombie, player)  -- They hurt it: it goes after them.
 		Zombies.GetHunters(zombie)     -> list of the players who have hurt it
+		Zombies.IsAfter(zombie, player) -> whether it is going after them
+		Zombies.Shove(zombie, velocity) -- Along the ground, for a moment. The Juggernaut is too heavy.
+		Zombies.Reveal(player)         -- They have attacked: those that cannot be noticed are, for a while.
 
 	Each one is a model tagged "Zombie". The clients move its body (see BodyAnimator), make it
 	growl (see ZombieSounds) and show the Juggernaut (see Juggernauts). Its attributes:
@@ -24,12 +27,16 @@ local Debris = game:GetService("Debris")
 local PathfindingService = game:GetService("PathfindingService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
-local Currencies = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Currencies"))
-local DayCycle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DayCycle"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Currencies = require(Shared:WaitForChild("Currencies"))
+local DayCycle = require(Shared:WaitForChild("DayCycle"))
+local Perks = require(Shared:WaitForChild("Perks"))
 local Avatar = require(script.Parent.Avatar)
 local Drops = require(script.Parent.Drops)
 local Fights = require(script.Parent.Fights)
+local Harm = require(script.Parent.Harm)
 local LootTable = require(script.Parent.LootTable)
 local PlayerInventory = require(script.Parent.PlayerInventory)
 local Ragdoll = require(script.Parent.Ragdoll)
@@ -42,6 +49,8 @@ local Zombies = {}
 local TAG = "Zombie"
 local CROWD_DISTANCE, CROWD_PUSH = 4, 3 -- They keep this far from one another, if they can.
 local HIDDEN = { Crouch = 0.5, Prone = 0.35 } -- Times the sight, for who is in those stances.
+local REVEALED_SECONDS = 10
+local SHOVE_SECONDS = 0.2
 
 local NEAR_PLAYER, MAX_BY_DAY, MAX_BY_NIGHT, MAX_TOTAL = 120, 4, 8, 30 -- How many within that distance of each player.
 local SPAWN_SECONDS = 3
@@ -69,6 +78,7 @@ local zombies = {}
 local count = 0
 local juggernaut -- The one there is, or nil.
 local wasNight, isJuggernautOver = false, false -- Over for tonight.
+local revealed = {} -- [player] = until when. See Zombies.Reveal.
 local combatRemote
 local folder
 
@@ -188,8 +198,8 @@ local function forget(model)
 	end
 end
 
-local function leaveBag(model, kindName)
-	local entries, virions = LootTable.RollBag(kindName)
+local function leaveBag(model, kindName, hunters)
+	local entries, virions = LootTable.RollBag(kindName, hunters)
 	if entries then
 		task.wait(FALL_SECONDS)
 		local torso = model:FindFirstChild("UpperTorso")
@@ -202,8 +212,9 @@ local function leaveBag(model, kindName)
 	end
 end
 
-local function payBounty(hunters, bounty, what)
-	for player in pairs(hunters) do
+local function payBounty(hunters, usual, what)
+	for _, player in ipairs(hunters) do
+		local bounty = math.round(usual * (1 + Perks.Share(player, "Bounty")))
 		if PlayerInventory.AddMoney(player, "Virions", bounty, what) then
 			PlayerInventory.Notify(player, "+" .. Currencies.Name(bounty, "Virions"), true)
 		end
@@ -230,12 +241,13 @@ local function spawnAt(ground, kindName)
 	end
 	Ragdoll.Watch(model)
 	humanoid.Died:Once(function()
+		local hunters = Zombies.GetHunters(model)
 		forget(model)
 		Debris:AddItem(model, CORPSE_SECONDS)
 		if kind.bounty then
-			payBounty(data.hunters, kind.bounty, kindName .. " bounty")
+			payBounty(hunters, kind.bounty, kindName .. " bounty")
 		end
-		leaveBag(model, kindName)
+		leaveBag(model, kindName, hunters)
 	end)
 	model.Destroying:Once(function()
 		forget(model)
@@ -310,15 +322,33 @@ local function canSee(data, root, params)
 	return workspace:Raycast(from, root.Position - from, params) == nil
 end
 
+-- From how far it sees that character: `sight`, or less. Skills make some harder to notice.
+local function noticeDistance(data, character, root, sight)
+	local player = Players:GetPlayerFromCharacter(character)
+	if DayCycle.IsNight() and Perks.Has(player, "Nightmare") and not data.hunters[player] and os.clock() > (revealed[player] or 0) then
+		return 0
+	end
+	local stance = character:GetAttribute("Stance")
+	local distance = sight * (HIDDEN[stance] or 1) * (1 - Perks.Share(player, "Quiet"))
+	if HIDDEN[stance] then
+		distance *= 1 - Perks.Share(player, "Shadow")
+	end
+	if data.root.CFrame.LookVector:Dot(root.Position - data.root.Position) < 0 then
+		distance *= 1 - Perks.Share(player, "Blind Side")
+	end
+	return distance
+end
+
 -- The one to go after: the one it was after, or the nearest it sees.
 local function chooseTarget(data, prey, params, now)
 	local position, kind = data.root.Position, data.kind
 	local current = data.target and prey[data.target]
-	if current and (current.Position - position).Magnitude < kind.lose then
+	local patience = 1 - Perks.Share(current and Players:GetPlayerFromCharacter(data.target), "Lost Trail")
+	if current and (current.Position - position).Magnitude < kind.lose * patience then
 		if canSee(data, current, params) then
 			data.seenAt = now
 		end
-		if now - data.seenAt < kind.loseAfter then
+		if now - data.seenAt < kind.loseAfter * patience then
 			return data.target, current
 		end
 	end
@@ -326,8 +356,7 @@ local function chooseTarget(data, prey, params, now)
 	local best, bestRoot, bestDistance
 	for character, root in pairs(prey) do
 		local distance = (root.Position - position).Magnitude
-		local limit = sight * (HIDDEN[character:GetAttribute("Stance")] or 1)
-		if distance < limit and distance < (bestDistance or math.huge) and canSee(data, root, params) then
+		if distance < math.min(sight, bestDistance or math.huge) and distance < noticeDistance(data, character, root, sight) and canSee(data, root, params) then
 			best, bestRoot, bestDistance = character, root, distance
 		end
 	end
@@ -378,10 +407,10 @@ end
 
 local function hit(data, character, root)
 	local kind = data.kind
-	character:FindFirstChildOfClass("Humanoid"):TakeDamage(kind.damage)
+	local isHurt = Harm.Hurt(character, kind.damage)
 	local player = Players:GetPlayerFromCharacter(character)
 	Fights.Join(player)
-	if player and kind.push then
+	if isHurt and player and kind.push then
 		local away = flat(root.Position - data.root.Position)
 		if away.Magnitude > 0.1 then
 			combatRemote:FireClient(player, "Push", (away.Unit + Vector3.yAxis * 0.5) * kind.push)
@@ -538,6 +567,30 @@ function Zombies.Alert(zombie, player)
 	end
 end
 
+function Zombies.IsAfter(zombie, player)
+	local data = zombies[zombie]
+	return data ~= nil and data.target ~= nil and data.target == player.Character
+end
+
+function Zombies.Shove(zombie, velocity)
+	local data = zombies[zombie]
+	if not data or data.kind.slams then
+		return
+	end
+	local over = os.clock() + SHOVE_SECONDS
+	task.spawn(function()
+		-- Its legs would stop it at once.
+		while os.clock() < over and data.humanoid.Health > 0 and data.root:IsDescendantOf(workspace) do
+			data.root.AssemblyLinearVelocity = flat(velocity) + Vector3.yAxis * data.root.AssemblyLinearVelocity.Y
+			RunService.Heartbeat:Wait()
+		end
+	end)
+end
+
+function Zombies.Reveal(player)
+	revealed[player] = os.clock() + REVEALED_SECONDS
+end
+
 function Zombies.GetHunters(zombie)
 	local hunters = {}
 	for player in pairs(zombies[zombie] and zombies[zombie].hunters or {}) do
@@ -551,6 +604,9 @@ function Zombies.Start()
 	folder = Instance.new("Folder")
 	folder.Name = "Zombies"
 	folder.Parent = workspace
+	Players.PlayerRemoving:Connect(function(player)
+		revealed[player] = nil
+	end)
 
 	task.spawn(function()
 		while true do

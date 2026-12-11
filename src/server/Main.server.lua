@@ -7,13 +7,20 @@ local Crates = require(script.Parent.Crates)
 local DeathLoot = require(script.Parent.DeathLoot)
 local Drops = require(script.Parent.Drops)
 local Fights = require(script.Parent.Fights)
+local Harm = require(script.Parent.Harm)
 local HeldItems = require(script.Parent.HeldItems)
 local ItemUse = require(script.Parent.ItemUse)
 local Levels = require(script.Parent.Levels)
 local Magazines = require(script.Parent.Magazines)
 local Missions = require(script.Parent.Missions)
+local Neighbors = require(script.Parent.Neighbors)
+local Physique = require(script.Parent.Physique)
 local PlayerInventory = require(script.Parent.PlayerInventory)
+local Settings = require(script.Parent.Settings)
 local Shop = require(script.Parent.Shop)
+local Skills = require(script.Parent.Skills)
+local Spins = require(script.Parent.Spins)
+local Traits = require(script.Parent.Traits)
 local TestWorld = require(script.Parent.TestWorld)
 local Vault = require(script.Parent.Vault)
 local Wardrobe = require(script.Parent.Wardrobe)
@@ -28,6 +35,8 @@ local RETRY_DELAY = 2
 local MAX_RETRY_DELAY = 15
 local HUMANOID_TIMEOUT = 10
 local LEAVING_SECONDS = 0.2
+local STREAM_SECONDS = 6
+local NOWHERE = CFrame.new(-9000, 0, -9000) -- Far from the map, and from the scene of the menu.
 local STANCES = { Crouch = true, Slide = true, Dive = true, Prone = true }
 
 local sessions = {}
@@ -107,12 +116,42 @@ local function watchCharacter(player, session, character)
 	end
 end
 
--- With StreamingEnabled, a player without a character has nothing to stream around and
--- would see an empty world behind the menu.
+-- With StreamingEnabled, what arrives first to a player without a character is what is around here. If
+-- the menu has a scene of its own (see MenuScene) that is nothing, as the whole town at once, behind
+-- the menu, would freeze the game.
+local menuFocus = spawnLocation
+if ReplicatedStorage:FindFirstChild("MenuScene") then
+	menuFocus = Instance.new("Part")
+	menuFocus.Name = "MenuFocus"
+	menuFocus.Anchored = true
+	menuFocus.Transparency = 1
+	menuFocus.CanCollide, menuFocus.CanTouch, menuFocus.CanQuery = false, false, false
+	menuFocus.CFrame = NOWHERE
+	menuFocus.Parent = workspace
+end
+
 local function streamMenuScene(player)
 	if not player.Character then
-		player.ReplicationFocus = spawnLocation
+		player.ReplicationFocus = menuFocus
 	end
+end
+
+-- Before they come into the world, so that they do not see how it appears. Yields.
+local function streamSpawn(player)
+	player.ReplicationFocus = spawnLocation
+	pcall(player.RequestStreamAroundAsync, player, spawnLocation.Position, STREAM_SECONDS)
+end
+
+-- For the clients to know how much of the town has arrived (see WorldLoading).
+local function countTown()
+	local pieces = 0
+	local town = workspace:FindFirstChild("Town")
+	for _, instance in ipairs(town and town:GetDescendants() or {}) do
+		if instance:IsA("BasePart") then
+			pieces += 1
+		end
+	end
+	workspace:SetAttribute("TownPieces", pieces)
 end
 
 -- Back to the start menu. They keep it all, so not in the middle of a fight.
@@ -130,7 +169,7 @@ local function leaveWorld(player, session)
 	PlayerInventory.SetCrates(player, {})
 	player.Character = nil
 	character:Destroy()
-	streamMenuScene(player)
+	player.ReplicationFocus = spawnLocation -- They will be back.
 end
 
 Avatar.Start() -- Before anybody can come into the world.
@@ -157,7 +196,15 @@ requestSpawn.OnServerEvent:Connect(function(player, toMenu)
 		end)
 	end
 
+	if session.entering then
+		return
+	end
+	session.entering = true
 	PlayerInventory.WaitUntilLoaded(player)
+	if needsCharacter(player, session, nil) then
+		streamSpawn(player)
+	end
+	session.entering = false
 	session.inMenu = false
 	-- A client request must not skip the respawn delay.
 	if session.pendingRespawns == 0 then
@@ -193,6 +240,7 @@ setAiming.OnServerEvent:Connect(function(player, isAiming)
 end)
 
 PlayerInventory.Start()
+Settings.Start()
 HeldItems.Start()
 Crates.Start()
 Drops.Start()
@@ -205,9 +253,16 @@ Wardrobe.Start()
 Combat.Start()
 Zombies.Start()
 Shop.Start()
+Neighbors.Start()
 Missions.Start()
 Levels.Start()
+Traits.Start()
+Skills.Start()
+Spins.Start()
+Physique.Start()
+Harm.Start()
 
+countTown()
 Players.PlayerAdded:Connect(streamMenuScene)
 for _, player in ipairs(Players:GetPlayers()) do
 	streamMenuScene(player)

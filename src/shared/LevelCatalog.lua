@@ -1,26 +1,28 @@
 --[[
 	LevelCatalog (ModuleScript, shared)
 
-	The levels of the players: the experience (XP) they get, what is known of each one, and the
-	skills there will be. Levels, on the server, keeps count of it; LevelPage, on the client, shows it.
+	The levels of the players: the experience (XP) they get, and what is known of each one. Levels, on
+	the server, keeps count of it; LevelPage, on the client, shows it. They have nothing to do with the levels
+	of the branches, which are in SkillCatalog.
 
 		LevelCatalog.REWARDS                -- A list of { id, name, xp }.
 		LevelCatalog.XpOf(id)               -> xp
+		LevelCatalog.MAX_LEVEL
 		LevelCatalog.Read(xp)               -> level, XP since it began, XP it takes to pass it
-		LevelCatalog.Points(level)          -> the skill points that they have got
+		LevelCatalog.TraitPoints(level)     -> the points for their traits that they have got (see TraitCatalog)
 		LevelCatalog.STATS                  -- A list of { id, name }.
 		LevelCatalog.STAT                   -- How the names of their attributes start.
-		LevelCatalog.BRANCHES               -- Of the skill tree: a list of { name, color, skills }.
-			-- skills: the first one; the two that come out of it; and the one that joins them. Each
-			-- one has: name, icon, level (the least to learn it), cost (in points), description.
 
-	TODO: decision pending. The numbers and the skills are a first proposal for the team; the skills
-	are only shown: they cannot be learnt yet.
+	TODO: decision pending. The numbers are a first proposal for the team.
 ]]
 
 local LevelCatalog = {}
 
-local XP_PER_LEVEL = 100 -- Passing level 1 takes that much, level 2 twice as much, and so on.
+LevelCatalog.MAX_LEVEL = 100
+LevelCatalog.POINTS = 3 -- With each level, for their traits.
+
+-- What it takes to pass level 1, and how much more each of the next ones. All of them take 58,410.
+local FIRST_XP, MORE_XP = 100, 10
 
 LevelCatalog.REWARDS = {
 	{ id = "Kill", name = "Kill a zombie", xp = 10 },
@@ -44,27 +46,6 @@ LevelCatalog.STATS = {
 	{ id = "Seconds", name = "Time played" },
 }
 
-LevelCatalog.BRANCHES = {
-	{ name = "Survival", color = Color3.fromRGB(120, 214, 92), skills = {
-		{ name = "Tough", icon = "❤️", level = 2, cost = 1, description = "You have more health." },
-		{ name = "Runner", icon = "⚡", level = 4, cost = 1, description = "You have more stamina." },
-		{ name = "Medic", icon = "💊", level = 4, cost = 1, description = "You heal yourself faster." },
-		{ name = "Last Breath", icon = "🛡️", level = 10, cost = 3, description = "Once in a while, you survive a blow that would kill you." },
-	} },
-	{ name = "Combat", color = Color3.fromRGB(255, 104, 92), skills = {
-		{ name = "Steady", icon = "🎯", level = 2, cost = 1, description = "Your weapons kick less." },
-		{ name = "Reloader", icon = "🔄", level = 4, cost = 1, description = "You reload faster." },
-		{ name = "Butcher", icon = "🔪", level = 4, cost = 1, description = "Your blades hurt more." },
-		{ name = "Executioner", icon = "💀", level = 10, cost = 3, description = "Your headshots hurt more." },
-	} },
-	{ name = "Scavenger", color = Color3.fromRGB(242, 196, 84), skills = {
-		{ name = "Strong Back", icon = "🎒", level = 2, cost = 1, description = "You can carry more weight." },
-		{ name = "Crowbar", icon = "🔧", level = 4, cost = 1, description = "You break crates open faster." },
-		{ name = "Haggler", icon = "💰", level = 4, cost = 1, description = "The trader pays you more for your loot." },
-		{ name = "Lucky", icon = "🍀", level = 10, cost = 3, description = "You find better things in crates." },
-	} },
-}
-
 function LevelCatalog.XpOf(id)
 	for _, reward in ipairs(LevelCatalog.REWARDS) do
 		if reward.id == id then
@@ -75,17 +56,17 @@ function LevelCatalog.XpOf(id)
 end
 
 function LevelCatalog.Read(xp)
-	local level = 1
-	while xp >= level * XP_PER_LEVEL do
-		xp -= level * XP_PER_LEVEL
+	local level, needed = 1, FIRST_XP
+	while xp >= needed and level < LevelCatalog.MAX_LEVEL do
+		xp -= needed
 		level += 1
+		needed += MORE_XP
 	end
-	return level, xp, level * XP_PER_LEVEL
+	return level, level == LevelCatalog.MAX_LEVEL and needed or xp, needed
 end
 
--- One for each level that they have passed.
-function LevelCatalog.Points(level)
-	return level - 1
+function LevelCatalog.TraitPoints(level)
+	return (level - 1) * LevelCatalog.POINTS
 end
 
 return LevelCatalog

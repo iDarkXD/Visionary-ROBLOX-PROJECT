@@ -57,6 +57,7 @@ local C = {
 	-- blue (see DayNight): if it was as yellow as the light, it would look green.
 	Glow = rgb(255, 126, 54),
 	GlowLight = rgb(255, 190, 110),
+	RoomLight = rgb(255, 211, 158),
 }
 Kit.Colors = C
 
@@ -218,6 +219,14 @@ function Kit.Brush(model, base)
 	return b
 end
 
+-- Where somebody stands (see Townsfolk), looking at Z unless it is turned.
+function Kit.Spot(b, tag, x, z, yaw, y)
+	local spot = b.box(tag .. "Spot", x, (y or 0) + 1.1, z, 2, 1, 2, C.Dark, M.SmoothPlastic, turn(180 + (yaw or 0)))
+	spot.Transparency = 1
+	spot.CastShadow = false
+	CollectionService:AddTag(spot, tag)
+end
+
 ------------------------------------------------------------------------------- Light and writing
 
 -- Lit at night only. With a range, it lights what is around.
@@ -234,6 +243,18 @@ function Kit.NightLight(part, color, range, brightness)
 		light.Parent = part
 	end
 	return part
+end
+
+-- The same, for what hangs from the ceiling of a room: it is always on.
+function Kit.CeilingLamp(b, x, y, z, range, brightness)
+	b.bar("LampCord", v3(x, y, z), v3(x, y - 1.6, z), 0.12, C.Dark, M.SmoothPlastic)
+	b.tube("LampShade", x, y - 1.8, z, 2.4, 0.6, C.SteelDark, M.Metal)
+	local bulb = b.ball("Bulb", x, y - 2.1, z, 0.9, rgb(255, 214, 160), M.Neon)
+	bulb.CastShadow = false
+	local light = Instance.new("PointLight")
+	light.Color = C.RoomLight
+	light.Range, light.Brightness = range or 26, 0.6 * (brightness or 1)
+	light.Parent = bulb
 end
 
 -- A board with something written on it, facing Z.
@@ -299,6 +320,210 @@ function Kit.Parapet(b, y, width, depth, height, color, material, coping)
 		b.box("Coping", side * (width / 2 - 0.5), y + height + 0.15, 0, 1.5, 0.35, depth - 2, coping or C.ConcreteDark, M.Concrete)
 	end
 	b.box("RoofFloor", 0, y + 0.06, 0, width - 1.8, 0.12, depth - 1.8, C.ConcreteDark, M.Concrete)
+end
+
+local WALL = 1.2 -- How thick those of a room are.
+
+-- A wall along X, with its outside at Z = 0. holes: { { x, width, from what height, to what height }... }.
+local function wallWithHoles(b, length, height, holes, color, material)
+	holes = table.clone(holes or {})
+	table.sort(holes, function(one, other)
+		return one[1] < other[1]
+	end)
+	local from = -length / 2
+	local function piece(left, right, low, high)
+		if right - left > 0.05 and high - low > 0.05 then
+			b.solid("Walls", (left + right) / 2, (low + high) / 2, -WALL / 2, right - left, high - low, WALL, color, material)
+		end
+	end
+	for _, hole in ipairs(holes) do
+		local left, right = hole[1] - hole[2] / 2, hole[1] + hole[2] / 2
+		piece(from, left, 0, height)
+		piece(left, right, 0, hole[3])
+		piece(left, right, hole[4], height)
+		from = right
+	end
+	piece(from, length / 2, 0, height)
+end
+
+-- The frame of the hole of a window, and its glass. On a wall; x, y: its middle.
+function Kit.OpenWindow(b, x, y, width, height, trim)
+	trim = trim or C.WoodDark
+	local glass = b.solid("Pane", x, y, -WALL / 2, width, height, 0.2, rgb(150, 168, 172), M.SmoothPlastic)
+	glass.Transparency = 0.72
+	glass.CastShadow = false
+	for _, side in ipairs({ -1, 1 }) do
+		b.box("Frame", x + side * (width / 2 + 0.1), y, -WALL / 2, 0.5, height + 0.8, WALL + 0.5, trim, M.Wood)
+		b.box("Sill", x, y + side * (height / 2 + 0.1), -WALL / 2, width + 1.2, 0.45, WALL + 0.9, trim, M.Wood)
+	end
+	b.box("Bar", x, y, -WALL / 2, 0.22, height, 0.4, trim, M.Wood)
+	b.box("Bar", x, y + height * 0.16, -WALL / 2, width, 0.22, 0.4, trim, M.Wood)
+end
+
+-- The frame of a doorway, and its door, open. On a wall; x: its middle. side: 1 if the door is at the
+-- right.
+function Kit.OpenDoor(b, x, width, height, color, side)
+	for _, edge in ipairs({ -1, 1 }) do
+		b.box("Frame", x + edge * (width / 2 + 0.15), height / 2, -WALL / 2, 0.6, height, WALL + 0.5, C.WoodDark, M.Wood)
+	end
+	b.box("Frame", x, height + 0.25, -WALL / 2, width + 1.4, 0.6, WALL + 0.5, C.WoodDark, M.Wood)
+	if side then
+		local leaf = b.turned(x + side * (width / 2 - 0.1), 0, 0.2, turn(side * -100))
+		leaf.box("Door", side * -width / 2, height / 2, 0, width - 0.4, height - 0.3, 0.35, color, M.WoodPlanks)
+		leaf.box("Handle", side * (-width + 0.9), height * 0.44, 0, 0.25, 0.8, 0.9, C.Bronze, M.Metal)
+	end
+end
+
+-- A building that one can go into, centred on the brush. It looks like Kit.Bulk.
+-- holes: those of its walls, by the name of the face (see Kit.Faces): { front = { { x, width, from,
+-- to }... }... }. Those that start at 0 are doorways. floor: { color, material }.
+function Kit.Room(b, width, height, depth, style, holes, floor)
+	local faces = Kit.Faces(b, width, depth)
+	for name, length in pairs({ front = width, back = width, left = depth - 2 * WALL, right = depth - 2 * WALL }) do
+		wallWithHoles(faces[name], length, height, holes[name], style.wall, style.material)
+	end
+	b.solid("Floor", 0, 0.1, 0, width - 0.2, 1, depth - 0.2, floor[1], floor[2])
+	b.solid("Ceiling", 0, height - 0.5, 0, width - 0.4, 1, depth - 0.4, style.wall:Lerp(C.Dark, 0.25), M.Concrete)
+	b.box("Cornice", 0, height - 0.1, 0, width + 1.4, 0.9, depth + 1.4, style.trim, style.trimMaterial)
+	b.box("Cornice", 0, height - 0.9, 0, width + 0.7, 0.8, depth + 0.7, style.trim, style.trimMaterial)
+	for _, x in ipairs({ -1, 1 }) do
+		for _, z in ipairs({ -1, 1 }) do
+			b.box("Corner", x * (width / 2 - 0.4), height / 2, z * (depth / 2 - 0.4), 1.4, height - 1, 1.4, style.trim, style.trimMaterial)
+		end
+	end
+	-- The plinth, between the doorways.
+	for name, length in pairs({ front = width, back = width, left = depth, right = depth }) do
+		local doors, from = {}, -length / 2
+		for _, hole in ipairs(holes[name] or {}) do
+			if hole[3] == 0 then
+				table.insert(doors, hole)
+			end
+		end
+		table.sort(doors, function(one, other)
+			return one[1] < other[1]
+		end)
+		table.insert(doors, { length / 2, 0 })
+		for _, door in ipairs(doors) do
+			local to = door[1] - door[2] / 2
+			if to - from > 0.1 then
+				faces[name].box("Plinth", (from + to) / 2, 0.75, 0.1, to - from, 1.5, 0.6, C.ConcreteDark, M.Concrete)
+			end
+			from = door[1] + door[2] / 2
+		end
+	end
+	return faces
+end
+
+------------------------------------------------------------------------------- Furniture
+
+-- A counter along X, whose front faces Z.
+function Kit.Counter(b, x, z, length, yaw, color)
+	local c = b.within("Counter", x, 0.6, z, turn(yaw))
+	c.solid("Counter", 0, 1.6, 0, length, 3.2, 1.8, color or C.Wood, M.WoodPlanks)
+	c.box("CounterTop", 0, 3.35, 0.1, length + 0.6, 0.3, 2.6, C.WoodLight, M.Wood)
+	c.box("CounterFoot", 0, 0.25, 0.1, length + 0.1, 0.5, 2, C.WoodDark, M.Wood)
+	return c
+end
+
+local GOODS = { C.Red, C.Olive, C.Mustard, C.Blue, C.Rust, C.Cream, C.Teal }
+
+-- Shelves along X, full of things, against what is behind them.
+function Kit.Shelves(b, x, z, length, yaw, colors)
+	local c = b.within("Shelves", x, 0.6, z, turn(yaw))
+	c.solid("Back", 0, 4.2, -0.8, length, 8.4, 0.4, C.WoodDark, M.WoodPlanks)
+	for _, side in ipairs({ -1, 1 }) do
+		c.box("Side", side * (length / 2 - 0.15), 4.2, 0, 0.3, 8.4, 2, C.Wood, M.Wood)
+	end
+	local block = c.solid("Block", 0, 4.2, 0, length, 8.4, 1.6, C.Wood, M.Wood)
+	block.Transparency = 1
+	block.CastShadow = false
+	for level = 0, 3 do
+		local y = 0.5 + level * 2.2
+		c.box("Board", 0, y, 0.1, length - 0.4, 0.25, 2, shade(C.WoodLight, 0.1), M.Wood)
+		local along = -length / 2 + 0.9
+		while along < length / 2 - 0.9 do
+			local wide, tall = random:NextNumber(0.6, 1.3), random:NextNumber(0.6, 1.5)
+			if random:NextNumber() < 0.8 then
+				c.box("Goods", along + wide / 2, y + 0.13 + tall / 2, random:NextNumber(-0.1, 0.3), wide, tall, random:NextNumber(0.7, 1.2),
+					shade(Kit.Pick(colors or GOODS), 0.12), random:NextNumber() < 0.5 and M.Cardboard or M.SmoothPlastic)
+			end
+			along += wide + random:NextNumber(0.15, 0.5)
+		end
+	end
+end
+
+function Kit.Rug(b, x, z, width, depth, color, yaw)
+	local c = b.within("Rug", x, 0.6, z, turn(yaw))
+	c.box("Rug", 0, 0.05, 0, width, 0.1, depth, color, M.Fabric)
+	c.box("Rug", 0, 0.08, 0, width - 1.2, 0.1, depth - 1.2, color:Lerp(C.Cream, 0.35), M.Fabric)
+	c.box("Rug", 0, 0.11, 0, width - 1.8, 0.1, depth - 1.8, color, M.Fabric)
+end
+
+-- Along Z, with the pillow at -Z.
+function Kit.Bed(b, x, z, yaw, color, y)
+	local c = b.within("Bed", x, y or 0.6, z, turn(yaw))
+	c.solid("Frame", 0, 0.9, 0, 3.8, 0.6, 7.6, C.SteelDark, M.Metal)
+	c.box("Mattress", 0, 1.5, 0, 3.6, 0.7, 7.4, C.Cream, M.Fabric)
+	c.box("Blanket", 0, 1.62, 1.3, 3.8, 0.7, 4.8, color, M.Fabric)
+	c.box("Pillow", 0, 2, -2.8, 2.6, 0.5, 1.4, rgb(222, 216, 202), M.Fabric)
+	for _, side in ipairs({ -1, 1 }) do
+		c.box("Head", 0, side < 0 and 1.9 or 1.3, side * 3.8, 3.8, side < 0 and 2.6 or 1.6, 0.3, C.Steel, M.Metal)
+	end
+end
+
+function Kit.RoundTable(b, x, z, color)
+	local c = b.within("RoundTable", x, 0.6, z, turn(Kit.Random(0, 90)))
+	Kit.MakeSolid(c.tube("Top", 0, 2.9, 0, 5, 0.35, color or C.Wood, M.WoodPlanks))
+	c.tube("Leg", 0, 1.4, 0, 0.7, 2.8, C.WoodDark, M.Wood)
+	c.tube("Foot", 0, 0.15, 0, 2.4, 0.3, C.WoodDark, M.Wood)
+	for i = 0, 2 do
+		local angle = math.rad(i * 120)
+		c.tube("Stool", math.cos(angle) * 3.6, 1.7, math.sin(angle) * 3.6, 1.7, 0.4, C.WoodLight, M.Wood)
+		c.tube("StoolLeg", math.cos(angle) * 3.6, 0.8, math.sin(angle) * 3.6, 0.8, 1.6, C.WoodDark, M.Wood)
+	end
+end
+
+function Kit.Stool(b, x, z)
+	local c = b.within("Stool", x, 0.6, z)
+	c.tube("Seat", 0, 2.1, 0, 1.7, 0.4, C.Red, M.Fabric)
+	c.tube("Leg", 0, 1, 0, 0.5, 2, C.Steel, M.Metal)
+	c.tube("Foot", 0, 0.1, 0, 1.4, 0.2, C.Steel, M.Metal)
+end
+
+-- Doors of metal side by side, along X.
+function Kit.Lockers(b, x, z, count, yaw, color)
+	local c = b.within("Lockers", x, 0.6, z, turn(yaw))
+	c.solid("Body", 0, 3.6, 0, count * 2, 7.2, 1.8, color, M.Metal)
+	for i = 1, count do
+		local along = (i - (count + 1) / 2) * 2
+		c.box("Door", along, 3.6, 0.92, 1.84, 6.9, 0.1, color:Lerp(C.Cream, 0.12), M.Metal)
+		c.box("Slots", along, 6, 0.96, 1.1, 0.9, 0.1, C.Dark, M.SmoothPlastic)
+		c.box("Handle", along + 0.6, 3.4, 1, 0.2, 0.7, 0.2, C.SteelDark, M.Metal)
+	end
+end
+
+-- A shape over a door, instead of a name: made of squares. rows: strings, with a letter of `colors`
+-- in each square. On a wall; x, y: its middle.
+function Kit.Emblem(b, x, y, size, rows, colors)
+	local c = b.within("Emblem", x, y, 0.6)
+	local columns = #rows[1]
+	c.box("Board", 0, 0, 0, (columns + 1.6) * size, (#rows + 1.6) * size, 0.4, C.WoodDark, M.WoodPlanks)
+	for r, row in ipairs(rows) do
+		local column = 1
+		while column <= columns do
+			local letter = row:sub(column, column)
+			local last = column
+			while last < columns and row:sub(last + 1, last + 1) == letter do
+				last += 1
+			end
+			if colors[letter] then
+				local tile = c.box("Tile", ((column + last) / 2 - (columns + 1) / 2) * size, ((#rows + 1) / 2 - r) * size, 0.3, (last - column + 1) * size, size, 0.4, colors[letter], M.SmoothPlastic)
+				Kit.NightLight(tile, colors[letter])
+			end
+			column = last + 1
+		end
+	end
+	return c
 end
 
 -- On a wall: b is a brush of Kit.Faces. x, y: its middle.
@@ -955,11 +1180,88 @@ function Kit.Prepare()
 		r.box("Rock", -2.2, 0.6, -1, 4.4, 3, 4, C.Stone, M.Slate, turn(58, 12, -22))
 		Kit.MakeSolid(join(rock, "Leaves")).Parent = model
 	end)
+	templates.DeadTree = newTemplate(function(model) -- 16 studs tall.
+		local wood = Instance.new("Model")
+		local w = Kit.Brush(wood, CFrame.identity)
+		w.bar("Trunk", v3(0, -1.5, 0), v3(0.3, 6, 0.2), 1.7, C.Bark, M.Wood)
+		w.bar("Trunk", v3(0.2, 5.4, 0.2), v3(1, 11, -0.4), 1.2, C.Bark, M.Wood)
+		w.bar("Trunk", v3(0.9, 10.4, -0.4), v3(0.4, 16, 0), 0.7, C.Bark, M.Wood)
+		for i = 0, 4 do
+			local angle, from = math.rad(i * 138), 4.6 + i * 1.9
+			local reach = 5.6 - i * 0.7
+			local tip = v3(math.cos(angle) * reach, from + 2.6, math.sin(angle) * reach)
+			w.bar("Branch", v3(0.4, from, 0), tip, 0.6, C.Bark, M.Wood)
+			w.bar("Branch", tip, tip + v3(math.cos(angle + 0.7) * 2, 2, math.sin(angle + 0.7) * 2), 0.35, C.Bark, M.Wood)
+		end
+		join(wood, "Leaves").Parent = model
+		local block = Kit.Brush(model, CFrame.identity).solid("Block", 0.2, 3, 0, 1.6, 8, 1.6, C.Bark, M.Wood)
+		block.Transparency = 1
+		block.CastShadow = false
+	end)
+	templates.Cactus = newTemplate(function(model) -- 10 studs tall.
+		local flesh = Instance.new("Model")
+		local f = Kit.Brush(flesh, CFrame.identity)
+		f.tube("Flesh", 0, 4, 0, 2, 11, C.Pine, M.Grass)
+		f.ball("Flesh", 0, 9.5, 0, 2, C.Pine, M.Grass)
+		for _, arm in ipairs({ { 1, 4.2, 4 }, { -1, 5.6, 3 } }) do
+			f.tube("Flesh", arm[1] * 1.5, arm[2], 0, 1.3, 2.6, C.Pine, M.Grass, turn(0, 0, 90))
+			f.ball("Flesh", arm[1] * 2.7, arm[2], 0, 1.3, C.Pine, M.Grass)
+			f.tube("Flesh", arm[1] * 2.7, arm[2] + arm[3] / 2, 0, 1.3, arm[3], C.Pine, M.Grass)
+			f.ball("Flesh", arm[1] * 2.7, arm[2] + arm[3], 0, 1.3, C.Pine, M.Grass)
+		end
+		join(flesh, "Leaves").Parent = model
+		local block = Kit.Brush(model, CFrame.identity).solid("Block", 0, 4, 0, 1.6, 11, 1.6, C.Pine, M.Grass)
+		block.Transparency = 1
+		block.CastShadow = false
+	end)
+	templates.Acacia = newTemplate(function(model) -- 17 studs tall.
+		local trunk, leaves = Instance.new("Model"), Instance.new("Model")
+		local t, l = Kit.Brush(trunk, CFrame.identity), Kit.Brush(leaves, CFrame.identity)
+		t.bar("Trunk", v3(0, -1.5, 0), v3(1.2, 7, 0.4), 1.8, C.Bark, M.Wood)
+		t.bar("Trunk", v3(1.1, 6.6, 0.4), v3(5.4, 13.6, 1.4), 1.1, C.Bark, M.Wood)
+		t.bar("Trunk", v3(1.1, 6.6, 0.4), v3(-4, 13, -1.6), 1.2, C.Bark, M.Wood)
+		l.box("Leaves", 5.6, 14.6, 1.4, 14, 2, 12, C.Olive, M.Grass, turn(16, 3, 4))
+		l.box("Leaves", -5, 14, -2, 12, 1.9, 13, C.Olive, M.Grass, turn(-24, -4, -3))
+		l.box("Leaves", 0.6, 16, 0.4, 13, 1.7, 11, C.Olive, M.Grass, turn(40, 0, 2))
+		join(trunk, "Trunk").Parent = model
+		join(leaves, "Leaves").Parent = model
+		local block = Kit.Brush(model, CFrame.identity).solid("Block", 0.5, 3, 0.2, 1.8, 9, 1.8, C.Bark, M.Wood)
+		block.Transparency = 1
+		block.CastShadow = false
+	end)
+	templates.Palm = newTemplate(function(model) -- 18 studs tall.
+		local trunk, leaves = Instance.new("Model"), Instance.new("Model")
+		local t, l = Kit.Brush(trunk, CFrame.identity), Kit.Brush(leaves, CFrame.identity)
+		local points = { v3(0, -1.5, 0), v3(0.5, 5, 0), v3(1.6, 11, 0), v3(3.4, 17, 0) }
+		for i = 1, 3 do
+			t.bar("Trunk", points[i], points[i + 1] + (points[i + 1] - points[i]).Unit * 0.4, 1.7 - i * 0.25, C.WoodLight, M.Wood)
+		end
+		local top = points[4]
+		for i = 0, 7 do
+			local angle = math.rad(i * 45 + (i % 2) * 10)
+			local out = v3(math.cos(angle), 0, math.sin(angle))
+			local bend, tip = top + out * 4.4 + Vector3.yAxis * 1.3, top + out * 8 - Vector3.yAxis * 2.6
+			for _, span in ipairs({ { top, bend, 1.7 }, { bend, tip, 1.3 } }) do
+				local length = (span[2] - span[1]).Magnitude
+				local middle = CFrame.lookAt((span[1] + span[2]) / 2, span[2])
+				local frond = l.box("Leaves", 0, 0, 0, span[3], 0.3, length + 0.4, C.Leaf, M.Grass)
+				frond.CFrame = middle
+			end
+		end
+		join(trunk, "Trunk").Parent = model
+		join(leaves, "Leaves").Parent = model
+		local block = Kit.Brush(model, CFrame.identity).solid("Block", 0.4, 4, 0, 1.5, 11, 1.5, C.Bark, M.Wood)
+		block.Transparency = 1
+		block.CastShadow = false
+	end)
 end
 
-local PLANT_COLORS = { Oak = C.Leaf, Pine = C.Pine, Bush = C.Leaf, Weed = C.Leaf, Rock = C.StoneDark }
+local PLANT_COLORS = {
+	Oak = C.Leaf, Pine = C.Pine, Bush = C.Leaf, Weed = C.Leaf, Rock = C.StoneDark,
+	DeadTree = C.Bark:Lerp(C.Stone, 0.35), Cactus = rgb(82, 104, 60), Acacia = rgb(112, 116, 56), Palm = rgb(88, 112, 52),
+}
 
--- kind: "Oak", "Pine" (20 studs tall), "Bush", "Weed" or "Rock".
+-- kind: "Oak", "Pine" (20 studs tall), "Bush", "Weed", "Rock", "DeadTree", "Cactus", "Acacia" or "Palm".
 function Kit.Plant(parent, kind, cframe, scale, color)
 	local model = templates[kind]:Clone()
 	model.Name = kind

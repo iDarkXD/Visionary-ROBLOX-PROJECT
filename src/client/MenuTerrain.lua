@@ -21,6 +21,7 @@ local MIN_X, MAX_X, MIN_Z, MAX_Z = -370, 370, -430, 56
 local DEPTH_BELOW, HEIGHT_ABOVE = 16, 104
 -- Only this many studs under the surface are filled: nobody sees the rest.
 local CRUST = 10
+local FRAME_SECONDS = 0.03 -- What is drawn of it in each frame.
 
 local COLORS = {
 	[Enum.Material.Grass] = Color3.fromRGB(104, 112, 56),
@@ -100,9 +101,10 @@ local function worldBounds()
 		Vector3.new(snap(high.X), snap(high.Y + HEIGHT_ABOVE), snap(high.Z))
 end
 
--- Yields for about half a second, a slice per frame. Returns a function that removes the
--- ground again, or nil if isStillWanted() turned false meanwhile.
-function MenuTerrain.Show(isStillWanted)
+-- Yields for about a second, longer on weak devices, doing a little in each frame. Returns a function
+-- that removes the ground again, or nil if isStillWanted() turned false meanwhile.
+-- onProgress(share): optional.
+function MenuTerrain.Show(isStillWanted, onProgress)
 	local terrain = workspace.Terrain
 	local low, high = worldBounds()
 	local sizeY, sizeZ = (high.Y - low.Y) / CELL, (high.Z - low.Z) / CELL
@@ -120,7 +122,8 @@ function MenuTerrain.Show(isStillWanted)
 		end
 	end
 
-	local SLICE = 6
+	local SLICE = 2
+	local began = os.clock()
 	for x0 = low.X, high.X - CELL, SLICE * CELL do
 		local sizeX = math.min(SLICE, (high.X - x0) / CELL)
 		local materials, occupancies = {}, {}
@@ -151,10 +154,16 @@ function MenuTerrain.Show(isStillWanted)
 			Region3.new(Vector3.new(x0, low.Y, low.Z), Vector3.new(x0 + sizeX * CELL, high.Y, high.Z)),
 			CELL, materials, occupancies
 		)
-		task.wait()
-		if not isStillWanted() then
-			hide()
-			return nil
+		if os.clock() - began > FRAME_SECONDS then
+			if onProgress then
+				onProgress((x0 - low.X) / (high.X - low.X))
+			end
+			task.wait()
+			began = os.clock()
+			if not isStillWanted() then
+				hide()
+				return nil
+			end
 		end
 	end
 	return hide

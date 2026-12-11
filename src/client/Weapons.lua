@@ -22,6 +22,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local HeldItem = require(Shared:WaitForChild("HeldItem"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
+local Perks = require(Shared:WaitForChild("Perks"))
 local Aiming = require(script.Parent:WaitForChild("Aiming"))
 local BodyAnimator = require(script.Parent:WaitForChild("BodyAnimator"))
 local CameraFeel = require(script.Parent:WaitForChild("CameraFeel"))
@@ -217,17 +218,26 @@ end
 
 local function shoot(weapon, root)
 	local from, direction = getAim(root)
-	local params = newParams()
 	local hits, positions, impacts = {}, {}, {}
 	local aim = Aiming.GetAmount()
-	local spread = (weapon.spread or 0) * (1 - aim * (1 - (weapon.scope and SCOPED_SPREAD or AIMED_SPREAD)))
-	local recoil = weapon.recoil * (1 - aim * (1 - AIMED_RECOIL))
+	local aimed = (weapon.scope and SCOPED_SPREAD or AIMED_SPREAD) * (1 - Perks.Share(player, "Sharp Eye"))
+	local spread = (weapon.spread or 0) * (1 - aim * (1 - aimed))
+	local recoil = weapon.recoil * (1 - aim * (1 - AIMED_RECOIL)) * (1 - Perks.Share(player, "Steady"))
 	for i = 1, weapon.pellets or 1 do
 		local path = scatter(direction, spread) * weapon.reach
-		local hit = cast(from, path, params)
-		positions[i] = hit and hit.Position or from + path
-		hits[i] = { position = positions[i], part = hit and hit.Instance or nil }
-		table.insert(impacts, hit)
+		local params = newParams()
+		-- What it goes through, and then where it ends.
+		for _ = 0, Perks.Of(player, "Piercing") do
+			local hit = cast(from, path, params)
+			positions[i] = hit and hit.Position or from + path
+			table.insert(hits, { position = positions[i], part = hit and hit.Instance or nil })
+			table.insert(impacts, hit)
+			local body = hit and bodyOf(hit.Instance)
+			if not body then
+				break
+			end
+			params:AddToFilter(body)
+		end
 	end
 	attackRemote:FireServer(from, hits)
 
@@ -246,9 +256,10 @@ local function strike(weapon, root)
 		return
 	end
 	local from, direction = getAim(root)
-	local hit = cast(from, direction * weapon.reach, newParams())
+	local reach = weapon.reach * (1 + Perks.Share(player, "Long Arm"))
+	local hit = cast(from, direction * reach, newParams())
 	local hits = { hit and { position = hit.Position, part = hit.Instance } or nil }
-	local torso = not (hit and bodyOf(hit.Instance)) and zombieAhead(from, direction, weapon.reach)
+	local torso = not (hit and bodyOf(hit.Instance)) and zombieAhead(from, direction, reach)
 	if torso then
 		hits = { { position = torso.Position, part = torso } }
 		showBlood(torso.Position - direction, -direction)
@@ -267,7 +278,7 @@ end
 local function reload()
 	local root, weapon = livingRoot(), heldWeapon()
 	local loaded, spare = Weapons.GetAmmo()
-	if root and loaded and loaded < weapon.magazine and spare > 0 and isFree(root) and not isReloading() then
+	if root and loaded and loaded < Perks.Magazine(player, weapon) and spare > 0 and isFree(root) and not isReloading() then
 		reloadAskedAt = os.clock()
 		combatRemote:FireServer("Reload")
 	end
@@ -287,7 +298,7 @@ local function attack()
 		reload()
 		return
 	end
-	nextAttackAt = now + weapon.seconds
+	nextAttackAt = now + weapon.seconds / (1 + (loaded and 0 or Perks.Share(player, "Quick Hands")))
 	ViewModel.Attack()
 	BodyAnimator.Attack(root.Parent)
 	if loaded then
@@ -304,7 +315,7 @@ local function onReloading(character)
 	if not since or not held then
 		return
 	end
-	local move, seconds = HoldPoses.ReloadOf(held:GetAttribute("ItemId"))
+	local move, seconds = HoldPoses.ReloadOf(held:GetAttribute("ItemId"), character)
 	for _, sound in ipairs(move and move.sounds or {}) do
 		task.wait(since + sound[1] * seconds - workspace:GetServerTimeNow())
 		if character:GetAttribute("Reloading") ~= since or HeldItem.Of(character) ~= held then
@@ -332,7 +343,7 @@ function Weapons.Start(cameraController, isPlayerInControl)
 		end
 	end)
 	player:GetAttributeChangedSignal("HeldSlot"):Connect(function()
-		nextAttackAt = math.max(nextAttackAt, os.clock() + DRAW_SECONDS)
+		nextAttackAt = math.max(nextAttackAt, os.clock() + DRAW_SECONDS * (1 - Perks.Share(player, "Quick Draw")))
 		shotAt, reloadAskedAt = -math.huge, -math.huge
 	end)
 	Inputs.OnPressed("Attack", attack)

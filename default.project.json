@@ -31,7 +31,22 @@
       "Shop": {
         "$className": "RemoteEvent"
       },
+      "Town": {
+        "$className": "RemoteEvent"
+      },
       "Missions": {
+        "$className": "RemoteEvent"
+      },
+      "Skills": {
+        "$className": "RemoteEvent"
+      },
+      "Upgrade": {
+        "$className": "RemoteEvent"
+      },
+      "Spin": {
+        "$className": "RemoteEvent"
+      },
+      "SaveSetting": {
         "$className": "RemoteEvent"
       },
       "SearchCrate": {
@@ -51,6 +66,15 @@
     "Players": {
       "$properties": {
         "CharacterAutoLoads": false
+      }
+    },
+
+    "ReplicatedFirst": {
+      "Loading": {
+        "$path": "src/first/Loading.client.lua"
+      },
+      "LoadingScreen": {
+        "$path": "src/first/LoadingScreen.lua"
       }
     },
 

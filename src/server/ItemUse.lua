@@ -20,12 +20,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
+local Perks = require(Shared:WaitForChild("Perks"))
 local HeldItems = require(script.Parent.HeldItems)
 local PlayerInventory = require(script.Parent.PlayerInventory)
 
 local ItemUse = {}
 
 local COOLDOWN = 0.15
+local NEAR = 18 -- Studs, to those that are healed besides.
 
 local held = {} -- [player] = { slot, entry }
 local using = {} -- [player] = { slot }
@@ -57,6 +59,31 @@ local function stopUsing(player)
 	end
 end
 
+local function giveHealth(humanoid, health)
+	humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + health)
+end
+
+-- What it does, once it is spent.
+local function apply(player, humanoid, use)
+	if not use.health then
+		giveHealth(humanoid, Perks.Of(player, "Iron Gut"))
+		return
+	end
+	local health = use.health * (1 + Perks.Share(player, "First Aid"))
+	giveHealth(humanoid, health)
+	local shared = health * Perks.Share(player, "Field Medic")
+	if shared > 0 then
+		local position = player.Character:GetPivot().Position
+		for _, other in ipairs(Players:GetPlayers()) do
+			local friend = other ~= player and livingHumanoid(other)
+			if friend and (other.Character:GetPivot().Position - position).Magnitude < NEAR and friend.Health < friend.MaxHealth then
+				giveHealth(friend, shared)
+				PlayerInventory.Notify(other, player.DisplayName .. " has healed you", true)
+			end
+		end
+	end
+end
+
 local function startUsing(player, slot, entry, use)
 	local humanoid = livingHumanoid(player)
 	if use.health and humanoid.Health >= humanoid.MaxHealth then
@@ -64,18 +91,21 @@ local function startUsing(player, slot, entry, use)
 		return
 	end
 	local turn = { slot = slot }
+	local seconds = use.seconds * (1 - (use.health and Perks.Share(player, "Calm Hands") or 0))
 	using[player] = turn
 	HeldItems.Override(player, entry.id)
-	player:SetAttribute("UseSeconds", use.seconds)
+	player:SetAttribute("UseSeconds", seconds)
 	player:SetAttribute("UsingSlot", slot)
-	task.delay(use.seconds, function()
+	task.delay(seconds, function()
 		if using[player] ~= turn then
 			return
 		end
 		stopUsing(player)
 		if livingHumanoid(player) == humanoid and PlayerInventory.GetHotbar(player, slot) == entry then
-			humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + (use.health or 0))
-			PlayerInventory.ConsumeHotbar(player, slot)
+			apply(player, humanoid, use)
+			if not (use.health and Perks.Roll(player, "Miracle")) then
+				PlayerInventory.ConsumeHotbar(player, slot)
+			end
 			useRemote:FireClient(player, entry.id)
 		end
 	end)

@@ -369,7 +369,7 @@ function InventoryPage:_showSection(container, usable)
 	end
 
 	local weight = InventoryLayout.GetWeight(self.state[container])
-	local most = InventoryLayout.MostWeight(container, self.state.Equipment)
+	local most = InventoryLayout.MostWeight(container, self.state.Equipment, Players.LocalPlayer)
 	local share = weight / most
 	section.weight.Text = ("%.1f / %s"):format(weight / 1000, UiKit.kilos(most))
 	section.fill.Size = UDim2.fromScale(math.min(1, share), 1)
@@ -407,13 +407,13 @@ end
 
 function InventoryPage:_showCarrying()
 	local state = self.state
-	local load = InventoryLayout.GetLoad(state)
+	local load = InventoryLayout.GetLoad(state, Players.LocalPlayer)
 	local burden = load >= InventoryLayout.STUCK and BURDENS.Stuck or load >= InventoryLayout.HEAVY and BURDENS.Heavy or FINE
 	self.carrying.Text = ('%s<font color="#%s"><b>%.1f</b></font> / %s'):format(
 		self.measures.hasTitles and (burden == FINE and "Carrying  " or burden.text) or "",
 		burden.color:ToHex(),
 		InventoryLayout.GetTotalWeight(state) / 1000,
-		UiKit.kilos(InventoryLayout.GetCapacity(state.Equipment))
+		UiKit.kilos(InventoryLayout.GetCapacity(state.Equipment, Players.LocalPlayer))
 	)
 end
 

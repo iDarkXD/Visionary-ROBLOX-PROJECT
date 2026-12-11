@@ -768,6 +768,22 @@ function ITEMS.Radio(k)
 	return v(8, -26, -10)
 end
 
+-- A dark medal with a star.
+function ITEMS.BranchSpin(k)
+	local night, glow = rgb(24, 34, 66), rgb(120, 190, 255)
+	k.cylinder(1.8, 0.2, "z", v(0, 0, 0), STEEL, M.Metal)
+	k.cylinder(1.56, 0.24, "z", v(0, 0, 0), glow, M.Neon)
+	k.cylinder(1.46, 0.28, "z", v(0, 0, 0), night)
+	for _, turn in ipairs({ 0, 90 }) do
+		k.block(v(0.16, 1.1, 0.12), v(0, 0, 0.16), WHITE, M.Neon, 0, 0, turn)
+	end
+	k.block(v(0.36, 0.36, 0.14), v(0, 0, 0.16), WHITE, M.Neon, 0, 0, 45)
+	for _, place in ipairs({ v(0.4, 0.42, 0.14), v(-0.42, 0.36, 0.14), v(-0.36, -0.42, 0.14), v(0.44, -0.34, 0.14) }) do
+		k.block(v(0.1, 0.1, 0.06), place, glow, M.Neon, 0, 0, 45)
+	end
+	return v(4, -24, 6)
+end
+
 function ITEMS.DeathToken(k)
 	k.cylinder(1.8, 0.2, "z", v(0, 0, 0), rgb(160, 118, 42), M.Metal)
 	k.cylinder(1.6, 0.24, "z", v(0, 0, 0), BRASS, M.Metal)

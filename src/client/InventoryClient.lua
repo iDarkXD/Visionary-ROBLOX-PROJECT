@@ -7,6 +7,7 @@
 
 		InventoryClient.Get() -> that, or nil until it arrives
 		InventoryClient.Count(itemId) -> how many units of that the player carries
+		InventoryClient.CountAll(itemId) -> the same, and those in their stash
 		InventoryClient.Listen(callback)
 			-- callback(state, message?, previousState?, isGood?) on each change. isGood: the
 			-- message is good news.
@@ -25,9 +26,9 @@ function InventoryClient.Get()
 	return state
 end
 
-function InventoryClient.Count(itemId)
+local function countIn(itemId, containers)
 	local total = 0
-	for _, container in ipairs({ "Hotbar", table.unpack(InventoryLayout.STORAGE) }) do
+	for _, container in ipairs(containers) do
 		for _, entry in ipairs(state and state[container] or {}) do
 			if entry and entry.id == itemId then
 				total += entry.amount or 1
@@ -35,6 +36,14 @@ function InventoryClient.Count(itemId)
 		end
 	end
 	return total
+end
+
+function InventoryClient.Count(itemId)
+	return countIn(itemId, { "Hotbar", table.unpack(InventoryLayout.STORAGE) })
+end
+
+function InventoryClient.CountAll(itemId)
+	return countIn(itemId, { "Hotbar", "Stash", table.unpack(InventoryLayout.STORAGE) })
 end
 
 function InventoryClient.Listen(callback)

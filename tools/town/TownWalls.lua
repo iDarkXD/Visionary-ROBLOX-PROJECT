@@ -13,23 +13,8 @@ local Walls = {}
 local C, M = Kit.Colors, Enum.Material
 local rgb, v3, turn, shade = Color3.fromRGB, Vector3.new, Kit.Turn, Kit.Shade
 
-local LOGO = "rbxassetid://106379048234575" -- The one of the menu (see StartMenu).
-local WARNING = rgb(222, 178, 72)
-
-local function picture(part, face, image)
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = face
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 24
-	gui.LightInfluence = 0.6
-	gui.MaxDistance = 320
-	gui.Parent = part
-	local label = Instance.new("ImageLabel")
-	label.BackgroundTransparency = 1
-	label.Size = UDim2.fromScale(1, 1)
-	label.ScaleType = Enum.ScaleType.Fit
-	label.Image = image
-	label.Parent = gui
+local function guard(b, x, z, yaw)
+	Kit.Spot(b, "Guard", x, z, yaw)
 end
 
 ------------------------------------------------------------------------------- Main gate
@@ -120,9 +105,10 @@ function Walls.MainGate(b)
 	end
 	b.solid("Lintel", 0, 21.4, -15, 20, 5.4, 5.4, C.Stone, M.Limestone)
 	b.box("Cornice", 0, 24.4, -15, 20.4, 0.8, 6.6, C.StoneDark, M.Concrete)
-	local board = b.box("LogoBoard", 0, 21.4, -18, 17, 4.6, 0.5, C.WoodDark, M.WoodPlanks)
-	picture(board, Enum.NormalId.Front, LOGO)
-	Kit.Sign(b, 0, 21.4, -12, 17, 2.4, "YOU ARE LEAVING THE SAFE ZONE", C.WoodDark, WARNING)
+	for _, side in ipairs({ -1, 1 }) do
+		guard(b, side * 13.5, 24, side * -20)
+		Kit.Banner(b.turned(side * 5, 0, -12.3), 0, 22.4, 4, 8, side < 0 and C.Purple or C.Teal)
+	end
 
 	-- From a stronghold to the other.
 	b.solid("Catwalk", 0, 18.3, 3, 27, 0.6, 6, C.WoodLight, M.WoodPlanks)
@@ -145,7 +131,7 @@ end
 ------------------------------------------------------------------------------- Side gates
 
 -- A wooden portal. height: of what may pass under it.
-local function portal(b, width, height, text)
+local function portal(b, width, height)
 	for _, side in ipairs({ -1, 1 }) do
 		local x = side * (width / 2 + 0.8)
 		b.solid("Post", x, (height + 4) / 2, 0, 1.5, height + 4, 1.5, C.WoodDark, M.Wood)
@@ -157,13 +143,12 @@ local function portal(b, width, height, text)
 	end
 	b.box("Beam", 0, height + 1.2, 0, width + 6, 1.2, 1.2, C.WoodDark, M.Wood)
 	b.box("Beam", 0, height + 3.4, 0, width + 4, 0.9, 1, C.Wood, M.Wood)
-	Kit.Sign(b, 0, height + 2.3, 0.9, width - 1, 2.4, text, C.Wood, C.Cream)
-	Kit.Sign(b, 0, height - 0.9, -0.8, width * 0.7, 1.6, "SAFE ZONE", C.WoodDark, WARNING, { turned = turn(180), bare = true })
 end
 
 -- Containers, towards the coliseum.
 function Walls.EastGate(b)
-	portal(b, 15, 11, "COLISEUM")
+	guard(b, -6, 8, 20)
+	portal(b, 15, 11)
 	for _, side in ipairs({ -1, 1 }) do
 		Kit.Container(b.within("Container", side * 13.4, 0, -1, turn(side * 90)), side < 0 and C.Teal or C.Rust)
 	end
@@ -183,7 +168,8 @@ end
 
 -- Vehicles, towards the military base.
 function Walls.WestGate(b)
-	portal(b, 14, 11, "MILITARY BASE")
+	guard(b, -6, 8, 20)
+	portal(b, 14, 11)
 	Kit.SheetWall(b, -12, 0, 8, 12, 4, C.Steel)
 	Kit.Bus(b.within("Bus", 30, 0, 0, turn(4)), C.Mustard)
 	Kit.SheetWall(b, 10.4, 0.6, 5, 10, 0, C.Rust)
@@ -201,7 +187,7 @@ end
 
 -- The small way out to the forest.
 function Walls.NorthGate(b)
-	portal(b, 8, 8, "FOREST")
+	portal(b, 8, 8)
 	Kit.PlankPanel(b, -8.2, 0, 7, 11, 6)
 	Kit.Crate(b, -8, 0, 4.4, 3.2, 14)
 	Kit.Barrel(b, -5.2, 0, 4.6, C.Rust)

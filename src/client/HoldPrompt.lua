@@ -14,7 +14,9 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local ItemCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemCatalog"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
+local Perks = require(Shared:WaitForChild("Perks"))
 local TouchControls = require(script.Parent:WaitForChild("TouchControls"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 
@@ -37,6 +39,15 @@ local function colorOf(prompt)
 	local model = prompt:FindFirstAncestorOfClass("Model")
 	local rarity = model and ItemCatalog.RARITIES[model:GetAttribute("Rarity")]
 	return rarity and rarity.color or UiKit.GOLD
+end
+
+-- Some players take less than the rest to open crates (see Perks). The server does not know it.
+local function quicken(prompt)
+	local model = prompt:FindFirstAncestorOfClass("Model")
+	local usual = model and model:GetAttribute("Seconds")
+	if usual and prompt.HoldDuration > 0 then
+		prompt.HoldDuration = Perks.OpenSeconds(Players.LocalPlayer, usual)
+	end
 end
 
 local function keyName(prompt, inputType)
@@ -113,6 +124,7 @@ local function show(prompt, inputType)
 		TweenService:Create(fill, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(amount, 1) }):Play()
 	end
 	local function showTexts()
+		quicken(prompt)
 		local isHeld = prompt.HoldDuration > 0
 		local y = isHeld and 10 or 16
 		title.Text = prompt.ObjectText

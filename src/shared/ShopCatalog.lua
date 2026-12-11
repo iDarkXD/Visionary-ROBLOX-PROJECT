@@ -1,15 +1,18 @@
 --[[
 	ShopCatalog (ModuleScript, shared)
 
-	What the store of the town sells, what it pays for things, and the Virions it takes.
+	What the stores of the town sell, what they pay for things, and the Virions they take.
 
-		ShopCatalog.STOCK                     -- What it sells: a list of { id, amount?, price }.
-		ShopCatalog.SellPrice(entry) -> Virions  -- What it pays for it, as it is in an inventory.
+		ShopCatalog.STORES                    -- { [the tag of who runs it (see Shop)] = its name }
+		ShopCatalog.STOCK                     -- What they sell: a list of { id, amount?, price, store }.
+		ShopCatalog.BuyPrice(offer, player) -> Virions   -- What one of those takes: some pay less.
+		ShopCatalog.SellPrice(entry, player) -> Virions  -- What it pays for it, as it is in an inventory.
 
 	TODO: decision pending. All these prices are a first proposal for the team to balance.
 ]]
 
 local ItemCatalog = require(script.Parent:WaitForChild("ItemCatalog"))
+local Perks = require(script.Parent:WaitForChild("Perks"))
 
 local ShopCatalog = {}
 
@@ -27,7 +30,18 @@ local VALUES = {
 	RifleAmmo = 1.4, PistolAmmo = 0.9, ShotgunShells = 3.5,
 	FirstAidKit = 90, Bandage = 12, Antidote = 60,
 	CannedFood = 15, WaterBottle = 12, WorldMap = 60, CarKey = 90, Radio = 80,
+	BranchSpin = 200,
 }
+
+ShopCatalog.STORES = {
+	Shop = "General Store",
+	Armory = "Armory",
+	Clinic = "Clinic",
+	Canteen = "Canteen",
+}
+-- Which one sells the things of each category (see ItemCatalog).
+local STORE_OF = { Weapons = "Armory", Ammo = "Armory", Medical = "Clinic", Gear = "Shop" }
+local FOOD = { Food = true, Drink = true } -- By how they are held.
 
 ShopCatalog.STOCK = {
 	{ id = "PistolAmmo", amount = 30 },
@@ -58,13 +72,20 @@ ShopCatalog.STOCK = {
 	{ id = "TacticalVest" },
 }
 for _, offer in ipairs(ShopCatalog.STOCK) do
+	local item = ItemCatalog.ITEMS[offer.id]
 	offer.price = math.ceil(VALUES[offer.id] * (offer.amount or 1))
+	offer.store = FOOD[item.hold] and "Canteen" or STORE_OF[item.category] or "Shop"
 end
 
-function ShopCatalog.SellPrice(entry)
+function ShopCatalog.BuyPrice(offer, player)
+	return math.ceil(offer.price * (1 - Perks.Share(player, "Bargain")))
+end
+
+function ShopCatalog.SellPrice(entry, player)
 	local usual = ItemCatalog.ITEMS[entry.id].rarity
 	local steps = ItemCatalog.RARITIES[entry.rarity or usual].order - ItemCatalog.RARITIES[usual].order
-	return math.max(1, math.floor(VALUES[entry.id] * (entry.amount or 1) * SELL_SHARE * RARITY_FACTOR ^ steps))
+	local share = SELL_SHARE * (1 + Perks.Share(player, "Haggler"))
+	return math.max(1, math.floor(VALUES[entry.id] * (entry.amount or 1) * share * RARITY_FACTOR ^ steps))
 end
 
 return ShopCatalog

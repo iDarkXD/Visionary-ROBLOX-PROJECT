@@ -6,7 +6,8 @@
 	fight. To add a page, add it to
 	PAGES: a ModuleScript with
 		HELP         what is written at the bottom, for each Enum.PreferredInput
-		New(shell)   -> page, in shell.canvas. It is made again if the size of that changes. It has:
+		New(shell, goTo) -> page, in shell.canvas. It is made again if the size of that changes.
+			-- goTo(name): to another page. It has:
 			page.frame
 			page:Refresh(state)  -- What InventoryClient has, when it changes and when it is shown.
 			page:GetFirst()      -> what is selected first with a gamepad, or nil
@@ -24,6 +25,7 @@ local InventoryClient = require(script.Parent:WaitForChild("InventoryClient"))
 local InventoryPage = require(script.Parent:WaitForChild("InventoryPage"))
 local LevelPage = require(script.Parent:WaitForChild("LevelPage"))
 local MenuShell = require(script.Parent:WaitForChild("MenuShell"))
+local SpinPage = require(script.Parent:WaitForChild("SpinPage"))
 
 local InventoryMenu = {}
 
@@ -31,6 +33,7 @@ local PAGES = {
 	{ name = "Inventory", icon = "Bag", module = InventoryPage },
 	{ name = "Economy", icon = "Coin", module = EconomyPage },
 	{ name = "Levels", icon = "Bars", module = LevelPage },
+	{ name = "Spins", icon = "Spark", module = SpinPage },
 }
 local INVENTORY = 1
 local LEAVE, SURE = "Main Menu", "Press again to leave"
@@ -75,9 +78,17 @@ local function destroyPages()
 	view.pages = {}
 end
 
+local function goTo(name)
+	for index, info in ipairs(PAGES) do
+		if info.name == name then
+			InventoryMenu.ShowPage(index)
+		end
+	end
+end
+
 local function buildPages()
 	for index, info in ipairs(PAGES) do
-		view.pages[index] = info.module.New(view.shell)
+		view.pages[index] = info.module.New(view.shell, goTo)
 		view.pages[index].frame.Visible = index == view.shown
 	end
 end
@@ -171,13 +182,17 @@ function InventoryMenu.IsOpen()
 	return view ~= nil
 end
 
-function InventoryMenu.Open()
+-- page: the name of one, if it is not the first.
+function InventoryMenu.Open(page)
 	if view or not state or not canOpen() then
 		return
 	end
 	build()
 	refresh()
 	showHelp()
+	if page then
+		goTo(page)
+	end
 end
 
 function InventoryMenu.Close()

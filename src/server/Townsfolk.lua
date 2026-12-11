@@ -4,8 +4,8 @@
 	The people of the town, that players talk to. They stand on the parts of the map that have a
 	tag, looking where the part does (-Z).
 
-		Townsfolk.Add("Shop", { title, action, wears (list of items), skin }, function(player) ... end)
-			-- The function: what happens when a player talks to them.
+		Townsfolk.Add("Shop", { title, action, wears (list of items), skin }, function(player, person) ... end)
+			-- The function: what happens when a player talks to them. person: their model.
 		Townsfolk.IsNear(player, "Shop") -> whether the player is next to one of those
 
 	The clients move them, because of the tag "Person" (see BodyAnimator).
@@ -74,7 +74,9 @@ function Townsfolk.Add(tag, info, onTalk)
 		prompt.KeyboardKeyCode = Enum.KeyCode.E
 		prompt.MaxActivationDistance = REACH
 		prompt.RequiresLineOfSight = false
-		prompt.Triggered:Connect(onTalk)
+		prompt.Triggered:Connect(function(player)
+			onTalk(player, person)
+		end)
 		prompt.Parent = person.HumanoidRootPart
 		spots[tag][spot] = person
 		CollectionService:AddTag(person, PERSON_TAG)

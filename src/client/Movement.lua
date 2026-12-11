@@ -7,7 +7,8 @@
 		Dive     throw themself to the ground, and stand up again
 		Jumping also stands up
 	Whoever carries too much is slow, and cannot slide or dive; with even more, they cannot move
-	(see InventoryLayout).
+	(see InventoryLayout). Skills and traits change some of it (see Perks and
+	TraitCatalog).
 
 	The player's own client moves the character. The server puts its stance (a name of STANCES,
 	or nothing when standing) in the attribute "Stance" of the character, and how high it looks in
@@ -30,6 +31,8 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
+local Perks = require(Shared:WaitForChild("Perks"))
+local TraitCatalog = require(Shared:WaitForChild("TraitCatalog"))
 local Inputs = require(script.Parent:WaitForChild("Inputs"))
 local InventoryClient = require(script.Parent:WaitForChild("InventoryClient"))
 
@@ -104,15 +107,19 @@ local function canSpend(amount)
 	return not exhausted and stamina >= amount
 end
 
+local function mostStamina()
+	return MAX_STAMINA * (1 + Perks.Share(player, "Endurance") + TraitCatalog.Share(player, "Stamina"))
+end
+
 local function recover(amount)
-	stamina = math.min(MAX_STAMINA, stamina + amount)
+	stamina = math.min(mostStamina(), stamina + amount)
 	if stamina >= RECOVERED then
 		exhausted = false
 	end
 end
 
 function Movement.GetStamina()
-	return stamina / MAX_STAMINA, exhausted
+	return math.min(1, stamina / mostStamina()), exhausted
 end
 
 ------------------------------------------------------------------------------- Stances
@@ -146,8 +153,13 @@ local function push()
 	own.root.AssemblyLinearVelocity = Vector3.new(velocity.X, own.root.AssemblyLinearVelocity.Y, velocity.Z)
 end
 
+-- Of sliding or diving.
+local function costOf(usual)
+	return usual * (1 - Perks.Share(player, "Acrobat"))
+end
+
 local function slide()
-	spend(SLIDE_COST)
+	spend(costOf(SLIDE_COST))
 	own.direction = own.humanoid.MoveDirection.Unit
 	setStance("Slide")
 	own.thrown = SLIDE_SPEED
@@ -165,7 +177,7 @@ local function stopSliding()
 end
 
 local function dive()
-	spend(DIVE_COST)
+	spend(costOf(DIVE_COST))
 	own.direction = own.humanoid.MoveDirection.Unit
 	setStance("Dive")
 	own.thrown = DIVE_SPEED
@@ -186,7 +198,7 @@ local function onCrouch()
 		end
 	elseif not isFree() then
 		return
-	elseif running and isGrounded() and not burden and canSpend(SLIDE_COST) then
+	elseif running and isGrounded() and not burden and canSpend(costOf(SLIDE_COST)) then
 		slide()
 	else
 		setStance(own.stance == "Crouch" and STAND or "Crouch")
@@ -200,7 +212,7 @@ local function onDive()
 		setStance(STAND)
 	elseif burden then
 		return
-	elseif isMoving() and isGrounded() and canSpend(DIVE_COST) then
+	elseif isMoving() and isGrounded() and canSpend(costOf(DIVE_COST)) then
 		dive()
 	else
 		setStance("Prone")
@@ -216,7 +228,7 @@ end
 
 local function watchCharacter(character)
 	own, running = nil, false
-	stamina, exhausted = MAX_STAMINA, false
+	stamina, exhausted = mostStamina(), false
 	local humanoid = character:WaitForChild("Humanoid", 10)
 	local root = character:WaitForChild("HumanoidRootPart", 10)
 	if not humanoid or not root or player.Character ~= character then
@@ -263,8 +275,9 @@ local function updateThrow(deltaTime)
 	local crashed = elapsed > CRASH_SECONDS
 		and own.root.AssemblyLinearVelocity:Dot(own.direction) < own.thrown * CRASH_SHARE
 	if own.stance == "Slide" then
-		own.thrown = math.min(MAX_SLIDE_SPEED, own.thrown + (slopeAhead() * SLOPE_PULL - SLIDE_BRAKE) * deltaTime)
-		if crashed or own.thrown < SLIDE_END_SPEED or elapsed > MAX_SLIDE_SECONDS then
+		local farther = 1 + Perks.Share(player, "Slider") + TraitCatalog.Share(player, "Agility")
+		own.thrown = math.min(MAX_SLIDE_SPEED, own.thrown + (slopeAhead() * SLOPE_PULL - SLIDE_BRAKE / farther) * deltaTime)
+		if crashed or own.thrown < SLIDE_END_SPEED or elapsed > MAX_SLIDE_SECONDS * farther then
 			stopSliding()
 			return
 		end
@@ -294,8 +307,15 @@ local function updateFall()
 	end
 end
 
+-- Whether the player is healing themself.
+local function isHealing()
+	local state, slot = InventoryClient.Get(), player:GetAttribute("UsingSlot")
+	local entry = state and slot and state.Hotbar[slot]
+	return entry and ItemCatalog.ITEMS[entry.id].use and ItemCatalog.ITEMS[entry.id].use.health ~= nil
+end
+
 local function watchBurden(state)
-	local load = InventoryLayout.GetLoad(state)
+	local load = InventoryLayout.GetLoad(state, player)
 	burden = load >= InventoryLayout.STUCK and "Stuck" or load >= InventoryLayout.HEAVY and "Heavy" or nil
 end
 
@@ -311,6 +331,28 @@ local function updateStuck()
 			setStance("Crouch")
 		end
 	end
+end
+
+-- Times the normal one.
+local function speedOf(stance)
+	local speed = STANCES[stance].speed
+	if running then
+		speed *= RUN_SPEED * (1 + Perks.Share(player, "Fleet") + TraitCatalog.Share(player, "Speed"))
+	end
+	if aiming then
+		speed *= AIM_SPEED
+	end
+	if stance == "Crouch" then
+		speed *= 1 + Perks.Share(player, "Light Feet")
+	end
+	if burden then
+		local share = burden == "Heavy" and Perks.Share(player, "Pack Mule") or 0
+		speed *= BURDEN_SPEED[burden] + (1 - BURDEN_SPEED[burden]) * share
+	end
+	if Perks.Has(player, "On the Go") and isHealing() then
+		speed *= 1 + Perks.Share(player, "On the Go")
+	end
+	return speed
 end
 
 local function updateOwn(deltaTime, blend)
@@ -329,11 +371,11 @@ local function updateOwn(deltaTime, blend)
 	if running then
 		spend(RUN_COST * deltaTime)
 	elseif os.clock() - lastSpent > RECOVERY_DELAY then
-		recover(RECOVERY * deltaTime)
+		recover(RECOVERY * (1 + Perks.Share(player, "Second Wind")) * deltaTime)
 	end
 
 	local stance = STANCES[own.stance]
-	local speed = stance.speed * (running and RUN_SPEED or 1) * (aiming and AIM_SPEED or 1) * (BURDEN_SPEED[burden] or 1)
+	local speed = speedOf(own.stance)
 	if own.thrown then
 		speed = own.thrown / (humanoid.WalkSpeed / own.speed)
 	end
@@ -423,7 +465,8 @@ function Movement.Init()
 	Inputs.OnPressed("Dive", onDive)
 	Inputs.OnPressed("Run", onRun)
 	ReplicatedStorage:WaitForChild("UseItem").OnClientEvent:Connect(function(itemId)
-		recover(ItemCatalog.ITEMS[itemId].use.stamina or 0)
+		local use = ItemCatalog.ITEMS[itemId].use
+		recover(use.health and mostStamina() * Perks.Share(player, "Adrenaline") or use.stamina or 0)
 	end)
 	InventoryClient.Listen(watchBurden)
 	player.CharacterAdded:Connect(watchCharacter)

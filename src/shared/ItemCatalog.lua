@@ -23,7 +23,7 @@ ItemCatalog.RARITIES = {
 }
 
 -- In the order they are listed.
-ItemCatalog.CATEGORIES = { "Weapons", "Gear", "Ammo", "Medical", "Supplies" }
+ItemCatalog.CATEGORIES = { "Weapons", "Gear", "Ammo", "Medical", "Supplies", "Spins" }
 
 -- `extra` may have:
 --   slot     where it is worn or carried: a name of InventoryLayout.EQUIPMENT or HOTBAR
@@ -149,6 +149,9 @@ ItemCatalog.ITEMS = {
 	WorldMap = item("Found Map", "Supplies", "Uncommon", "Someone marked a spot on it."),
 	CarKey = item("Car Key", "Supplies", "Rare", "It has to open something out there."),
 	Radio = item("Radio", "Supplies", "Uncommon", "Mostly static. Mostly."),
+
+	-- See SpinCatalog.
+	BranchSpin = item("Branch Spin", "Spins", "Epic", "Spend it in the Spins menu, to raise the level of your branch.", { stack = 10 }),
 }
 
 -- What one of each thing weighs, in grams.
@@ -163,6 +166,7 @@ for id, grams in pairs({
 	RifleAmmo = 12, PistolAmmo = 8, ShotgunShells = 40,
 	FirstAidKit = 800, Bandage = 50, Antidote = 100,
 	CannedFood = 400, WaterBottle = 500, WorldMap = 100, CarKey = 100, Radio = 600,
+	BranchSpin = 50,
 }) do
 	ItemCatalog.ITEMS[id].weight = grams
 end

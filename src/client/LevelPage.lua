@@ -2,8 +2,12 @@
 	LevelPage (ModuleScript, client only)
 
 	The page of the InventoryMenu about the level of the player: how far they are from the next one
-	and, in two tabs, the skills (see SkillTree) and what they have done so far. What they are is in
+	and, in some tabs, the skills (see SkillTree), the traits of their character, which get better with each
+	level (see TraitList), and what they have done so far. What they are is in
 	LevelCatalog, and the numbers are attributes of the player (see Levels, on the server).
+
+	The skills are drawn over a sky that takes the whole screen. As it is a lot to draw, they are not made
+	until they are seen.
 ]]
 
 local Players = game:GetService("Players")
@@ -12,9 +16,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Currencies = require(Shared:WaitForChild("Currencies"))
 local LevelCatalog = require(Shared:WaitForChild("LevelCatalog"))
+local SkillCatalog = require(Shared:WaitForChild("SkillCatalog"))
+local TraitCatalog = require(Shared:WaitForChild("TraitCatalog"))
 local ProgressRing = require(script.Parent:WaitForChild("ProgressRing"))
 local Screen = require(script.Parent:WaitForChild("Screen"))
 local SkillTree = require(script.Parent:WaitForChild("SkillTree"))
+local StarrySky = require(script.Parent:WaitForChild("StarrySky"))
+local TraitList = require(script.Parent:WaitForChild("TraitList"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 
 local create, label = UiKit.create, UiKit.label
@@ -32,6 +40,8 @@ local RING_TOP = 8 -- Its line is drawn around it.
 local TAB, TAB_GAP, UNDER_TABS = Vector2.new(110, 30), 6, 14
 local STAT_COLUMNS, CELL_GAP = 3, 8
 local HEADING, LINE_HEIGHT = 26, 22
+local SKILLS, TRAITS, STATS = "Skill Tree", "Traits", "Stats" -- The tabs.
+local REWARDS_Y = 118 -- Under the name.
 
 local player = Players.LocalPlayer
 
@@ -79,7 +89,7 @@ end
 -- On the left: the level, the experience, and how to get more.
 function LevelPage:_buildLevel(top)
 	local m = self.measures
-	local ring = ProgressRing.New(self.frame, m.ring, BLUE)
+	local ring = ProgressRing.New(self.info, m.ring, BLUE)
 	ring.frame.Position = UDim2.fromOffset((m.left - m.ring) / 2, top + RING_TOP)
 	self.ring = ring
 	local function centered(parent, size, font, y, height, color)
@@ -94,20 +104,22 @@ function LevelPage:_buildLevel(top)
 	self.level = centered(ring.frame, 44, Enum.Font.GothamBlack, m.ring / 2 - 22, 46, UiKit.TEXT)
 
 	local y = top + RING_TOP + m.ring + 16
-	local column = create("Frame", self.frame, {
+	local column = create("Frame", self.info, {
 		Name = "Level",
 		Position = UDim2.fromOffset(0, y),
 		Size = UDim2.fromOffset(m.left, 0),
 		BackgroundTransparency = 1,
 	})
 	centered(column, 16, Enum.Font.GothamBold, 0, 20, UiKit.TEXT).Text = player.DisplayName
-	self.xp = centered(column, 13, Enum.Font.Gotham, 22, 18, UiKit.TEXT_DIM)
-	self.points = centered(column, 13, Enum.Font.GothamBold, 42, 18, UiKit.GOLD)
+	self.traitPoints = centered(column, 13, Enum.Font.GothamBold, 38, 18, UiKit.GOLD)
+	self.class = centered(column, 13, Enum.Font.GothamBold, 64, 18, UiKit.TEXT_DIM)
+	self.xp = centered(column, 13, Enum.Font.Gotham, 20, 18, UiKit.TEXT_DIM)
+	self.points = centered(column, 13, Enum.Font.GothamBold, 82, 18, UiKit.GOLD)
 
 	local heading = UiKit.heading(column, "How to earn XP")
-	heading.Position = UDim2.fromOffset(0, 80)
+	heading.Position = UDim2.fromOffset(0, REWARDS_Y)
 	for index, reward in ipairs(LevelCatalog.REWARDS) do
-		local lineY = 80 + HEADING + (index - 1) * LINE_HEIGHT
+		local lineY = REWARDS_Y + HEADING + (index - 1) * LINE_HEIGHT
 		local name = label(column, reward.name, 12, Enum.Font.Gotham)
 		name.Position = UDim2.fromOffset(0, lineY)
 		name.Size = UDim2.new(1, -40, 0, 16)
@@ -148,21 +160,42 @@ function LevelPage:_newStats(size)
 	return frame
 end
 
+-- The skills and the sky behind them, if they are seen.
+function LevelPage:_showSkills()
+	local isSeen = self.frame.Visible and self.shown == SKILLS
+	if isSeen and not self.tree then
+		self.sky = StarrySky.New(self.shell.back)
+		self.tree = SkillTree.New(self.sections[SKILLS].frame, {
+			size = self.shell.size,
+			isSmall = self.shell.isSmall,
+			left = self.measures.left,
+			onNear = function(isNear)
+				self.info.Visible = not isNear
+			end,
+		})
+		self:_update()
+	end
+	if self.tree then
+		self.sky.Visible = isSeen
+	end
+end
+
 function LevelPage:_show(name)
+	self.shown = name
 	for other, section in pairs(self.sections) do
 		section.frame.Visible = other == name
 		section.light(other == name)
 	end
+	self:_showSkills()
 end
 
 function LevelPage:_addSection(index, name, x, top, frame)
-	local tab, light = Screen.Tab(self.frame, name)
+	local tab, light = Screen.Tab(self.info, name)
 	tab.Position = UDim2.fromOffset(x + (index - 1) * (TAB.X + TAB_GAP), top)
 	tab.Size = UDim2.fromOffset(TAB.X, TAB.Y)
 	tab.Activated:Connect(function()
 		self:_show(name)
 	end)
-	frame.Position = UDim2.fromOffset(x, top + TAB.Y + UNDER_TABS)
 	self.sections[name] = { frame = frame, light = light }
 	self.first = self.first or tab
 end
@@ -170,24 +203,41 @@ end
 function LevelPage.New(shell)
 	local self = setmetatable({
 		frame = create("Frame", shell.canvas, { Name = "Levels", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }),
+		shell = shell,
 		measures = shell.isSmall and SMALL_MEASURES or MEASURES,
 		sections = {},
 		stats = {},
 	}, LevelPage)
+	local skills = create("Frame", self.frame, { Name = SKILLS, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+	-- All that is not seen while the skills of a branch are.
+	self.info = create("Frame", self.frame, { Name = "Info", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 	local m, top = self.measures, 0
 	if not shell.isSmall then
-		UiKit.title(self.frame, "Levels")
+		UiKit.title(self.info, "Levels")
 		top = TITLE_HEIGHT
 	end
 	self:_buildLevel(top)
 	local x = m.left + m.gap
-	local size = Vector2.new(shell.size.X - x, shell.size.Y - top - TAB.Y - UNDER_TABS)
-	self.tree = SkillTree.New(self.frame, size, shell.isSmall)
-	self:_addSection(1, "Skill Tree", x, top, self.tree.frame)
-	self:_addSection(2, "Stats", x, top, self:_newStats(size))
-	self:_show("Skill Tree")
+	local statsTop = top + TAB.Y + UNDER_TABS
+	local stats = self:_newStats(Vector2.new(shell.size.X - x, shell.size.Y - statsTop))
+	stats.Position = UDim2.fromOffset(x, statsTop)
+	self:_addSection(1, SKILLS, x, top, skills)
+	self.traits = TraitList.New(self.frame, Vector2.new(shell.size.X - x, shell.size.Y - top))
+	self.traits.frame.Position = UDim2.fromOffset(x, top) -- Its header is beside the tabs.
+	self:_addSection(2, TRAITS, x, top, self.traits.frame)
+	self:_addSection(3, STATS, x, top, stats)
+	for name, section in pairs(self.sections) do
+		section.frame.Visible = name == SKILLS
+		section.light(name == SKILLS)
+	end
+	self.shown = SKILLS -- They will be made when the page is seen.
+	self.frame:GetPropertyChangedSignal("Visible"):Connect(function()
+		self:_showSkills()
+	end)
 	self.connection = player.AttributeChanged:Connect(function()
-		self:_update()
+		if self.frame.Visible then
+			self:_update()
+		end
 	end)
 	self:_update()
 	return self
@@ -195,6 +245,10 @@ end
 
 function LevelPage:Destroy()
 	self.connection:Disconnect()
+	if self.tree then
+		self.tree:Destroy()
+		self.sky:Destroy()
+	end
 	self.frame:Destroy()
 end
 
@@ -202,12 +256,27 @@ end
 
 function LevelPage:_update()
 	local level, xp, needed = LevelCatalog.Read(player:GetAttribute("Xp") or 0)
-	local points = LevelCatalog.Points(level)
+	local state = SkillCatalog.StateOf(player)
+	local class = state.class and SkillCatalog.ClassOf(state.class)
 	self.ring:Set(xp / needed)
 	self.level.Text = tostring(level)
-	self.xp.Text = ("%s / %s XP"):format(Currencies.Write(xp), Currencies.Write(needed))
-	self.points.Text = points == 1 and "1 skill point" or ("%d skill points"):format(points)
-	self.tree:SetLevel(level)
+	self.xp.Text = level == LevelCatalog.MAX_LEVEL and "Highest level"
+		or ("%s / %s XP"):format(Currencies.Write(xp), Currencies.Write(needed))
+	local traitPoints = math.max(0, TraitCatalog.PointsLeft(player))
+	self.traitPoints.Text = traitPoints == 1 and "1 trait point" or ("%d trait points"):format(traitPoints)
+	self.traits:Update()
+	if class then
+		local points = SkillCatalog.PointsLeft(state, class)
+		self.points.Text = points == 1 and "1 skill point" or ("%d skill points"):format(math.max(0, points))
+		self.class.Text = ("%s  ·  Branch level %d"):format(class.name, (SkillCatalog.LevelOf(state, class)))
+	else
+		self.points.Text = "Choose your first class"
+		self.class.Text = SkillCatalog.COMMONER
+	end
+	self.class.TextColor3 = class and class.color or UiKit.TEXT_DIM
+	if self.tree then
+		self.tree:SetState(state)
+	end
 	for _, stat in ipairs(self.stats) do
 		stat.label.Text = stat.read(self.state)
 	end
@@ -216,6 +285,7 @@ end
 function LevelPage:Refresh(state)
 	self.state = state
 	self:_update()
+	self:_showSkills()
 end
 
 function LevelPage:GetFirst()

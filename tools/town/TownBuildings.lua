@@ -8,6 +8,7 @@
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Plan = require(script.Parent.Parent.map.MapPlan)
 local Kit = require(script.Parent.TownKit)
 
 local Buildings = {}
@@ -16,15 +17,25 @@ local C, M = Kit.Colors, Enum.Material
 local rgb, v3, turn, shade = Color3.fromRGB, Vector3.new, Kit.Turn, Kit.Shade
 local LYING = turn(0, 90) -- A tube across Z.
 
--- Where somebody stands, looking at the square (see Townsfolk).
-local function spotFor(b, tag, x, z)
-	local spot = b.box(tag .. "Spot", x, 0.5, z, 2, 1, 2, C.Dark, M.SmoothPlastic, turn(180))
-	spot.Transparency = 1
-	spot.CanCollide = false
-	spot.CanQuery = false
-	spot.CanTouch = false
-	spot.CastShadow = false
-	CollectionService:AddTag(spot, tag)
+local spotFor = Kit.Spot
+
+local function placeVault(b, x, y, z)
+	local template = ReplicatedStorage:FindFirstChild("Vault")
+	if not template then
+		warn("TownBuildings: ReplicatedStorage has no Vault model (see tools/VaultBuilder.lua).")
+		return
+	end
+	local vault = template:Clone()
+	vault:PivotTo(b.at(x, y, z, turn(180)))
+	for _, piece in ipairs(vault:GetDescendants()) do
+		if piece:IsA("SurfaceGui") then
+			piece:Destroy() -- There is nothing written in the town.
+		elseif piece:IsA("Light") then
+			piece.Brightness *= 0.5 -- There are three, and indoors.
+		end
+	end
+	CollectionService:AddTag(vault, "Vault")
+	vault.Parent = b.model
 end
 
 ------------------------------------------------------------------------------- Town hall
@@ -47,7 +58,7 @@ function Buildings.TownHall(b)
 	local style = { wall = C.Cream, material = M.Plaster, trim = C.Stone, trimMaterial = M.Concrete }
 
 	local middle = b.within("Middle", 0, 0, -7.5)
-	Kit.Bulk(middle, 32, 26, 31, style)
+	Kit.Room(middle, 32, 26, 31, style, { front = { { 0, 9, 0, 11.4 } } }, { C.Stone, M.Slate })
 	Kit.Parapet(middle, 26.3, 33, 32, 1.8, C.Cream, M.Plaster, C.Stone)
 	local faces = Kit.Faces(middle, 32, 31)
 	for _, x in ipairs({ -9.6, 0, 9.6 }) do
@@ -56,12 +67,58 @@ function Buildings.TownHall(b)
 		Kit.Window(faces.back, x, 18, 4, 6, "dark")
 	end
 	local entrance = faces.front.turned(0, 1.1, 0)
-	for _, x in ipairs({ -10.4, 10.4 }) do
-		Kit.Door(entrance, x, 4, 7.4, C.WoodDark)
-		Kit.WallLamp(entrance, x * 0.66, 8.4, 20)
+	Kit.OpenDoor(entrance, 0, 9, 10.4, C.WoodDark)
+	for _, x in ipairs({ -7, 7 }) do
+		Kit.WallLamp(entrance, x, 8.4, 20)
 	end
 
-	-- The porch, where the vault is.
+	-- The hall, where the vaults are.
+	local hall = middle.within("Hall")
+	for i = -3, 3 do
+		for k = -3, 3 do
+			if (i + k) % 2 == 0 then
+				hall.box("Tile", i * 4.2, 0.61, k * 4.2, 4.2, 0.1, 4.2, C.Cream, M.Marble)
+			end
+		end
+	end
+	hall.box("Carpet", 0, 0.68, 3, 6, 0.1, 24, C.Red, M.Fabric)
+	for _, x in ipairs({ -11.6, 11.6 }) do
+		for _, z in ipairs({ -8, 4 }) do
+			hall.solid("ColumnBase", x, 1.4, z, 2.6, 1.6, 2.6, C.Stone, M.Concrete)
+			Kit.MakeSolid(hall.tube("Column", x, 13, z, 1.8, 24, C.Cream, M.Plaster))
+			hall.box("Capital", x, 24.4, z, 2.6, 0.9, 2.6, C.Stone, M.Concrete)
+		end
+	end
+	for _, x in ipairs({ -9, 0, 9 }) do
+		placeVault(hall, x, 0.6, -11.6)
+	end
+	hall.solid("Platform", 0, 0.8, -12.4, 30, 0.2, 5, C.StoneDark, M.Slate)
+	local desk = Kit.Counter(hall, 0, -2.6, 9, 0, C.WoodDark)
+	desk.box("Papers", -2, 3.6, 0, 1.4, 0.2, 1.8, C.Cream, M.Cardboard, turn(14))
+	desk.box("Books", 2.6, 3.9, 0, 1, 0.8, 1.5, C.Red, M.Fabric, turn(-8))
+	Kit.NightLight(desk.ball("Lamp", 3.8, 4.2, 0, 0.8, rgb(206, 186, 150), M.SmoothPlastic), C.Glow)
+	spotFor(hall, "Mayor", 0, -5)
+	for _, x in ipairs({ -15, 15 }) do
+		local wall = hall.turned(x * 0.985, 0, -2, turn(x < 0 and 90 or -90))
+		Kit.Banner(wall, 0, 21, 5, 11, x < 0 and C.Purple or C.Teal)
+	end
+	Kit.Bench(hall, -12.4, 10.4, 90, 0.6)
+	Kit.Bench(hall, 12.4, 10.4, 90, 0.6)
+	-- What hangs from the ceiling.
+	hall.bar("Chain", v3(0, 25, -2), v3(0, 17, -2), 0.25, C.Iron, M.Metal)
+	hall.tube("Chandelier", 0, 16.6, -2, 8, 0.4, C.Iron, M.Metal)
+	for i = 0, 5 do
+		local angle = math.rad(i * 60)
+		local bulb = hall.ball("Bulb", math.cos(angle) * 3.6, 17.3, -2 + math.sin(angle) * 3.6, 0.8, rgb(255, 214, 160), M.Neon)
+		bulb.CastShadow = false
+		if i % 3 == 0 then
+			local light = Instance.new("PointLight")
+			light.Color, light.Range, light.Brightness = C.RoomLight, 34, 0.6
+			light.Parent = bulb
+		end
+	end
+
+	-- The porch.
 	local porch = b.within("Porch", 0, 0, 15)
 	porch.solid("Floor", 0, 0.55, 0, 32, 1.1, 14, C.Stone, M.Slate)
 	porch.solid("Step", 0, 0.37, 8, 33.4, 0.75, 2.6, C.StoneDark, M.Slate)
@@ -76,21 +133,10 @@ function Buildings.TownHall(b)
 	porch.gable("Pediment", 0, 21.6, 5.4, 33, 5.6, 2, C.Cream, M.Plaster)
 	porch.gableRoof("Roof", 0, 21.7, 0, 34, 5.8, 15, C.RoofGreen, M.RoofShingles, 1)
 	porch.tube("Emblem", 0, 23.9, 6.4, 3.4, 0.5, C.Bronze, M.Metal, LYING)
-	Kit.Sign(porch, 0, 19.8, 6.8, 18, 2.2, "TOWN HALL", C.Cream, C.WoodDark, { bare = true, material = M.Plaster })
 	for _, side in ipairs({ -1, 1 }) do
 		porch.solid("Planter", side * 11, 1.1, 10.6, 4.6, 1.6, 2.6, C.StoneDark, M.Slate)
 		Kit.Plant(porch.model, "Bush", porch.at(side * 11, 1.7, 10.6, turn(Kit.Random(0, 360))), 0.8)
 	end
-	local template = ReplicatedStorage:FindFirstChild("Vault")
-	if template then
-		local vault = template:Clone()
-		vault:PivotTo(porch.at(0, 1.1, -3.4, turn(180)))
-		CollectionService:AddTag(vault, "Vault")
-		vault.Parent = porch.model
-	else
-		warn("TownBuildings: ReplicatedStorage has no Vault model (see tools/VaultBuilder.lua).")
-	end
-
 	local tower = b.within("ClockTower", 0, 26, -9)
 	Kit.Bulk(tower, 14, 20, 14, style)
 	for _, face in pairs(Kit.Faces(tower, 14, 14)) do
@@ -204,15 +250,23 @@ function Buildings.ShootingRange(b)
 		local x = -20.2 + i * 13.5
 		Kit.Sandbags(b, x, -17.6, 12, 4, 0, 0.5)
 		b.box("TargetPost", x, 3, -14, 0.5, 5, 0.5, C.WoodDark, M.Wood)
+		-- It falls when it is hit (see ShootingRange): around its feet.
+		local target = Kit.Group(b.model, "Target")
+		local t = Kit.Brush(target, b.at(x, 3.2, -13.6))
 		if i % 2 == 0 then
 			for ring, diameter in ipairs({ 4.8, 3.2, 1.5 }) do
-				b.tube("Target", x, 5.4, -13.6 + ring * 0.12, diameter, 0.3, ring == 2 and C.Cream or C.Red, M.Wood, LYING)
+				t.tube(ring == 3 and "Bullseye" or "Ring", 0, 2.4, ring * 0.12, diameter, 0.3, ring == 2 and C.Cream or C.Red, M.Wood, LYING)
 			end
 		else
-			b.box("Target", x, 4.6, -13.6, 3, 4, 0.3, C.Cream, M.Cardboard)
-			b.box("Figure", x, 4.2, -13.4, 2, 3, 0.2, C.Dark, M.Cardboard)
-			b.tube("Figure", x, 6.4, -13.4, 1.4, 0.2, C.Dark, M.Cardboard, LYING)
+			t.box("Target", 0, 1.4, 0, 3, 4, 0.3, C.Cream, M.Cardboard)
+			t.box("Figure", 0, 1, 0.2, 2, 3, 0.2, C.Dark, M.Cardboard)
+			t.tube("Bullseye", 0, 3.2, 0.2, 1.4, 0.2, C.Dark, M.Cardboard, LYING)
 		end
+		for _, part in ipairs(target:GetChildren()) do
+			Kit.MakeSolid(part)
+		end
+		target.WorldPivot = b.at(x, 3.2, -13.6)
+		CollectionService:AddTag(target, "Target")
 		Kit.NightLight(b.box("Lamp", x, 13.4, -9.2, 2, 0.4, 0.7, rgb(214, 196, 160), M.SmoothPlastic), C.Glow, i % 2 == 0 and 24 or nil, 1.2)
 	end
 
@@ -236,16 +290,11 @@ function Buildings.ShootingRange(b)
 		b.box("Awning", x, 10.4 - i * 0.3, 18.7, 9, 2 + i * 0.6, 0.14, color, M.Fabric)
 	end
 
-	for _, x in ipairs({ -11, 11 }) do
-		b.solid("Post", x, 7, 20.4, 1, 14, 1, C.WoodDark, M.Wood)
-		b.bar("Brace", v3(x, 10, 20.4), v3(x * 0.72, 13.2, 20.4), 0.5, C.Wood, M.Wood)
-	end
-	b.box("Beam", 0, 13.6, 20.4, 24.6, 1, 0.9, C.WoodDark, M.Wood)
-	Kit.Sign(b, 0, 11.2, 20.8, 17, 3, "SHOOTING RANGE", C.Wood, C.Cream)
-	for _, x in ipairs({ -6, 6 }) do
-		b.box("Chain", x, 12.9, 20.6, 0.2, 1, 0.2, C.SteelDark, M.Metal)
-	end
-
+	-- In here, shooting costs nothing.
+	local lane = b.box("Lane", 0, 8, 0, 60, 18, 44, C.Dark, M.SmoothPlastic)
+	lane.Transparency, lane.CastShadow = 1, false
+	CollectionService:AddTag(lane, "ShootingRange")
+	spotFor(b, "Instructor", -23, 9.6, -40)
 	Kit.Table(b, -21, 14, 0, 0.5)
 	Kit.Crate(b, 22, 0.5, 14.4, 3.4, 14)
 	Kit.Crate(b, 25.4, 0.5, 13, 2.6, 40)
@@ -260,32 +309,53 @@ end
 
 function Buildings.GeneralStore(b)
 	local shop = b.within("Shop", 0, 0, -8)
-	Kit.Bulk(shop, 36, 15, 30, { wall = C.Rose, material = M.Plaster, trim = C.WoodDark, trimMaterial = M.Wood })
+	local faces = Kit.Room(shop, 36, 15, 30, { wall = C.Rose, material = M.Plaster, trim = C.WoodDark, trimMaterial = M.Wood }, {
+		front = { { 0, 7, 0, 9.4 }, { -10.6, 9.4, 2.4, 8 }, { 10.6, 9.4, 2.4, 8 } },
+	}, { C.Wood, M.WoodPlanks })
 	Kit.Parapet(shop, 15.3, 37, 31, 2.8, C.Rose, M.Plaster, C.StoneDark)
 	shop.box("RoofPaint", 0, 15.5, 1, 34, 0.12, 24, shade(C.Rose, 0.1), M.Concrete)
 	shop.box("RoofPaint", 0, 15.6, -12, 35, 0.2, 5, C.Purple, M.Concrete)
 	shop.solid("Hatch", 9, 16.4, -4, 6, 2, 6, C.SteelDark, M.Metal)
 	shop.box("HatchGlass", 9, 17.45, -4, 4.6, 0.2, 4.6, C.Dark, M.SmoothPlastic)
 
-	local faces = Kit.Faces(shop, 36, 30)
 	local front = faces.front
 	for _, x in ipairs({ -10.6, 10.6 }) do
-		local glass = Kit.Window(front, x, 5.2, 9.4, 5.8, "lit", C.Wood)
-		glass.Name = "ShopWindow"
+		Kit.OpenWindow(front, x, 5.2, 9.4, 5.6, C.Wood)
 		for i = -1, 1 do
-			front.box("Shelf", x + i * 3, 3.2, 0.5, 2.2, Kit.Random(1, 1.8), 0.5, shade(Kit.Pick({ C.Red, C.Teal, C.Mustard }), 0.15), M.SmoothPlastic)
+			front.box("Goods", x + i * 2.8, 3.2, -2, 2, Kit.Random(1, 1.8), 1, shade(Kit.Pick({ C.Red, C.Teal, C.Mustard }), 0.15), M.SmoothPlastic)
 		end
+		front.solid("Shelf", x, 1.6, -2, 9, 2, 1.6, C.Wood, M.WoodPlanks)
 	end
-	Kit.Door(front, 0, 5, 8, C.Teal)
-	Kit.Sign(front, 0, 16.7, 0.7, 24, 3.4, "GENERAL STORE", C.Wood, C.Cream)
+	Kit.OpenDoor(front, 0, 7, 9.4, C.Teal, 1)
+	Kit.Emblem(front, 0, 16.4, 0.62, { -- A bag.
+		"..kkk..",
+		".k...k.",
+		"ooooooo",
+		"ooooooo",
+		"ooooooo",
+		"ooooooo",
+	}, { k = C.Cream, o = C.Mustard })
+
+	local inside = shop.within("Inside")
+	Kit.Shelves(inside, 0, -12.6, 30, 0)
+	for _, side in ipairs({ -1, 1 }) do
+		Kit.Shelves(inside, side * 15.8, -1, 18, side * -90)
+		Kit.Shelves(inside, side * 8, 2.6, 8, side * -90)
+		Kit.CeilingLamp(inside, side * 8, 14, -2, 26, 0.9)
+	end
+	local counter = Kit.Counter(inside, 0, -6.4, 12, 0)
+	counter.solid("Till", 3.6, 4, 0, 1.6, 1.2, 1.4, C.SteelDark, M.Metal)
+	counter.box("Scale", -3.6, 3.8, 0, 1.6, 0.6, 1.2, C.Steel, M.Metal)
+	Kit.Rug(inside, 0, 6, 6, 9, C.Teal)
+	Kit.Crate(inside, -12, 0.6, 8.4, 2.6, 14)
+	Kit.Barrel(inside, 13, 0.6, 9, C.Teal)
+	spotFor(inside, "Shop", 0, -9)
 	Kit.Awning(front, 0, 12.6, 35, 13.6, C.Red, C.Cream)
 	for _, x in ipairs({ -17, -6, 6, 17 }) do
 		front.solid("Post", x, 3.8, 13.2, 0.5, 7.6, 0.5, C.WoodDark, M.Wood)
 	end
 	Kit.WallLamp(front, -3.8, 8.6, 18)
 	Kit.WallLamp(front, 3.8, 8.6)
-
-	spotFor(front, "Shop", 0, 3)
 
 	-- What is on sale today.
 	for side = -1, 1, 2 do
@@ -326,8 +396,9 @@ end
 
 function Buildings.Missions(b)
 	local main = b.within("Main", -10, 0, -2)
-	Kit.Bulk(main, 42, 14, 44, { wall = C.Rose, material = M.Plaster, trim = C.StoneDark, trimMaterial = M.Concrete })
-	local faces = Kit.Faces(main, 42, 44)
+	local faces = Kit.Room(main, 42, 14, 44, { wall = C.Rose, material = M.Plaster, trim = C.StoneDark, trimMaterial = M.Concrete }, {
+		front = { { 4, 7, 0, 9 }, { 13.4, 4.6, 4.1, 9.1 } },
+	}, { C.ConcreteDark, M.Concrete })
 
 	-- The terrace, that people go up to by the stairs on the right.
 	main.box("RoofFloor", 0, 14.36, 0, 41, 0.14, 43, C.Teal, M.Concrete)
@@ -369,11 +440,47 @@ function Buildings.Missions(b)
 
 	-- The front.
 	local front = faces.front
-	Kit.Door(front, 4, 5, 8, C.Blue)
-	Kit.Sign(front, 4, 12, 0.5, 15, 2.8, "MISSIONS", C.WoodDark, C.Cream)
+	Kit.OpenDoor(front, 4, 7, 9, C.Blue, 1)
+	Kit.OpenWindow(front, 13.4, 6.6, 4.6, 5, C.Wood)
+	Kit.Emblem(front, 4, 12.4, 0.42, { -- An exclamation mark.
+		".oo.",
+		".oo.",
+		".oo.",
+		"....",
+		".oo.",
+	}, { o = C.Mustard })
 	Kit.WallLamp(front, 8.8, 8.4, 18)
-	Kit.Window(front, 13.4, 6.6, 4.6, 5, "lit", C.Wood)
-	spotFor(front, "Missions", 0, 4)
+
+	-- The room where they are planned.
+	local inside = main.within("Inside")
+	inside.solid("MapTable", 0, 2.2, -2, 14, 3.2, 8, C.WoodDark, M.WoodPlanks)
+	inside.box("Map", 0, 3.84, -2, 12.6, 0.1, 6.8, rgb(196, 176, 132), M.Cardboard)
+	for _, patch in ipairs({ { -4, -1, 3, 2, C.Leaf }, { 3.6, -1.4, 4, 2.4, C.Cream }, { 3, 1.4, 4, 2, C.Rust }, { -3.4, 1.6, 4, 1.8, C.Pine } }) do
+		inside.box("Map", patch[1], 3.88, -2 + patch[2], patch[3], 0.1, patch[4], patch[5], M.Cardboard, turn(Kit.Random(-8, 8)))
+	end
+	for _ = 1, 7 do
+		inside.box("Marker", Kit.Random(-5.4, 5.4), 4.3, -2 + Kit.Random(-2.6, 2.6), 0.4, 0.9, 0.4, Kit.Pick({ C.Red, C.Blue, C.Mustard }), M.SmoothPlastic)
+	end
+	for _, x in ipairs({ -9, 9 }) do
+		Kit.CeilingLamp(inside, x, 13, -2, 30, 1)
+	end
+	Kit.Lockers(inside, -14, -20, 5, 0, C.Olive)
+	Kit.Lockers(inside, 0, -20, 6, 0, C.Blue)
+	for i = 0, 2 do
+		Kit.Bed(inside, 15.6, -14 + i * 9, -90, Kit.Pick({ C.Olive, C.Blue }))
+	end
+	local radio = Kit.Counter(inside, -18.4, 2, 12, 90, C.WoodDark)
+	radio.solid("Radio", -2, 4.4, 0, 3.4, 2, 1.4, C.Olive, M.Metal)
+	radio.box("Dial", -2.6, 4.5, 0.75, 1.2, 0.8, 0.1, rgb(255, 190, 110), M.Neon).CastShadow = false
+	radio.solid("Screen", 2.4, 4.7, 0, 3, 2.4, 1.6, C.SteelDark, M.SmoothPlastic)
+	radio.box("Picture", 2.4, 4.7, 0.85, 2.5, 1.9, 0.1, rgb(90, 190, 120), M.Neon).CastShadow = false
+	inside.box("Wallboard", 0, 8.6, -20.6, 16, 6, 0.3, C.WoodLight, M.WoodPlanks)
+	for i = 0, 5 do
+		inside.box("Note", -6 + i * 2.4, 8.6 + Kit.Random(-1.4, 1.4), -20.4, 1.8, 2.2, 0.1, shade(Kit.Pick({ C.Cream, C.Mustard }), 0.08), M.Cardboard, turn(0, 0, Kit.Random(-8, 8)))
+	end
+	Kit.Crate(inside, -17, 0.6, 15, 3, 10, C.Olive)
+	Kit.Crate(inside, -16.6, 3.6, 15, 2.2, 40)
+	spotFor(inside, "Missions", 0, -8.4)
 	local board = front.turned(-9.4, 0, 0)
 	board.solid("Board", 0, 6, 0.5, 15, 7, 0.5, rgb(150, 112, 74), M.WoodPlanks)
 	for _, y in ipairs({ 2.6, 9.6 }) do
@@ -482,7 +589,18 @@ function Buildings.Arcade(b)
 		front.bar("MarqueeRod", v3(side * 18, 12.4, 5.6), v3(side * 18, 17.6, 0.6), 0.25, C.SteelDark, M.Metal)
 	end
 	front.box("SignBack", 0, 18, 1.9, 29, 7.4, 1.4, C.Dark, M.Metal)
-	Kit.Sign(front, 0, 18, 2.6, 27, 6, "ARCADE", rgb(30, 24, 38), rgb(255, 130, 205), { bare = true, neon = true, font = Enum.Font.Arcade, material = M.SmoothPlastic, pixels = 14 })
+	for i, color in ipairs({ rgb(255, 130, 205), rgb(90, 220, 230), rgb(140, 230, 120) }) do -- Invaders.
+		Kit.Emblem(front.turned(-18 + i * 9, 18, 1.7), 0, 0, 0.5, {
+			"..o...o..",
+			"...o.o...",
+			"..ooooo..",
+			".oo.o.oo.",
+			"ooooooooo",
+			"o.ooooo.o",
+			"o.o...o.o",
+			"...o.o...",
+		}, { o = color })
+	end
 	for _, side in ipairs({ -1, 1 }) do
 		Kit.NightLight(front.box("SignTube", 0, 18 + side * 3.5, 2.7, 28.4, 0.3, 0.3, C.Teal, M.SmoothPlastic), rgb(90, 220, 230))
 		Kit.NightLight(front.box("SignTube", side * 14.2, 18, 2.7, 0.3, 7, 0.3, C.Teal, M.SmoothPlastic), rgb(90, 220, 230))
@@ -492,11 +610,30 @@ function Buildings.Arcade(b)
 	local glows = { rgb(90, 220, 230), rgb(255, 120, 200), rgb(140, 230, 120), rgb(255, 190, 90) }
 	local bodies = { C.Dark, rgb(52, 44, 70), rgb(70, 36, 40), rgb(34, 58, 62) }
 	for i = 0, 7 do
-		cabinet(b, -26 + i * 7.4, -18.6, 0, bodies[i % 4 + 1], glows[(i * 3) % 4 + 1])
+		if i < 3 or i > 4 then
+			cabinet(b, -26 + i * 7.4, -18.6, 0, bodies[i % 4 + 1], glows[(i * 3) % 4 + 1])
+		end
 	end
 	for i = 0, 2 do
 		cabinet(b, -31.4, -10 + i * 8, 90, bodies[(i + 1) % 4 + 1], glows[(i + 2) % 4 + 1])
 		cabinet(b, 31.4, -10 + i * 8, -90, bodies[(i + 2) % 4 + 1], glows[i % 4 + 1])
+	end
+	-- The machine of the spins, and who runs it.
+	local machine = b.within("SpinMachine", 0, 0.6, -15)
+	machine.solid("Body", 0, 4.6, 0, 10, 9.2, 4, C.Purple, M.SmoothPlastic)
+	machine.box("Top", 0, 9.9, 0, 11, 1.6, 4.6, rgb(255, 190, 90), M.Neon).CastShadow = false
+	machine.box("Window", 0, 5.6, 2.05, 8.4, 3.4, 0.2, C.Dark, M.SmoothPlastic)
+	for i, color in ipairs({ rgb(90, 220, 230), rgb(255, 190, 90), rgb(255, 120, 200) }) do
+		local x = -5.6 + i * 2.8
+		machine.box("Reel", x, 5.6, 2.2, 2.4, 2.9, 0.2, C.Cream, M.SmoothPlastic)
+		machine.box("Symbol", x, 5.6, 2.36, 1.2, 1.2, 0.1, color, M.Neon, turn(0, 0, 45)).CastShadow = false
+	end
+	machine.box("Tray", 0, 2.4, 2.4, 7, 0.4, 1.4, C.SteelDark, M.Metal)
+	machine.bar("Lever", v3(5.6, 4.6, 0.4), v3(5.6, 7.6, 1.2), 0.4, C.Steel, M.Metal)
+	machine.ball("Knob", 5.6, 7.8, 1.3, 1.1, C.Red, M.SmoothPlastic)
+	spotFor(b, "Spins", -8, -13, -24)
+	for i = 0, 3 do
+		Kit.Stool(b, -26 + i * 14.8, -14.6)
 	end
 	for _, x in ipairs({ -12, 12 }) do
 		local c = b.within("GameTable", x, 0.6, -1)
@@ -604,7 +741,8 @@ function Buildings.Refuge(b)
 		b.solid("Post", x, 5.6, 27, 1, 11.2, 1, C.WoodDark, M.Wood)
 	end
 	b.box("Beam", -3.3, 11, 27, 13.4, 1, 0.9, C.WoodDark, M.Wood)
-	Kit.Sign(b, -3.3, 8.9, 27.2, 10, 2.6, "REFUGE", C.Wood, C.Cream)
+	spotFor(b, "Survivor", -17.5, 8.6, 130)
+	spotFor(b, "Elder", -5.6, 17.6, -40)
 	Kit.Cable(b, v3(-27, 12, -24), v3(5, 11, 26), 4, 7, 8)
 end
 
@@ -624,7 +762,8 @@ function Buildings.Workshop(b)
 		b.solid("Post", x, 6.4, -12, 1.1, 12.8, 1.1, C.WoodDark, M.Wood)
 	end
 	b.box("Header", 0, 12.6, 12.4, 25, 2.4, 0.8, C.Wood, M.WoodPlanks)
-	Kit.Sign(b, 0, 12.6, 13, 14, 2.2, "WORKSHOP", C.WoodDark, C.Mustard)
+	spotFor(b, "Mechanic", -3, -5.6)
+	Kit.CeilingLamp(b, -6, 12.6, 2, 24, 0.9)
 
 	b.solid("Bench", 0, 2.2, -9.6, 18, 3.4, 3, C.Wood, M.WoodPlanks)
 	b.box("BenchTop", 0, 4, -9.6, 18.6, 0.4, 3.6, C.Steel, M.Metal)
@@ -644,6 +783,347 @@ function Buildings.Workshop(b)
 	Kit.Crate(b, 8.6, 1.2, 6, 2.8, 22)
 	Kit.Pallet(b, 14.4, 0.4, 13.4, turn(0, 76))
 end
+
+------------------------------------------------------------------------------- Armory
+
+-- A rifle hanging flat on a wall, along X.
+local function rifle(b, x, y, z, scale, color)
+	local r = b.turned(x, y, z)
+	r.box("Rifle", 0, 0, 0, 3.4 * scale, 0.5 * scale, 0.3, color, M.Metal)
+	r.box("Rifle", 2.4 * scale, 0.1 * scale, 0, 2 * scale, 0.22 * scale, 0.22, C.SteelDark, M.Metal)
+	r.box("Rifle", -2.4 * scale, -0.16 * scale, 0, 1.8 * scale, 0.7 * scale, 0.32, C.WoodDark, M.Wood, turn(0, 0, 8))
+	r.box("Rifle", 0.3 * scale, -0.7 * scale, 0, 0.5 * scale, 1.1 * scale, 0.28, C.SteelDark, M.Metal, turn(0, 0, 14))
+end
+
+function Buildings.Armory(b)
+	local faces = Kit.Room(b, 38, 14, 28, { wall = C.ConcreteDark, material = M.Concrete, trim = C.Olive, trimMaterial = M.Metal }, {
+		front = { { -9, 7, 0, 9 }, { 8, 15, 3.6, 8.6 } },
+	}, { C.Concrete, M.Concrete })
+	Kit.Parapet(b, 14.3, 39, 29, 2.4, C.Olive, M.Metal, C.SteelDark)
+	local front = faces.front
+	Kit.OpenDoor(front, -9, 7, 9, C.Olive, -1)
+	for i = -3, 3 do -- The bars of the window.
+		front.box("Bar", 8 + i * 2.1, 6.1, -0.6, 0.35, 5, 0.35, C.SteelDark, M.Metal)
+	end
+	local grille = front.solid("Grille", 8, 6.1, -0.6, 15, 5, 0.3, C.SteelDark, M.Metal)
+	grille.Transparency, grille.CastShadow = 1, false
+	Kit.Emblem(front, 8, 12, 0.5, { -- A sight.
+		"...o...",
+		".ooooo.",
+		".o...o.",
+		"oo.o.oo",
+		".o...o.",
+		".ooooo.",
+		"...o...",
+	}, { o = C.Red })
+	Kit.WallLamp(front, -3.6, 9, 20)
+	Kit.WallLamp(front, -14.4, 9)
+	Kit.Sandbags(front, 8, 3, 14, 3, 0)
+	Kit.Crate(front, 17, 0, 4, 3.4, 12, C.Olive)
+	Kit.Barrel(front, -17, 0, 3, C.Olive)
+	Kit.Pipe(faces.left, 6, 1, 13)
+	Kit.AirConditioner(faces.right, 4, 10)
+
+	local inside = b.within("Inside")
+	local counter = Kit.Counter(inside, 2, -3, 20, 0, C.Olive)
+	for i = 0, 2 do
+		rifle(counter, -6 + i * 6, 3.9, 0.2, 0.8, Kit.Pick({ C.SteelDark, C.Dark }))
+	end
+	inside.solid("Rack", 0, 6.4, -12.4, 34, 8, 0.4, C.WoodDark, M.WoodPlanks)
+	for row = 0, 2 do
+		for i = 0, 3 do
+			rifle(inside, -12 + i * 8, 3.8 + row * 2.6, -12, Kit.Random(0.85, 1.05), shade(Kit.Pick({ C.SteelDark, C.Dark, C.Olive }), 0.1))
+		end
+	end
+	Kit.Lockers(inside, -17.2, 2, 5, 90, C.Olive)
+	Kit.Crate(inside, 15.6, 0.6, 6, 3.2, 8, C.Olive)
+	Kit.Crate(inside, 15.8, 3.8, 6, 2.4, 30, C.Olive)
+	Kit.Crate(inside, 12.4, 0.6, 8.4, 2.6, -14)
+	for i = 0, 5 do
+		inside.box("AmmoBox", 16.2, 1 + (i % 3) * 0.8, -2 - (i // 3) * 1.8, 1.4, 0.7, 1.5, C.Olive, M.Metal)
+	end
+	for _, x in ipairs({ -8, 8 }) do
+		Kit.CeilingLamp(inside, x, 13, -2, 26, 1)
+	end
+	spotFor(inside, "Armory", 2, -6.4)
+end
+
+------------------------------------------------------------------------------- Clinic
+
+function Buildings.Clinic(b)
+	local white = rgb(206, 202, 190)
+	local faces = Kit.Room(b, 34, 13, 28, { wall = white, material = M.Plaster, trim = C.Teal, trimMaterial = M.Wood }, {
+		front = { { 0, 7, 0, 9 }, { -11, 6, 4, 8.6 }, { 11, 6, 4, 8.6 } },
+	}, { rgb(172, 176, 170), M.SmoothPlastic })
+	Kit.Parapet(b, 13.3, 35, 29, 2, white, M.Plaster, C.Teal)
+	local front = faces.front
+	Kit.OpenDoor(front, 0, 7, 9, C.Teal, 1)
+	for _, x in ipairs({ -11, 11 }) do
+		Kit.OpenWindow(front, x, 6.3, 6, 4.6, C.Teal)
+		front.solid("Flowerbed", x, 1, 2, 8, 2, 2, C.Stone, M.Slate)
+		for i = -1, 1 do
+			Kit.Plant(front.model, "Bush", front.at(x + i * 2.4, 1.6, 2, turn(Kit.Random(0, 360))), 0.5)
+		end
+	end
+	front.box("Canopy", 0, 10, 2.6, 11, 0.5, 5.4, C.Teal, M.Wood)
+	for _, x in ipairs({ -5, 5 }) do
+		front.solid("Post", x, 5, 4.8, 0.5, 10, 0.5, C.WoodDark, M.Wood)
+	end
+	Kit.Emblem(front, 0, 14.2, 0.8, { -- A cross.
+		"..o..",
+		"..o..",
+		"ooooo",
+		"..o..",
+		"..o..",
+	}, { o = rgb(70, 160, 96) })
+	Kit.WallLamp(front, -5.4, 8, 18)
+	Kit.Ivy(faces.right, 8, 12, 6, 9)
+	Kit.Window(faces.left, 0, 7, 4, 4.6, "lit", C.Teal)
+	Kit.AirConditioner(faces.right, -6, 9)
+
+	local inside = b.within("Inside")
+	for _, side in ipairs({ -1, 1 }) do
+		for i = 0, 2 do
+			Kit.Bed(inside, side * 12, -9.6 + i * 7, side * -90, rgb(120, 160, 160))
+		end
+		for i = 0, 1 do -- Curtains.
+			inside.box("Curtain", side * 12, 5.4, -6.1 + i * 7, 7.4, 8, 0.2, rgb(176, 198, 194), M.Fabric)
+			inside.box("Rail", side * 12, 9.5, -6.1 + i * 7, 7.6, 0.25, 0.25, C.Steel, M.Metal)
+		end
+		Kit.CeilingLamp(inside, side * 8, 12, -1, 26, 1.1)
+	end
+	local counter = Kit.Counter(inside, 0, -6.6, 8, 0, white)
+	for i = 0, 3 do
+		counter.box("Bottle", -2.8 + i * 1.6, 4, 0, 0.5, Kit.Random(0.8, 1.2), 0.5, Kit.Pick({ C.Red, C.Teal, C.Mustard }), M.SmoothPlastic)
+	end
+	Kit.Shelves(inside, 0, -12.2, 9, 0, { white, C.Red, C.Teal })
+	inside.bar("Drip", v3(-8, 0.6, 7), v3(-8, 7.6, 7), 0.25, C.Steel, M.Metal)
+	inside.box("DripBag", -8, 7, 7.4, 0.8, 1.2, 0.4, rgb(180, 60, 56), M.SmoothPlastic)
+	Kit.Bench(inside, 8, 11.4, 0, 0.6)
+	spotFor(inside, "Clinic", 0, -9.2)
+end
+
+------------------------------------------------------------------------------- Canteen
+
+function Buildings.Canteen(b)
+	local faces = Kit.Room(b, 44, 13, 30, { wall = C.Wood, material = M.WoodPlanks, trim = C.WoodDark, trimMaterial = M.Wood }, {
+		front = { { 4, 8, 0, 9 }, { -11, 12, 3.4, 8.8 }, { 15.4, 7, 3.4, 8.8 } },
+	}, { C.WoodDark, M.WoodPlanks })
+	for _, z in ipairs({ -14.6, 14.6 }) do
+		b.gable("Gable", 0, 13.2, z, 44, 11, 0.8, C.Wood, M.WoodPlanks)
+	end
+	b.gableRoof("Roof", 0, 13.4, 0, 45, 11.4, 33, C.Rust, M.RoofShingles)
+	b.box("Chimney", -14, 21, -8, 3.4, 12, 3.4, C.Brick, M.Brick)
+	Kit.Smoke(b.box("ChimneyTop", -14, 27.2, -8, 4, 0.6, 4, C.ConcreteDark, M.Concrete), 1)
+	local front = faces.front
+	Kit.OpenDoor(front, 4, 8, 9, C.Red, 1)
+	Kit.OpenWindow(front, -11, 6.1, 12, 5.4, C.WoodDark)
+	Kit.OpenWindow(front, 15.4, 6.1, 7, 5.4, C.WoodDark)
+	Kit.Awning(front, -4, 12, 34, 10, C.Mustard, C.Cream)
+	for _, x in ipairs({ -20, -4, 12 }) do
+		front.solid("Post", x, 4, 9.6, 0.5, 8, 0.5, C.WoodDark, M.Wood)
+	end
+	Kit.Emblem(front, 0, 18, 0.6, { -- A bowl of soup.
+		"..w..w..",
+		"...w..w.",
+		"oooooooo",
+		"oooooooo",
+		".oooooo.",
+		"..oooo..",
+	}, { o = C.Mustard, w = C.Cream })
+	Kit.WallLamp(front, 9.6, 8, 20)
+	Kit.Table(front, -14, 5, 0)
+	Kit.Table(front, -4.6, 5.4, 4)
+	Kit.Barrel(front, 19, 0, 3, C.Rust)
+	Kit.Crate(front, 20, 0, 6.6, 3, 20)
+
+	local inside = b.within("Inside")
+	local bar = Kit.Counter(inside, -13, -6, 14, 90)
+	for i = 0, 4 do
+		Kit.Stool(inside, -10, -11 + i * 2.6)
+		bar.box("Bowl", -5 + i * 2.4, 3.7, 0.2, 0.9, 0.5, 0.9, Kit.Pick({ C.Cream, C.Rust }), M.SmoothPlastic)
+	end
+	inside.solid("Stove", -20, 2.4, -10, 3, 4, 4, C.SteelDark, M.Metal)
+	inside.tube("Pot", -20, 5.2, -10, 2.4, 1.6, C.Iron, M.Metal)
+	Kit.Fire(inside.box("Flame", -20, 4.4, -10, 1.4, 0.2, 1.4, rgb(255, 120, 40), M.Neon), 0.5)
+	inside.tube("Flue", -20, 9, -10, 1, 7, C.SteelDark, M.Metal)
+	Kit.Shelves(inside, -19.6, -2, 8, 90, { C.Rust, C.Cream, C.Mustard })
+	for _, at in ipairs({ { 2, -9 }, { 12, -8 }, { 13, 4 }, { -8, 9 } }) do
+		Kit.RoundTable(inside, at[1], at[2])
+	end
+	-- The fireplace.
+	inside.solid("Hearth", 20, 4, -4, 2.4, 7, 8, C.Brick, M.Brick)
+	inside.box("HearthHole", 18.75, 2.4, -4, 0.2, 3.6, 4.6, C.Dark, M.SmoothPlastic)
+	local embers = inside.box("Embers", 18.4, 0.9, -4, 1, 0.4, 3, rgb(255, 110, 40), M.Neon)
+	embers.CastShadow = false
+	Kit.Fire(embers, 1)
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = rgb(255, 150, 70), 22, 1.2
+	light.Parent = embers
+	Kit.Rug(inside, 13, -3, 8, 6, C.Red, 4)
+	Kit.CeilingLamp(inside, -8, 12, -4, 26, 0.9)
+	Kit.CeilingLamp(inside, 8, 12, 2, 26, 0.9)
+	spotFor(inside, "Canteen", -16.6, -6, 90)
+end
+
+------------------------------------------------------------------------------- Gym
+
+function Buildings.Gym(b)
+	local faces = Kit.Room(b, 38, 15, 28, { wall = C.Brick, material = M.Brick, trim = C.StoneDark, trimMaterial = M.Concrete }, {
+		front = { { 0, 10, 0, 10 } },
+	}, { C.WoodLight, M.WoodPlanks })
+	Kit.Parapet(b, 15.3, 39, 29, 2.2, C.Brick, M.Brick, C.StoneDark)
+	local front = faces.front
+	Kit.OpenDoor(front, 0, 10, 10, C.Red)
+	for _, x in ipairs({ -12, 12 }) do
+		Kit.Banner(front, x, 13, 4.4, 9, x < 0 and C.Red or C.Blue)
+	end
+	Kit.Emblem(front, 0, 15.4, 0.7, { -- Going up.
+		"...o...",
+		"..ooo..",
+		".ooooo.",
+		"ooooooo",
+		"..ooo..",
+		"..ooo..",
+	}, { o = C.Mustard })
+	Kit.WallLamp(front, -6.4, 9, 20)
+	Kit.WallLamp(front, 6.4, 9)
+	Kit.Window(faces.left, 0, 9, 8, 3, "lit")
+	Kit.Window(faces.right, 0, 9, 8, 3, "lit")
+
+	local inside = b.within("Inside")
+	inside.box("Mat", 0, 0.66, 1, 18, 0.14, 14, C.Blue, M.Fabric)
+	inside.box("Mat", 0, 0.7, 1, 15, 0.12, 11, C.Blue:Lerp(C.Cream, 0.3), M.Fabric)
+	for _, side in ipairs({ -1, 1 }) do
+		for i = 0, 1 do -- Punching bags.
+			local x, z = side * 13.4, -6 + i * 8
+			inside.bar("Chain", v3(x, 14, z), v3(x, 8.4, z), 0.2, C.SteelDark, M.Metal)
+			Kit.MakeSolid(inside.tube("Bag", x, 5.8, z, 2, 5.2, C.Red, M.Fabric))
+			inside.tube("Band", x, 7, z, 2.08, 0.5, C.Dark, M.Fabric)
+		end
+		Kit.CeilingLamp(inside, side * 7, 14, 1, 28, 1)
+	end
+	for i = 0, 3 do -- Weights.
+		local x = -9 + i * 3
+		local w = inside.within("Weights", x, 0.6, -12)
+		w.bar("Bar", v3(0, 1.4, -1.4), v3(0, 1.4, 1.4), 0.25, C.Steel, M.Metal)
+		for _, z in ipairs({ -1.2, 1.2 }) do
+			w.tube("Plate", 0, 1.4, z, 1.6 + i * 0.3, 0.4, C.Dark, M.Metal, LYING)
+		end
+	end
+	inside.solid("Rack", -4.5, 0.9, -12, 12, 0.8, 1.6, C.SteelDark, M.Metal)
+	for _, x in ipairs({ 7, 11 }) do -- Dummies.
+		local d = inside.within("Dummy", x, 0.6, -9, turn(Kit.Random(-20, 20)))
+		d.solid("Pole", 0, 2, 0, 0.6, 4, 0.6, C.WoodDark, M.Wood)
+		d.solid("Chest", 0, 4.2, 0, 2.2, 2.6, 1.2, C.Sandbag, M.Fabric)
+		d.ball("Head", 0, 6.2, 0, 1.5, C.Sandbag, M.Fabric)
+		d.box("Arms", 0, 4.8, 0, 4.4, 0.5, 0.5, C.WoodDark, M.Wood)
+	end
+	spotFor(inside, "Trainer", 0, -6)
+end
+
+------------------------------------------------------------------------------- The map
+
+-- What the map looks like from above, in four quarters: the two of the north and the two of the south
+-- (see tools/map/draw_map.py).
+local MAP_IMAGES = { "rbxassetid://73582601141889", "rbxassetid://134171929531828", "rbxassetid://101369056354079", "rbxassetid://139954122809706" }
+local INK = rgb(250, 240, 214)
+
+-- What is written over the map. x, y: shares of it.
+local function mapLabel(parent, text, x, y, height, color)
+	local pin = Instance.new("Frame")
+	pin.AnchorPoint = Vector2.new(0.5, 0.5)
+	pin.Position = UDim2.fromScale(x, y)
+	pin.Size = UDim2.fromScale(0.011, 0.011 * Plan.Aspect)
+	pin.Rotation = 45
+	pin.BackgroundColor3 = color or rgb(206, 60, 46)
+	pin.BorderSizePixel = 0
+	pin.Parent = parent
+	local pinEdge = Instance.new("UIStroke")
+	pinEdge.Color, pinEdge.Thickness = rgb(30, 22, 16), 2
+	pinEdge.Parent = pin
+	local label = Instance.new("TextLabel")
+	label.AnchorPoint = Vector2.new(0.5, 0)
+	label.Position = UDim2.fromScale(x, y + 0.016)
+	label.Size = UDim2.fromScale(0.2, height)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.SpecialElite
+	label.Text = text
+	label.TextColor3 = INK
+	label.TextScaled = true
+	label.ZIndex = 2
+	label.Parent = parent
+	local edge = Instance.new("UIStroke")
+	edge.Color, edge.Thickness, edge.Transparency = rgb(24, 18, 14), 2.5, 0.15
+	edge.Parent = label
+end
+
+-- The whole map, for everybody to see where things are.
+function Buildings.WorldMap(b)
+	local WIDTH = 72
+	local HEIGHT = WIDTH / Plan.Aspect
+	local LOW = 8
+	local middle, top = LOW + HEIGHT / 2, LOW + HEIGHT
+	b.solid("Base", 0, 1.2, 0, WIDTH + 14, 2.4, 12, C.StoneDark, M.Slate)
+	b.solid("Base", 0, 3, -1, WIDTH + 10, 2.4, 8, C.Stone, M.Slate)
+	b.solid("Step", 0, 0.5, 8, WIDTH - 10, 1, 4, C.Stone, M.Slate)
+	b.solid("Back", 0, middle, -1.2, WIDTH + 3, HEIGHT + 3, 1.4, C.WoodDark, M.WoodPlanks)
+	for _, x in ipairs({ -1, 1 }) do
+		local post = x * (WIDTH / 2 + 2.6)
+		b.solid("Post", post, (top + 6) / 2, -1, 3.2, top + 6, 3.2, C.WoodDark, M.Wood)
+		b.solid("PostFoot", post, 3.6, -1, 5.4, 7.2, 5.4, C.StoneDark, M.Slate)
+		b.pyramid("PostTop", post, top + 6, -1, 5, 3, C.RoofGreen, M.RoofShingles)
+		for _, y in ipairs({ LOW + 2, top - 2 }) do
+			b.box("Iron", post, y, -1, 3.6, 1.2, 3.6, C.SteelDark, M.CorrodedMetal)
+		end
+		b.bar("Prop", v3(post, top * 0.7, -2), v3(post, 0, -18), 1.6, C.WoodDark, M.Wood)
+		b.box("Frame", x * (WIDTH / 2 + 0.5), middle, -0.3, 1.2, HEIGHT + 2, 1, C.Wood, M.Wood)
+	end
+	for _, y in ipairs({ LOW - 0.5, top + 0.5 }) do
+		b.box("Frame", 0, y, -0.3, WIDTH + 2, 1.2, 1, C.Wood, M.Wood)
+	end
+	b.box("Eave", 0, top + 4.4, 0.6, WIDTH + 12, 0.6, 7, C.RoofGreen, M.RoofShingles, turn(0, 14))
+	for i = -3, 3 do
+		local x = i * WIDTH / 7
+		b.bar("LampArm", v3(x, top + 3.6, 0), v3(x, top + 2.4, 4.6), 0.3, C.SteelDark, M.Metal)
+		Kit.NightLight(b.box("Lamp", x, top + 2, 4.8, 2.4, 0.6, 1.2, rgb(214, 196, 160), M.SmoothPlastic), C.Glow, i % 2 == 0 and 40 or nil, 1.4)
+	end
+	for i = -1, 1, 2 do
+		Kit.LampPost(b, i * 30, 11, 180)
+		Kit.Bench(b, i * 18, 15, 0)
+	end
+
+	local sheet = b.box("Map", 0, middle, -0.3, WIDTH, HEIGHT, 0.6, rgb(150, 140, 110), M.SmoothPlastic)
+	sheet.CastShadow = false
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Back
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 18
+	gui.LightInfluence = 0.25
+	gui.MaxDistance = 700
+	gui.Parent = sheet
+	for i, image in ipairs(MAP_IMAGES) do
+		local quarter = Instance.new("ImageLabel")
+		quarter.BorderSizePixel = 0
+		quarter.BackgroundTransparency = 1
+		quarter.Position = UDim2.fromScale((i - 1) % 2 / 2, (i - 1) // 2 / 2)
+		quarter.Size = UDim2.fromScale(0.5, 0.5)
+		quarter.Image = image
+		quarter.ScaleType = Enum.ScaleType.Stretch
+		quarter.ZIndex = 0
+		quarter.Parent = gui
+	end
+	local size = Plan.HIGH - Plan.LOW
+	for _, place in pairs(Plan.PLACES) do
+		if place.title then
+			local share = (place.at - Plan.LOW) / size
+			mapLabel(gui, place.title, share.X, share.Y, 0.032)
+		end
+	end
+	local here = -Plan.LOW / size
+	mapLabel(gui, "YOU ARE HERE", here.X, here.Y, 0.045, rgb(255, 206, 84))
+end
+
 
 function Buildings.WaterTower(b)
 	local height, corners = 24, { v3(-1, 0, -1), v3(1, 0, -1), v3(1, 0, 1), v3(-1, 0, 1) }

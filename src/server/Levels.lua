@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DayCycle = require(Shared:WaitForChild("DayCycle"))
 local LevelCatalog = require(Shared:WaitForChild("LevelCatalog"))
+local Perks = require(Shared:WaitForChild("Perks"))
 local Combat = require(script.Parent.Combat)
 local Crates = require(script.Parent.Crates)
 local Drops = require(script.Parent.Drops)
@@ -44,28 +45,31 @@ local function addStat(player, id, amount)
 	end
 end
 
-local function addXp(player, rewardId)
+-- times: the usual amount, if it is not that.
+local function addXp(player, rewardId, times)
 	local data = dataOf(player)
 	if not data then
 		return
 	end
 	local before = LevelCatalog.Read(data.xp)
-	data.xp += LevelCatalog.XpOf(rewardId)
+	data.xp += math.round(LevelCatalog.XpOf(rewardId) * (times or 1))
 	player:SetAttribute("Xp", data.xp)
 	local level = LevelCatalog.Read(data.xp)
 	if level > before then
 		task.delay(NEWS_DELAY, function()
-			PlayerInventory.Notify(player, ("You are now level %d!"):format(level), true)
+			local points = LevelCatalog.TraitPoints(level) - LevelCatalog.TraitPoints(before)
+			PlayerInventory.Notify(player, ("You are now level %d!   +%d trait points"):format(level, points), true)
 		end)
 	end
 end
 
 local function onKill(player, zombie, how)
 	addStat(player, "Kills")
-	addXp(player, "Kill")
+	local times = 1 + Perks.Share(player, "Instinct")
+	addXp(player, "Kill", times)
 	if how.isHead then
 		addStat(player, "HeadKills")
-		addXp(player, "HeadKill")
+		addXp(player, "HeadKill", times)
 	end
 	if how.isMelee then
 		addStat(player, "MeleeKills")
@@ -76,7 +80,7 @@ local function onKill(player, zombie, how)
 	if zombie:GetAttribute("Kind") == "Juggernaut" then
 		for _, hunter in ipairs(how.hunters) do
 			addStat(hunter, "Juggernauts")
-			addXp(hunter, "Juggernaut")
+			addXp(hunter, "Juggernaut", 1 + Perks.Share(hunter, "Instinct"))
 		end
 	end
 end

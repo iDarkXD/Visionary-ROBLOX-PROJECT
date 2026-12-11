@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local HeldItem = require(Shared:WaitForChild("HeldItem"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
+local Perks = require(Shared:WaitForChild("Perks"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local Inputs = require(script.Parent:WaitForChild("Inputs"))
 local ViewModel = require(script.Parent:WaitForChild("ViewModel"))
@@ -54,7 +55,7 @@ local function setLens(held, isOn)
 	end
 end
 
-local function newLamp(held)
+local function newLamp(held, owner)
 	local attachment = Instance.new("Attachment")
 	attachment.Name = "Flashlight"
 	for _, properties in ipairs(LIGHTS) do
@@ -63,6 +64,9 @@ local function newLamp(held)
 		for name, value in pairs(properties) do
 			light[name] = value
 		end
+		local farther = 1 + Perks.Share(owner, "Long Beam")
+		light.Range *= farther
+		light.Brightness *= farther
 		light.Parent = attachment
 	end
 	attachment.Parent = workspace.Terrain
@@ -89,7 +93,7 @@ local function update(deltaTime)
 				if lamp then
 					lamp.attachment:Destroy()
 				end
-				lamp = newLamp(held)
+				lamp = newLamp(held, other)
 				lamps[character] = lamp
 			end
 			local aim = aimOf(character, held, head)

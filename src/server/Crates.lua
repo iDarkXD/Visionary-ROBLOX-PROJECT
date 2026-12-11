@@ -25,6 +25,8 @@
 
 	Each client animates all of it following these attributes (the times are the server's):
 		of the chest       Opening  since when somebody is breaking it open (see ChestEffects)
+		                   OpeningSpeed  times the usual one
+		                   Seconds  what it takes to open it
 		                   Open     it has been opened
 		                   IsBag    it is searched, rather than broken open
 		                   Key      the name of its container in the inventory
@@ -41,6 +43,7 @@ local HeldItem = require(Shared:WaitForChild("HeldItem"))
 local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local LootChest = require(Shared:WaitForChild("LootChest"))
+local Perks = require(Shared:WaitForChild("Perks"))
 local HeldItems = require(script.Parent.HeldItems)
 local LootTable = require(script.Parent.LootTable)
 local PlayerInventory = require(script.Parent.PlayerInventory)
@@ -129,10 +132,13 @@ local function setHolding(crate, player, holding)
 		return
 	end
 	crate.holding[player] = holding and workspace:GetServerTimeNow() or nil
-	local first
-	for _, since in pairs(crate.holding) do
-		first = math.min(since, first or since)
+	local first, opener
+	for other, since in pairs(crate.holding) do
+		if not first or since < first then
+			first, opener = since, other
+		end
 	end
+	crate.chest:SetAttribute("OpeningSpeed", opener and 1 / Perks.OpenSeconds(opener, 1) or nil)
 	crate.chest:SetAttribute("Opening", first)
 	updatePrying(player)
 end
@@ -221,7 +227,7 @@ local function open(crate, player)
 		return
 	end
 	if not crate.contents then
-		fill(crate, LootTable.Roll(crate.rarity))
+		fill(crate, LootTable.Roll(crate.rarity, player))
 	end
 	crate.openedAt = os.clock()
 	crate.chest:SetAttribute("Open", true)
@@ -273,7 +279,7 @@ local function onSearch(player, chest, starting)
 	local search = {}
 	list[crate] = search
 	setHolding(crate, player, true)
-	task.delay(crate.seconds, function()
+	task.delay(Perks.OpenSeconds(player, crate.seconds), function()
 		if list[crate] == search then
 			stopSearching(player, crate)
 			if crates[chest] == crate and isNear(player, crate) then
@@ -341,6 +347,7 @@ local function add(chest, options)
 	prompt.Parent = hitbox
 	crates[chest] = crate
 	chest:SetAttribute("IsBag", crate.isBag or nil)
+	chest:SetAttribute("Seconds", crate.seconds)
 	chest:SetAttribute("Key", crate.key)
 	CollectionService:AddTag(chest, LootChest.TAG) -- For the list of those nearby.
 end

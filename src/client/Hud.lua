@@ -238,7 +238,7 @@ local function addBars(panel)
 		if burden then
 			local state = InventoryClient.Get()
 			burdenText.Text = ('%s\n<font size="11">%.1f / %s</font>'):format(burden.text,
-				InventoryLayout.GetTotalWeight(state) / 1000, UiKit.kilos(InventoryLayout.GetCapacity(state.Equipment)))
+				InventoryLayout.GetTotalWeight(state) / 1000, UiKit.kilos(InventoryLayout.GetCapacity(state.Equipment, player)))
 			burdenText.TextColor3 = burden.color
 			burdenText.Position = UDim2.fromOffset(0, isTouch and -70 or -38)
 		end

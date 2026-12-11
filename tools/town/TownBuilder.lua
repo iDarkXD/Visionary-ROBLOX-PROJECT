@@ -1,16 +1,19 @@
 --[[
-	Builds the town, the centre of the map: Workspace.Town, its terrain and the light of the world.
+	Builds the town, the centre of the map: Workspace.Town and the light of the world.
 	Studio tool: the game does not run it, and running it again discards hand edits to the model.
 
-	To use (Studio, edit mode): put the files of this folder in ModuleScripts, all of them in the same
-	place, and run require(TownBuilder).Install(). It takes some seconds.
+	To use (Studio, edit mode): put the folder "tools" in ModuleScripts and run
+	require(town.TownBuilder).Install(). It takes some seconds. Its ground is drawn with that of the
+	map (see map.MapBuilder).
 
 	What the game looks for in it:
 		SafeSpawn        where players appear (see TestWorld)
 		tag "SafeZone"   volumes in which nobody gets hurt (see TestWorld)
-		tag "Shop", "Missions"   where those whom the players talk to stand (see Townsfolk)
-		tag "Vault"      the vault of the town hall (see Vault)
+		tag "Vault"      the vaults of the town hall (see Vault)
 		tag "NightLight" what is lit at night (see NightLights)
+		tags "Target", "ShootingRange"   those of the shooting range (see ShootingRange)
+		where people stand (see Townsfolk): tags "Shop", "Armory", "Clinic" and "Canteen" (see Shop),
+		"Missions" (see Missions), and those of Neighbors
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -21,46 +24,65 @@ local Buildings = require(script.Parent.TownBuildings)
 local Ground = require(script.Parent.TownGround)
 local Outside = require(script.Parent.TownOutside)
 local Plaza = require(script.Parent.TownPlaza)
+local Quarter = require(script.Parent.TownQuarter)
 local Walls = require(script.Parent.TownWalls)
 
 local Builder = {}
 
--- TODO: decision pending (where the town goes in the final map). In multiples of 4, the size of the
--- cells of the terrain. The north of the map is towards -X, which is where the camera of the menu
--- looks (see MenuTerrain): whoever comes from it finds the town hall in front.
+-- The middle of the map. In multiples of 4, the size of the cells of the terrain. The north of the map
+-- is towards -X, which is where the camera of the menu looks (see MenuTerrain): whoever comes from it
+-- finds the town hall in front.
 local ORIGIN = CFrame.new(0, 24, 2500) * CFrame.Angles(0, math.pi / 2, 0)
+Builder.ORIGIN = ORIGIN
 
--- TODO: decision pending (how far the safe zone reaches). Up to just outside the gates.
-local SAFE_RADIUS = 158
-local SAFE_LOW, SAFE_HIGH = -8, 76
+-- TODO: decision pending (how far the safe zone reaches). Up to just outside the walls.
+local SAFE_RADIUS = 279
+local SAFE_LOW, SAFE_HIGH = -8, 90
 
-local SPAWN = Vector3.new(14, 0, 56) -- It looks to the north, at the town hall.
+local SPAWN = Vector3.new(0, 0, 122) -- It looks to the north, at the town hall.
 
 -- What there is around the square: its direction (degrees from the north, clockwise) and how far it is.
 local PLOTS = {
-	{ Buildings, "TownHall", 0, 125 },
-	{ Buildings, "ShootingRange", 51, 131 },
-	{ Buildings, "GeneralStore", 74.6, 132 },
-	{ Buildings, "Missions", 114, 138 },
-	{ Buildings, "Arcade", 247, 135 },
-	{ Buildings, "Refuge", 300, 120 },
-	{ Buildings, "WaterTower", 317.6, 143 },
-	{ Buildings, "Workshop", 329, 136 },
-	{ Walls, "NorthGate", Ground.ROADS.North, 132 },
-	{ Walls, "EastGate", Ground.ROADS.East, 136 },
-	{ Walls, "MainGate", Ground.ROADS.South, 122 },
-	{ Walls, "WestGate", Ground.ROADS.West, 136 },
-	{ Walls, "Containers", 31, 131 },
-	{ Walls, "Concrete", 317.6, 133, 2, 13.6 },
-	{ Walls, "Concrete", 338, 134, 2, 8.6 },
-	{ Walls, "Palisade", 65.4, 132, 9 },
-	{ Walls, "Palisade", 130.4, 136, 16.4 }, { Walls, "Palisade", 137.2, 136, 16.4 }, { Walls, "Palisade", 144, 136, 16.4 },
-	{ Walls, "Palisade", 150.8, 136, 16.4 }, { Walls, "Palisade", 157.6, 136, 16.4 },
-	{ Walls, "Palisade", 202.4, 136, 15.8 }, { Walls, "Palisade", 208.9, 136, 15.8 }, { Walls, "Palisade", 215.4, 136, 15.8 },
-	{ Walls, "Palisade", 221.9, 136, 15.8 }, { Walls, "Palisade", 228.5, 136, 15.8 },
-	{ Kit, "Watchtower", 144, 125, 17 },
-	{ Kit, "Watchtower", 215.4, 125, 17, Kit.Colors.Purple },
+	{ Buildings, "TownHall", 0, 243 },
+	{ Walls, "Containers", 15.5, 251 },
+	{ Walls, "NorthGate", Ground.GATES.North, 251 },
+	{ Buildings, "ShootingRange", 37, 250 },
+	{ Buildings, "Workshop", 49, 247 },
+	{ Quarter, "House", 57, 241, 3 },
+	{ Buildings, "GeneralStore", 66.5, 251 },
+	{ Quarter, "House", 76, 241, 1, true },
+	{ Walls, "EastGate", Ground.GATES.East, 255 },
+	{ Quarter, "Library", 104, 246 },
+	{ Buildings, "Missions", 119, 256 },
+	{ Buildings, "Armory", 132, 244 },
+	{ Buildings, "Clinic", 143.5, 244 },
+	{ Quarter, "Chapel", 155.5, 251 },
+	{ Walls, "MainGate", Ground.GATES.South, 240 },
+	{ Buildings, "Canteen", 200, 245 },
+	{ Quarter, "House", 211, 241, 4 },
+	{ Buildings, "Gym", 221, 244 },
+	{ Buildings, "Arcade", 237, 253 },
+	{ Quarter, "House", 250, 241, 2, true },
+	{ Quarter, "House", 258, 241, 5 },
+	{ Walls, "WestGate", Ground.GATES.West, 255 },
+	{ Buildings, "Refuge", 290, 256 },
+	{ Quarter, "Farm", 306, 252 },
+	{ Buildings, "WorldMap", 328, 245 },
+	{ Buildings, "WaterTower", 342, 272 },
+	{ Walls, "Concrete", 328, 267, 8, 13.6 },
+	{ Kit, "Watchtower", 13, 268, 20 },
+	{ Kit, "Watchtower", 82.4, 252, 17 },
+	{ Kit, "Watchtower", 164.4, 251, 17 },
+	{ Kit, "Watchtower", 281.4, 253, 17, Kit.Colors.Purple },
 }
+
+-- What the palisades close between them: from one direction to another.
+local GAPS = {
+	{ 10, 13 }, { 18, 21.3 }, { 25.5, 30 }, { 44, 46 }, { 52, 53.8 }, { 60.2, 62.4 }, { 70.6, 72.8 }, { 79.2, 85.5 }, { 97.4, 99.1 },
+	{ 108.9, 112 }, { 124.2, 127.4 }, { 136.6, 139.4 }, { 147.6, 150.5 }, { 160.5, 168.6 }, { 191.4, 194.7 }, { 205.3, 207.8 }, { 214.2, 216.4 },
+	{ 225.6, 228.8 }, { 245.2, 246.8 }, { 253.2, 254.8 }, { 261.2, 264.4 }, { 279.5, 283.5 }, { 296.5, 299.9 }, { 312.1, 316.4 }, { 339.6, 350 },
+}
+local GAP_DISTANCE, GAP_PIECE = 262, 18
 
 -- The light of the day. The other hours are DayNight's.
 local LIGHT = {
@@ -122,15 +144,6 @@ local function addSafeZone(parent)
 	end
 end
 
--- Nobody falls off the edge of the world.
-local function addEdge(parent)
-	local SIDES, HEIGHT = 24, 220
-	local width = 2 * Ground.EDGE * math.tan(math.pi / SIDES) + 2
-	for i = 0, SIDES - 1 do
-		newPart("Part", parent, "Edge", Vector3.new(width, HEIGHT, 2), spot(i * 360 / SIDES, Ground.EDGE) * CFrame.new(0, HEIGHT / 2 - 30, 0))
-	end
-end
-
 local function apply(instance, properties)
 	for name, value in pairs(properties) do
 		instance[name] = value
@@ -156,8 +169,6 @@ function Builder.Install()
 		old:Destroy()
 	end
 	Kit.Prepare()
-	Ground.Clear(ORIGIN)
-	Ground.Draw(ORIGIN)
 
 	local town = Instance.new("Model")
 	town.Name = "Town"
@@ -173,6 +184,15 @@ function Builder.Install()
 		from[name](Kit.Brush(Kit.Group(town, name), spot(direction, distance)), table.unpack(plot, 5))
 		task.wait()
 	end
+	Kit.Seed(40)
+	for _, gap in ipairs(GAPS) do
+		local length = math.rad(gap[2] - gap[1]) * GAP_DISTANCE
+		local count = math.ceil(length / GAP_PIECE)
+		for i = 1, count do
+			local direction = gap[1] + (gap[2] - gap[1]) * (i - 0.5) / count
+			Walls.Palisade(Kit.Brush(Kit.Group(town, "Palisade"), spot(direction, GAP_DISTANCE)), length / count)
+		end
+	end
 
 	Kit.Seed(5)
 	Outside.Draw(Kit.Brush(Kit.Group(town, "Outside"), ORIGIN))
@@ -180,7 +200,6 @@ function Builder.Install()
 	local rules = Kit.Group(town, "Rules")
 	addSpawn(rules)
 	addSafeZone(rules)
-	addEdge(rules)
 	Builder.Light()
 	town.Parent = workspace
 	return town

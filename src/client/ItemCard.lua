@@ -10,9 +10,12 @@
 		card:Hide()
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local ItemCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemCatalog"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
+local Perks = require(Shared:WaitForChild("Perks"))
 local ItemIcon = require(script.Parent:WaitForChild("ItemIcon"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 
@@ -89,7 +92,7 @@ local function factsOf(entry)
 		table.insert(facts, 1, "x" .. entry.amount)
 	end
 	if loaded then
-		table.insert(facts, ("%d/%d"):format(loaded, item.attack.magazine))
+		table.insert(facts, ("%d/%d"):format(loaded, Perks.Magazine(Players.LocalPlayer, item.attack)))
 	end
 	if item.pockets then
 		table.insert(facts, ("+%d slots, %d kg"):format(item.pockets, item.holds / 1000))
