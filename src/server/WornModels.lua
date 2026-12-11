@@ -18,6 +18,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Body = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Body"))
+local ItemCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemCatalog"))
 
 local WornModels = {}
 
@@ -441,7 +442,8 @@ end
 
 function WornModels.Stow(itemId, placeName)
 	local place = PLACES[placeName]
-	return fromItemModel(itemId, WEAPON_SCALE, place.limb, place.at)
+	local item = ItemCatalog.ITEMS[itemId]
+	return fromItemModel(itemId, WEAPON_SCALE * (item and item.scale or 1), place.limb, place.at)
 end
 
 function WornModels.Attach(model, character)

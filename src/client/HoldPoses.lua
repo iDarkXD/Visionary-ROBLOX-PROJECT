@@ -200,6 +200,56 @@ HoldPoses.Pistol = {
 	},
 }
 
+-- Launchers, on the right shoulder: their tubes go behind the hand that holds them, so held like
+-- a rifle they would go through the chest. To reload, a rocket from the belt into the muzzle.
+HoldPoses.Shoulder = {
+	twoHands = true,
+	twist = -15,
+	under = 0.15,
+	kick = 2,
+	sightAt = 1,
+	body = {
+		rest = at(0.95, 0.02, -0.5, -12, 6),
+		aim = at(0.95, 0.12, -0.55),
+		run = at(0.9, -0.05, -0.35, -28, 14),
+		low = at(0.75, -0.05, -1),
+	},
+	view = {
+		rest = at(0.75, -0.55, -0.35, 0, 2),
+		run = at(0.7, -0.65, -0.3, -10, 10, 6),
+	},
+	reload = {
+		soft = true,
+		body = {
+			{ 0, at(0.95, 0.02, -0.5, -12, 6) },
+			{ 0.15, at(0.9, -0.1, -0.6, -8, 10, -10) },
+			{ 0.62, at(0.9, -0.12, -0.6, -10, 10, -12) },
+			{ 0.68, at(0.9, -0.06, -0.6, -4, 10, -8), HARD },
+			{ 0.85, at(0.92, -0.04, -0.55, -8, 8, -4) },
+			{ 1, at(0.95, 0.02, -0.5, -12, 6) },
+		},
+		view = {
+			{ 0, at(0.75, -0.55, -0.35, 0, 2) },
+			{ 0.15, at(0.7, -0.6, -0.45, -6, 8, -10) },
+			{ 0.62, at(0.7, -0.62, -0.45, -8, 8, -12) },
+			{ 0.68, at(0.7, -0.57, -0.45, -3, 8, -8), HARD },
+			{ 0.85, at(0.73, -0.56, -0.4, -2, 4, -4) },
+			{ 1, at(0.75, -0.55, -0.35, 0, 2) },
+		},
+		left = {
+			{ 0, "Support" },
+			{ 0.2, BELT },
+			{ 0.36, BELT },
+			{ 0.55, "Feed" },
+			{ 0.66, "Feed", HARD },
+			{ 0.85, "Support" },
+			{ 1, "Support" },
+		},
+		out = { 0.3, 0.66 },
+		sounds = { { 0.66, "MagIn" } },
+	},
+}
+
 HoldPoses.Melee = {
 	twist = 0,
 	body = {

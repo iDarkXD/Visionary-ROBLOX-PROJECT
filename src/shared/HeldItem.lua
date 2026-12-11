@@ -47,7 +47,8 @@ function HeldItem.New(itemId)
 	if not template or not item then
 		return nil
 	end
-	local scale = item.grip and WEAPON_SCALE or ITEM_SCALE
+	-- `scale` of the item: for the models that would be too big in the hands at the usual one.
+	local scale = (item.grip and WEAPON_SCALE or ITEM_SCALE) * (item.scale or 1)
 	local grip = (item.grip or Vector3.zero) * scale
 
 	local held = Instance.new("Model")

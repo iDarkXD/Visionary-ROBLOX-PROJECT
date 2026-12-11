@@ -33,6 +33,7 @@ ItemCatalog.CATEGORIES = { "Weapons", "Gear", "Ammo", "Medical", "Supplies", "Sp
 --   use      { seconds, health?, stamina? }: how long it takes to use, and what it gives back
 --   hold     how it is held: a name of HoldPoses, on the client
 --   grip     where the right hand holds it, if it is held like a weapon (see below)
+--   scale    times its model is made bigger or smaller in the hands, 1 if it does not say
 --   light    it gives light, when the player attacks with it (see Flashlight, on the client)
 -- And weapons, what `weapon` takes below.
 local function item(name, category, rarity, description, extra)
@@ -45,7 +46,8 @@ end
 
 -- `points` are of its model: where the right hand holds it (grip), where the left one does
 -- (support), where the bullets come out (muzzle), where they are put in (feed) and what the player
--- aims with (sight). `attack` has:
+-- aims with (sight). They may also have `scale` (see `item`), and then the points are those of
+-- the model at its own size: they are scaled with it. `attack` has:
 --   damage, seconds    of each hit, and from one attack to the next
 --   reach              studs
 -- And if it shoots:
@@ -66,6 +68,7 @@ local function weapon(slot, hold, points, attack)
 		muzzle = points.muzzle,
 		feed = points.feed,
 		sight = points.sight,
+		scale = points.scale,
 		attack = attack,
 	}
 end
