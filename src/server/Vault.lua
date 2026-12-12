@@ -57,9 +57,17 @@ local function add(model)
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = hitbox
 	prompt.Triggered:Connect(function(player)
+		local character = player.Character
+		if not character or not isNear(player, hitbox) then return end
+		local started = workspace:GetServerTimeNow()
+		character:SetAttribute("VaultDoorSeconds", DOOR_SECONDS)
+		character:SetAttribute("VaultOpening", started)
+		character:SetAttribute("VaultClosing", nil)
 		vault.openedAt = os.clock()
 		model:SetAttribute("Open", true)
 		task.wait(DOOR_SECONDS)
+		if character ~= player.Character or character:GetAttribute("VaultOpening") ~= started then return end
+		character:SetAttribute("VaultOpening", nil)
 		if isNear(player, hitbox) then
 			PlayerInventory.OpenVault(player, hitbox)
 		end

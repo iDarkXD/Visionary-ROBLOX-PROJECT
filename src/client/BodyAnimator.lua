@@ -1,8 +1,13 @@
 --[[
 	BodyAnimator (ModuleScript, client only)
 
-	Moves the bodies of everybody, players and zombies, on each client. Nothing is recorded: every
-	frame it puts the feet on the ground, the hands on what they hold and the weight where it goes.
+	Moves the bodies of everybody, players and zombies, on each client: with the animations of
+	AnimationCatalog (which ones, see BodyChoices), and over them what is not recorded:
+		- the legs of the walks under the animations of weapons, which move the whole body (LegPoses)
+		- the chest and the head, to where it looks
+		- the hands on what it holds, if no animation holds it
+	If no animation plays on it, it is all done here: the feet on the ground, the hands on what it
+	holds and the weight where it goes.
 
 		BodyAnimator.Start()
 		BodyAnimator.Attack(character)  -- It just shot, or struck, with what it holds.
@@ -18,7 +23,8 @@
 
 	The people of the town, with the tag "Person", are moved too (see Townsfolk).
 
-	Animations played on the character's Animator win over this, in the joints that they move.
+	The local player's character plays its animations on this client, and everybody sees them;
+	the other players' characters, on theirs.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -27,15 +33,22 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AnimationCatalog = require(Shared:WaitForChild("AnimationCatalog"))
 local Body = require(Shared:WaitForChild("Body"))
 local HeldItem = require(Shared:WaitForChild("HeldItem"))
+local BodyChoices = require(script.Parent:WaitForChild("BodyChoices"))
+local BodyTracks = require(script.Parent:WaitForChild("BodyTracks"))
+local Effects = require(script.Parent:WaitForChild("Effects"))
 local HoldPoses = require(script.Parent:WaitForChild("HoldPoses"))
 local Keyframes = require(script.Parent:WaitForChild("Keyframes"))
+local LegPoses = require(script.Parent:WaitForChild("LegPoses"))
 local Movement = require(script.Parent:WaitForChild("Movement"))
 local Spring = require(script.Parent:WaitForChild("Spring"))
+local WeaponParts = require(script.Parent:WaitForChild("WeaponParts"))
 
 local BodyAnimator = {}
 
+local ANIMATIONS = AnimationCatalog.ANIMATIONS
 local ZOMBIE_TAG, PERSON_TAG = "Zombie", "Person"
 local RANGE = 250 -- Studs from the camera; farther bodies stay still.
 local TURN = 2 * math.pi
@@ -169,6 +182,7 @@ end
 local function updateState(body, now, deltaTime)
 	local root, weights = body.root, body.weights
 	local stance = stanceOf(body.character)
+	body.stance = stance
 	for _, name in ipairs(STANCES) do
 		ease(weights, name, stance == name and 1 or 0, STANCE_RESPONSE, deltaTime)
 	end
@@ -215,6 +229,8 @@ end
 local function updateHeld(body, now, deltaTime)
 	local model = HeldItem.Of(body.character)
 	if model ~= body.held then
+		if body.held and body.held.Parent then WeaponParts.Rest(body.held) end
+		body.motionName, body.motionSeconds = nil, nil
 		body.held, body.grip, body.heldSince = model, nil, now
 		body.leftHand, body.magazineOut = nil, nil
 	end
@@ -445,24 +461,8 @@ local function poseHead(body, chest)
 	return CFrame.fromAxisAngle(axis, math.min(angle, MAX_NECK))
 end
 
--- Whether some animation is playing on it.
-local function isAnimated(body)
-	local tracks = body.tracks
-	for i = #tracks, 1, -1 do
-		if not tracks[i].IsPlaying then
-			table.remove(tracks, i)
-		end
-	end
-	return #tracks > 0
-end
-
 local function apply(body, name, pose)
-	local joint = body.joints[name]
-	-- If its transform is not the one it was given, an animation is moving it.
-	if body.animated and joint.Transform ~= body.applied[name] then
-		return
-	end
-	body.applied[name] = Body.Pose(joint, pose, body.scale)
+	Body.Pose(body.joints[name], pose, body.scale)
 end
 
 local function applyLimb(body, name, pose)
@@ -479,6 +479,192 @@ local function withinReach(chest, pose)
 	return excess > 0 and pose + offset.Unit * excess or pose
 end
 
+------------------------------------------------------------------------------- Over the animations
+
+local LEG_JOINTS = { "Root", "RightHip", "RightKnee", "RightAnkle", "LeftHip", "LeftKnee", "LeftAnkle" }
+
+-- A joint of one of LegPoses, at that time of it.
+local function legPose(poses, joint, seconds)
+	local times, keys = poses.times, poses[joint]
+	seconds = math.clamp(seconds, 0, poses.length)
+	local low, high = 1, #times
+	while high - low > 1 do
+		local middle = (low + high) // 2
+		if times[middle] <= seconds then
+			low = middle
+		else
+			high = middle
+		end
+	end
+	local span = times[high] - times[low]
+	return keys[low]:Lerp(keys[high], span > 0 and math.clamp((seconds - times[low]) / span, 0, 1) or 0)
+end
+
+-- Under an animation of a weapon, which moves the whole body, the legs go on walking (or crouching).
+local function keepLegs(body, walks, amount)
+	local total = 0
+	for _, walk in ipairs(walks) do
+		total += walk.weight
+	end
+	if total < 0.01 then
+		return
+	end
+	amount *= math.min(1, total)
+	for _, joint in ipairs(LEG_JOINTS) do
+		local pose, sum = nil, 0
+		for _, walk in ipairs(walks) do
+			local one = legPose(LegPoses[walk.name], joint, walk.seconds)
+			sum += walk.weight
+			pose = pose and pose:Lerp(one, walk.weight / sum) or one
+		end
+		local motor = body.joints[joint]
+		pose = pose.Rotation + pose.Position * body.scale
+		motor.Transform = motor.Transform:Lerp(pose, amount)
+	end
+end
+
+-- These five clips start on the right heel. Keep the recorded upper body and
+-- rhythm, but solve the short block legs against the floor. Average the cycle
+-- on a circle so a crossfade through frame zero doesn't switch feet.
+local function groundStride(body, walks)
+	local x, y, running = 0, 0, 0
+	for _, walk in ipairs(walks) do
+		if BodyTracks.Strides[walk.name] then
+			local angle = TURN * walk.seconds / LegPoses[walk.name].length
+			x += math.cos(angle) * walk.weight
+			y += math.sin(angle) * walk.weight
+			if walk.name == "Jugador_Correr" then
+				running += walk.weight
+			end
+		end
+	end
+	local weight = math.min(1, math.sqrt(x*x + y*y))
+	if weight < 0.01 then return end
+	local phase = math.atan2(y, x) / TURN
+	local run = math.min(1, running / weight)
+	local root = body.joints.Root
+	local contact = math.cos(phase * TURN * 2)
+	local drop = lerp(0.17 + 0.08 * contact, 0.15 + 0.09 * math.sin(phase * TURN * 2), run)
+	local transform = root.Transform
+	root.Transform = transform + Vector3.yAxis * (-drop * body.scale - transform.Y) * weight
+	transform = root.Transform
+	local hips = HIPS * (transform.Rotation + transform.Position / body.scale) * HIPS:Inverse()
+	local direction = body.direction
+	local lateral = math.abs(direction.X)
+	local stride = lerp(0.84, 1.05, run) * (1 - 0.48 * lateral)
+	for _, side in ipairs({1, -1}) do
+		local along, lift = stepAt(phase + (side == 1 and 0 or 0.5), lerp(0.5, 0.34, run))
+		local sole = Vector3.new(side * 0.5, GROUND + lift * lerp(0.29, 0.65, run), 0)
+			+ direction * (along * stride)
+		local pose = plant(hips, side, sole, body.heading * 0.35, lift * direction.Z * lerp(15, 32, run))
+		local limb = Body.LIMBS[side == 1 and "RightLeg" or "LeftLeg"]
+		for i, joint in ipairs(limb.joints) do
+			local motor = body.joints[joint]
+			motor.Transform = motor.Transform:Lerp(pose[i], weight)
+		end
+	end
+end
+
+-- Where the chest is, from the joints as the animations left them.
+local function chestOf(body)
+	local joints, scale = body.joints, body.scale
+	local root, waist = joints.Root.Transform, joints.Waist.Transform
+	root = root.Rotation + root.Position / scale
+	waist = waist.Rotation + waist.Position / scale
+	return HIPS * root * HIPS:Inverse() * WAIST * waist * WAIST:Inverse()
+end
+
+-- The parts of the weapon, with the animation that plays with it, and what is heard of them.
+local function moveParts(body, motion, name, seconds)
+	local held, character = body.held, body.character
+	if not motion then
+		if body.motionName then
+			WeaponParts.Rest(held)
+			body.motionName = nil
+		end
+		return
+	end
+	local last = body.motionSeconds or -1
+	if body.motionName ~= name or seconds < last then
+		last = -1
+	end
+	for _, sound in ipairs(WeaponParts.Sounds(motion)) do
+		if sound[1] > last and sound[1] <= seconds then
+			Effects.Sound(sound[2], held:GetPivot().Position)
+		end
+	end
+	body.motionName, body.motionSeconds = name, seconds
+	local hands = { Left = character:FindFirstChild("LeftHand"), Right = character:FindFirstChild("RightHand") }
+	local pose = WeaponParts.Pose(motion, held, seconds)
+	local camera = workspace.CurrentCamera
+	local firstPerson = character == Players.LocalPlayer.Character and camera and camera:FindFirstChild("ViewModel")
+	WeaponParts.Exchange(held, pose, held.PrimaryPart and held.PrimaryPart.CFrame, hands.Left and hands.Left.Position, not firstPerson)
+	WeaponParts.Apply(held, pose, hands)
+end
+
+local function afterTracks(body, playing, hold, move, seconds, deltaTime)
+	if body.zombie or body.person then
+		return
+	end
+	local walks, weapon, holding = {}, 0, false
+	local motion, motionName, motionSeconds
+	for _, track in ipairs(playing) do
+		local name = BodyTracks.NameOf(track)
+		local info = name and ANIMATIONS[name]
+		local weight = track.WeightCurrent
+		if info and weight > 0.01 then
+			if info.held and weight > 0.5 then
+				holding = true
+			end
+			local parts = weight > 0.5 and track.Priority == Enum.AnimationPriority.Action2 and WeaponParts.Of(name)
+			if parts then
+				motion, motionName, motionSeconds = parts, name, track.TimePosition / info.rate
+			end
+			if LegPoses[name] then
+				table.insert(walks, { name = name, seconds = track.TimePosition / info.rate, weight = weight })
+			elseif info.full and name:sub(1, 5) == "Arma_" then
+				weapon = math.max(weapon, weight)
+			end
+		end
+	end
+	if weapon > 0.01 then
+		keepLegs(body, walks, weapon)
+	end
+	groundStride(body, walks)
+
+	-- To where it looks: with a weapon, it aims with the chest.
+	local joints = body.joints
+	local upright = 1 - body.lying
+	local armed = holding and body.weights.held > 0.5 and body.hold and body.hold.kick ~= nil
+	local look = body.look * upright
+	joints.Waist.Transform = CFrame.Angles(look * (armed and 0.7 or 0.15), 0, 0) * joints.Waist.Transform
+	joints.Neck.Transform = CFrame.Angles(look * (armed and 0.15 or 0.6), 0, 0) * joints.Neck.Transform
+
+	if not body.held then
+		body.heldPose = nil
+		return
+	end
+	showMagazine(body, nil, 0)
+	moveParts(body, motion, motionName, motionSeconds)
+	if holding or not hold then
+		body.heldPose = nil
+		return
+	end
+	-- Nothing holds it: the hands go to it, as when there are no animations.
+	local chest = chestOf(body)
+	local goal = withinReach(chest, poseHeld(body, hold, chest, move, seconds))
+	local amount = 1 - math.exp(-HELD_RESPONSE * deltaTime)
+	body.heldPose = (body.heldPose or goal):Lerp(goal, move and not move.soft and 1 or amount)
+	body.grip.Transform = body.grip.C0:Inverse() * HOLDER:Inverse() * chest:Inverse() * body.heldPose
+	local under = Vector3.new(0, -(hold.under or 0), 0)
+	applyLimb(body, "RightArm", reach(chest, 1, body.heldPose * under))
+	if hold.twoHands then
+		local leftHand = HoldPoses.LeftHand(body.held, move, seconds)
+		body.leftHand = (body.leftHand or leftHand):Lerp(leftHand, amount)
+		applyLimb(body, "LeftArm", reach(chest, -1, body.heldPose * (body.leftHand + under)))
+	end
+end
+
 local function animate(body, now, deltaTime)
 	updateState(body, now, deltaTime)
 	local hold = updateHeld(body, now, deltaTime)
@@ -486,7 +672,27 @@ local function animate(body, now, deltaTime)
 	if hold then
 		move, seconds = HoldPoses.MoveOf(hold, body.character, body.attackedAt, body.heldSince)
 	end
-	body.animated = isAnimated(body)
+
+	local animator = body.animator
+	if not animator or not animator.Parent then
+		if body.tracks then
+			body.tracks:Destroy()
+			body.tracks = nil
+		end
+		animator = body.humanoid:FindFirstChildOfClass("Animator")
+		body.animator = animator
+	end
+	if animator and animator.Parent then
+		if body.character == Players.LocalPlayer.Character or body.zombie or body.person then
+			body.tracks = body.tracks or BodyTracks.New(animator)
+			BodyChoices.Update(body, body.tracks, now)
+		end
+		local playing = animator:GetPlayingAnimationTracks()
+		if #playing > 0 then
+			afterTracks(body, playing, hold, move, seconds, deltaTime)
+			return
+		end
+	end
 
 	local hips, chest, waist = poseTorso(body, move, seconds, now)
 	apply(body, "Root", HIPS:Inverse() * hips * HIPS)
@@ -539,11 +745,19 @@ local function add(character, isZombie)
 	floorParams.FilterDescendantsInstances = { character }
 	floorParams.RespectCanCollide = true
 
+	local animator = humanoid:FindFirstChildOfClass("Animator")
+	local isPerson = not isZombie and CollectionService:HasTag(character, PERSON_TAG)
+	if not animator and (isZombie or isPerson) then
+		animator = Instance.new("Animator") -- Only on this client: it moves them on its own.
+		animator.Parent = humanoid
+	end
 	local body = {
 		character = character,
 		humanoid = humanoid,
 		root = root,
+		animator = animator,
 		zombie = isZombie,
+		person = isPerson,
 		juggernaut = character:GetAttribute("Kind") == "Juggernaut",
 		scale = character:GetScale(),
 		floorParams = floorParams,
@@ -562,20 +776,18 @@ local function add(character, isZombie)
 		look = 0,
 		twist = 0,
 		attackedAt = -math.huge,
+		shotAt = -math.huge,
 		landing = Spring.New(0, 130, 15),
 		kick = Spring.New(0, 260, 22),
 		flinch = Spring.New(Vector3.zero, 160, 13),
-		applied = {},
-		tracks = {},
 	}
 	bodies[character] = body
+	humanoid.Died:Once(function()
+		if body.tracks then
+			body.tracks:Destroy()
+		end
+	end)
 
-	local animator = humanoid:FindFirstChildOfClass("Animator")
-	if animator then
-		animator.AnimationPlayed:Connect(function(track)
-			table.insert(body.tracks, track)
-		end)
-	end
 	local health = humanoid.Health
 	humanoid.HealthChanged:Connect(function(newHealth)
 		if newHealth < health then
@@ -605,6 +817,9 @@ local function update(deltaTime)
 	local now = os.clock()
 	for character, body in pairs(bodies) do
 		if character.Parent == nil then
+			if bodies[character].tracks then
+				bodies[character].tracks:Destroy()
+			end
 			bodies[character] = nil
 		elseif isPosable(body) then
 			animate(body, now, deltaTime)
@@ -646,6 +861,14 @@ function BodyAnimator.Start()
 	for _, person in ipairs(CollectionService:GetTagged(PERSON_TAG)) do
 		task.spawn(addPerson, person)
 	end
+	-- Whoever the player talks to greets them, or attends to them.
+	game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt)
+		local person = prompt:FindFirstAncestorWhichIsA("Model")
+		local body = person and bodies[person]
+		if body and body.person and body.tracks then
+			BodyChoices.Talked(body, body.tracks)
+		end
+	end)
 	-- After the animations of the frame, before the physics.
 	RunService.PreSimulation:Connect(update)
 end

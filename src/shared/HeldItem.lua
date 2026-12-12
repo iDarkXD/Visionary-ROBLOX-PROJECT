@@ -14,6 +14,8 @@
 		Look               what it has on it (see WeaponBuild.LookKey)
 		Hold               how it is held: a name of HoldPoses, on the client
 		Support, Muzzle, Feed, Sight    points of it, seen from the handle (see `weapon` in ItemCatalog)
+		Scale, Grip        times its model was made bigger, and where the hand holds it in the model
+		                   (at that size): to move its parts (see WeaponParts, on the client)
 
 	The parts of a model named "Magazine" are what the left hand takes out to reload it.
 ]]
@@ -35,6 +37,7 @@ HeldItem.MAGAZINE = "Magazine"
 
 local FOLDER_NAME = "ItemModels"
 local AIM = CFrame.Angles(0, math.pi / 2, 0) -- The models point to +X, and hands to -Z.
+HeldItem.AIM = AIM
 local WEAPON_SCALE, ITEM_SCALE = 0.62, 0.42
 -- Until somebody moves it (see BodyAnimator), it is in front of the chest.
 local AT_REST = CFrame.new(Vector3.new(0.4, 0.1, -1.1) - Body.REST.UpperTorso)
@@ -67,6 +70,8 @@ function HeldItem.New(itemId, build)
 	held:SetAttribute("ItemId", itemId)
 	held:SetAttribute("Look", WeaponBuild.LookKey({ id = itemId, build = build }))
 	held:SetAttribute("Hold", item.hold or "Food")
+	held:SetAttribute("Scale", scale)
+	held:SetAttribute("Grip", grip)
 	for _, attribute in ipairs({ "Support", "Muzzle", "Feed", "Sight" }) do
 		local point = points[attribute:lower()]
 		if point then

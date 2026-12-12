@@ -564,6 +564,11 @@ local function onAction(player, action, container, slot, toContainer, toSlot)
 	end
 
 	if changed then
+		local taking = action == "TakeAll" or action == "Quick"
+			or (action == "Move" and InventoryLayout.SIZES[toContainer] ~= nil)
+		if taking and player.Character and crateNamed(inventory, container) then
+			player.Character:SetAttribute("PickedUpAt", workspace:GetServerTimeNow())
+		end
 		tellOfCrates(player, { [container or ""] = true, [toContainer or ""] = true })
 	end
 	if changed or message then
@@ -624,6 +629,9 @@ function PlayerInventory.OpenVault(player, hitbox)
 	local inventory = inventories[player]
 	if inventory then
 		inventory.vault = hitbox
+		if player.Character then
+			player.Character:SetAttribute("VaultUsing", workspace:GetServerTimeNow())
+		end
 		PlayerInventory.Show(player, "Stash")
 	end
 end
@@ -632,6 +640,10 @@ function PlayerInventory.CloseVault(player)
 	local inventory = inventories[player]
 	if inventory and inventory.vault then
 		inventory.vault = nil
+		if player.Character then
+			player.Character:SetAttribute("VaultUsing", nil)
+			player.Character:SetAttribute("VaultClosing", workspace:GetServerTimeNow())
+		end
 		send(player)
 		save(player)
 	end
@@ -919,6 +931,7 @@ function PlayerInventory.Empty(player)
 		return entries
 	end
 	inventory.vault = nil
+	if player.Character then player.Character:SetAttribute("VaultUsing", nil) end
 	for _, container in ipairs({ "Hotbar", "Equipment", table.unpack(InventoryLayout.STORAGE) }) do
 		for slot, entry in ipairs(inventory[container]) do
 			if entry then

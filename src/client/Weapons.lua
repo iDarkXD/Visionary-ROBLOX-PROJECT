@@ -25,6 +25,7 @@ local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local Perks = require(Shared:WaitForChild("Perks"))
 local Aiming = require(script.Parent:WaitForChild("Aiming"))
 local BodyAnimator = require(script.Parent:WaitForChild("BodyAnimator"))
+local BodyChoices = require(script.Parent:WaitForChild("BodyChoices"))
 local CameraFeel = require(script.Parent:WaitForChild("CameraFeel"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local HoldPoses = require(script.Parent:WaitForChild("HoldPoses"))
@@ -33,6 +34,7 @@ local Inputs = require(script.Parent:WaitForChild("Inputs"))
 local InventoryClient = require(script.Parent:WaitForChild("InventoryClient"))
 local Movement = require(script.Parent:WaitForChild("Movement"))
 local ViewModel = require(script.Parent:WaitForChild("ViewModel"))
+local WeaponParts = require(script.Parent:WaitForChild("WeaponParts"))
 
 local Weapons = {}
 
@@ -320,6 +322,9 @@ local function onReloading(character)
 		return
 	end
 	local move, seconds = HoldPoses.ReloadOf(held:GetAttribute("ItemId"), character)
+	if WeaponParts.Of(BodyChoices.ReloadOf(held:GetAttribute("ItemId"))) then
+		return -- What its parts do is heard (see BodyAnimator).
+	end
 	for _, sound in ipairs(move and move.sounds or {}) do
 		task.wait(since + sound[1] * seconds - workspace:GetServerTimeNow())
 		if character:GetAttribute("Reloading") ~= since or HeldItem.Of(character) ~= held then

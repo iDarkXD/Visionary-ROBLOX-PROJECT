@@ -4,6 +4,10 @@
 	In first person, the arms of the player and what they hold, as their own eyes see them. What
 	others see is moved by BodyAnimator.
 
+	They play the animations made for first person (FirstPerson, with the names of AnimationCatalog:
+	see BodyChoices for which) and what the parts of the weapon do with them (WeaponParts). Where
+	there is none, and while aiming, they are moved here.
+
 		ViewModel.Start(CameraController)
 		ViewModel.Attack()     -- The player just shot, or struck, with what they hold.
 		ViewModel.GetMuzzle()  -> Vector3, where their shots come out; nil if it is not on screen
@@ -16,13 +20,17 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Body = require(Shared:WaitForChild("Body"))
 local HeldItem = require(Shared:WaitForChild("HeldItem"))
+local AnimationCatalog = require(Shared:WaitForChild("AnimationCatalog"))
+local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local Aiming = require(script.Parent:WaitForChild("Aiming"))
+local BodyChoices = require(script.Parent:WaitForChild("BodyChoices"))
 local CameraFeel = require(script.Parent:WaitForChild("CameraFeel"))
 local InventoryClient = require(script.Parent:WaitForChild("InventoryClient"))
 local HoldPoses = require(script.Parent:WaitForChild("HoldPoses"))
 local Keyframes = require(script.Parent:WaitForChild("Keyframes"))
 local Movement = require(script.Parent:WaitForChild("Movement"))
 local Spring = require(script.Parent:WaitForChild("Spring"))
+local WeaponParts = require(script.Parent:WaitForChild("WeaponParts"))
 
 local ViewModel = {}
 
@@ -45,6 +53,11 @@ local SWAY, MAX_SWAY = 0.022, 0.09 -- How much it is left behind when turning.
 local AIM_HAND = 0.2 -- How much lower the right hand is while aiming, so that it does not cover the sight.
 local AIM_STEADY = 0.8 -- Share of all that movement that goes away while aiming.
 local RESPONSE = 28 -- How fast it goes from one position to another.
+local RUN_FADE = 0.32 -- Seconds from rest to full sprint, reversible mid-transition.
+local CLIP_RESPONSE = 40 -- From one animation to the next.
+local CLIP_JOINTS = { "RightShoulder", "RightElbow", "LeftShoulder", "LeftElbow", "Held" }
+local ANIMATIONS = AnimationCatalog.ANIMATIONS
+local clipFolder = script.Parent:WaitForChild("FirstPerson")
 
 local player = Players.LocalPlayer
 local controller -- CameraController
@@ -56,6 +69,10 @@ local attackedAt = -math.huge
 local lastCamera
 local muzzle
 local running, sliding, blocked = 0, 0, 0
+local clips = {} -- [name] = the module's table, or false
+local clipWeight = 0
+local clipFrames = {} -- [joint] = where the animations had it, seen from the camera
+local usingSince -- os.clock() since the player uses up what they hold
 local draw = Spring.New(0, 90, 15)
 local sway = Spring.New(Vector3.zero, 110, 14)
 local kick = Spring.New(0, 260, 20)
@@ -65,6 +82,9 @@ local kick = Spring.New(0, 260, 20)
 local function hide()
 	if view then
 		view.model:Destroy()
+		table.clear(clipFrames)
+		clipWeight = 0
+		kick.value, kick.speed = 0, 0
 		view = nil
 	end
 	lastCamera, muzzle = nil, nil
@@ -160,6 +180,160 @@ local function show(character, itemId, look)
 	draw.value, draw.speed = 1, 0
 end
 
+------------------------------------------------------------------------------- The animations
+
+local function clipOf(name)
+	if not name then
+		return nil
+	elseif clips[name] == nil then
+		local module = clipFolder:FindFirstChild(name)
+		clips[name] = module and require(module) or false
+	end
+	return clips[name] or nil
+end
+
+local function keyAt(keys, seconds)
+	if seconds <= keys[1][1] then
+		return keys[1][2]
+	end
+	local low, high = 1, #keys
+	if seconds >= keys[high][1] then
+		return keys[high][2]
+	end
+	while high - low > 1 do
+		local middle = (low + high) // 2
+		if keys[middle][1] <= seconds then
+			low = middle
+		else
+			high = middle
+		end
+	end
+	local before, after = keys[low], keys[high]
+	return before[2]:Lerp(after[2], (seconds - before[1]) / math.max(after[1] - before[1], 1e-4))
+end
+
+-- The animation that the arms play now, and how far into it (seconds of its own); nil if none.
+local function clipNow(character, hold, now, action, since, duration)
+	local held = view.held
+	local itemId = held and held:GetAttribute("ItemId")
+	local prefix = held and BodyChoices.HOLDS[held:GetAttribute("Hold")]
+	local item = itemId and ItemCatalog.ITEMS[itemId]
+
+	if action then
+		if action == "Jugador_Rebuscar_Suelo" then action = "Jugador_Rebuscar" end
+		local clip = clipOf(action)
+		local elapsed = math.max(0, workspace:GetServerTimeNow() - since)
+		return action, duration and elapsed * clip.length / duration or elapsed
+	end
+	-- Using up food, drinks or medicine.
+	local use = itemId and BodyChoices.USES[itemId]
+	if player:GetAttribute("UsingSlot") and use then
+		usingSince = usingSince or now
+		local seconds = player:GetAttribute("UseSeconds") or ANIMATIONS[use].length
+		return use, (now - usingSince) * ANIMATIONS[use].length / math.max(seconds, 0.1)
+	end
+	usingSince = nil
+	if not prefix or not item then
+		if not hold then
+			local state = character.Humanoid:GetState()
+			if Movement.GetStance() == "Slide" then
+				return "Jugador_Deslizarse", now
+			elseif state == Enum.HumanoidStateType.Swimming then
+				return "Jugador_Nadar", now
+			elseif state == Enum.HumanoidStateType.Climbing then
+				return "Jugador_Trepar", now
+			elseif state == Enum.HumanoidStateType.Freefall and character.HumanoidRootPart.AssemblyLinearVelocity.Y < -8 then
+				view.fallingAt = now
+				return "Jugador_Caer", now
+			elseif view.fallingAt and now - view.fallingAt < clipOf("Jugador_Aterrizar").length
+				and character.Humanoid.FloorMaterial ~= Enum.Material.Air then
+				return "Jugador_Aterrizar", now - view.fallingAt
+			end
+		end
+		if Movement.IsRunning() and not hold then
+			return "Jugador_Correr", now
+		end
+		return nil
+	end
+
+	-- Reloading.
+	local reloadSince = character:GetAttribute("Reloading")
+	local reload = BodyChoices.ReloadOf(itemId)
+	local _, seconds = HoldPoses.ReloadOf(itemId, character)
+	if reloadSince and reload and seconds then
+		local elapsed = workspace:GetServerTimeNow() - reloadSince
+		if now - attackedAt > elapsed then
+			return reload, elapsed * ANIMATIONS[reload].length / math.max(seconds, 0.1)
+		end
+	end
+	-- Shooting, not while aiming (see heldFrame).
+	local group = BodyChoices.WeaponGroup(itemId)
+	local shot = group and "Arma_" .. group .. "_Disparar"
+	if shot and ANIMATIONS[shot] and item.attack then
+		local length = ANIMATIONS[shot].length
+		local speed = length / math.min(length, item.attack.seconds or length)
+		if (now - attackedAt) * speed < length then
+			return shot, (now - attackedAt) * speed
+		end
+	end
+	if now - view.heldSince < ANIMATIONS[prefix .. "_Sacar"].length then
+		return prefix .. "_Sacar", now - view.heldSince
+	end
+	return prefix .. "_Quieto", now - view.heldSince
+end
+
+-- Where the animations put the arms and what they hold, seen from the camera, into `local`.
+local function playClip(name, seconds, deltaTime)
+	local clip = clipOf(name)
+	clipWeight += ((clip and 1 or 0) - clipWeight) * (1 - math.exp(-14 * deltaTime))
+	if not clip then
+		return nil
+	end
+	if clip.loop then
+		seconds %= clip.length
+	end
+	-- The shot clips were authored with a raised starting pose. Apply only
+	-- the change from frame zero to the same idle pose as the hands.
+	local prefix = view.held and BodyChoices.HOLDS[view.held:GetAttribute("Hold")]
+	local rest = prefix and name:find("_Disparar") and clipOf(prefix .. "_Quieto")
+	local restTime = rest and (os.clock() - view.heldSince) % rest.length
+	local sprint = prefix and name == prefix .. "_Quieto" and clipOf(prefix .. "_Correr")
+	local blend, strideTime
+	if sprint then
+		local target = Movement.IsRunning() and os.clock() - attackedAt > 0.5 and 1 or 0
+		local step = deltaTime / RUN_FADE
+		local previous = view.runBlend or 0
+		local t = previous + math.clamp(target - previous, -step, step)
+		view.runBlend = t
+		blend = t * t * (3 - 2 * t)
+		view.strideTime = t > 0 and ((view.strideTime or 0) + deltaTime) % sprint.length or 0
+		strideTime = view.strideTime
+	else
+		view.runBlend = 0
+	end
+	local amount = 1 - math.exp(-CLIP_RESPONSE * deltaTime)
+	for _, joint in ipairs(CLIP_JOINTS) do
+		local keys = clip.tracks[joint]
+		if keys then
+			local goal = keyAt(keys, seconds)
+			if sprint and blend > 0 and sprint.tracks[joint] then
+				goal = goal:Lerp(keyAt(sprint.tracks[joint], strideTime), blend)
+			end
+			if rest and rest.tracks[joint] then
+				local base = keyAt(rest.tracks[joint], restTime)
+				local delta = keys[1][2]:ToObjectSpace(goal)
+				local recovery = math.clamp((1 - seconds / clip.length) * 3, 0, 1)
+				goal = base * CFrame.identity:Lerp(delta, 0.45 * recovery)
+			end
+			clipFrames[joint] = clipFrames[joint] and clipFrames[joint]:Lerp(goal, amount) or goal
+		else
+			clipFrames[joint] = nil
+		end
+	end
+	local motion = WeaponParts.Of(name)
+	return motion and view.held and WeaponParts.Pose(motion, view.held, seconds)
+end
+
 ------------------------------------------------------------------------------- Where things are, seen from the camera
 
 local function ease(value, goal, rate, deltaTime)
@@ -229,7 +403,7 @@ local function heldFrame(hold, move, seconds, deltaTime)
 	view.pose = (view.pose or pose):Lerp(pose, isSudden and 1 or 1 - math.exp(-RESPONSE * deltaTime))
 	return CFrame.identity:Lerp(DRAWN_FROM, math.clamp(draw.value, 0, 1))
 		* CFrame.identity:Lerp(SLIDING, sliding)
-		* view.pose * CFrame.new(0, 0, kick.value * 0.22) * CFrame.Angles(kick.value * 0.12, 0, 0)
+		* view.pose * CFrame.new(0, 0, kick.value * 0.22) * CFrame.Angles(kick.value * 0.035, 0, 0)
 end
 
 -- Where the left hand is in it.
@@ -266,7 +440,9 @@ local function update(deltaTime)
 		hide()
 		return
 	end
+	local interaction, since, duration = BodyChoices.Interaction(character)
 	local model = HeldItem.Of(character)
+	if interaction and interaction ~= "Jugador_Abrir_Caja" then model = nil end
 	local itemId = model and model:GetAttribute("ItemId")
 	local look = model and model:GetAttribute("Look")
 	if not view or view.character ~= character or view.itemId ~= itemId or view.look ~= look or not view.model.Parent
@@ -287,10 +463,18 @@ local function update(deltaTime)
 	blocked = ease(blocked, wallAhead(camera), 12, deltaTime)
 
 	local space = camera * motion(camera, root, deltaTime):Lerp(CFrame.identity, AIM_STEADY * Aiming.GetAmount())
+	local now = os.clock()
+	local clipName, clipSeconds = clipNow(character, hold, now, interaction, since, duration)
+	local parts = playClip(clipName, clipSeconds or 0, deltaTime)
+	-- While aiming, the sight is where it has to be: that is done here.
+	local animated = clipWeight * (1 - Aiming.GetAmount())
 	local hands = { Right = bareHand("Right"), Left = bareHand("Left") }
 	local frames = {}
 	if hold then
 		local inHand = heldFrame(hold, move, seconds, deltaTime)
+		if clipFrames.Held and animated > 0.01 then
+			inHand = inHand:Lerp(clipFrames.Held, animated)
+		end
 		frames.Held = space * inHand
 		frames.Magazine = frames.Held
 		hands.Right = inHand * Vector3.new(0, -AIM_HAND * Aiming.GetAmount(), 0)
@@ -309,15 +493,38 @@ local function update(deltaTime)
 	end
 	for side in pairs(SIDES) do
 		local upper, lower = armFrames(side, hands[side])
+		local shoulder, elbow = clipFrames[side .. "Shoulder"], clipFrames[side .. "Elbow"]
+		if shoulder and elbow and animated > 0.01 then
+			upper, lower = upper:Lerp(shoulder, animated), lower:Lerp(elbow, animated)
+		end
 		frames[side .. "Shoulder"], frames[side .. "Elbow"] = space * upper, space * lower
 	end
 
-	local parts, places = {}, {}
-	for _, piece in ipairs(view.pieces) do
-		table.insert(parts, piece.part)
-		table.insert(places, frames[piece.owner] * piece.offset)
+	if view.held then
+		local palm = frames.LeftElbow * Vector3.new(0, -LOWER, 0)
+		WeaponParts.Exchange(view.held, parts, frames.Held, palm, true)
 	end
-	workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged)
+	local moved, places = {}, {}
+	for _, piece in ipairs(view.pieces) do
+		local place = frames[piece.owner] * piece.offset
+		local name = piece.part.Name
+		if not parts then piece.grab = nil end
+		if parts and (piece.owner == "Held" or piece.owner == "Magazine") then
+			-- What the parts of the weapon do in the animation, instead.
+			place = frames.Held * (parts.moved[name] or CFrame.identity) * piece.offset
+			local hand = parts.inHand[name]
+			if hand then
+				local holder = frames[hand .. "Elbow"]
+				piece.grab = piece.grab or holder:ToObjectSpace(place)
+				place = holder * piece.grab
+			else
+				piece.grab = nil
+			end
+		end
+		table.insert(moved, piece.part)
+		table.insert(places, place)
+	end
+	workspace:BulkMoveTo(moved, places, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
 function ViewModel.Attack()

@@ -111,19 +111,23 @@ end
 
 ------------------------------------------------------------------------------- Opening them
 
--- The crowbar, in the hands of whoever is breaking open something next to them: if it is far, as
--- it can be from the inventory, it would be odd to hit the air.
+-- Prompts and inventory searches share the same clock and interaction range.
 local function updatePrying(player)
-	local since
+	local since, searching
 	for _, crate in pairs(crates) do
-		local start = not crate.isBag and crate.holding[player]
-		if start and isNear(player, crate, REACH + 1) then
-			since = math.min(start, since or start)
+		local start = crate.holding[player]
+		if start and isNear(player, crate) then
+			if crate.isBag then
+				searching = math.min(start, searching or start)
+			else
+				since = math.min(start, since or start)
+			end
 		end
 	end
 	HeldItems.Override(player, since and HeldItem.CROWBAR or nil)
 	if player.Character then
 		player.Character:SetAttribute("Prying", since)
+		player.Character:SetAttribute("SearchingBag", searching)
 	end
 end
 

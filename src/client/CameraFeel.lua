@@ -107,7 +107,7 @@ local function update(deltaTime, firstPerson)
 	local strength = (firstPerson and 1 or 0.3) * weights.move * (1 + 0.9 * weights.run)
 	local sway, hop = math.sin(phase * TURN), math.abs(math.sin(phase * TURN))
 	local move = Vector3.new(sway * 0.05, hop * 0.07 - 0.035, 0) * strength - Vector3.new(0, landing.value * 0.9, 0)
-	local pitch = -hop * 0.25 * strength - landing.value * 5 + kick.value.X + shake.value.X
+	local pitch = -hop * 0.25 * strength - landing.value * 5 + kick.value.X * (firstPerson and 0.45 or 1) + shake.value.X
 	local yaw = kick.value.Y + shake.value.Y
 	local roll = -sway * 0.35 * strength - weights.strafe * 0.8 + weights.lean * (firstPerson and 1 or 0.4) + shake.value.Z
 	return CFrame.new(move) * CFrame.fromOrientation(math.rad(pitch), math.rad(yaw), math.rad(roll))
