@@ -1,7 +1,7 @@
 --[[
 	Weapons (ModuleScript, client only)
 
-	Attacking with what the player has in the hand (its `attack` in ItemCatalog). It aims where the
+	Attacking with what the player has in the hand (its attack: see ItemCatalog.GetAttack). It aims where the
 	camera does and tells the server what it hit, which decides the damage (see Combat); what is
 	seen and heard does not wait for it. It also shows the attacks of the other players.
 
@@ -68,7 +68,7 @@ local reloadAskedAt = -math.huge
 local function heldWeapon()
 	local state = InventoryClient.Get()
 	local entry = state and state.Hotbar[player:GetAttribute("HeldSlot") or 0]
-	return entry and ItemCatalog.ITEMS[entry.id].attack or nil, entry
+	return entry and ItemCatalog.GetAttack(entry) or nil, entry
 end
 
 local function isReloading()
@@ -180,16 +180,20 @@ local function showImpact(hit)
 	end
 end
 
-local function showShot(weapon, muzzle, positions)
-	Effects.Sound(weapon.sound, muzzle)
+-- blast: the radius of the explosion where the first one hit, if it explodes.
+local function showShot(sound, muzzle, positions, blast)
+	Effects.Sound(sound, muzzle)
 	Effects.Flash(muzzle)
 	for _, position in ipairs(positions) do
 		Effects.Tracer(muzzle, position)
 	end
+	if blast and positions[1] then
+		Effects.Blast(positions[1], blast)
+	end
 end
 
 -- Another player attacked.
-local function onShot(character, positions)
+local function onShot(character, positions, sound, blast)
 	local held = character and HeldItem.Of(character)
 	local item = held and ItemCatalog.ITEMS[held:GetAttribute("ItemId")]
 	local weapon = item and item.attack
@@ -202,7 +206,7 @@ local function onShot(character, positions)
 		Effects.Sound("Swing", muzzle)
 		return
 	end
-	showShot(weapon, muzzle, positions)
+	showShot(sound or weapon.sound, muzzle, positions, blast)
 	for _, position in ipairs(positions) do
 		Effects.Sparks(position, muzzle - position, 3)
 	end
@@ -241,7 +245,7 @@ local function shoot(weapon, root)
 	end
 	attackRemote:FireServer(from, hits)
 
-	showShot(weapon, muzzleOf(root.Parent), positions)
+	showShot(weapon.sound, muzzleOf(root.Parent), positions, weapon.blast)
 	for _, hit in ipairs(impacts) do
 		showImpact(hit)
 	end

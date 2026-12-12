@@ -22,6 +22,7 @@ local HeldItem = require(Shared:WaitForChild("HeldItem"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local CameraFeel = require(script.Parent:WaitForChild("CameraFeel"))
 local Inputs = require(script.Parent:WaitForChild("Inputs"))
+local InventoryClient = require(script.Parent:WaitForChild("InventoryClient"))
 local Movement = require(script.Parent:WaitForChild("Movement"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 
@@ -51,14 +52,16 @@ local function aimable()
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local held = character and HeldItem.Of(character)
-	local item = held and ItemCatalog.ITEMS[held:GetAttribute("ItemId")]
+	local state = held and InventoryClient.Get()
+	local entry = state and state.Hotbar[player:GetAttribute("HeldSlot") or 0]
+	local attack = entry and entry.id == held:GetAttribute("ItemId") and ItemCatalog.GetAttack(entry)
 	local stance = Movement.GetStance()
-	if not humanoid or humanoid.Health <= 0 or not (item and item.attack and item.attack.zoom) or not isInControl()
+	if not humanoid or humanoid.Health <= 0 or not (attack and attack.zoom) or not isInControl()
 		or stance == "Slide" or stance == "Dive"
 		or character:GetAttribute("Reloading") or character:GetAttribute("Prying") or player:GetAttribute("UsingSlot") then
 		return nil
 	end
-	return item.attack
+	return attack
 end
 
 local function wants()

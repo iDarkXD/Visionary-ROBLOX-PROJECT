@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local ItemCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemCatalog"))
+local WeaponBuild = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponBuild"))
 local ItemIcon = require(script.Parent:WaitForChild("ItemIcon"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 
@@ -58,7 +59,7 @@ function ItemSlot.New(parent)
 end
 
 function ItemSlot:SetEntry(entry)
-	local key = entry and entry.id .. "/" .. (entry.rarity or "")
+	local key = entry and entry.id .. "/" .. (entry.rarity or "") .. "/" .. WeaponBuild.LookKey(entry)
 	if key ~= self.key then
 		self.key = key
 		if self.content then
@@ -218,8 +219,8 @@ function ItemSlot:_showItem(entry)
 	})
 
 	local size = self.frame.Size
-	local icon = self.isWide and ItemIcon.NewWide(content, entry.id, size.X.Offset / size.Y.Offset)
-		or ItemIcon.New(content, entry.id)
+	local icon = self.isWide and ItemIcon.NewWide(content, entry.id, size.X.Offset / size.Y.Offset, entry)
+		or ItemIcon.New(content, entry.id, entry)
 	if icon and self.isWide then
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromScale(0.5, 0.54)

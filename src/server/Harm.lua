@@ -1,7 +1,8 @@
 --[[
 	Harm (ModuleScript, server only)
 
-	What hurts the players, given their skills and traits (see Perks and TraitCatalog).
+	What hurts the players, given their skills and traits (see Perks and TraitCatalog) and the
+	armor they wear: each point of it stops a little less than the one before (see ARMOR).
 
 		Harm.Hurt(character, damage) -> whether it did
 ]]
@@ -12,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Perks = require(Shared:WaitForChild("Perks"))
 local TraitCatalog = require(Shared:WaitForChild("TraitCatalog"))
+local WeaponBuild = require(Shared:WaitForChild("WeaponBuild"))
 local PlayerInventory = require(script.Parent.PlayerInventory)
 
 local Harm = {}
@@ -19,9 +21,22 @@ local Harm = {}
 -- The client says when it dives: more often than that, or for longer, it cannot be.
 local DIVE_SECONDS, DIVE_EVERY = 1.3, 1.8
 local SPARED_HEALTH, SPARED_SECONDS = 0.1, 1.5 -- After surviving a blow: the share that is left, and how long it lasts.
+-- With this many points of armor, half of the damage is stopped. TODO: decision pending.
+local ARMOR = 100
 
 local dives = {} -- [player] = when the last one was
 local spared = {} -- [player] = when they last survived a blow
+
+-- The share of the damage that what they wear stops.
+local function armorShare(player)
+	local points = 0
+	for _, entry in ipairs(PlayerInventory.GetEquipment(player) or {}) do
+		if entry then
+			points += WeaponBuild.GetArmor(entry)
+		end
+	end
+	return points / (points + ARMOR)
+end
 
 local function isDiving(player)
 	return player.Character:GetAttribute("Stance") == "Dive" and os.clock() - (dives[player] or 0) < DIVE_SECONDS
@@ -38,7 +53,7 @@ function Harm.Hurt(character, damage)
 	if sinceSpared < SPARED_SECONDS or Perks.Has(player, "Phantom") and isDiving(player) then
 		return false
 	end
-	damage *= (1 - Perks.Share(player, "Thick Skin")) * (1 - TraitCatalog.Share(player, "Resistance"))
+	damage *= (1 - Perks.Share(player, "Thick Skin")) * (1 - TraitCatalog.Share(player, "Resistance")) * (1 - armorShare(player))
 	local minutes = Perks.Of(player, "Last Breath")
 	if damage >= humanoid.Health and minutes > 0 and sinceSpared > minutes * 60 then
 		spared[player] = now

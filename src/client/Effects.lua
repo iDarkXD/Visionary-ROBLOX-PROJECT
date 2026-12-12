@@ -9,6 +9,7 @@
 		Effects.Splinters(position, direction, amount, color)  -- Pieces that fly off and fall.
 		Effects.Flash(position)                                -- Of a shot.
 		Effects.Tracer(from, to)                               -- The trail of a bullet.
+		Effects.Blast(position, radius)                        -- An explosion.
 ]]
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -28,6 +29,10 @@ local SOUNDS = {
 	Shotgun = { id = "rbxassetid://9112910245", volume = 0.8, range = 500 },
 	Sniper = { id = "rbxassetid://9117400892", volume = 0.9, pitch = 0.85, range = 700 },
 	Silenced = { id = "rbxassetid://9119135796", volume = 0.5, range = 120 },
+	Magnum = { id = "rbxassetid://9117396996", volume = 0.8, pitch = 0.78, range = 500 },
+	Heavy = { id = "rbxassetid://9117400892", volume = 1, pitch = 0.62, range = 900 },
+	Launcher = { id = "rbxassetid://9112910245", volume = 0.7, pitch = 0.55, range = 400 },
+	Blast = { id = "rbxassetid://9120803189", volume = 1.6, pitch = 0.32, range = 700 },
 	Empty = { id = "rbxassetid://9117396156", volume = 0.5, range = 40 },
 	MagOut = { id = "rbxassetid://9113104335", volume = 0.7, range = 40 },
 	MagIn = { id = "rbxassetid://9113104337", volume = 0.5, range = 40 },
@@ -61,6 +66,8 @@ local SPARK, SMOKE = "rbxasset://textures/particles/sparkles_main.dds", "rbxasse
 local SPLINTER_SECONDS = 2.2
 local FLASH_SECONDS = 0.06
 local BULLET_SPEED, TRAIL = 900, 14 -- Studs per second, and studs.
+local BLAST_SECONDS = 0.45
+local FIRE = Color3.fromRGB(255, 160, 70)
 
 local random = Random.new()
 local lastSounds = {} -- [name] = { at, position }, of those with `apart`.
@@ -208,6 +215,36 @@ function Effects.Tracer(from, to)
 		trail.CFrame = CFrame.lookAlong(from + direction * (travelled + length / 2), direction)
 		travelled += BULLET_SPEED * deltaTime
 	end)
+end
+
+function Effects.Blast(position, radius)
+	Effects.Sound("Blast", position)
+	local ball = Instance.new("Part")
+	ball.Shape = Enum.PartType.Ball
+	ball.Anchored, ball.CanCollide, ball.CanQuery, ball.CanTouch, ball.CastShadow = true, false, false, false, false
+	ball.Material = Enum.Material.Neon
+	ball.Color = FIRE
+	ball.Size = Vector3.one
+	ball.Position = position
+	ball.Parent = workspace
+	TweenService:Create(ball, TweenInfo.new(BLAST_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Size = Vector3.one * radius * 1.4, Transparency = 1 }):Play()
+	Debris:AddItem(ball, BLAST_SECONDS)
+	local attachment = attachmentAt(position)
+	local light = Instance.new("PointLight")
+	light.Color, light.Brightness, light.Range = FIRE, 6, radius * 3
+	light.Parent = attachment
+	task.delay(BLAST_SECONDS / 2, light.Destroy, light)
+	emit(attachment, 24, {
+		Texture = SMOKE,
+		Color = ColorSequence.new(Color3.fromRGB(70, 66, 62)),
+		Size = NumberSequence.new(radius * 0.3, radius * 0.7),
+		Transparency = NumberSequence.new(0.2, 1),
+		Lifetime = NumberRange.new(1.2, 2),
+		Speed = NumberRange.new(radius * 0.5, radius),
+		SpreadAngle = Vector2.new(180, 180),
+		Rotation = NumberRange.new(0, 360),
+	})
 end
 
 -- Loads the sounds ahead of time, or the first one of each kind would be late.

@@ -1,21 +1,22 @@
 --[[
 	ItemIcon (ModuleScript, client only)
 
-	Draws an item inside a menu: its 3D model (ReplicatedStorage.ItemModels), or any other.
+	Draws an item inside a menu: its 3D model (see WeaponLook), or any other.
 
-		ItemIcon.New(parent, itemId)            -> a GuiObject filling parent, or nil if it has no model
-		ItemIcon.NewWide(parent, itemId, shape) -> the same, lying down, for something that is wider
-			-- than tall: `shape` times. If the item has a 2D picture (see ItemCatalog), that is it.
+		ItemIcon.New(parent, itemId, entry?)    -> a GuiObject filling parent, or nil if it has no model.
+			-- entry: as it is in an inventory, for weapons with accessories (see WeaponBuild).
+		ItemIcon.NewWide(parent, itemId, shape, entry?) -> the same, lying down, for something that is
+			-- wider than tall: `shape` times. If the item has a 2D picture (see ItemCatalog), that is it.
 		ItemIcon.OfModel(parent, model, pose, shape?)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ItemCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemCatalog"))
+local WeaponLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponLook"))
 
 local ItemIcon = {}
 
-local FOLDER_NAME = "ItemModels"
 local FIELD_OF_VIEW = 20
 local MARGIN = 1.14 -- Empty space left around the model.
 local WIDE_TURN, WIDE_TILT = 0.4, 7 -- Share of the turn of its icon, and degrees.
@@ -36,22 +37,27 @@ local function bounds(model)
 	return (low + high) / 2, high - low
 end
 
+local DEFAULT_POSE = Vector3.new(20, -25, 0) -- Of the models that do not say.
+-- Of what is worn: those models look to -Z, as the body.
+local WORN_POSE = Vector3.new(10, 155, 0)
+local WORN_FOLDERS = { WornModels = true, GearUpgrades = true }
+
 -- A copy of the model of that item, and the pose of its icon; or nil.
-local function newModel(itemId)
-	local folder = ReplicatedStorage:FindFirstChild(FOLDER_NAME)
-	local template = folder and folder:FindFirstChild(itemId)
-	if not (template and template:IsA("Model")) then
+local function newModel(itemId, entry)
+	local model = WeaponLook.New(itemId, entry)
+	if not model then
 		return nil
 	end
-	return template:Clone(), template:GetAttribute("IconAngles") or Vector3.zero
+	local where = ItemCatalog.ITEMS[itemId].model
+	return model, model:GetAttribute("IconAngles") or (where and WORN_FOLDERS[where.folder] and WORN_POSE or DEFAULT_POSE)
 end
 
-function ItemIcon.New(parent, itemId)
-	local model, pose = newModel(itemId)
+function ItemIcon.New(parent, itemId, entry)
+	local model, pose = newModel(itemId, entry)
 	return model and ItemIcon.OfModel(parent, model, pose)
 end
 
-function ItemIcon.NewWide(parent, itemId, shape)
+function ItemIcon.NewWide(parent, itemId, shape, entry)
 	local picture = ItemCatalog.ITEMS[itemId].picture
 	if picture then
 		local image = Instance.new("ImageLabel")
@@ -63,7 +69,7 @@ function ItemIcon.NewWide(parent, itemId, shape)
 		image.Parent = parent
 		return image
 	end
-	local model, pose = newModel(itemId)
+	local model, pose = newModel(itemId, entry)
 	return model and ItemIcon.OfModel(parent, model, Vector3.new(pose.X, pose.Y * WIDE_TURN, WIDE_TILT), shape)
 end
 

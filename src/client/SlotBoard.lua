@@ -229,7 +229,7 @@ function SlotBoard:_startDrag(spot, position)
 		BackgroundTransparency = 1,
 		ZIndex = 10,
 	})
-	ItemIcon.New(ghost, entry.id)
+	ItemIcon.New(ghost, entry.id, entry)
 	self.drag = { spot = spot, ghost = ghost }
 	self:_each(function(slot, other)
 		slot:SetTarget(self:_accepts(other, entry))

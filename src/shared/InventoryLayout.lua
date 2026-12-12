@@ -12,9 +12,11 @@
 		Stash                           what they keep in the vault, while they have it open
 ]]
 
+local GearCatalog = require(script.Parent:WaitForChild("GearCatalog"))
 local ItemCatalog = require(script.Parent:WaitForChild("ItemCatalog"))
 local Perks = require(script.Parent:WaitForChild("Perks"))
 local TraitCatalog = require(script.Parent:WaitForChild("TraitCatalog"))
+local WeaponBuild = require(script.Parent:WaitForChild("WeaponBuild"))
 
 local InventoryLayout = {}
 
@@ -36,7 +38,7 @@ InventoryLayout.CRATE = "Crate:"
 local ANY = "Any"
 
 -- What each slot takes, in order. Vest goes over Shirt, and LegArmor over Pants.
-InventoryLayout.EQUIPMENT = { "Helmet", "Shirt", "Vest", "Chest", "Gloves", "Backpack", "Pants", "LegArmor", "Boots" }
+InventoryLayout.EQUIPMENT = { "Helmet", "Shirt", "Vest", "Gloves", "Backpack", "Pants", "LegArmor", "Boots" }
 InventoryLayout.HOTBAR = { "Primary", "Primary", "Secondary", "Melee", ANY, ANY, ANY, ANY, ANY }
 
 -- Where loot is carried, in the order it fills up. All but the first are pockets.
@@ -59,8 +61,9 @@ for _, container in ipairs(InventoryLayout.STORAGE) do
 	end
 end
 for _, item in pairs(ItemCatalog.ITEMS) do
-	if item.pockets then
-		InventoryLayout.SIZES[item.slot] = math.max(InventoryLayout.SIZES[item.slot], item.pockets)
+	if item.pockets and InventoryLayout.SIZES[item.slot] then
+		local upgrades = item.mounts and GearCatalog.MOST_UPGRADE_POCKETS[item.slot] or 0
+		InventoryLayout.SIZES[item.slot] = math.max(InventoryLayout.SIZES[item.slot], item.pockets + upgrades)
 	end
 end
 
@@ -79,7 +82,7 @@ function InventoryLayout.Usable(container, equipment)
 		return InventoryLayout.SIZES[container]
 	end
 	local worn = equipment[slot]
-	return worn and ItemCatalog.ITEMS[worn.id].pockets or 0
+	return worn and WeaponBuild.GetPockets(worn) or 0
 end
 
 -- The weight that container is for, in grams, given what the player wears, their skills and their traits.
@@ -91,7 +94,7 @@ function InventoryLayout.MostWeight(container, equipment, player)
 		return math.huge
 	end
 	local worn = equipment[wornIn[container]]
-	return (worn and ItemCatalog.ITEMS[worn.id].holds or 0) * (times + Perks.Share(player, "Big Pockets"))
+	return (worn and WeaponBuild.GetHolds(worn) or 0) * (times + Perks.Share(player, "Big Pockets"))
 end
 
 -- What everything in there weighs, in grams. contents: a list of entries, or false.

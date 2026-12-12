@@ -2,12 +2,13 @@
 	Avatar (ModuleScript, server only)
 
 	Gives everybody the same character, whatever the avatar of their Roblox account is: the one of
-	Body. Players are told apart by what they wear over it (see Wardrobe).
+	Body, bare and of the colour of the skin. Players are told apart by what they wear over it (see
+	Wardrobe, which also gives them something to wear where they have nothing).
 
 		Avatar.Start()    -- Yields. Characters loaded from then on are like that.
 		Avatar.NewBody()  -- A bare body, for enemies. Not parented.
 
-	TODO: decision pending (the team's own character). Its colours are below.
+	TODO: decision pending (the team's own character). Its colour is below.
 ]]
 
 local Players = game:GetService("Players")
@@ -16,15 +17,10 @@ local StarterPlayer = game:GetService("StarterPlayer")
 
 local Body = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Body"))
 local Ragdoll = require(script.Parent.Ragdoll)
-local WornModels = require(script.Parent.WornModels)
 
 local Avatar = {}
 
-local SKIN, SHIRT, TROUSERS = Color3.fromRGB(204, 154, 120), Color3.fromRGB(74, 82, 90), Color3.fromRGB(52, 54, 60)
--- Of the parts whose name ends like that. The others are of the colour of the skin. Roblox only
--- gives one to each limb: the rest is in its clothes.
-local COLORS = { Torso = SHIRT, UpperLeg = TROUSERS, LowerLeg = TROUSERS, Foot = TROUSERS }
-local CLOTHES = "Survivor" -- A name of WornModels.
+local SKIN = Color3.fromRGB(204, 154, 120)
 local FACE = "rbxasset://textures/face.png"
 local HEAD_SIZE = 1.25
 
@@ -70,15 +66,6 @@ local function newHead()
 	return head
 end
 
-local function colorOf(name)
-	for ending, color in pairs(COLORS) do
-		if name:sub(-#ending) == ending then
-			return color
-		end
-	end
-	return SKIN
-end
-
 local function makeTemplate()
 	local body = loadBody()
 	body.Head:Destroy()
@@ -94,7 +81,7 @@ local function makeTemplate()
 			item:Destroy()
 		elseif item:IsA("BasePart") then
 			item.Anchored = false
-			item.Color = colorOf(item.Name)
+			item.Color = SKIN
 			item.Material = Enum.Material.SmoothPlastic
 		end
 	end
@@ -121,10 +108,6 @@ function Avatar.Start()
 	-- Roblox makes every character from this model, instead of the account's avatar.
 	local character = template:Clone()
 	character.Name = "StarterCharacter"
-	local clothes = WornModels.Wear(CLOTHES)
-	clothes.Name = "Clothes"
-	WornModels.Attach(clothes, character)
-	clothes.Parent = character
 	character.Parent = StarterPlayer
 	-- And gives each one its own "Animate" script, unless there is one with that name here. Bodies
 	-- are moved by BodyAnimator, on the client.

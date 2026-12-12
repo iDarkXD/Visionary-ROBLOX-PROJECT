@@ -3,9 +3,13 @@
 
 	What things look like on the body of whoever wears or carries them (see Wardrobe).
 
-		WornModels.Wear("Hoodie")               -- A model, or nil if it would not be seen.
-		WornModels.Stow("AssaultRifle", place)  -- A weapon put away: a name of PLACES.
+		WornModels.Wear("Hoodie", withVest?)    -- A model, or nil if it would not be seen. withVest: for
+		                                        -- backpacks, whether they go over a vest.
+		WornModels.Stow("M4A1", place, build?)  -- A weapon put away: a name of PLACES. build: see WeaponBuild.
 		WornModels.Attach(model, character)     -- Puts any of them on. The model is not parented.
+
+	Clothes of the kit are a Shirt or Pants (the cloth, over the body) and a few parts (hood, cuffs...).
+	Attach puts a copy of their Shirt or Pants in the character, which goes when the model does.
 
 	The parts of these models are where they would be on a body that stands at the origin looking to
 	-Z (see Body), and have the attribute "Limb": the part of the body that they go with, or a name
@@ -19,6 +23,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Body = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Body"))
 local ItemCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemCatalog"))
+local WeaponBuild = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponBuild"))
+local WeaponLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponLook"))
 
 local WornModels = {}
 
@@ -191,19 +197,6 @@ function CLOTHES.BulletproofVest(k)
 	end)
 end
 
-function CLOTHES.ChestPlate(k)
-	k.block("Torso", v(0, 0.15, 0.72), v(1.8, 1.5, 0.16), STEEL, M.Metal)
-	k.block("Torso", v(0, 0.2, -0.64), v(1.9, 1.5, 0.1), STEEL_EDGE, M.Metal)
-	k.block("Torso", v(0, -0.42, -0.71), v(1.5, 0.4, 0.14), STEEL, M.Metal)
-	k.block("Torso", v(0, 0.4, -0.84), v(0.14, 0.7, 0.06), BRASS, M.Metal)
-	k.shell("Torso", 0.16, 0.02, 0.1, BLACK)
-	k.both("Arm", function(arm, sign)
-		k.block("Torso", v(sign * 0.47, 0.42, -0.74), v(0.88, 0.8, 0.18), STEEL, M.Metal, turn(0, sign * -8, 0))
-		k.block(arm, v(sign * 0.06, 0.84, 0), v(1.24, 0.5, 1.24), STEEL, M.Metal)
-		k.block(arm, v(sign * 0.06, 0.6, 0), v(1.28, 0.1, 1.28), BRASS, M.Metal)
-	end)
-end
-
 function CLOTHES.TacticalGloves(k)
 	k.both("Arm", function(arm)
 		k.shell(arm, 0.06, 0, 0.24, OLIVE_DARK)
@@ -283,22 +276,7 @@ function CLOTHES.CombatBoots(k)
 	end)
 end
 
--- Not an item: what players have on under all the rest.
-function CLOTHES.Survivor(k)
-	local shirt, trousers, boots = rgb(74, 82, 90), rgb(52, 54, 60), rgb(40, 37, 36)
-	k.shell("Torso", 0.015, 0.03, 0.1, rgb(58, 46, 38), M.Leather)
-	k.block("Torso", v(0, -0.87, -0.52), v(0.26, 0.16, 0.03), rgb(150, 146, 136), M.Metal)
-	k.both("Arm", function(arm)
-		k.shell(arm, 0.02, 0.56, 1, shirt, M.SmoothPlastic)
-		k.shell(arm, 0.028, 0.56, 0.6, rgb(60, 67, 74), M.SmoothPlastic)
-	end)
-	k.both("Leg", function(leg)
-		k.shell(leg, 0.02, 0, 0.2, boots, M.Leather)
-		k.shell(leg, 0.028, 0.18, 0.22, trousers, M.SmoothPlastic)
-	end)
-end
-
--- Nor this: what zombies have on.
+-- Not an item: what zombies have on.
 function CLOTHES.Zombie(k)
 	local shirt = ({ rgb(84, 82, 74), rgb(92, 74, 62), rgb(66, 78, 88) })[math.random(3)]
 	local trousers = ({ rgb(52, 54, 60), rgb(70, 62, 50) })[math.random(2)]
@@ -404,14 +382,17 @@ local PLACES = { -- at: from the middle of the body.
 	Hip = { limb = "LowerTorso", at = CFrame.new(-1.08, -1.2, 0.25) * turn(0, -90, 0) * turn(0, 0, -55) },
 }
 
-local function fromItemModel(itemId, scale, limb, cframe)
+local function fromItemModel(itemId, scale, limb, cframe, build)
 	local folder = ReplicatedStorage:FindFirstChild(ITEM_MODELS)
 	local template = folder and folder:FindFirstChild(itemId)
 	if not template then
 		return nil
 	end
 	local model = template:Clone()
-	model:ScaleTo(scale)
+	if ItemCatalog.ITEMS[itemId] and ItemCatalog.ITEMS[itemId].attack then
+		WeaponLook.Dress(model, itemId, build or WeaponBuild.Of({ id = itemId }))
+	end
+	model:ScaleTo(model:GetScale() * scale) -- Times its own: see HeldItem.
 	model:PivotTo(cframe)
 	for _, part in ipairs(model:GetDescendants()) do
 		if part:IsA("BasePart") then
@@ -423,11 +404,39 @@ end
 
 -------------------------------------------------------------------------------
 
-function WornModels.Wear(itemId)
+-- Backpacks of the kit have two sets of straps: "Fit" = "Body" without a vest, "Vest" with one.
+-- Over a vest, the pack also goes VestOffset studs further back (+Z: the body looks to -Z).
+local function fitPack(model, withVest)
+	local offset = model:GetAttribute("VestOffset")
+	if not offset then
+		return
+	end
+	local was = model:GetAttribute("WithVest") == true
+	for _, part in ipairs(model:GetDescendants()) do
+		if part:IsA("BasePart") then
+			local fit = part:GetAttribute("Fit")
+			if fit and (fit == "Vest") ~= withVest then
+				part:Destroy()
+				continue
+			end
+			if fit then
+				part.Transparency = 0
+			end
+			if was ~= withVest then
+				part.CFrame += Vector3.new(0, 0, withVest and offset or -offset)
+			end
+		end
+	end
+	model:SetAttribute("WithVest", withVest)
+end
+
+function WornModels.Wear(itemId, withVest)
 	local folder = ReplicatedStorage:FindFirstChild("WornModels")
 	local own = folder and folder:FindFirstChild(itemId)
 	if own then
-		return own:Clone()
+		local model = own:Clone()
+		fitPack(model, withVest == true)
+		return model
 	end
 	local info = AS_ITS_MODEL[itemId]
 	if info then
@@ -440,13 +449,25 @@ function WornModels.Wear(itemId)
 	return nil
 end
 
-function WornModels.Stow(itemId, placeName)
+function WornModels.Stow(itemId, placeName, build)
 	local place = PLACES[placeName]
 	local item = ItemCatalog.ITEMS[itemId]
-	return fromItemModel(itemId, WEAPON_SCALE * (item and item.scale or 1), place.limb, place.at)
+	return fromItemModel(itemId, WEAPON_SCALE * (item and item.scale or 1), place.limb, place.at, build)
 end
 
+local CLOTH = { Shirt = true, Pants = true, ShirtGraphic = true }
+
 function WornModels.Attach(model, character)
+	for _, layer in ipairs(model:GetChildren()) do
+		if CLOTH[layer.ClassName] then
+			local copy = layer:Clone()
+			copy.Name = "Worn" .. layer.ClassName
+			copy.Parent = character
+			model.Destroying:Once(function()
+				copy:Destroy()
+			end)
+		end
+	end
 	for _, part in ipairs(model:GetDescendants()) do
 		if part:IsA("BasePart") then
 			local name = part:GetAttribute("Limb")

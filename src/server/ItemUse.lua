@@ -47,7 +47,7 @@ end
 
 local function hold(player, slot, entry)
 	held[player] = { slot = slot, entry = entry }
-	HeldItems.Set(player, entry.id)
+	HeldItems.Set(player, entry.id, entry.build)
 	player:SetAttribute("HeldSlot", slot)
 end
 

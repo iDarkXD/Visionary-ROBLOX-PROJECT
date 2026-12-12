@@ -4,12 +4,14 @@
 	What a body has in its hands: a model with the item's own (from ReplicatedStorage.ItemModels)
 	and an invisible part, "Handle", where the right hand is, facing -Z.
 
-		HeldItem.New("Pistol")            -- The model, or nil if the item has none.
+		HeldItem.New("Glock17", build?)   -- The model, or nil if the item has none. build: what the
+		                                  -- weapon has on it (see WeaponBuild); as it comes if nil.
 		HeldItem.Attach(model, character) -- Puts it in the hands of a body (on the server).
 		HeldItem.Of(character)            -- The model it has in its hands, or nil.
 
 	Attributes of the model:
 		ItemId
+		Look               what it has on it (see WeaponBuild.LookKey)
 		Hold               how it is held: a name of HoldPoses, on the client
 		Support, Muzzle, Feed, Sight    points of it, seen from the handle (see `weapon` in ItemCatalog)
 
@@ -20,6 +22,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Body = require(script.Parent:WaitForChild("Body"))
 local ItemCatalog = require(script.Parent:WaitForChild("ItemCatalog"))
+local WeaponBuild = require(script.Parent:WaitForChild("WeaponBuild"))
+local WeaponLook = require(script.Parent:WaitForChild("WeaponLook"))
 
 local HeldItem = {}
 
@@ -40,7 +44,7 @@ local TOOLS = {
 	[HeldItem.CROWBAR] = { hold = "Crowbar", grip = Vector3.new(-1.2, 0, 0), support = Vector3.new(-0.55, 0, 0) },
 }
 
-function HeldItem.New(itemId)
+function HeldItem.New(itemId, build)
 	local folder = ReplicatedStorage:FindFirstChild(FOLDER_NAME)
 	local template = folder and folder:FindFirstChild(itemId)
 	local item = TOOLS[itemId] or ItemCatalog.ITEMS[itemId]
@@ -49,14 +53,22 @@ function HeldItem.New(itemId)
 	end
 	-- `scale` of the item: for the models that would be too big in the hands at the usual one.
 	local scale = (item.grip and WEAPON_SCALE or ITEM_SCALE) * (item.scale or 1)
-	local grip = (item.grip or Vector3.zero) * scale
+	local model = template:Clone()
+	local points = item
+	if item.attack and WeaponBuild.IsBuildable(itemId) then
+		build = build or WeaponBuild.Of({ id = itemId })
+		WeaponLook.Dress(model, itemId, build)
+		points = WeaponBuild.Layout(itemId, build).points
+	end
+	local grip = (points.grip or Vector3.zero) * scale
 
 	local held = Instance.new("Model")
 	held.Name = HeldItem.NAME
 	held:SetAttribute("ItemId", itemId)
+	held:SetAttribute("Look", WeaponBuild.LookKey({ id = itemId, build = build }))
 	held:SetAttribute("Hold", item.hold or "Food")
 	for _, attribute in ipairs({ "Support", "Muzzle", "Feed", "Sight" }) do
-		local point = item[attribute:lower()]
+		local point = points[attribute:lower()]
 		if point then
 			held:SetAttribute(attribute, AIM * (point * scale - grip))
 		end
@@ -74,8 +86,8 @@ function HeldItem.New(itemId)
 	handle.Parent = held
 	held.PrimaryPart = handle
 
-	local model = template:Clone()
-	model:ScaleTo(scale)
+	-- Times its own: the kit's models keep the scale they were brought in at (0.01).
+	model:ScaleTo(model:GetScale() * scale)
 	model:PivotTo(AIM * CFrame.new(-grip))
 	for _, part in ipairs(model:GetDescendants()) do
 		if part:IsA("BasePart") then

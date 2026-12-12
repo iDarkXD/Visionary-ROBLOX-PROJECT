@@ -31,7 +31,7 @@ MissionCatalog.LIST = {
 	{ id = "NightShift", name = "Night Shift", description = "Kill %d zombies at night. Take a light.",
 		event = "NightKill", goal = 12, virions = 220, items = { { id = "Flashlight" } } },
 	{ id = "BigGame", name = "Big Game", description = "Bring down the Juggernaut that comes out at night.",
-		event = "Juggernaut", goal = 1, virions = 600, items = { { id = "SniperRifle", rarity = "Legendary" }, { id = "RifleAmmo", amount = 60 } } },
+		event = "Juggernaut", goal = 1, virions = 600, items = { { id = "M24", rarity = "Legendary" }, { id = "Ammo_762x51", amount = 60 } } },
 }
 
 MissionCatalog.BY_ID = {}

@@ -13,17 +13,20 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
+local WeaponBuild = require(Shared:WaitForChild("WeaponBuild"))
 local PlayerInventory = require(script.Parent.PlayerInventory)
 local WornModels = require(script.Parent.WornModels)
 
 local Wardrobe = {}
 
 local MODEL_NAME = "Worn"
+-- What is seen where nothing is worn: the body under it is bare. Only a look, not items.
+local DEFAULTS = { Shirt = "MinimalTee", Pants = "MinimalTrousers", Boots = "Sneakers" }
 -- Where the weapons of each slot of the hotbar go. With a backpack on, beside it.
 local STOWED = { "Back1", "Back2", "Thigh", "Hip" }
 local STOWED_WITH_PACK = { "Pack1", "Pack2", "Thigh", "Hip" }
 
--- What has to be seen: { [name] = { id, place? } }.
+-- What has to be seen: { [name] = { id, place?, build?, look } }.
 local function listOf(player)
 	local list = {}
 	local equipment = PlayerInventory.GetEquipment(player)
@@ -35,11 +38,17 @@ local function listOf(player)
 			list[kind] = { id = equipment[slot].id }
 		end
 	end
+	for kind, itemId in pairs(DEFAULTS) do
+		list[kind] = list[kind] or { id = itemId, look = "Default" }
+	end
+	if list.Backpack and list.Vest then
+		list.Backpack.look = "Vest" -- Its straps and how far back it goes change (see WornModels).
+	end
 	local places = list.Backpack and STOWED_WITH_PACK or STOWED
 	for slot, place in ipairs(places) do
 		local entry = PlayerInventory.GetHotbar(player, slot)
 		if entry and slot ~= player:GetAttribute("HeldSlot") then
-			list[place] = { id = entry.id, place = place }
+			list[place] = { id = entry.id, place = place, build = entry.build, look = WeaponBuild.LookKey(entry) }
 		end
 	end
 	return list
@@ -60,16 +69,18 @@ local function refresh(player)
 
 	for _, model in ipairs(worn:GetChildren()) do
 		local thing = list[model.Name]
-		if not thing or thing.id ~= model:GetAttribute("ItemId") then
+		if not thing or thing.id ~= model:GetAttribute("ItemId") or (thing.look or "") ~= (model:GetAttribute("Look") or "") then
 			model:Destroy()
 		end
 	end
 	for name, thing in pairs(list) do
 		if not worn:FindFirstChild(name) then
-			local model = thing.place and WornModels.Stow(thing.id, thing.place) or WornModels.Wear(thing.id)
+			local model = thing.place and WornModels.Stow(thing.id, thing.place, thing.build)
+				or WornModels.Wear(thing.id, thing.look == "Vest")
 			if model then
 				model.Name = name
 				model:SetAttribute("ItemId", thing.id)
+				model:SetAttribute("Look", thing.look)
 				WornModels.Attach(model, character)
 				model.Parent = worn
 			end

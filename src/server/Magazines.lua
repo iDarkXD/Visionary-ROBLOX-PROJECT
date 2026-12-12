@@ -69,7 +69,7 @@ end
 
 function Magazines.Reload(player)
 	local weapon = ItemUse.GetReady(player)
-	local attack = weapon and ItemCatalog.ITEMS[weapon.id].attack
+	local attack = weapon and ItemCatalog.GetAttack(weapon)
 	if not attack or not attack.magazine or reloads[player] then
 		return
 	end

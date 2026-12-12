@@ -61,7 +61,7 @@ local SMALL_MEASURES = {
 }
 local HEADING = 28 -- From a heading to what goes under it.
 local PILL, SMALL_PILL = 22, 28
-local EQUIPMENT_ROWS = 5 -- Two columns, on either side of the character.
+local EQUIPMENT_ROWS = 4 -- Two columns, on either side of the character.
 local SECTION_COLUMNS, SECTION_SPACE = 4, 22 -- Slots side by side, and what is left between two sections.
 local SECTION_TITLE, SECTION_GAP = 34, 14
 local SCROLL_EDGE = 3 -- Room around the slots, or their borders would be cut.
@@ -421,7 +421,7 @@ function InventoryPage:_showAmmo()
 	for index = 1, WEAPON_SLOTS do
 		local entry = self.state.Hotbar[index]
 		local loaded = entry and ItemCatalog.GetLoaded(entry)
-		local detail = loaded and ("%d / %d"):format(loaded, InventoryClient.Count(ItemCatalog.ITEMS[entry.id].attack.ammo))
+		local detail = loaded and ("%d / %d"):format(loaded, InventoryClient.Count(ItemCatalog.GetAttack(entry).ammo))
 		self.board:SlotAt({ container = "Hotbar", slot = index }):SetDetail(detail or nil)
 	end
 end

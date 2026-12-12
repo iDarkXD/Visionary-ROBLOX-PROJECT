@@ -18,6 +18,7 @@ local Body = require(Shared:WaitForChild("Body"))
 local HeldItem = require(Shared:WaitForChild("HeldItem"))
 local Aiming = require(script.Parent:WaitForChild("Aiming"))
 local CameraFeel = require(script.Parent:WaitForChild("CameraFeel"))
+local InventoryClient = require(script.Parent:WaitForChild("InventoryClient"))
 local HoldPoses = require(script.Parent:WaitForChild("HoldPoses"))
 local Keyframes = require(script.Parent:WaitForChild("Keyframes"))
 local Movement = require(script.Parent:WaitForChild("Movement"))
@@ -105,11 +106,35 @@ local function addLimb(character, name, joint)
 	end
 end
 
-local function show(character, itemId)
+-- What the weapon in the hand has on it (see WeaponBuild), as the inventory says.
+local function buildOf(itemId)
+	local state = InventoryClient.Get()
+	local entry = state and state.Hotbar[player:GetAttribute("HeldSlot") or 0]
+	return entry and entry.id == itemId and entry.build or nil
+end
+
+-- What the shirt that the character wears looks like (see WornModels), or "".
+local function shirtOf(character)
+	local shirt = character:FindFirstChildOfClass("Shirt")
+	return shirt and shirt.ShirtTemplate or ""
+end
+
+local function show(character, itemId, look)
 	hide()
 	local model = Instance.new("Model")
 	model.Name = "ViewModel"
-	view = { character = character, itemId = itemId, model = model, pieces = {}, heldSince = os.clock() }
+	view = { character = character, itemId = itemId, look = look, shirt = shirtOf(character), model = model, pieces = {}, heldSince = os.clock() }
+	-- Roblox only draws a shirt on the arms of a model with an R15 Humanoid. This one does nothing else.
+	local shirt = character:FindFirstChildOfClass("Shirt")
+	if shirt then
+		local body = Instance.new("Humanoid")
+		body.RigType = Enum.HumanoidRigType.R15
+		body.EvaluateStateMachine = false
+		body.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		body.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+		body.Parent = model
+		shirt:Clone().Parent = model
+	end
 
 	for side in pairs(SIDES) do
 		addLimb(character, side .. "UpperArm", side .. "Shoulder")
@@ -117,7 +142,7 @@ local function show(character, itemId)
 		addLimb(character, side .. "Hand", side .. "Elbow")
 	end
 
-	local held = itemId and HeldItem.New(itemId)
+	local held = itemId and HeldItem.New(itemId, buildOf(itemId))
 	if held then
 		view.held = held
 		view.hold = HoldPoses[held:GetAttribute("Hold")]
@@ -243,8 +268,10 @@ local function update(deltaTime)
 	end
 	local model = HeldItem.Of(character)
 	local itemId = model and model:GetAttribute("ItemId")
-	if not view or view.character ~= character or view.itemId ~= itemId or not view.model.Parent then
-		show(character, itemId)
+	local look = model and model:GetAttribute("Look")
+	if not view or view.character ~= character or view.itemId ~= itemId or view.look ~= look or not view.model.Parent
+		or view.shirt ~= shirtOf(character) then
+		show(character, itemId, look)
 	end
 
 	local camera = controller.GetAimCFrame()

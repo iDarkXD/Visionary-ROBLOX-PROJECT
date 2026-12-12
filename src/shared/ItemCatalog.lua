@@ -2,7 +2,16 @@
 	ItemCatalog (ModuleScript, shared)
 
 	Every item in the game. An item's id is also the name of its 3D model in
-	ReplicatedStorage.ItemModels, which is what the stash icons show.
+	ReplicatedStorage.ItemModels, which is what the stash icons show, unless it says otherwise.
+	The firearms are in WeaponCatalog, their accessories and skins in AccessoryCatalog, ammo, food,
+	medicine and materials in SupplyCatalog, and the clothes and armor of the kit in GearCatalog:
+	they are all here too.
+
+		ItemCatalog.ITEMS[id]
+		ItemCatalog.RENAMED[oldId]       -- The id that an item of old saves has now.
+		ItemCatalog.GetWeight(entry)
+		ItemCatalog.GetLoaded(entry)     -- Shots in a weapon (see WeaponBuild).
+		ItemCatalog.GetAttack(entry)     -- Its attack with its accessories (see WeaponBuild).
 
 	TODO: decision pending. The item list is a first proposal for the team to confirm.
 ]]
@@ -23,7 +32,7 @@ ItemCatalog.RARITIES = {
 }
 
 -- In the order they are listed.
-ItemCatalog.CATEGORIES = { "Weapons", "Gear", "Ammo", "Medical", "Supplies", "Spins" }
+ItemCatalog.CATEGORIES = { "Weapons", "Gear", "Attachments", "Ammo", "Medical", "Supplies", "Materials", "Spins" }
 
 -- `extra` may have:
 --   slot     where it is worn or carried: a name of InventoryLayout.EQUIPMENT or HOTBAR
@@ -35,6 +44,12 @@ ItemCatalog.CATEGORIES = { "Weapons", "Gear", "Ammo", "Medical", "Supplies", "Sp
 --   grip     where the right hand holds it, if it is held like a weapon (see below)
 --   scale    times its model is made bigger or smaller in the hands, 1 if it does not say
 --   light    it gives light, when the player attacks with it (see Flashlight, on the client)
+--   armor    points of protection, of what is worn (see Harm)
+--   value    Virions it is worth, if ShopCatalog does not say
+--   found    { fewest, most } units of it that are found together (see LootTable)
+--   model    { folder, name, skin? } if its model is not ItemModels[id]: in that folder of
+--            ReplicatedStorage, with that name and, for skins, wearing it
+--   accessory, upgrade, mounts, kit: see AccessoryCatalog, GearCatalog and WeaponCatalog
 -- And weapons, what `weapon` takes below.
 local function item(name, category, rarity, description, extra)
 	local data = { name = name, category = category, rarity = rarity, description = description }
@@ -78,42 +93,7 @@ local function at(x, y)
 end
 
 ItemCatalog.ITEMS = {
-	-- TODO: decision pending (balance of the weapons).
-	AssaultRifle = item("Assault Rifle", "Weapons", "Rare", "Reliable automatic rifle for fights at any range.",
-		weapon("Primary", "Long",
-			{ grip = at(-0.56, -0.5), support = at(0.95, -0.08), muzzle = at(2.75, 0.12), feed = at(0.29, -0.63), sight = at(0, 0.56) },
-			{ damage = 24, seconds = 0.11, reach = 400, ammo = "RifleAmmo", magazine = 30, reload = 2.2, automatic = true,
-				spread = 1.1, sound = "Rifle", recoil = 0.55, zoom = 1.4 })),
-	PumpShotgun = item("Pump Shotgun", "Weapons", "Uncommon", "Devastating up close. Slow to reload, shell by shell.",
-		weapon("Primary", "Long",
-			{ grip = at(-1.02, -0.1), support = at(0.6, -0.2), muzzle = at(2.7, 0.1), feed = at(-0.1, -0.2), sight = at(-0.3, 0.27) },
-			{ damage = 13, seconds = 0.9, reach = 120, ammo = "ShotgunShells", magazine = 6, reload = 0.55, oneByOne = true,
-				pellets = 8, spread = 4, sound = "Shotgun", recoil = 2.4, zoom = 1.2 })),
-	SniperRifle = item("Sniper Rifle", "Weapons", "Epic", "Bolt-action rifle with a long-range scope.",
-		weapon("Primary", "Long",
-			{ grip = at(-0.95, -0.4), support = at(0.55, -0.15), muzzle = at(3.38, 0.16), feed = at(0.1, -0.32), sight = at(-0.7, 0.54) },
-			{ damage = 120, seconds = 1.3, reach = 900, ammo = "RifleAmmo", magazine = 5, reload = 2.8,
-				spread = 1.5, sound = "Sniper", recoil = 3, zoom = 4, scope = true })),
-	MarksmanRifle = item("Marksman Rifle", "Weapons", "Rare", "One careful shot at a time, and each one counts.",
-		weapon("Primary", "Long",
-			{ grip = at(-1, -0.34), support = at(0.84, -0.06), muzzle = at(2.18, 0.35), feed = at(-0.26, -0.35), sight = at(-0.65, 0.66) },
-			{ damage = 48, seconds = 0.28, reach = 600, ammo = "RifleAmmo", magazine = 20, reload = 2.4,
-				spread = 0.7, sound = "Rifle", recoil = 1.2, zoom = 2 })),
-	Smg = item("Silenced SMG", "Weapons", "Uncommon", "Light, fast and quiet. Made for tight spaces.",
-		weapon("Primary", "Long",
-			{ grip = at(-0.5, -0.46), support = at(0.85, -0.1), muzzle = at(2.2, 0.08), feed = at(0.32, -0.86), sight = at(0, 0.46) },
-			{ damage = 16, seconds = 0.08, reach = 250, ammo = "PistolAmmo", magazine = 30, reload = 1.9, automatic = true,
-				spread = 2, sound = "Silenced", recoil = 0.4, zoom = 1.3 })),
-	Pistol = item("Pistol", "Weapons", "Common", "A sidearm for when everything else runs dry.",
-		weapon("Secondary", "Pistol",
-			{ grip = at(-0.34, -0.44), support = at(-0.34, -0.55), muzzle = at(0.85, 0.24), feed = at(-0.45, -0.86), sight = at(-0.5, 0.46) },
-			{ damage = 26, seconds = 0.2, reach = 250, ammo = "PistolAmmo", magazine = 12, reload = 1.5,
-				spread = 1.2, sound = "Pistol", recoil = 1, zoom = 1.2 })),
-	CompactPistol = item("Compact Pistol", "Weapons", "Uncommon", "Small, and as fast as your finger.",
-		weapon("Secondary", "Pistol",
-			{ grip = at(-0.45, -0.15), support = at(-0.45, -0.26), muzzle = at(0.73, 0.35), feed = at(-0.48, -0.44), sight = at(-0.55, 0.46) },
-			{ damage = 20, seconds = 0.13, reach = 200, ammo = "PistolAmmo", magazine = 10, reload = 1.3,
-				spread = 1.5, sound = "Pistol", recoil = 0.8, zoom = 1.2 })),
+	-- TODO: decision pending (balance of the weapons). The firearms are in WeaponCatalog.
 	Machete = item("Machete", "Weapons", "Common", "Never needs ammo.",
 		weapon("Melee", "Melee", { grip = at(-0.62, 0) }, { damage = 40, seconds = 0.65, reach = 7.5 })),
 	CombatKnife = item("Combat Knife", "Weapons", "Uncommon", "Shorter than a machete, and twice as fast.",
@@ -127,7 +107,6 @@ ItemCatalog.ITEMS = {
 	NightVision = item("Night Vision", "Gear", "Legendary", "Four-tube goggles. The dark is on your side.", { slot = "Helmet" }),
 	FieldShirt = item("Field Shirt", "Gear", "Common", "Sturdy cloth. Better than nothing.", { slot = "Shirt", pockets = 2, holds = 2000 }),
 	Hoodie = item("Hoodie", "Gear", "Uncommon", "Warm, with a big front pocket.", { slot = "Shirt", pockets = 3, holds = 3000 }),
-	ChestPlate = item("Chest Plate", "Gear", "Rare", "Hard plates that stop what cloth cannot.", { slot = "Chest" }),
 	TacticalVest = item("Tactical Vest", "Gear", "Rare", "Armored plates and room for spare magazines.", { slot = "Vest", pockets = 6, holds = 9000 }),
 	BulletproofVest = item("Bulletproof Vest", "Gear", "Epic", "Heavy plates over the shirt. Few pockets.", { slot = "Vest", pockets = 2, holds = 4000 }),
 	TacticalGloves = item("Tactical Gloves", "Gear", "Common", "A firm grip, rain or shine.", { slot = "Gloves" }),
@@ -138,10 +117,6 @@ ItemCatalog.ITEMS = {
 	LegPlates = item("Leg Plates", "Gear", "Epic", "Steel over the pants, from thigh to shin.", { slot = "LegArmor" }),
 	CombatBoots = item("Combat Boots", "Gear", "Common", "Made for long walks on broken ground.", { slot = "Boots" }),
 	Backpack = item("Backpack", "Gear", "Uncommon", "Carry more loot on each trip.", { slot = "Backpack", pockets = 10, holds = 30000 }),
-
-	RifleAmmo = item("Rifle Ammo", "Ammo", "Common", "Rounds for rifles.", { stack = 300 }),
-	PistolAmmo = item("Pistol Ammo", "Ammo", "Common", "Rounds for pistols and SMGs.", { stack = 300 }),
-	ShotgunShells = item("Shotgun Shells", "Ammo", "Common", "Buckshot for shotguns.", { stack = 100 }),
 
 	FirstAidKit = item("First Aid Kit", "Medical", "Rare", "Treats serious wounds.", { stack = 5, hold = "Medical", use = { seconds = 4, health = 75 } }),
 	Bandage = item("Bandage", "Medical", "Common", "Stops the bleeding.", { stack = 20, hold = "Medical", use = { seconds = 2, health = 20 } }),
@@ -160,13 +135,11 @@ ItemCatalog.ITEMS = {
 -- What one of each thing weighs, in grams.
 -- TODO: decision pending (balance of the weights).
 for id, grams in pairs({
-	AssaultRifle = 3600, PumpShotgun = 3400, SniperRifle = 6500, Smg = 2800, Pistol = 1000, Machete = 800,
-	MarksmanRifle = 3800, CompactPistol = 700, CombatKnife = 300,
+	Machete = 800, CombatKnife = 300,
 	Flashlight = 400, Grenade = 400,
-	CombatHelmet = 1500, GasMask = 1000, NightVision = 800, FieldShirt = 400, Hoodie = 700, ChestPlate = 5000,
+	CombatHelmet = 1500, GasMask = 1000, NightVision = 800, FieldShirt = 400, Hoodie = 700,
 	TacticalVest = 3000, BulletproofVest = 6000, TacticalGloves = 200, Jeans = 700, CamoPants = 600, CargoPants = 800,
 	KneePads = 600, LegPlates = 4000, CombatBoots = 1400, Backpack = 1500,
-	RifleAmmo = 12, PistolAmmo = 8, ShotgunShells = 40,
 	FirstAidKit = 800, Bandage = 50, Antidote = 100,
 	CannedFood = 400, WaterBottle = 500, WorldMap = 100, CarKey = 100, Radio = 600,
 	BranchSpin = 50,
@@ -182,6 +155,50 @@ for id, image in pairs({
 	ItemCatalog.ITEMS[id].picture = image
 end
 
+-- The items of the other catalogs.
+for _, catalog in ipairs({ "WeaponCatalog", "AccessoryCatalog", "SupplyCatalog", "GearCatalog" }) do
+	for id, data in pairs(require(script.Parent:WaitForChild(catalog)).ITEMS) do
+		assert(ItemCatalog.ITEMS[id] == nil, "Two items with the id " .. id)
+		ItemCatalog.ITEMS[id] = data
+	end
+end
+for id, extra in pairs(require(script.Parent:WaitForChild("GearCatalog")).EXTRA) do
+	for key, value in pairs(extra) do
+		ItemCatalog.ITEMS[id][key] = value
+	end
+end
+
+-- Each kind of ammo says what fires it.
+do
+	local users = {} -- [ammo id] = { weapon names }
+	for _, data in pairs(ItemCatalog.ITEMS) do
+		local ammo = data.attack and data.attack.ammo
+		if ammo then
+			users[ammo] = users[ammo] or {}
+			table.insert(users[ammo], data.name)
+		end
+	end
+	for ammo, names in pairs(users) do
+		table.sort(names)
+		ItemCatalog.ITEMS[ammo].description = "For the " .. table.concat(names, ", ") .. "."
+	end
+end
+
+-- The provisional weapons and ammo of before, and what took their place.
+ItemCatalog.RENAMED = {
+	AssaultRifle = "M4A1",
+	PumpShotgun = "Remington870",
+	SniperRifle = "M24",
+	MarksmanRifle = "M14EBR",
+	Smg = "MP5SD6",
+	Pistol = "Glock17",
+	CompactPistol = "WaltherPPK",
+	RifleAmmo = "Ammo_556x45",
+	PistolAmmo = "Ammo_9x19",
+	ShotgunShells = "Ammo_12ga",
+	ChestPlate = "PlateSteel", -- From when there was a Chest slot: a plate for the vest now.
+}
+
 -- What an entry of an inventory (see PlayerInventory) weighs, in grams.
 function ItemCatalog.GetWeight(entry)
 	return ItemCatalog.ITEMS[entry.id].weight * (entry.amount or 1)
@@ -190,8 +207,12 @@ end
 -- The shots that a weapon of an inventory (an entry: see PlayerInventory) has in it, or nil if
 -- it does not shoot. They are found full.
 function ItemCatalog.GetLoaded(entry)
-	local attack = ItemCatalog.ITEMS[entry.id].attack
-	return attack and attack.magazine and (entry.loaded or attack.magazine) or nil
+	return require(script.Parent:WaitForChild("WeaponBuild")).GetLoaded(entry)
+end
+
+-- The attack of a weapon of an inventory, with what it has on it; nil if it has none.
+function ItemCatalog.GetAttack(entry)
+	return require(script.Parent:WaitForChild("WeaponBuild")).GetAttack(entry)
 end
 
 return ItemCatalog

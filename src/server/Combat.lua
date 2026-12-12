@@ -6,10 +6,12 @@
 
 		Attack:FireServer(origin, hits)   -- hits: { { position, part? (of what it hit) }... }
 
-	Nothing of that is believed without checking it. Then everybody else is told, so that they
-	see and hear it, through the RemoteEvent Combat:
+	Nothing of that is believed without checking it. What explodes (`blast` in its attack) also
+	hurts every zombie that near where it hit; what is quiet does not tell the zombies where the
+	player is. Then everybody else is told, so that they see and hear it, through the RemoteEvent
+	Combat:
 
-		"Shot", character, positions  -- Somebody else attacked.
+		"Shot", character, positions, sound, blast  -- Somebody else attacked.
 		"Hit", isHead, isDead         -- The player who gets this hurt something.
 		"Push", velocity              -- And this one is thrown by a blow (see Zombies).
 
@@ -44,6 +46,7 @@ local HEARD_DISTANCE = 600
 local PUSH = 14 -- Studs per second, of the one that kills.
 local SWEEP = math.rad(65) -- A blow that hits several, hits those within that angle.
 local SWEEP_MARGIN = 1.5 -- Studs.
+local BLAST_EDGE = 0.35 -- Share of the damage at the edge of an explosion; all of it in the middle.
 
 local nextAttack = {} -- [player] = time
 local listeners = {}
@@ -144,7 +147,7 @@ end
 -- What the player has in their hands, if they can attack with it now.
 local function weaponOf(player)
 	local entry = ItemUse.GetReady(player)
-	local attack = entry and ItemCatalog.ITEMS[entry.id].attack
+	local attack = entry and ItemCatalog.GetAttack(entry)
 	local now = os.clock()
 	if not attack or now < (nextAttack[player] or 0) or attack.ammo and not Magazines.Shoot(player, entry) then
 		return nil
@@ -165,7 +168,9 @@ local function onAttack(player, origin, hits)
 		return
 	end
 
-	Zombies.Reveal(player)
+	if not attack.quiet then
+		Zombies.Reveal(player)
+	end
 	local positions = {}
 	local anyHit, anyHead, anyDead = false, false, false
 	local isUnaware = {} -- [zombie] = whether it was not after them before this.
@@ -199,6 +204,24 @@ local function onAttack(player, origin, hits)
 			anyHit, anyHead = anyHit or isTarget, anyHead or isMiddle
 		end
 	end
+	local blastAt = attack.blast and positions[1]
+	if blastAt and (blastAt - origin).Magnitude < reach + ORIGIN_DISTANCE and isClear(root.Position + Vector3.yAxis, blastAt) then
+		for _, zombie in ipairs(CollectionService:GetTagged(ZOMBIE_TAG)) do
+			local torso = zombie:FindFirstChild("UpperTorso")
+			local humanoid = torso and select(2, zombieOf(torso))
+			local distance = torso and (torso.Position - blastAt).Magnitude
+			if humanoid and distance < attack.blast and not times[zombie] then
+				local share = 1 - (1 - BLAST_EDGE) * distance / attack.blast
+				local splash = table.clone(attack)
+				splash.damage *= share
+				local isHead, isDead = hurt(player, zombie, humanoid, splash, { part = torso, position = torso.Position },
+					torso.Position - blastAt, not Zombies.IsAfter(zombie, player))
+				anyHit, anyHead, anyDead = true, anyHead or isHead, anyDead or isDead
+			end
+		end
+	else
+		blastAt = nil
+	end
 	if struck and isMelee and Perks.Has(player, "Cleave") then
 		for _, hit in ipairs(sweep(player, root, attack, struck)) do
 			land(zombieOf(hit.part), hit.part.Parent:FindFirstChildOfClass("Humanoid"), hit)
@@ -211,7 +234,7 @@ local function onAttack(player, origin, hits)
 	for _, other in ipairs(Players:GetPlayers()) do
 		local ears = other ~= player and other.Character and other.Character:FindFirstChild("HumanoidRootPart")
 		if ears and (ears.Position - root.Position).Magnitude < HEARD_DISTANCE then
-			combatRemote:FireClient(other, "Shot", player.Character, positions)
+			combatRemote:FireClient(other, "Shot", player.Character, positions, attack.sound, blastAt and attack.blast)
 		end
 	end
 end

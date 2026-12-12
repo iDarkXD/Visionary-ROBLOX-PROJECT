@@ -4,8 +4,8 @@
 	What each player carries, and their stash: what they keep in the vault. Clients only ask for
 	changes, through the RemoteEvent InventoryAction; everything is checked here and the result
 	is sent back through InventoryState. An item in a slot is { id, rarity?, amount? (if it
-	stacks), loaded? (the shots in a weapon: see ItemCatalog.GetLoaded) }; an empty slot is
-	false. The containers are explained in InventoryLayout.
+	stacks), loaded? (the shots in a weapon: see ItemCatalog.GetLoaded), build? (what a weapon or
+	a piece of gear has on it: see WeaponBuild) }; an empty slot is false. The containers are explained in InventoryLayout.
 
 	It is all saved from one visit to the next (see PlayerData). Whoever dies loses what they
 	carry, but not their stash (see DeathLoot), nor their money (see Currencies).
@@ -37,6 +37,7 @@ local Currencies = require(Shared:WaitForChild("Currencies"))
 local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local Perks = require(Shared:WaitForChild("Perks"))
+local WeaponBuild = require(Shared:WaitForChild("WeaponBuild"))
 local PlayerData = require(script.Parent.PlayerData)
 
 local PlayerInventory = {}
@@ -46,6 +47,7 @@ local POCKETS_FULL = "No room for what is in its pockets"
 local NOT_LOADED = "Your things could not be loaded. What you get this time will not be saved"
 local START_MONEY = { Virions = 150 } -- TODO: decision pending.
 local SAVE_SECONDS = 120
+local OLD_EQUIPMENT_SLOTS, OLD_CHEST_SLOT = 9, 4
 -- Skills make some stacks and magazines bigger. The most, to know whether what was saved makes sense.
 local MEDICAL, MOST_SKILL = "Medical", 2
 local SHOTS_SECONDS = 0.2 -- How often, at most, the player is told about the shots they make.
@@ -399,19 +401,23 @@ end
 
 -- What was saved in a slot, as long as it still makes sense.
 local function readEntry(saved)
-	local item = type(saved) == "table" and ItemCatalog.ITEMS[saved.id]
+	local id = type(saved) == "table" and (ItemCatalog.RENAMED[saved.id] or saved.id)
+	local item = id and ItemCatalog.ITEMS[id]
 	if not item then
 		return nil
 	end
 	local amount = type(saved.amount) == "number" and math.floor(saved.amount) or 1
-	local magazine = item.attack and item.attack.magazine
-	local loaded = type(saved.loaded) == "number" and math.floor(saved.loaded) or magazine
-	return {
-		id = saved.id,
+	local entry = {
+		id = id,
 		rarity = ItemCatalog.RARITIES[saved.rarity] and saved.rarity or nil,
 		amount = item.stack and math.clamp(amount, 1, item.stack * (item.category == MEDICAL and MOST_SKILL or 1)) or nil,
-		loaded = magazine and math.clamp(loaded, 0, magazine * MOST_SKILL) or nil,
+		build = WeaponBuild.Read(id, saved.build),
 	}
+	local attack = ItemCatalog.GetAttack(entry)
+	local magazine = attack and attack.magazine
+	local loaded = type(saved.loaded) == "number" and math.floor(saved.loaded) or magazine
+	entry.loaded = magazine and math.clamp(loaded, 0, magazine * MOST_SKILL) or nil
+	return entry
 end
 
 local function readWallet(saved)
@@ -465,6 +471,15 @@ local function fromSaved(saved)
 		inventory[container] = contents
 	end
 	read("Stash", InventoryLayout.STASH_SLOTS)
+	-- From when there was a Chest slot, the 4th of 9: what was in it goes somewhere else.
+	if type(saved.Equipment) == "table" and #saved.Equipment == OLD_EQUIPMENT_SLOTS then
+		saved = table.clone(saved)
+		saved.Equipment = table.clone(saved.Equipment)
+		local entry = readEntry(table.remove(saved.Equipment, OLD_CHEST_SLOT))
+		if entry then
+			table.insert(misplaced, entry)
+		end
+	end
 	read("Equipment", InventoryLayout.SIZES.Equipment)
 	for container, size in pairs(InventoryLayout.SIZES) do
 		if container ~= "Equipment" then
@@ -729,11 +744,21 @@ function PlayerInventory.TakeFrom(player, container, slot, itemId)
 	return entry
 end
 
+-- What the player carries or wears in a slot, if it is that item; or nil. It must not be changed:
+-- see SetBuild.
+function PlayerInventory.GetCarried(player, container, slot, itemId)
+	local inventory = inventories[player]
+	local isCarried = container == "Hotbar" or container == "Equipment" or InventoryLayout.IsStorage(container)
+	local spot = inventory and isCarried and readSpot(inventory, container, slot)
+	local entry = spot and spot.contents[spot.slot]
+	return entry and entry.id == itemId and entry or nil
+end
+
 -- Puts up to that many shots in a weapon of the player (what is in some slot of theirs), from
 -- the ammo they carry.
 function PlayerInventory.Load(player, weapon, most)
 	local inventory = inventories[player]
-	local attack = ItemCatalog.ITEMS[weapon.id].attack
+	local attack = ItemCatalog.GetAttack(weapon)
 	local loaded = ItemCatalog.GetLoaded(weapon)
 	local goal = math.min(math.max(loaded, Perks.Magazine(player, attack)), loaded + most)
 	if not inventory then
@@ -816,6 +841,35 @@ end
 -- The same with one thing.
 function PlayerInventory.Give(player, entry)
 	return PlayerInventory.GiveAll(player, { entry })
+end
+
+-- Changes what a weapon or a piece of gear that the player carries or wears has on it (see
+-- WeaponBuild). What does not fit in its pockets or its magazine any more goes somewhere else; if
+-- there is no room for it, nothing changes. Returns whether it did.
+function PlayerInventory.SetBuild(player, container, slot, itemId, build)
+	local inventory = inventories[player]
+	local old = PlayerInventory.GetCarried(player, container, slot, itemId)
+	if not old then
+		return false
+	end
+	local contents = readSpot(inventory, container, slot).contents
+	-- Another table, so that what holds the old one lets it go (one in the hand is put away).
+	local new = table.clone(old)
+	new.build = build
+	contents[slot] = new
+	if container == "Equipment" and not settlePockets(inventory) then
+		contents[slot] = old
+		return false
+	end
+	local attack = ItemCatalog.GetAttack(new)
+	local most = attack and attack.magazine and Perks.Magazine(player, attack)
+	if most and new.loaded and new.loaded > most then
+		local left = { id = attack.ammo, amount = new.loaded - most }
+		new.loaded = most
+		give(inventory, left)
+	end
+	send(player)
+	return true
 end
 
 -- currency: the id of one (see Currencies).

@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local Perks = require(Shared:WaitForChild("Perks"))
+local WeaponBuild = require(Shared:WaitForChild("WeaponBuild"))
 local ItemIcon = require(script.Parent:WaitForChild("ItemIcon"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 
@@ -87,15 +88,19 @@ end
 -- How many there are, what it weighs...
 local function factsOf(entry)
 	local item, loaded = ItemCatalog.ITEMS[entry.id], ItemCatalog.GetLoaded(entry)
+	local armor = item.slot and WeaponBuild.GetArmor(entry) or 0
 	local facts = { UiKit.kilos(ItemCatalog.GetWeight(entry)) }
 	if entry.amount then
 		table.insert(facts, 1, "x" .. entry.amount)
 	end
 	if loaded then
-		table.insert(facts, ("%d/%d"):format(loaded, Perks.Magazine(Players.LocalPlayer, item.attack)))
+		table.insert(facts, ("%d/%d"):format(loaded, Perks.Magazine(Players.LocalPlayer, ItemCatalog.GetAttack(entry))))
 	end
 	if item.pockets then
-		table.insert(facts, ("+%d slots, %d kg"):format(item.pockets, item.holds / 1000))
+		table.insert(facts, ("+%d slots, %d kg"):format(WeaponBuild.GetPockets(entry), WeaponBuild.GetHolds(entry) / 1000))
+	end
+	if armor > 0 then
+		table.insert(facts, ("%d armor"):format(armor))
 	end
 	return table.concat(facts, "  ·  ")
 end
@@ -104,10 +109,11 @@ function ItemCard:Show(entry, actionText, canDrop)
 	local item = ItemCatalog.ITEMS[entry.id]
 	local rarityName = entry.rarity or item.rarity
 	local color = ItemCatalog.RARITIES[rarityName].color
-	if self.shownId ~= entry.id then
-		self.shownId = entry.id
+	local shown = entry.id .. "|" .. WeaponBuild.LookKey(entry)
+	if self.shownId ~= shown then
+		self.shownId = shown
 		self.picture:ClearAllChildren()
-		ItemIcon.New(self.picture, entry.id)
+		ItemIcon.New(self.picture, entry.id, entry)
 	end
 	self.picture.BackgroundColor3 = color
 	self.name.Text = item.name

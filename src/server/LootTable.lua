@@ -2,8 +2,8 @@
 	LootTable (ModuleScript, server only)
 
 	What comes out of a crate. The first item is always a weapon or a piece of gear of the
-	crate's own rarity; the rest are a mix of gear, which can be worse, and supplies, and there may be a spin
-	(see SpinCatalog). And what
+	crate's own rarity; the rest are a mix of gear, which can be worse, and supplies (ammo, medicine,
+	materials, accessories...), and there may be a spin (see SpinCatalog). And what
 	there is in the bag that a zombie leaves, if it leaves any. The skills of whoever opens the crate, or
 	has hurt the zombie, count (see Perks).
 
@@ -42,10 +42,14 @@ local SPIN_CHANCES = {
 	Godly = 1,
 }
 local GEAR_CHANCE = 0.45 -- For the items after the first.
+local WEAPON_CHANCE = 0.4 -- Of the gear, how much are weapons; the rest is what is worn.
+-- How likely each kind of supplies is. Upgrades: what goes on a helmet or a vest (see GearCatalog).
+local SUPPLY_SHARES = { Ammo = 30, Materials = 25, Supplies = 15, Medical = 15, Attachments = 10, Upgrades = 5 }
 local FOOD = "CannedFood" -- Of those who know how to get some out of a zombie.
 local KEEP_RARITY_CHANCE = 0.35 -- Otherwise one rarity less, and it is tried again.
--- Fewest and most units of the items that stack.
+-- Fewest and most units of the items that stack, when the item does not say (see its found).
 local AMOUNTS = {
+	Materials = { 1, 4 },
 	Ammo = { 15, 60 },
 	Medical = { 1, 3 },
 	Supplies = { 1, 3 },
@@ -55,9 +59,11 @@ local AMOUNTS = {
 -- most things from its list, the Virions, and what is always in it. Of the things, how likely each one
 -- is and an item, or gear of that rarity; some have the fewest and most units.
 local ZOMBIE_THINGS = {
-	{ chance = 14, id = "PistolAmmo", amount = { 8, 20 } },
-	{ chance = 12, id = "RifleAmmo", amount = { 8, 20 } },
-	{ chance = 8, id = "ShotgunShells", amount = { 3, 8 } },
+	{ chance = 10, id = "Ammo_9x19", amount = { 8, 20 } },
+	{ chance = 8, id = "Ammo_556x45", amount = { 8, 20 } },
+	{ chance = 6, id = "Ammo_762x39", amount = { 8, 20 } },
+	{ chance = 6, id = "Ammo_12ga", amount = { 3, 8 } },
+	{ chance = 10, supplies = "Materials" },
 	{ chance = 12, id = "Bandage", amount = { 1, 2 } },
 	{ chance = 6, id = "CannedFood", amount = { 1, 1 } },
 	{ chance = 5, id = "WaterBottle", amount = { 1, 1 } },
@@ -71,8 +77,9 @@ local BAGS = {
 	Juggernaut = { chance = 1, count = { 0, 0 }, virions = { 200, 300 }, things = ZOMBIE_THINGS, always = {
 		{ gear = "Legendary" },
 		{ gear = "Epic" },
-		{ id = "RifleAmmo", amount = { 60, 120 } },
-		{ id = "ShotgunShells", amount = { 15, 25 } },
+		{ id = "Ammo_556x45", amount = { 60, 120 } },
+		{ id = "Ammo_12ga", amount = { 15, 25 } },
+		{ supplies = "Attachments" },
 		{ id = "FirstAidKit", amount = { 2, 3 } },
 		{ id = SPIN, amount = { 1, 2 } },
 	} },
@@ -80,11 +87,27 @@ local BAGS = {
 
 local random = Random.new()
 
-local gear, supplies = {}, {} -- Item ids.
+-- Item ids: weapons, what is worn, and the supplies of each kind (see SUPPLY_SHARES).
+local weapons, worn, supplies = {}, {}, {}
+for kind in pairs(SUPPLY_SHARES) do
+	supplies[kind] = {}
+end
 for id, item in pairs(ItemCatalog.ITEMS) do
-	if id ~= SPIN then
-		table.insert(item.slot and gear or supplies, id)
+	local accessory = item.accessory
+	if id == SPIN or item.category == "Spins" or (accessory and (accessory.unused or accessory.skin)) then
+		continue -- Skins and spins come from elsewhere; some accessories do nothing yet.
+	elseif item.slot then
+		table.insert(item.category == "Weapons" and weapons or worn, id)
+	else
+		local kind = item.upgrade and "Upgrades" or item.category
+		table.insert(supplies[kind] or supplies.Supplies, id)
 	end
+end
+for _, list in { weapons, worn } do
+	table.sort(list) -- So that the same seed gives the same loot.
+end
+for _, list in pairs(supplies) do
+	table.sort(list)
 end
 
 local rarities = {} -- Names, from worst to best.
@@ -104,10 +127,25 @@ local function rollRarity(best)
 	return rarities[order]
 end
 
-local function rollSupplies()
-	local id = pick(supplies)
+-- Supplies of that kind, or of any as likely as its share.
+local function rollSupplies(kind)
+	if not kind then
+		local total = 0
+		for _, share in pairs(SUPPLY_SHARES) do
+			total += share
+		end
+		local roll = random:NextNumber(0, total)
+		for name, share in pairs(SUPPLY_SHARES) do
+			roll -= share
+			kind = name
+			if roll <= 0 then
+				break
+			end
+		end
+	end
+	local id = pick(supplies[kind])
 	local item = ItemCatalog.ITEMS[id]
-	local range = AMOUNTS[item.category]
+	local range = item.found or AMOUNTS[item.category] or { 1, 1 }
 	return { id = id, amount = item.stack and math.min(item.stack, random:NextInteger(range[1], range[2])) or nil }
 end
 
@@ -118,7 +156,8 @@ end
 
 -- Gear of that rarity; or better, with that chance.
 local function newGear(rarity, luck)
-	return { id = pick(gear), rarity = random:NextNumber() < luck and better(rarity) or rarity }
+	local list = random:NextNumber() < WEAPON_CHANCE and weapons or worn
+	return { id = pick(list), rarity = random:NextNumber() < luck and better(rarity) or rarity }
 end
 
 -- player: who opens it. Returns a list of { id, rarity?, amount? }.
@@ -161,6 +200,8 @@ end
 local function newEntry(thing, luck)
 	if thing.gear then
 		return newGear(thing.gear, luck)
+	elseif thing.supplies then
+		return rollSupplies(thing.supplies)
 	end
 	return { id = thing.id, amount = thing.amount and random:NextInteger(thing.amount[1], thing.amount[2]) or nil }
 end

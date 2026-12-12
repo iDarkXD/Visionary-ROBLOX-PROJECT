@@ -31,6 +31,9 @@
       "Shop": {
         "$className": "RemoteEvent"
       },
+      "Workshop": {
+        "$className": "RemoteEvent"
+      },
       "Town": {
         "$className": "RemoteEvent"
       },
