@@ -144,8 +144,11 @@ function ItemIcon.OfModel(parent, model, pose, shape)
 	viewport.Name = "Icon"
 	viewport.Size = UDim2.fromScale(1, 1)
 	viewport.BackgroundTransparency = 1
-	viewport.Ambient = Color3.fromRGB(150, 150, 155)
-	viewport.LightColor = Color3.fromRGB(255, 244, 224)
+	viewport.BorderSizePixel = 0
+	viewport.Active = false
+	viewport.Selectable = false
+	viewport.Ambient = Color3.fromRGB(165, 165, 162)
+	viewport.LightColor = Color3.fromRGB(255, 245, 226)
 	viewport.LightDirection = Vector3.new(0.6, -1, -0.9)
 
 	model:PivotTo(CFrame.fromOrientation(math.rad(pose.X), math.rad(pose.Y), math.rad(pose.Z)))

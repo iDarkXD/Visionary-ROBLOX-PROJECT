@@ -32,7 +32,7 @@ LevelPage.__index = LevelPage
 
 LevelPage.HELP = {}
 
-local BLUE = Color3.fromRGB(104, 178, 255)
+local XP_COLOR = UiKit.GREEN
 local TITLE_HEIGHT = 42 -- There is none on small screens.
 local MEASURES = { left = 270, gap = 36, ring = 132, cell = 78 }
 local SMALL_MEASURES = { left = 196, gap = 20, ring = 104, cell = 66 }
@@ -89,7 +89,7 @@ end
 -- On the left: the level, the experience, and how to get more.
 function LevelPage:_buildLevel(top)
 	local m = self.measures
-	local ring = ProgressRing.New(self.info, m.ring, BLUE)
+	local ring = ProgressRing.New(self.info, m.ring, XP_COLOR)
 	ring.frame.Position = UDim2.fromOffset((m.left - m.ring) / 2, top + RING_TOP)
 	self.ring = ring
 	local function centered(parent, size, font, y, height, color)
@@ -100,8 +100,8 @@ function LevelPage:_buildLevel(top)
 		text.TextColor3 = color
 		return text
 	end
-	centered(ring.frame, 11, Enum.Font.GothamBold, m.ring / 2 - 36, 14, UiKit.TEXT_DIM).Text = "LEVEL"
-	self.level = centered(ring.frame, 44, Enum.Font.GothamBlack, m.ring / 2 - 22, 46, UiKit.TEXT)
+	centered(ring.frame, 10, UiKit.FONT_TECH, m.ring / 2 - 36, 14, UiKit.TEXT_DIM).Text = "LEVEL"
+	self.level = centered(ring.frame, 46, UiKit.FONT_DISPLAY, m.ring / 2 - 22, 46, UiKit.TEXT)
 
 	local y = top + RING_TOP + m.ring + 16
 	local column = create("Frame", self.info, {
@@ -110,25 +110,25 @@ function LevelPage:_buildLevel(top)
 		Size = UDim2.fromOffset(m.left, 0),
 		BackgroundTransparency = 1,
 	})
-	centered(column, 16, Enum.Font.GothamBold, 0, 20, UiKit.TEXT).Text = player.DisplayName
-	self.traitPoints = centered(column, 13, Enum.Font.GothamBold, 38, 18, UiKit.GOLD)
-	self.class = centered(column, 13, Enum.Font.GothamBold, 64, 18, UiKit.TEXT_DIM)
-	self.xp = centered(column, 13, Enum.Font.Gotham, 20, 18, UiKit.TEXT_DIM)
-	self.points = centered(column, 13, Enum.Font.GothamBold, 82, 18, UiKit.GOLD)
+	centered(column, 18, UiKit.FONT_DISPLAY, 0, 20, UiKit.TEXT).Text = string.upper(player.DisplayName)
+	self.traitPoints = centered(column, 14, UiKit.FONT_BODY, 38, 18, UiKit.GOLD)
+	self.class = centered(column, 14, UiKit.FONT_BODY, 64, 18, UiKit.TEXT_DIM)
+	self.xp = centered(column, 14, UiKit.FONT_BODY, 20, 18, UiKit.TEXT_DIM)
+	self.points = centered(column, 14, UiKit.FONT_BODY, 82, 18, UiKit.CYAN)
 
 	local heading = UiKit.heading(column, "How to earn XP")
 	heading.Position = UDim2.fromOffset(0, REWARDS_Y)
 	for index, reward in ipairs(LevelCatalog.REWARDS) do
 		local lineY = REWARDS_Y + HEADING + (index - 1) * LINE_HEIGHT
-		local name = label(column, reward.name, 12, Enum.Font.Gotham)
+		local name = label(column, reward.name, 13, UiKit.FONT_BODY)
 		name.Position = UDim2.fromOffset(0, lineY)
 		name.Size = UDim2.new(1, -40, 0, 16)
 		name.TextColor3 = UiKit.TEXT_DIM
-		local xp = label(column, "+" .. reward.xp, 12, Enum.Font.GothamBold)
+		local xp = label(column, "+" .. reward.xp, 14, UiKit.FONT_DISPLAY)
 		xp.Position = UDim2.fromOffset(0, lineY)
 		xp.Size = UDim2.new(1, 0, 0, 16)
 		xp.TextXAlignment = Enum.TextXAlignment.Right
-		xp.TextColor3 = BLUE
+		xp.TextColor3 = XP_COLOR
 	end
 end
 
@@ -147,11 +147,11 @@ function LevelPage:_newStats(size)
 			BackgroundTransparency = 0.5,
 			BorderSizePixel = 0,
 		})
-		local name = label(cell, stat.name, 12, Enum.Font.GothamMedium)
+		local name = label(cell, string.upper(stat.name), 10, UiKit.FONT_TECH)
 		name.Position = UDim2.new(0, 16, 0.5, -24)
 		name.Size = UDim2.new(1, -24, 0, 16)
 		name.TextColor3 = UiKit.TEXT_DIM
-		local value = label(cell, "", 24, Enum.Font.GothamBold)
+		local value = label(cell, "", 26, UiKit.FONT_DISPLAY)
 		value.Position = UDim2.new(0, 16, 0.5, -5)
 		value.Size = UDim2.new(1, -24, 0, 28)
 		table.insert(self.stats, { read = stat.read, label = value })

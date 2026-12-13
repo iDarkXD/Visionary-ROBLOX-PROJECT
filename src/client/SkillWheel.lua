@@ -46,10 +46,10 @@ local ZOOM_SECONDS = 0.8
 local FADE_SPEED = 9
 local DARK, DARKER = 0.45, 0.8 -- How much the rest fade: with one highlighted, and near one.
 local LOCKED = 0.65 -- What is left of the skills that cannot be learnt yet.
-local FILL = Color3.fromRGB(8, 14, 22)
-local RING_COLOR = Color3.fromRGB(120, 152, 178)
-local MIDDLE_GLOW = Color3.fromRGB(46, 130, 235)
-local SILVER = Color3.fromRGB(236, 240, 246)
+local FILL = UiKit.DARK
+local RING_COLOR = UiKit.LINE
+local MIDDLE_GLOW = UiKit.CYAN
+local SILVER = UiKit.TEXT
 local NAME_SIZE = 11
 
 -- How wide things are.
@@ -137,10 +137,9 @@ function SkillWheel:_buildMiddle(parent)
 	local inlay = diamond(96, Color3.fromRGB(190, 196, 206), Color3.fromRGB(78, 84, 94), 80)
 	self.inlay = UiKit.outline(inlay, SILVER, 0.35)
 
-	local rank = label(parent, "", 10, Enum.Font.Merriweather)
+	local rank = label(parent, "", 10, UiKit.FONT_TECH)
 	rank.TextXAlignment = Enum.TextXAlignment.Center
-	rank.FontFace = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Bold)
-	rank.TextStrokeColor3 = Color3.fromRGB(16, 18, 22)
+	rank.TextStrokeColor3 = UiKit.DARK
 	rank.TextStrokeTransparency = 0.1
 	self:_put(rank, Vector2.zero, 150)
 	self.rank = rank
@@ -192,12 +191,12 @@ function SkillWheel:_buildNode(branch, index, skill, parent, color)
 	button.AutoButtonColor = false
 	button.Text = skill.isSign and "" or skill.icon -- The emblem is drawn over the Sign.
 	button.TextColor3 = UiKit.TEXT
-	button.Font = Enum.Font.GothamBold
+	button.Font = UiKit.FONT_DISPLAY
 	local node = { branch = index, skill = skill, button = button, stroke = stroke, color = color,
 		size = isCrown and CROWN or skill.isSign and HUB - 12 or NODE }
 	node.halo = UiKit.outline(button, color, 1)
 	node.halo.Thickness = 7
-	node.name = label(button, skill.name, NAME_SIZE, Enum.Font.GothamMedium)
+	node.name = label(button, skill.name, NAME_SIZE, UiKit.FONT_BODY)
 	node.name.AnchorPoint = Vector2.new(0.5, 0)
 	node.name.Position = UDim2.new(0.5, 0, 1, 4)
 	node.name.Size = UDim2.fromOffset(110, 12)

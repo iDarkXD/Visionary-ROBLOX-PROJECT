@@ -1,12 +1,19 @@
 --[[
 	Hud (ModuleScript, client only)
 
-	What is always at the bottom of the screen: a compass, health (green), stamina (yellow), the ammo
-	that is left, whether the player carries too much, and the hotbar. What is in a slot of it is used (see ItemUse, on the server) by touching it
-	or with its key, from 1 to 9. With a gamepad, some buttons change of weapon and others choose
-	one of the rest and use it (see Inputs).
+	Tactical Decay in-game HUD structured into 3 independent bottom blocks + top-center compass & combat alert:
+	  1. Bottom-Left (VitalsPanel): Health (Signal Green / critical Rust Red pulse), Stamina (Hazard Amber),
+	     and live Weight/Burden badge (NORMAL / OVERWEIGHT / TOO HEAVY).
+	  2. Bottom-Center (HotbarPanel): Left-aligned keyboard hints row (PC only, auto-hidden on Touch/Gamepad),
+	     4 wide weapon slots (3D ViewportFrame previews + role tags) + 18px gap + 5 square quick slots.
+	  3. Bottom-Right (HeldItemPanel): Mini 3D preview of held weapon/item, rarity + category header,
+	     Oswald item name, and dynamic ammo/reload or consumable/melee readout. Smoothly hidden when empty.
+	  4. Top-Center (Compass & FightSign): Tactical heading strip and PvP/combat timer warning.
 
-	And at the top, a warning in the middle of a fight (see Fights, on the server).
+	Performance notes:
+	  - Zero per-frame text re-layout: all labels are dirty-checked against cached values before writing.
+	  - 3D held-item preview rebuilds only when the held item's id/rarity/attachments key changes.
+	  - Uses UserInputService.PreferredInput (modern Roblox API) for responsive cross-platform layout.
 ]]
 
 local Players = game:GetService("Players")
@@ -15,11 +22,17 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
-local InventoryLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("InventoryLayout"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
+local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
+local Theme = require(Shared:WaitForChild("Theme"))
+local WeaponBuild = require(Shared:WaitForChild("WeaponBuild"))
+
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local Inputs = require(script.Parent:WaitForChild("Inputs"))
 local Minimap = require(script.Parent:WaitForChild("Minimap"))
 local InventoryClient = require(script.Parent:WaitForChild("InventoryClient"))
+local ItemIcon = require(script.Parent:WaitForChild("ItemIcon"))
 local ItemSlot = require(script.Parent:WaitForChild("ItemSlot"))
 local Movement = require(script.Parent:WaitForChild("Movement"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
@@ -29,33 +42,50 @@ local create, label = UiKit.create, UiKit.label
 
 local Hud = {}
 
-local HEALTH = Color3.fromRGB(92, 204, 96)
-local STAMINA = Color3.fromRGB(250, 206, 72)
-local WARNING = UiKit.WARNING
+-- Layout geometry matching docs/graphics_implementation_plan_V1.md & diseno_hud_visionary.png
+local BOTTOM_MARGIN = 24
+local SIDE_MARGIN = 28
+local BLOCK_GAP = 18
 
-local SLOT, GAP = 56, 6
--- The ones of the weapons are wider; less in narrow screens, such as a phone's.
-local WIDE_SLOT, NARROW_WIDE_SLOT, NARROW_SCREEN = 112, 84, 900
-local SIDE_SHARE, TOUCH_SIDE_SHARE = 0.05, 0.17 -- Of the screen, at each side, that is left for other things.
-local WEAPON_SLOTS, GROUP_GAP = 4, 18 -- Between the weapons and the quick access.
-local HEALTH_HEIGHT, STAMINA_HEIGHT, BAR_GAP = 14, 8, 5
-local SLOTS_Y = HEALTH_HEIGHT + STAMINA_HEIGHT + BAR_GAP + 9
-local BOTTOM_MARGIN = 12
-local FIGHT_SIZE, FIGHT_MARGIN = Vector2.new(330, 46), 10
-local DESIGN_HEIGHT = 600 -- Screen height it was designed for.
-local MIN_SCALE, MAX_SCALE = 0.62, 1.5
+local VITALS_WIDTH, VITALS_HEIGHT = 290, 102
+local HELD_WIDTH, HELD_HEIGHT = 330, 102
+
+local WEAPON_SLOTS, GROUP_GAP = 4, 18
+local WIDE_W, WIDE_H = 124, 66
+local NARROW_WIDE_W, NARROW_H = 88, 56
+local QUICK_SIZE, NARROW_QUICK = 66, 54
+local SLOT_GAP = 7
+local NARROW_SCREEN = 900
+
+local DESIGN_HEIGHT = 900
+local MIN_SCALE, MAX_SCALE = 0.58, 1.15
 local MIN_FIGHT_SCALE = 0.8
+local FIGHT_SIZE, FIGHT_MARGIN = Vector2.new(340, 50), 40
 local MESSAGE_SECONDS = 3
-local AMMO_WIDTH = 135
-local BURDENS = { -- See Movement.GetBurden.
-	Heavy = { text = "OVERWEIGHT", color = STAMINA },
-	Stuck = { text = "TOO HEAVY", color = WARNING },
-}
 local BAR_RESPONSE = 12
--- The compass, over the bars: how wide, how high, and how many degrees fit in it.
-local COMPASS_WIDTH, COMPASS_HEIGHT, COMPASS_DEGREES, COMPASS_Y = 300, 22, 130, -30
+local CRITICAL_HEALTH_SHARE = 0.25
+
+-- Top-center compass strip: width, height, visible field of view in degrees, and top margin.
+local COMPASS_WIDTH, COMPASS_HEIGHT, COMPASS_DEGREES, COMPASS_MARGIN = 300, 24, 130, 10
 local COMPASS_STEP = 15
 local POINTS = { [0] = "N", [45] = "NE", [90] = "E", [135] = "SE", [180] = "S", [225] = "SW", [270] = "W", [315] = "NW" }
+
+local HOTBAR_ROLES = { "PRIMARY", "PRIMARY", "SIDEARM", "MELEE" }
+local BURDEN_STYLE = {
+	Normal = { text = "NORMAL", color = Theme.GREEN },
+	Heavy = { text = "OVERWEIGHT", color = Theme.AMBER },
+	Stuck = { text = "TOO HEAVY", color = Theme.RED },
+}
+local HINT_ITEMS = {
+	{ action = "Inventory", fallback = "TAB", label = "Inventory" },
+	{ action = "Reload", fallback = "R", label = "Reload" },
+	{ action = "Run", fallback = "L-SHIFT", label = "Sprint" },
+	{ action = "View", fallback = "V", label = "Camera" },
+}
+
+local MUTED_HEX = Theme.ToHex(Theme.MUTED)
+local RED_HEX = Theme.ToHex(Theme.RED)
+local BONE_HEX = Theme.ToHex(Theme.BONE)
 
 local COUNT = #InventoryLayout.HOTBAR
 
@@ -63,9 +93,9 @@ local player = Players.LocalPlayer
 local useItem
 local gui
 local slots = {}
-local chosen -- With a gamepad, the slot of the quick access that its button would use.
+local chosen -- Gamepad quick-access cursor.
 
-------------------------------------------------------------------------------- The hotbar
+------------------------------------------------------------------------------- Helpers
 
 local function use(index)
 	if gui.Enabled then
@@ -73,8 +103,6 @@ local function use(index)
 	end
 end
 
--- The slot with something in it that goes after (step 1) or before (-1) that one, from `first`
--- to `last`, or nil.
 local function nextSlot(index, step, first, last)
 	local state = InventoryClient.Get()
 	local count = last - first + 1
@@ -89,7 +117,7 @@ end
 
 local function showSelected()
 	local held = player:GetAttribute("HeldSlot")
-	local isGamepad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+	local isGamepad = Inputs.IsGamepad()
 	for index, slot in ipairs(slots) do
 		slot:SetSelected(index == held or (isGamepad and index == chosen))
 	end
@@ -118,24 +146,262 @@ local function useChosen()
 	end
 end
 
--- The ones of the weapons, that wide. Returns how wide they are altogether.
-local function placeSlots(weaponWidth)
-	local x = 0
-	for index, slot in ipairs(slots) do
-		local width = index <= WEAPON_SLOTS and weaponWidth or SLOT
-		slot.frame.Position = UDim2.fromOffset(x, SLOTS_Y)
-		slot.frame.Size = UDim2.fromOffset(width, SLOT)
-		x += width + GAP + (index == WEAPON_SLOTS and GROUP_GAP or 0)
-	end
-	return x - GAP
+local function isWeaponSlot(slotName)
+	return slotName == "Primary" or slotName == "Secondary" or slotName == "Melee"
 end
 
-local function addSlots(panel)
+------------------------------------------------------------------------------- 1. VitalsPanel (Bottom-Left)
+
+local function buildVitals(parent)
+	local panel, topAccent = UiKit.panel(parent, Theme.GREEN, {
+		name = "VitalsPanel",
+		backgroundColor = Theme.CHARCOAL,
+		backgroundTransparency = Theme.HUD_TRANSPARENCY,
+		borderColor = Theme.BORDER,
+		borderTransparency = 0.2,
+	})
+	panel.AnchorPoint = Vector2.new(0, 1)
+	panel.Size = UDim2.fromOffset(VITALS_WIDTH, VITALS_HEIGHT)
+
+	local pad = create("Frame", panel, {
+		Name = "Inner",
+		Position = UDim2.fromOffset(12, 10),
+		Size = UDim2.new(1, -24, 1, -18),
+		BackgroundTransparency = 1,
+	})
+
+	-- Health header row
+	local healthTitle = label(pad, "+  HEALTH", 10, Theme.FONT_TECH)
+	healthTitle.Position = UDim2.fromOffset(0, 0)
+	healthTitle.Size = UDim2.new(0.55, 0, 0, 16)
+	healthTitle.TextColor3 = Theme.GREEN
+
+	local healthValue = label(pad, "100 / 100", 16, Theme.FONT_DISPLAY)
+	healthValue.Position = UDim2.new(0.45, 0, 0, -2)
+	healthValue.Size = UDim2.new(0.55, 0, 0, 19)
+	healthValue.TextXAlignment = Enum.TextXAlignment.Right
+	healthValue.RichText = true
+
+	local healthTrack, healthFill = UiKit.bar(pad, Theme.GREEN)
+	healthTrack.Name = "HealthBar"
+	healthTrack.Position = UDim2.fromOffset(0, 18)
+	healthTrack.Size = UDim2.new(1, 0, 0, 10)
+	healthTrack.BackgroundColor3 = Theme.GUNMETAL
+	healthTrack.BackgroundTransparency = 0.25
+
+	-- Stamina header row
+	local staminaTitle = label(pad, "STAMINA", 9, Theme.FONT_TECH)
+	staminaTitle.Position = UDim2.fromOffset(0, 34)
+	staminaTitle.Size = UDim2.new(0.55, 0, 0, 14)
+	staminaTitle.TextColor3 = Theme.AMBER
+
+	local staminaValue = label(pad, "100%", 14, Theme.FONT_DISPLAY)
+	staminaValue.Position = UDim2.new(0.55, 0, 0, 32)
+	staminaValue.Size = UDim2.new(0.45, 0, 0, 16)
+	staminaValue.TextXAlignment = Enum.TextXAlignment.Right
+	staminaValue.TextColor3 = Theme.BONE
+
+	local staminaTrack, staminaFill = UiKit.bar(pad, Theme.AMBER)
+	staminaTrack.Name = "StaminaBar"
+	staminaTrack.Position = UDim2.fromOffset(0, 49)
+	staminaTrack.Size = UDim2.new(1, 0, 0, 7)
+	staminaTrack.BackgroundColor3 = Theme.GUNMETAL
+	staminaTrack.BackgroundTransparency = 0.25
+
+	-- Divider
+	create("Frame", pad, {
+		Position = UDim2.fromOffset(0, 62),
+		Size = UDim2.new(1, 0, 0, 1),
+		BackgroundColor3 = Theme.GUNMETAL,
+		BorderSizePixel = 0,
+	})
+
+	-- Weight & burden status row
+	local weightText = label(pad, "0.0 / 20.0 kg", 13, Theme.FONT_BODY)
+	weightText.Position = UDim2.fromOffset(0, 67)
+	weightText.Size = UDim2.new(0.55, 0, 0, 18)
+	weightText.TextColor3 = Theme.MUTED
+
+	local burdenFrame = create("Frame", pad, {
+		Name = "BurdenBadge",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 67),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, 18),
+		BackgroundColor3 = Theme.PANEL,
+		BackgroundTransparency = 0.1,
+		BorderSizePixel = 0,
+	})
+	local burdenStroke = UiKit.outline(burdenFrame, Theme.GREEN, 0.25, 1)
+	create("UIPadding", burdenFrame, { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) })
+	local burdenLabel = label(burdenFrame, "NORMAL", 9, Theme.FONT_TECH)
+	burdenLabel.AutomaticSize = Enum.AutomaticSize.X
+	burdenLabel.Size = UDim2.fromScale(0, 1)
+	burdenLabel.TextXAlignment = Enum.TextXAlignment.Center
+	burdenLabel.TextColor3 = Theme.GREEN
+
+	local shownHealth, shownStamina = 1, 1
+	local lastHpInt, lastMaxInt, lastCritical = -1, -1, nil
+	local lastStaminaPct, lastExhausted = -1, nil
+	local lastBurdenKey = nil
+	local lastWeightStr = ""
+
+	local function updateWeight()
+		local state = InventoryClient.Get()
+		if not state then
+			return
+		end
+		local weightStr = ("%.1f / %s"):format(
+			InventoryLayout.GetTotalWeight(state) / 1000,
+			UiKit.kilos(InventoryLayout.GetCapacity(state.Equipment, player))
+		)
+		if weightStr ~= lastWeightStr then
+			lastWeightStr = weightStr
+			weightText.Text = weightStr
+		end
+	end
+
+	local function update(humanoid, deltaTime)
+		local blend = 1 - math.exp(-BAR_RESPONSE * deltaTime)
+		local maxHp = math.max(humanoid.MaxHealth, 1)
+		local hp = math.clamp(humanoid.Health, 0, maxHp)
+		local hpShare = hp / maxHp
+		local stamina, exhausted = Movement.GetStamina()
+
+		shownHealth += (hpShare - shownHealth) * blend
+		shownStamina += (stamina - shownStamina) * blend
+		healthFill.Size = UDim2.fromScale(math.clamp(shownHealth, 0, 1), 1)
+		staminaFill.Size = UDim2.fromScale(math.clamp(shownStamina, 0, 1), 1)
+
+		local isCritical = hpShare < CRITICAL_HEALTH_SHARE and hp > 0
+		local criticalChanged = isCritical ~= lastCritical
+		if criticalChanged then
+			lastCritical = isCritical
+			local activeColor = isCritical and Theme.RED or Theme.GREEN
+			healthTitle.Text = isCritical and "+  CRITICAL" or "+  HEALTH"
+			healthTitle.TextColor3 = activeColor
+			healthFill.BackgroundColor3 = activeColor
+			if topAccent then
+				topAccent.BackgroundColor3 = activeColor
+			end
+			if not isCritical then
+				healthFill.BackgroundTransparency = 0
+			end
+		end
+		if isCritical then
+			-- Lightweight zero-allocation pulse while in critical health.
+			healthFill.BackgroundTransparency = 0.2 * (0.5 - 0.5 * math.cos(os.clock() * 7))
+		end
+
+		local hpInt = math.ceil(hp)
+		local maxInt = math.ceil(maxHp)
+		if hpInt ~= lastHpInt or maxInt ~= lastMaxInt or criticalChanged then
+			lastHpInt, lastMaxInt = hpInt, maxInt
+			local numHex = isCritical and RED_HEX or BONE_HEX
+			healthValue.Text = ('<font color="%s">%d</font> <font size="12" color="%s">/ %d</font>'):format(
+				numHex,
+				hpInt,
+				MUTED_HEX,
+				maxInt
+			)
+		end
+
+		local staminaPct = math.round(math.clamp(stamina, 0, 1) * 100)
+		if staminaPct ~= lastStaminaPct then
+			lastStaminaPct = staminaPct
+			staminaValue.Text = staminaPct .. "%"
+		end
+		if exhausted ~= lastExhausted then
+			lastExhausted = exhausted
+			staminaFill.BackgroundTransparency = exhausted and 0.58 or 0
+			staminaTitle.TextColor3 = exhausted and Theme.RED or Theme.AMBER
+		end
+
+		local burdenKey = Movement.GetBurden() or "Normal"
+		if burdenKey ~= lastBurdenKey then
+			lastBurdenKey = burdenKey
+			local style = BURDEN_STYLE[burdenKey] or BURDEN_STYLE.Normal
+			burdenLabel.Text = style.text
+			burdenLabel.TextColor3 = style.color
+			burdenStroke.Color = style.color
+		end
+	end
+
+	return panel, update, updateWeight
+end
+
+------------------------------------------------------------------------------- 2. HotbarPanel (Bottom-Center)
+
+local function buildHotbar(parent)
+	local container = create("Frame", parent, {
+		Name = "HotbarPanel",
+		AnchorPoint = Vector2.new(0.5, 1),
+		BackgroundTransparency = 1,
+	})
+
+	-- Keyboard hints row aligned flush-left above slot 1 (hidden automatically on Touch & Gamepad).
+	local hintsRow = create("Frame", container, {
+		Name = "KeyHints",
+		Position = UDim2.fromOffset(0, -26),
+		Size = UDim2.new(1, 0, 0, 20),
+		BackgroundTransparency = 1,
+	})
+	create("UIListLayout", hintsRow, {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Left,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 12),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	})
+
+	local hintCapLabels = {}
+	for index, info in ipairs(HINT_ITEMS) do
+		local entry = create("Frame", hintsRow, {
+			Name = info.action,
+			LayoutOrder = index,
+			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.fromOffset(0, 20),
+			BackgroundTransparency = 1,
+		})
+		create("UIListLayout", entry, {
+			FillDirection = Enum.FillDirection.Horizontal,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 5),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		})
+		local cap, capText = UiKit.keycap(entry, info.fallback)
+		cap.LayoutOrder = 1
+		local desc = label(entry, info.label, 12, Theme.FONT_BODY)
+		desc.LayoutOrder = 2
+		desc.AutomaticSize = Enum.AutomaticSize.X
+		desc.Size = UDim2.fromOffset(0, 18)
+		desc.TextColor3 = Theme.MUTED
+		desc.TextStrokeTransparency = 0.65
+		hintCapLabels[index] = { action = info.action, fallback = info.fallback, text = capText }
+	end
+
+	local function refreshHints()
+		local show = Inputs.IsKeyboard()
+		hintsRow.Visible = show
+		if show then
+			for _, item in ipairs(hintCapLabels) do
+				local resolved = Inputs.NameOf(item.action)
+				if resolved == "Shift" then
+					resolved = "L-SHIFT"
+				end
+				item.text.Text = string.upper(resolved or item.fallback)
+			end
+		end
+	end
+	refreshHints()
+
+	-- Build the 9 slots (4 wide weapons + 5 square quick slots).
 	for index = 1, COUNT do
-		local slot = ItemSlot.New(panel)
+		local slot = ItemSlot.New(container)
 		slot.frame.Selectable = false
 		if index <= WEAPON_SLOTS then
 			slot:SetWide()
+			slot:SetRole(HOTBAR_ROLES[index] or "")
 		end
 		slot:SetNumber(tostring(index))
 		local function useIt()
@@ -155,7 +421,7 @@ local function addSlots(panel)
 	Inputs.OnPressed("UseItem", useChosen)
 	player:GetAttributeChangedSignal("HeldSlot"):Connect(showSelected)
 
-	-- A shade that empties over the slot being used.
+	-- Progress shade while consuming/using an item in a slot.
 	local shade
 	player:GetAttributeChangedSignal("UsingSlot"):Connect(function()
 		if shade then
@@ -165,8 +431,11 @@ local function addSlots(panel)
 		local slot = slots[player:GetAttribute("UsingSlot")]
 		if slot then
 			shade = create("Frame", slot.frame, {
+				Name = "UseShade",
+				AnchorPoint = Vector2.new(0, 1),
+				Position = UDim2.fromScale(0, 1),
 				Size = UDim2.fromScale(1, 1),
-				BackgroundColor3 = HEALTH,
+				BackgroundColor3 = Theme.GREEN,
 				BackgroundTransparency = 0.45,
 				BorderSizePixel = 0,
 				ZIndex = 4,
@@ -175,115 +444,430 @@ local function addSlots(panel)
 			TweenService:Create(shade, info, { Size = UDim2.fromScale(1, 0) }):Play()
 		end
 	end)
+
+	-- Temporary pickup / feedback message floating neatly above hints.
+	local messageLabel = label(container, "", 15, Theme.FONT_BODY)
+	messageLabel.Name = "Message"
+	messageLabel.Position = UDim2.fromOffset(0, -88)
+	messageLabel.Size = UDim2.new(1, 0, 0, 56)
+	messageLabel.TextXAlignment = Enum.TextXAlignment.Center
+	messageLabel.TextYAlignment = Enum.TextYAlignment.Bottom
+	messageLabel.TextWrapped = true
+	messageLabel.TextStrokeTransparency = 0.5
+	messageLabel.ZIndex = 4
+
+	local lastMessageToken
+	local function showMessage(message, isGood)
+		local token = {}
+		lastMessageToken = token
+		messageLabel.Text = message
+		messageLabel.TextColor3 = isGood and Theme.BONE or Theme.RED
+		task.delay(MESSAGE_SECONDS, function()
+			if lastMessageToken == token then
+				messageLabel.Text = ""
+			end
+		end)
+	end
+
+	local function placeSlots(isNarrow)
+		local wideW = isNarrow and NARROW_WIDE_W or WIDE_W
+		local slotH = isNarrow and NARROW_H or WIDE_H
+		local quickW = isNarrow and NARROW_QUICK or QUICK_SIZE
+		local x = 0
+		for index, slot in ipairs(slots) do
+			local w = index <= WEAPON_SLOTS and wideW or quickW
+			slot.frame.Position = UDim2.fromOffset(x, 0)
+			slot.frame.Size = UDim2.fromOffset(w, slotH)
+			x += w + SLOT_GAP + (index == WEAPON_SLOTS and GROUP_GAP or 0)
+		end
+		local totalWidth = x - SLOT_GAP
+		container.Size = UDim2.fromOffset(totalWidth, slotH)
+		return totalWidth, slotH
+	end
+
+	return container, placeSlots, refreshHints, showMessage
 end
 
-------------------------------------------------------------------------------- What goes over it
+------------------------------------------------------------------------------- 3. HeldItemPanel (Bottom-Right)
 
-local function addBar(parent, y, height, color)
-	local track = create("Frame", parent, {
-		Position = UDim2.fromOffset(0, y),
-		Size = UDim2.new(1, 0, 0, height),
-		BackgroundColor3 = UiKit.DARK,
-		BackgroundTransparency = 0.35,
-		BorderSizePixel = 0,
+local function buildHeldItem(parent)
+	local panel, topAccent = UiKit.panel(parent, Theme.AMBER, {
+		name = "HeldItemPanel",
+		backgroundColor = Theme.CHARCOAL,
+		backgroundTransparency = Theme.HUD_TRANSPARENCY,
+		borderColor = Theme.BORDER,
+		borderTransparency = 0.2,
 	})
-	UiKit.round(track, height / 2)
-	UiKit.outline(track, Color3.new(), 0.6)
-	local fill = create("Frame", track, {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = color,
+	panel.AnchorPoint = Vector2.new(1, 1)
+	panel.Size = UDim2.fromOffset(HELD_WIDTH, HELD_HEIGHT)
+	panel.Visible = false
+
+	-- Left mini 3D preview container (86x64) with 3px rarity bar
+	local previewBox = create("Frame", panel, {
+		Name = "Preview3D",
+		Position = UDim2.fromOffset(12, 18),
+		Size = UDim2.fromOffset(86, 66),
+		BackgroundColor3 = Theme.PANEL,
+		BackgroundTransparency = 0.15,
 		BorderSizePixel = 0,
+		ClipsDescendants = true,
 	})
-	UiKit.round(fill, height / 2)
-	return track, fill
+	UiKit.outline(previewBox, Theme.GUNMETAL, 0.2, 1)
+	local previewRarityBar = create("Frame", previewBox, {
+		Name = "RarityBar",
+		Size = UDim2.new(0, 3, 1, 0),
+		BackgroundColor3 = Theme.AMBER,
+		BorderSizePixel = 0,
+		ZIndex = 3,
+	})
+	local previewHolder = create("Frame", previewBox, {
+		Name = "ViewportHolder",
+		Position = UDim2.fromOffset(4, 2),
+		Size = UDim2.new(1, -6, 1, -4),
+		BackgroundTransparency = 1,
+		ZIndex = 2,
+	})
+
+	-- Right column content (meta + name + ammo/action block)
+	local infoCol = create("Frame", panel, {
+		Name = "Info",
+		Position = UDim2.fromOffset(108, 10),
+		Size = UDim2.new(1, -120, 1, -18),
+		BackgroundTransparency = 1,
+	})
+
+	-- Top header row: Rarity · Category + right badge (AUTO / SEMI / RELOAD / xN)
+	local metaLabel = label(infoCol, "", 9, Theme.FONT_TECH)
+	metaLabel.Position = UDim2.fromOffset(0, 1)
+	metaLabel.Size = UDim2.new(1, -64, 0, 14)
+	metaLabel.TextTruncate = Enum.TextTruncate.AtEnd
+
+	local badgeFrame = create("Frame", infoCol, {
+		Name = "Badge",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, 16),
+		BackgroundColor3 = Theme.AMBER,
+		BorderSizePixel = 0,
+		Visible = false,
+	})
+	create("UIPadding", badgeFrame, { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) })
+	local badgeLabel = label(badgeFrame, "", 9, Theme.FONT_TECH)
+	badgeLabel.AutomaticSize = Enum.AutomaticSize.X
+	badgeLabel.Size = UDim2.fromScale(0, 1)
+	badgeLabel.TextXAlignment = Enum.TextXAlignment.Center
+	badgeLabel.TextColor3 = Theme.CHARCOAL
+
+	-- Item name (Oswald Display, UPPERCASE)
+	local nameLabel = label(infoCol, "", 21, Theme.FONT_DISPLAY)
+	nameLabel.Position = UDim2.fromOffset(0, 15)
+	nameLabel.Size = UDim2.new(1, 0, 0, 24)
+	nameLabel.TextColor3 = Theme.BONE
+	nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
+
+	-- Firearm ammo block
+	local ammoBlock = create("Frame", infoCol, {
+		Name = "AmmoBlock",
+		Position = UDim2.fromOffset(0, 42),
+		Size = UDim2.new(1, 0, 0, 40),
+		BackgroundTransparency = 1,
+		Visible = false,
+	})
+	local ammoCount = label(ammoBlock, "", 32, Theme.FONT_DISPLAY)
+	ammoCount.Position = UDim2.fromOffset(0, 2)
+	ammoCount.Size = UDim2.fromScale(0.62, 1)
+	ammoCount.RichText = true
+
+	local ammoMeta = label(ammoBlock, "", 11, Theme.FONT_BODY)
+	ammoMeta.Position = UDim2.new(0.58, 0, 0, 6)
+	ammoMeta.Size = UDim2.new(0.42, 0, 0, 30)
+	ammoMeta.TextXAlignment = Enum.TextXAlignment.Right
+	ammoMeta.TextYAlignment = Enum.TextYAlignment.Bottom
+	ammoMeta.TextColor3 = Theme.MUTED
+	ammoMeta.RichText = true
+
+	-- Consumable / Melee / Tool block
+	local utilityBlock = create("Frame", infoCol, {
+		Name = "UtilityBlock",
+		Position = UDim2.fromOffset(0, 48),
+		Size = UDim2.new(1, 0, 0, 30),
+		BackgroundTransparency = 1,
+		Visible = false,
+	})
+	local utilitySummary = label(utilityBlock, "", 13, Theme.FONT_BODY)
+	utilitySummary.Position = UDim2.fromOffset(0, 6)
+	utilitySummary.Size = UDim2.new(0.62, 0, 0, 20)
+	utilitySummary.TextColor3 = Theme.MUTED
+	utilitySummary.TextTruncate = Enum.TextTruncate.AtEnd
+
+	local utilityPrompt = label(utilityBlock, "[LMB] USE", 10, Theme.FONT_TECH)
+	utilityPrompt.Position = UDim2.new(0.58, 0, 0, 7)
+	utilityPrompt.Size = UDim2.new(0.42, 0, 0, 18)
+	utilityPrompt.TextXAlignment = Enum.TextXAlignment.Right
+	utilityPrompt.TextColor3 = Theme.AMBER
+
+	-- Cached state to eliminate redundant per-frame allocations & ViewportFrame rebuilds
+	local lastPreviewKey = nil
+	local lastAmmoState = nil
+	local lastUtilityKey = nil
+	local lastVisible = false
+	local currentIcon = nil
+
+	local function describeUtility(item, attack)
+		if item.use then
+			local parts = {}
+			if item.use.health then
+				table.insert(parts, ("+%d HP"):format(item.use.health))
+			end
+			if item.use.stamina then
+				table.insert(parts, ("+%d STAMINA"):format(item.use.stamina))
+			end
+			if item.use.seconds then
+				table.insert(parts, ("%.1f s"):format(item.use.seconds))
+			end
+			return table.concat(parts, " · "), "USE"
+		elseif item.light then
+			return "Tactical Light", "TOGGLE"
+		elseif attack then
+			return ("Melee · %d DMG"):format(math.round(attack.damage or 0)), "ATTACK"
+		end
+		return item.category or "Item", "USE"
+	end
+
+	local function update()
+		local heldSlot = player:GetAttribute("HeldSlot")
+		local state = InventoryClient.Get()
+		local entry = heldSlot and state and state.Hotbar[heldSlot] or nil
+
+		if not entry then
+			if lastVisible then
+				lastVisible = false
+				panel.Visible = false
+			end
+			return
+		end
+
+		if not lastVisible then
+			lastVisible = true
+			panel.Visible = true
+		end
+
+		local item = ItemCatalog.ITEMS[entry.id]
+		if not item then
+			return
+		end
+		local rarityName = entry.rarity or item.rarity or "Common"
+		local rarity = ItemCatalog.RARITIES[rarityName] or ItemCatalog.RARITIES.Common
+		local attack = ItemCatalog.GetAttack(entry)
+
+		-- Rebuild 3D ViewportFrame preview ONLY when item / rarity / attachments change
+		local previewKey = entry.id .. "/" .. rarityName .. "/" .. WeaponBuild.LookKey(entry)
+		if previewKey ~= lastPreviewKey then
+			lastPreviewKey = previewKey
+			if currentIcon then
+				currentIcon:Destroy()
+				currentIcon = nil
+			end
+			if isWeaponSlot(item.slot) then
+				currentIcon = ItemIcon.NewWide(previewHolder, entry.id, 80 / 60, entry)
+			else
+				currentIcon = ItemIcon.New(previewHolder, entry.id, entry)
+			end
+			previewRarityBar.BackgroundColor3 = rarity.color
+			nameLabel.Text = string.upper(item.name)
+			lastAmmoState = nil
+			lastUtilityKey = nil
+		end
+
+		if attack and attack.ammo then
+			-- Firearm readout
+			local loaded, spare, reloading = Weapons.GetAmmo()
+			loaded = loaded or 0
+			spare = spare or 0
+			local mag = math.max(attack.magazine or 1, 1)
+			local lowThreshold = math.max(1, math.floor(mag * 0.25))
+			local isLow = loaded == 0 or loaded <= lowThreshold
+			local ammoKey = ("%d/%d/%s/%s"):format(loaded, spare, tostring(reloading), tostring(isLow))
+			if ammoKey ~= lastAmmoState then
+				lastAmmoState = ammoKey
+				ammoBlock.Visible = true
+				utilityBlock.Visible = false
+
+				local ammoItem = ItemCatalog.ITEMS[attack.ammo]
+				local ammoName = ammoItem and string.upper(ammoItem.name:gsub(" Ammo$", "")) or "AMMO"
+				ammoMeta.Text = ("%s\nMAG %d"):format(ammoName, mag)
+
+				local numHex = (isLow and not reloading) and RED_HEX or BONE_HEX
+				ammoCount.Text = ('<font color="%s">%d</font> <font size="14" face="Michroma" color="%s">/ %d</font>'):format(
+					numHex,
+					loaded,
+					MUTED_HEX,
+					spare
+				)
+
+				if reloading then
+					metaLabel.Text = "RELOADING..."
+					metaLabel.TextColor3 = Theme.AMBER
+					badgeFrame.Visible = true
+					badgeFrame.BackgroundColor3 = Theme.AMBER
+					badgeLabel.Text = "RELOADING"
+					badgeLabel.TextColor3 = Theme.CHARCOAL
+					if topAccent then
+						topAccent.BackgroundColor3 = Theme.AMBER
+					end
+				elseif isLow then
+					local reloadKey = Inputs.NameOf("Reload")
+					metaLabel.Text = reloadKey and ("LOW AMMO · PRESS [%s]"):format(string.upper(reloadKey))
+						or "LOW AMMO"
+					metaLabel.TextColor3 = Theme.RED
+					badgeFrame.Visible = true
+					badgeFrame.BackgroundColor3 = Theme.RED
+					badgeLabel.Text = "RELOAD"
+					badgeLabel.TextColor3 = Theme.BONE
+					if topAccent then
+						topAccent.BackgroundColor3 = Theme.RED
+					end
+				else
+					local categoryTag = string.upper(item.slot or item.category or "WEAPON")
+					metaLabel.Text = ("%s · %s"):format(string.upper(rarityName), categoryTag)
+					metaLabel.TextColor3 = rarity.color
+					badgeFrame.Visible = true
+					badgeFrame.BackgroundColor3 = Theme.AMBER
+					badgeLabel.Text = attack.automatic and "AUTO" or "SEMI"
+					badgeLabel.TextColor3 = Theme.CHARCOAL
+					if topAccent then
+						topAccent.BackgroundColor3 = rarity.color
+					end
+				end
+			end
+		else
+			-- Consumable / Melee / Flashlight readout
+			local count = entry.amount or 1
+			local mode = Inputs.IsTouch() and "T" or Inputs.IsGamepad() and "G" or "K"
+			local utilKey = previewKey .. "/" .. count .. "/" .. mode
+			if utilKey ~= lastUtilityKey then
+				lastUtilityKey = utilKey
+				ammoBlock.Visible = false
+				utilityBlock.Visible = true
+
+				local categoryTag = string.upper(item.category or item.slot or "ITEM")
+				metaLabel.Text = ("%s · %s"):format(string.upper(rarityName), categoryTag)
+				metaLabel.TextColor3 = rarity.color
+				if topAccent then
+					topAccent.BackgroundColor3 = rarity.color
+				end
+
+				if count > 1 then
+					badgeFrame.Visible = true
+					badgeFrame.BackgroundColor3 = Theme.SLOT
+					badgeLabel.Text = "x" .. count
+					badgeLabel.TextColor3 = Theme.BONE
+				else
+					badgeFrame.Visible = false
+				end
+
+				local summaryText, verb = describeUtility(item, attack)
+				utilitySummary.Text = summaryText
+				if Inputs.IsTouch() then
+					utilityPrompt.Text = "TAP " .. verb
+				elseif Inputs.IsGamepad() then
+					utilityPrompt.Text = "[RT] " .. verb
+				else
+					utilityPrompt.Text = "[LMB] " .. verb
+				end
+			end
+		end
+	end
+
+	return panel, update
 end
 
-local function addText(parent, y, height, size, font, alignment)
-	local text = label(parent, "", size, font)
-	text.Position = UDim2.fromOffset(0, y)
-	text.Size = UDim2.new(1, 0, 0, height)
-	text.TextXAlignment = alignment
-	text.TextStrokeTransparency = 0.5
-	text.ZIndex = 2
-	return text
-end
+------------------------------------------------------------------------------- 4. FightSign (Top-Center)
 
--- Returns what has to be called each frame.
-local function addBars(panel)
-	local healthTrack, healthFill = addBar(panel, 0, HEALTH_HEIGHT, HEALTH)
-	local healthText = addText(healthTrack, 0, HEALTH_HEIGHT, 11, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
-	local _, staminaFill = addBar(panel, HEALTH_HEIGHT + BAR_GAP, STAMINA_HEIGHT, STAMINA)
-	local ammoText = addText(panel, -32, 28, 24, Enum.Font.GothamBlack, Enum.TextXAlignment.Right)
-	ammoText.RichText = true
-	local burdenText = addText(panel, -38, 34, 14, Enum.Font.GothamBlack, Enum.TextXAlignment.Left)
-	burdenText.RichText = true
+local function buildFightSign(parent)
+	local sign = UiKit.panel(parent, Theme.RED, {
+		name = "Fight",
+		backgroundColor = Theme.CHARCOAL,
+		backgroundTransparency = 0.14,
+		borderColor = Theme.RED,
+		borderTransparency = 0.25,
+	})
+	sign.AnchorPoint = Vector2.new(0.5, 0)
+	sign.Position = UDim2.new(0.5, 0, 0, FIGHT_MARGIN)
+	sign.Size = UDim2.fromOffset(FIGHT_SIZE.X, FIGHT_SIZE.Y)
+	sign.Visible = false
 
-	local shownHealth, shownStamina = 1, 1
-	return function(humanoid, deltaTime)
-		local blend = 1 - math.exp(-BAR_RESPONSE * deltaTime)
-		local health = math.clamp(humanoid.Health / math.max(humanoid.MaxHealth, 1), 0, 1)
-		local stamina, exhausted = Movement.GetStamina()
-		shownHealth += (health - shownHealth) * blend
-		shownStamina += (stamina - shownStamina) * blend
-		healthFill.Size = UDim2.fromScale(shownHealth, 1)
-		healthText.Text = tostring(math.ceil(math.max(0, humanoid.Health)))
-		staminaFill.Size = UDim2.fromScale(shownStamina, 1)
-		staminaFill.BackgroundTransparency = exhausted and 0.6 or 0
+	local title = label(sign, "", 13, Theme.FONT_TECH)
+	title.Position = UDim2.fromOffset(0, 7)
+	title.Size = UDim2.new(1, 0, 0, 18)
+	title.TextXAlignment = Enum.TextXAlignment.Center
+	title.TextColor3 = Theme.RED
 
-		local loaded, spare, isReloading = Weapons.GetAmmo()
-		ammoText.Text = loaded and ('<font size="12">%s</font>  %d<font size="14">  / %d</font>')
-			:format(isReloading and "RELOADING" or "AMMO", loaded, spare) or ""
-		ammoText.TextColor3 = loaded == 0 and not isReloading and WARNING or UiKit.TEXT
-		-- On touch screens, the button to attack is on the right.
-		local isTouch = Inputs.IsTouch()
-		ammoText.TextXAlignment = isTouch and Enum.TextXAlignment.Left or Enum.TextXAlignment.Right
+	local hint = label(sign, "If you leave now, you lose what you carry", 13, Theme.FONT_BODY)
+	hint.Position = UDim2.fromOffset(0, 26)
+	hint.Size = UDim2.new(1, 0, 0, 18)
+	hint.TextXAlignment = Enum.TextXAlignment.Center
+	hint.TextColor3 = Theme.BONE
 
-		local burden = BURDENS[Movement.GetBurden()]
-		burdenText.Visible = burden ~= nil
-		if burden then
-			local state = InventoryClient.Get()
-			burdenText.Text = ('%s\n<font size="11">%.1f / %s</font>'):format(burden.text,
-				InventoryLayout.GetTotalWeight(state) / 1000, UiKit.kilos(InventoryLayout.GetCapacity(state.Equipment, player)))
-			burdenText.TextColor3 = burden.color
-			burdenText.Position = UDim2.fromOffset(0, isTouch and -70 or -38)
+	local lastSec = -1
+	local lastShown = false
+	return sign, function()
+		local seconds = (player:GetAttribute("FightEnds") or 0) - workspace:GetServerTimeNow()
+		local shown = seconds > 0
+		if shown ~= lastShown then
+			lastShown = shown
+			sign.Visible = shown
+		end
+		if shown then
+			local sec = math.ceil(seconds)
+			if sec ~= lastSec then
+				lastSec = sec
+				title.Text = ("IN COMBAT  ·  %dS"):format(sec)
+			end
 		end
 	end
 end
 
--- Returns what has to be called each frame.
-local function addCompass(panel)
-	local strip = create("Frame", panel, {
+------------------------------------------------------------------------------- 5. Compass (Top-Center)
+
+local function buildCompass(parent)
+	local strip = create("Frame", parent, {
 		Name = "Compass",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, COMPASS_Y),
+		Position = UDim2.new(0.5, 0, 0, COMPASS_MARGIN),
 		Size = UDim2.fromOffset(COMPASS_WIDTH, COMPASS_HEIGHT),
-		BackgroundColor3 = UiKit.DARK,
-		BackgroundTransparency = 0.55,
+		BackgroundColor3 = Theme.CHARCOAL,
+		BackgroundTransparency = Theme.HUD_TRANSPARENCY,
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
 	})
-	UiKit.round(strip, 6)
+	UiKit.outline(strip, Theme.BORDER, 0.25, 1)
 	local marks = {}
 	for degrees = 0, 359, COMPASS_STEP do
 		local name = POINTS[degrees]
-		local mark = addText(strip, 0, COMPASS_HEIGHT, name and (#name == 1 and 15 or 11) or 10,
-			name and Enum.Font.GothamBlack or Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		local mark = label(
+			strip,
+			name or "|",
+			name and (#name == 1 and 14 or 10) or 10,
+			name and (#name == 1 and Theme.FONT_DISPLAY or Theme.FONT_TECH) or Theme.FONT_BODY
+		)
 		mark.AnchorPoint = Vector2.new(0.5, 0)
 		mark.Size = UDim2.fromOffset(30, COMPASS_HEIGHT)
-		mark.Text = name or "|"
-		mark.TextColor3 = degrees == 0 and Color3.fromRGB(255, 96, 86) or name and UiKit.TEXT or UiKit.TEXT_DIM
+		mark.TextXAlignment = Enum.TextXAlignment.Center
+		mark.TextColor3 = degrees == 0 and Theme.RED or name and Theme.BONE or Theme.MUTED
 		marks[degrees] = mark
 	end
 	local middle = create("Frame", strip, {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0),
-		Size = UDim2.new(0, 2, 0, 4),
-		BackgroundColor3 = STAMINA,
+		Size = UDim2.new(0, 2, 0, 5),
+		BackgroundColor3 = Theme.AMBER,
 		BorderSizePixel = 0,
 		ZIndex = 3,
 	})
-	local pixels = COMPASS_WIDTH / COMPASS_DEGREES -- For each degree.
-	return function()
+	local pixels = COMPASS_WIDTH / COMPASS_DEGREES -- Pixels per degree.
+	return strip, function()
 		local heading = Minimap.Heading()
 		strip.Visible = heading ~= nil
 		middle.Visible = heading ~= nil
@@ -298,54 +882,7 @@ local function addCompass(panel)
 	end
 end
 
--- Returns what has to be called each frame.
-local function addFight()
-	local sign = create("Frame", gui, {
-		Name = "Fight",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, FIGHT_MARGIN),
-		Size = UDim2.fromOffset(FIGHT_SIZE.X, FIGHT_SIZE.Y),
-		BackgroundColor3 = UiKit.DARK,
-		BackgroundTransparency = 0.35,
-		BorderSizePixel = 0,
-		Visible = false,
-	})
-	UiKit.round(sign, 12)
-	UiKit.outline(sign, WARNING, 0.4)
-	local title = addText(sign, 5, 20, 15, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-	title.TextColor3 = WARNING
-	local hint = addText(sign, 24, 16, 12, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
-	hint.Text = "If you leave now, you lose what you carry"
-	return sign, function()
-		local seconds = (player:GetAttribute("FightEnds") or 0) - workspace:GetServerTimeNow()
-		sign.Visible = seconds > 0
-		title.Text = ("IN COMBAT  ·  %d"):format(math.ceil(seconds))
-	end
-end
-
--- Returns what shows a message for a while.
-local function addMessage(panel)
-	local text = addText(panel, -90, 80, 14, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
-	-- If it is long, in several lines: the ammo is beside it.
-	text.Position = UDim2.fromOffset(AMMO_WIDTH, -90 + COMPASS_Y)
-	text.Size = UDim2.new(1, -2 * AMMO_WIDTH, 0, 80)
-	text.TextWrapped = true
-	text.TextYAlignment = Enum.TextYAlignment.Bottom
-	local last
-	return function(message, isGood)
-		local this = {}
-		last = this
-		text.Text = message
-		text.TextColor3 = isGood and UiKit.TEXT or WARNING
-		task.delay(MESSAGE_SECONDS, function()
-			if last == this then
-				text.Text = ""
-			end
-		end)
-	end
-end
-
--- isVisible() says when to show it.
+------------------------------------------------------------------------------- Init & Responsive Layout
 function Hud.Init(isVisible)
 	useItem = ReplicatedStorage:WaitForChild("UseItem")
 	gui = create("ScreenGui", player:WaitForChild("PlayerGui"), {
@@ -355,34 +892,87 @@ function Hud.Init(isVisible)
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	})
-	local panel = create("Frame", gui, {
-		Name = "Panel",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -BOTTOM_MARGIN),
-		BackgroundTransparency = 1,
-	})
-	local fightSign, updateFight = addFight()
-	local panelScale, fightScale = create("UIScale", panel, {}), create("UIScale", fightSign, {})
-	addSlots(panel)
+
+	local vitalsPanel, updateVitals, updateWeight = buildVitals(gui)
+	local hotbarPanel, placeSlots, refreshHints, showMessage = buildHotbar(gui)
+	local heldPanel, updateHeld = buildHeldItem(gui)
+	local fightSign, updateFight = buildFightSign(gui)
+	local compassStrip, updateCompass = buildCompass(gui)
+
+	local vitalsScale = create("UIScale", vitalsPanel, {})
+	local hotbarScale = create("UIScale", hotbarPanel, {})
+	local heldScale = create("UIScale", heldPanel, {})
+	local fightScale = create("UIScale", fightSign, {})
+	local compassScale = create("UIScale", compassStrip, {})
+
 	local function fit()
 		local screen = gui.AbsoluteSize
-		local scale = screen.Y / DESIGN_HEIGHT
-		local width = placeSlots(screen.X < NARROW_SCREEN and NARROW_WIDE_SLOT or WIDE_SLOT)
-		local room = screen.X * (1 - 2 * (UserInputService.TouchEnabled and TOUCH_SIDE_SHARE or SIDE_SHARE))
-		panel.Size = UDim2.fromOffset(width, SLOTS_Y + SLOT)
-		panelScale.Scale = math.max(0.1, math.min(math.clamp(scale, MIN_SCALE, MAX_SCALE), room / width))
-		fightScale.Scale = math.clamp(scale, MIN_FIGHT_SCALE, MAX_SCALE)
+		if screen.X <= 0 or screen.Y <= 0 then
+			return
+		end
+		local isTouch = Inputs.IsTouch()
+		local isNarrow = screen.X < NARROW_SCREEN or isTouch
+		local hotbarWidth = placeSlots(isNarrow)
+		local heightScale = math.clamp(screen.Y / DESIGN_HEIGHT, MIN_SCALE, MAX_SCALE)
+
+		if isTouch then
+			-- Touch layout: keep bottom-right completely clear for TouchControls (Attack/Aim/Jump).
+			-- Hotbar sits bottom-center scaled cleanly; Vitals & Held stack neatly top-left/mid-left.
+			local hotbarRoom = screen.X * 0.64
+			local hScale = math.clamp(math.min(heightScale, hotbarRoom / hotbarWidth), 0.52, 0.92)
+			local sideScale = math.clamp(heightScale * 0.85, 0.55, 0.85)
+			hotbarScale.Scale = hScale
+			vitalsScale.Scale = sideScale
+			heldScale.Scale = sideScale
+
+			hotbarPanel.Position = UDim2.new(0.46, 0, 1, -12)
+
+			vitalsPanel.AnchorPoint = Vector2.new(0, 0)
+			vitalsPanel.Position = UDim2.fromOffset(12, 12)
+
+			heldPanel.AnchorPoint = Vector2.new(0, 0)
+			heldPanel.Position = UDim2.fromOffset(12, 12 + math.round((VITALS_HEIGHT + 8) * sideScale))
+		else
+			-- Desktop & Gamepad layout: 3 clean independent bottom blocks (Vitals | Hotbar | Held).
+			local totalNeeded = VITALS_WIDTH + BLOCK_GAP + hotbarWidth + BLOCK_GAP + HELD_WIDTH + 2 * SIDE_MARGIN
+			local widthScale = screen.X / totalNeeded
+			local unifiedScale = math.max(0.45, math.min(heightScale, widthScale))
+
+			vitalsScale.Scale = unifiedScale
+			hotbarScale.Scale = unifiedScale
+			heldScale.Scale = unifiedScale
+
+			local bottomOffset = -math.round(BOTTOM_MARGIN * unifiedScale)
+			local sideOffset = math.round(SIDE_MARGIN * unifiedScale)
+
+			vitalsPanel.AnchorPoint = Vector2.new(0, 1)
+			vitalsPanel.Position = UDim2.new(0, sideOffset, 1, bottomOffset)
+
+			hotbarPanel.Position = UDim2.new(0.5, 0, 1, bottomOffset)
+
+			heldPanel.AnchorPoint = Vector2.new(1, 1)
+			heldPanel.Position = UDim2.new(1, -sideOffset, 1, bottomOffset)
+		end
+
+		local topScale = math.clamp(screen.Y / DESIGN_HEIGHT, MIN_FIGHT_SCALE, MAX_SCALE)
+		fightScale.Scale = topScale
+		compassScale.Scale = topScale
+		fightSign.Position = UDim2.new(0.5, 0, 0, math.round(FIGHT_MARGIN * topScale))
 	end
+
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+		refreshHints()
+		showSelected()
+		fit()
+	end)
 	fit()
 
-	local updateBars = addBars(panel)
-	local updateCompass = addCompass(panel)
-	local showMessage = addMessage(panel)
 	InventoryClient.Listen(function(state, message, _, isGood)
 		for index, slot in ipairs(slots) do
 			slot:SetEntry(state.Hotbar[index] or nil)
 		end
+		updateWeight()
 		if message then
 			showMessage(message, isGood)
 		end
@@ -390,11 +980,18 @@ function Hud.Init(isVisible)
 			Effects.Sound("PickUp", workspace.CurrentCamera.CFrame.Position)
 		end
 	end)
+
 	RunService.RenderStepped:Connect(function(deltaTime)
-		gui.Enabled = isVisible()
-		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-		if gui.Enabled and humanoid then
-			updateBars(humanoid, deltaTime)
+		local visible = isVisible()
+		if gui.Enabled ~= visible then
+			gui.Enabled = visible
+		end
+		if visible then
+			local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+			if humanoid then
+				updateVitals(humanoid, deltaTime)
+			end
+			updateHeld()
 			updateCompass()
 			updateFight()
 		end

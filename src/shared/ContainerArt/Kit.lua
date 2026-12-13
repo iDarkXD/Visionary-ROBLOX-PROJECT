@@ -1,3 +1,4 @@
+local Theme = require(script.Parent.Parent:WaitForChild("Theme"))
 local Kit = {}
 local cf = CFrame.new
 local metal = Enum.Material.Metal
@@ -16,7 +17,7 @@ local function stencil(part, face, text, color, font)
 	label.BackgroundTransparency = 1
 	label.TextColor3 = color
 	label.TextScaled = true
-	label.Font = font or Enum.Font.GothamBlack
+	label.Font = font or Theme.FONT_DISPLAY
 	label.Text = text
 	label.Parent = gui
 end

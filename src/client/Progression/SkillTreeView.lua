@@ -37,10 +37,10 @@ function View.List(self)
 			Text = "",
 		})
 		create("Frame", row, { Size = UDim2.new(0, 3, 1, 0), BackgroundColor3 = branch.color, BorderSizePixel = 0 })
-		local name = label(row, branch.name, 13, Enum.Font.GothamBold)
+		local name = label(row, string.upper(branch.name), 11, UiKit.FONT_TECH)
 		name.Position = UDim2.fromOffset(16, 0)
 		name.Size = UDim2.new(1, -20, 1, 0)
-		local yours = label(row, "Yours", 11, Enum.Font.GothamBold)
+		local yours = label(row, "YOURS", 10, UiKit.FONT_TECH)
 		yours.Name = "Yours"
 		yours.Size = UDim2.new(1, -12, 1, 0)
 		yours.TextXAlignment = Enum.TextXAlignment.Right
@@ -84,7 +84,7 @@ function View.Header(self)
 	self.name = UiKit.title(self.header, "")
 	self.name.Position = UDim2.fromOffset(0, NAME_Y)
 	self.name.Size = UDim2.fromOffset(300, 32)
-	self.role = label(self.header, "", 12, Enum.Font.GothamMedium)
+	self.role = label(self.header, "", 13, UiKit.FONT_BODY)
 	self.role.Position = UDim2.fromOffset(0, ROLE_Y)
 	self.role.Size = UDim2.fromOffset(190, 34)
 	self.role.TextWrapped = true
@@ -99,7 +99,7 @@ function View.Header(self)
 	local coin = UiKit.coin(self.leave, currency, COIN)
 	coin.AnchorPoint = Vector2.new(0, 0.5)
 	coin.Position = UDim2.new(1, 10, 0.5, 0)
-	local amount = label(self.leave, Currencies.Write(price.amount), 14, Enum.Font.GothamBold)
+	local amount = label(self.leave, Currencies.Write(price.amount), 16, UiKit.FONT_DISPLAY)
 	amount.Position = UDim2.new(1, 10 + COIN + 6, 0, 0)
 	amount.Size = UDim2.new(0, 60, 1, 0)
 	amount.TextColor3 = currency.color
@@ -134,13 +134,13 @@ function View.Details(self)
 	end
 	local details = {
 		panel = panel,
-		icon = text(34, Enum.Font.GothamBold, 14, 42, UiKit.TEXT),
-		name = text(18, Enum.Font.GothamBold, 64, 22, UiKit.TEXT),
-		branch = text(11, Enum.Font.GothamBold, 87, 14, UiKit.TEXT_DIM),
-		description = text(13, Enum.Font.Gotham, 110, 66, UiKit.TEXT_DIM),
-		level = text(12, Enum.Font.GothamBold, 182, 16, UiKit.TEXT),
-		cost = text(12, Enum.Font.GothamBold, 202, 16, UiKit.TEXT),
-		after = text(12, Enum.Font.GothamBold, 222, 16, UiKit.TEXT_DIM),
+		icon = text(34, UiKit.FONT_DISPLAY, 14, 42, UiKit.TEXT),
+		name = text(20, UiKit.FONT_DISPLAY, 64, 22, UiKit.TEXT),
+		branch = text(10, UiKit.FONT_TECH, 87, 14, UiKit.TEXT_DIM),
+		description = text(14, UiKit.FONT_BODY, 110, 66, UiKit.TEXT_DIM),
+		level = text(13, UiKit.FONT_BODY, 182, 16, UiKit.TEXT),
+		cost = text(13, UiKit.FONT_BODY, 202, 16, UiKit.TEXT),
+		after = text(13, UiKit.FONT_BODY, 222, 16, UiKit.TEXT_DIM),
 	}
 	details.description.TextWrapped = true
 	details.description.TextYAlignment = Enum.TextYAlignment.Top

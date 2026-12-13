@@ -47,14 +47,14 @@ function WorkshopCraft.New(view)
 	self.card.frame.Position = UDim2.fromOffset(cardX, top)
 	self.card.frame.Size = UDim2.fromOffset(cardWidth, ItemCard.FULL_HEIGHT)
 
-	self.needs = label(self.root, "", 12, Enum.Font.Gotham)
+	self.needs = label(self.root, "", 13, UiKit.FONT_BODY)
 	self.needs.RichText = true
 	self.needs.TextWrapped = true
 	self.needs.TextYAlignment = Enum.TextYAlignment.Top
 	self.needs.Position = UDim2.fromOffset(cardX, top + ItemCard.FULL_HEIGHT + 8)
 	self.needs.Size = UDim2.fromOffset(cardWidth, size.Y - top - ItemCard.FULL_HEIGHT - 8)
 
-	self.hint = label(self.root, HELP, 13, Enum.Font.Gotham)
+	self.hint = label(self.root, HELP, 14, UiKit.FONT_BODY)
 	self.hint.TextWrapped = true
 	self.hint.TextYAlignment = Enum.TextYAlignment.Top
 	self.hint.TextColor3 = UiKit.TEXT_DIM

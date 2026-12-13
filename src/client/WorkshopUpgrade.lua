@@ -79,12 +79,12 @@ function WorkshopUpgrade.New(view)
 	self.list.Position = UDim2.fromOffset(middleX, top)
 	self.list.Size = UDim2.fromOffset(size.X - middleX - STATS_WIDTH - GAP, size.Y - top)
 
-	self.name = label(self.root, "", 14, Enum.Font.GothamBold)
+	self.name = label(self.root, "", 18, UiKit.FONT_DISPLAY)
 	self.name.Position = UDim2.fromOffset(size.X - STATS_WIDTH, top)
 	self.name.Size = UDim2.fromOffset(STATS_WIDTH, 40)
 	self.name.TextYAlignment = Enum.TextYAlignment.Top
 	self.name.TextWrapped = true
-	self.stats = label(self.root, "", 12, Enum.Font.Gotham)
+	self.stats = label(self.root, "", 13, UiKit.FONT_BODY)
 	self.stats.RichText = true
 	self.stats.TextYAlignment = Enum.TextYAlignment.Top
 	self.stats.TextColor3 = UiKit.TEXT_DIM
@@ -113,11 +113,11 @@ function WorkshopUpgrade:_row(index, thing, part)
 		BackgroundTransparency = 0.6,
 	})
 	local title = label(row, ('%s   <font color="#%s" size="12">%s %d/%d   ·   %s</font>'):format(part or "Tier",
-		UiKit.TEXT_DIM:ToHex(), part and "Level" or "Tier", level, most, effects), 13, Enum.Font.GothamBold)
+		UiKit.TEXT_DIM:ToHex(), part and "Level" or "Tier", level, most, effects), 14, UiKit.FONT_BODY)
 	title.RichText = true
 	title.Position = UDim2.fromOffset(8, 3)
 	title.Size = UDim2.new(1, -BUTTON_WIDTH - 20, 0, 18)
-	local detail = label(row, "", 11, Enum.Font.Gotham)
+	local detail = label(row, "", 12, UiKit.FONT_BODY)
 	detail.RichText = true
 	detail.TextColor3 = UiKit.TEXT_DIM
 	detail.TextTruncate = Enum.TextTruncate.AtEnd

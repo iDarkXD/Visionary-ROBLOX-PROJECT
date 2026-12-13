@@ -22,13 +22,13 @@ local Tracker = {}
 
 local WIDTH, MARGIN = 260, 14
 local LINE_HEIGHT = 20
-local GREEN = Color3.fromRGB(120, 226, 122)
+local GREEN = UiKit.GREEN
 
 local player = Players.LocalPlayer
 local lines = {} -- The TextLabels.
 
 local function newLine(panel, order)
-	local line = label(panel, "", 14, Enum.Font.GothamBold)
+	local line = label(panel, "", 14, UiKit.FONT_BODY)
 	line.LayoutOrder = order
 	line.Size = UDim2.new(1, 0, 0, LINE_HEIGHT)
 	line.TextStrokeTransparency = 0.5

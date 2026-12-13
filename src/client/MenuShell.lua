@@ -31,8 +31,10 @@ local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Theme"))
 local Inputs = require(script.Parent:WaitForChild("Inputs"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 
@@ -43,8 +45,8 @@ MenuShell.__index = MenuShell
 
 local POINTER_REASON = "Menu"
 local MESSAGE_SECONDS = 2.5
-local SHADE, SHADE_TRANSPARENCY = Color3.fromRGB(13, 15, 18), 0.22
-local STRIP_TRANSPARENCY = 0.35
+local SHADE, SHADE_TRANSPARENCY = Theme.CHARCOAL, 0.22
+local STRIP_TRANSPARENCY = 0.22
 local BLUR = 18
 
 -- The least that the canvas measures on a normal screen, and on a small one: one where, below the
@@ -92,12 +94,11 @@ function ICONS.Bag(parent)
 end
 
 function ICONS.Coin(parent)
-	local coin = label(parent, "V", 10, Enum.Font.GothamBlack)
+	local coin = label(parent, "V", 9, Theme.FONT_TECH)
 	coin.Size = UDim2.fromOffset(14, 14)
 	coin.TextXAlignment = Enum.TextXAlignment.Center
-	coin.TextColor3 = UiKit.DARK
+	coin.TextColor3 = Theme.CHARCOAL
 	coin.BackgroundTransparency = 0
-	create("UICorner", coin, { CornerRadius = UDim.new(1, 0) })
 	return painter(coin)
 end
 
@@ -142,36 +143,44 @@ function MenuShell:AddTab(name, icon, onPressed, isRight)
 		LayoutOrder = self.tabCount,
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = UiKit.TEXT,
+		BackgroundColor3 = Theme.PANEL,
 		BorderSizePixel = 0,
 		Modal = true,
 	})
-	-- The one that is open is brighter in the middle.
-	create("UIGradient", tab, {
-		Rotation = 90,
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.45),
-			NumberSequenceKeypoint.new(0.5, 0),
-			NumberSequenceKeypoint.new(1, 0.45),
-		}),
+	-- 2px Hazard Amber bottom accent bar on active tab
+	local activeBar = create("Frame", tab, {
+		Name = "ActiveBar",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, 0, 0, 2),
+		BackgroundColor3 = Theme.AMBER,
+		BorderSizePixel = 0,
+		Visible = false,
+		ZIndex = 3,
+	})
+	local content = create("Frame", tab, {
+		Name = "Content",
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromScale(0, 1),
+		BackgroundTransparency = 1,
 	})
 	local isNarrow = self.bar.AbsoluteSize.X < NARROW_BAR
 	local padding = UDim.new(0, isNarrow and NARROW_PADDING or TAB_PADDING)
-	create("UIPadding", tab, { PaddingLeft = padding, PaddingRight = padding })
-	create("UIListLayout", tab, {
+	create("UIPadding", content, { PaddingLeft = padding, PaddingRight = padding })
+	create("UIListLayout", content, {
 		FillDirection = Enum.FillDirection.Horizontal,
 		VerticalAlignment = Enum.VerticalAlignment.Center,
 		Padding = UDim.new(0, 8),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	})
-	local picture = create("Frame", tab, {
+	local picture = create("Frame", content, {
 		LayoutOrder = 1,
 		Size = UDim2.fromOffset(14, 14),
 		BackgroundTransparency = 1,
 		Visible = not isNarrow,
 	})
 	local paint = ICONS[icon](picture)
-	local text = label(tab, name, 12, Enum.Font.GothamMedium)
+	local text = label(content, string.upper(name), 11, Theme.FONT_TECH)
 	text.Name = "Title"
 	text.LayoutOrder = 2
 	text.AutomaticSize = Enum.AutomaticSize.X
@@ -180,9 +189,10 @@ function MenuShell:AddTab(name, icon, onPressed, isRight)
 	local isLit, isHovered = false, false
 	local function update()
 		local isBright = isLit or isHovered
-		tab.BackgroundTransparency = isLit and 0.75 or isHovered and 0.92 or 1
-		text.TextColor3 = isBright and UiKit.TEXT or UiKit.TEXT_DIM
-		paint(isBright and UiKit.TEXT or UiKit.TEXT_DIM)
+		tab.BackgroundTransparency = isLit and 0.35 or isHovered and 0.65 or 1
+		activeBar.Visible = isLit
+		text.TextColor3 = isLit and Theme.AMBER or isBright and Theme.BONE or Theme.MUTED
+		paint(isLit and Theme.AMBER or isBright and Theme.BONE or Theme.MUTED)
 	end
 	tab.MouseEnter:Connect(function()
 		isHovered = true
@@ -239,15 +249,15 @@ function MenuShell:_buildBar(onClose)
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromScale(0, 1),
 		BackgroundTransparency = 1,
-		TextSize = 12,
-		Font = Enum.Font.GothamMedium,
-		TextColor3 = UiKit.TEXT,
+		TextSize = 11,
+		Font = Theme.FONT_TECH,
+		TextColor3 = Theme.BONE,
 	})
 	create("UIPadding", self.close, { PaddingLeft = UDim.new(0, TAB_PADDING), PaddingRight = UDim.new(0, TAB_PADDING) })
 	self.close.Activated:Connect(onClose)
 	local function nameClose()
 		local key = Inputs.NameOf("Close") or Inputs.NameOf("Inventory")
-		self.close.Text = key and ("Close  [%s]"):format(key) or "Close"
+		self.close.Text = key and ("CLOSE  [%s]"):format(string.upper(key)) or "CLOSE"
 	end
 	nameClose()
 	table.insert(self.connections, UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(nameClose))
@@ -328,7 +338,7 @@ function MenuShell.New(info)
 		BackgroundTransparency = 1,
 	})
 	self.scale = create("UIScale", self.canvas, {})
-	self.help = label(self.gui, "", 12, Enum.Font.Gotham)
+	self.help = label(self.gui, "", 13, Theme.FONT_BODY)
 	self.help.AnchorPoint = Vector2.new(0, 1)
 	self.help.Position = UDim2.fromScale(0, 1)
 	self.help.Size = UDim2.new(1, 0, 0, HELP_HEIGHT)
@@ -377,7 +387,8 @@ function MenuShell:_showHelp()
 	self.help.Text = message and message.text or self.helpText
 	self.help.TextColor3 = not message and UiKit.TEXT_DIM or message.isGood and UiKit.TEXT or UiKit.WARNING
 	self.help.TextTransparency = message and 0 or 0.35
-	self.help.Font = message and Enum.Font.GothamBold or Enum.Font.Gotham
+	self.help.Font = message and Theme.FONT_TECH or Theme.FONT_BODY
+	self.help.TextSize = message and 11 or 13
 end
 
 function MenuShell:SetHelp(text)

@@ -41,7 +41,7 @@ function StashMenu.Open(parent, stash, onBack)
 	local root = create("Frame", parent, {
 		Name = "Stash",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.fromRGB(7, 13, 14),
+		BackgroundColor3 = UiKit.DARK,
 		BorderSizePixel = 0,
 	})
 	-- Darker behind the grid, so the scene shows below it.
@@ -81,7 +81,7 @@ function StashMenu.Open(parent, stash, onBack)
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	})
 
-	local counter = label(root, "", 14, Enum.Font.GothamBold)
+	local counter = label(root, "", 12, UiKit.FONT_TECH)
 	counter.AnchorPoint = Vector2.new(1, 0)
 	counter.Position = UDim2.new(1, -SIDE, 0, top)
 	counter.Size = UDim2.fromOffset(100, HEADER_HEIGHT)
@@ -184,7 +184,7 @@ function StashMenu.Open(parent, stash, onBack)
 	end
 	local items = #slots
 	if items == 0 then
-		local hint = label(root, "Nothing here yet. Store what you find in the vault of the safe zone.", 15, Enum.Font.GothamBold)
+		local hint = label(root, "Nothing here yet. Store what you find in the vault of the safe zone.", 15, UiKit.FONT_BODY)
 		hint.AnchorPoint = Vector2.new(0.5, 1)
 		hint.Position = UDim2.new(0.5, 0, 1, -28)
 		hint.Size = UDim2.new(1, -2 * SIDE, 0, 22)
@@ -212,8 +212,8 @@ function StashMenu.Open(parent, stash, onBack)
 		scroll.CanvasPosition = Vector2.zero
 		for name, tab in pairs(tabButtons) do
 			local active = name == category
-			tab.BackgroundColor3 = active and UiKit.TEXT or UiKit.DARK
-			tab.BackgroundTransparency = active and 0.05 or 0.4
+			tab.BackgroundColor3 = active and UiKit.GOLD or UiKit.PANEL
+			tab.BackgroundTransparency = active and 0 or 0.2
 			tab.TextColor3 = active and UiKit.DARK or UiKit.TEXT_DIM
 		end
 	end
@@ -223,9 +223,9 @@ function StashMenu.Open(parent, stash, onBack)
 			LayoutOrder = order,
 			AutomaticSize = Enum.AutomaticSize.X,
 			Size = UDim2.fromOffset(0, 28),
-			Text = category,
-			TextSize = 13,
-			Font = Enum.Font.GothamBold,
+			Text = string.upper(category),
+			TextSize = 11,
+			Font = UiKit.FONT_TECH,
 			BorderSizePixel = 0,
 		})
 		create("UIPadding", tab, { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) })

@@ -1,6 +1,7 @@
 -- Field cases. Pivot at floor level, front on -Z, hinge on +Z.
 -- Build creates a clean master. New also supports artist-edited storage copies.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Theme = require(script.Parent:WaitForChild("Theme"))
 local FieldBoxes = {}
 local rgb, v, cf = Color3.fromRGB, Vector3.new, CFrame.new
 local metal, paint = Enum.Material.Metal, Enum.Material.SmoothPlastic
@@ -176,7 +177,7 @@ function FieldBoxes.Build(kind)
 	local badge = block(box, "TypePlate", v(1.08, 0.38, 0.026), v(0.77, 0.9, -1.21), dark)
 	stencil(badge, front, ammo and "AMMO" or "SUPPLY", ink)
 	local serial = block(box, "Serial", v(1.03, 0.18, 0.025), v(0.77, 0.57, -1.21), olive)
-	stencil(serial, front, ammo and "NV  /  A-07" or "NV  /  S-04", ink, Enum.Font.Code)
+	stencil(serial, front, ammo and "NV  /  A-07" or "NV  /  S-04", ink, Theme.FONT_TECH)
 	-- Three diagonal bars and a cross remain legible without text at icon size.
 	local function symbol(parent, pos, rot)
 		local function mark(x, size, angle)

@@ -76,7 +76,8 @@ function SpinReel.New(parent, info)
 	})
 	self.row = create("Frame", self.window, { Name = "Row", Size = UDim2.fromScale(0, 1), BackgroundTransparency = 1 })
 	for number, arrow in ipairs({ "▼", "▲" }) do
-		local mark = label(self.frame, arrow, 14, Enum.Font.GothamBold)
+		local mark = label(self.frame, arrow, 14, UiKit.FONT_TECH)
+		mark.TextColor3 = UiKit.GOLD
 		mark.AnchorPoint = Vector2.new(0.5, 0.5)
 		mark.Position = UDim2.fromScale(0.5, number - 1)
 		mark.Size = UDim2.fromOffset(20, 14)
@@ -124,9 +125,9 @@ function SpinReel:_newCard(number, item)
 		part.TextXAlignment = Enum.TextXAlignment.Center
 		part.TextColor3 = color
 	end
-	text(item.icon, math.floor(size.Y * 0.3), Enum.Font.GothamBold, 0.1, 0.42, UiKit.TEXT)
-	text(item.name, 13, Enum.Font.GothamBold, 0.56, 0.16, UiKit.TEXT)
-	text(item.note, 12, Enum.Font.GothamBold, 0.73, 0.16, item.color)
+	text(item.icon, math.floor(size.Y * 0.3), UiKit.FONT_DISPLAY, 0.1, 0.42, UiKit.TEXT)
+	text(string.upper(item.name), 15, UiKit.FONT_DISPLAY, 0.56, 0.16, UiKit.TEXT)
+	text(item.note, 13, UiKit.FONT_BODY, 0.73, 0.16, item.color)
 	local shade = create("Frame", card, {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = UiKit.DARK,

@@ -131,11 +131,11 @@ function Vicinity:_newRow(closed)
 		BackgroundTransparency = 1,
 	})
 	pictureOf(picture, chest, rarity)
-	local title = label(button, closed.prompt.ObjectText, 12, Enum.Font.GothamBold)
+	local title = label(button, closed.prompt.ObjectText, 13, UiKit.FONT_BODY)
 	title.Position = UDim2.fromOffset(ROW_HEIGHT + 6, 7)
 	title.Size = UDim2.new(1, -ROW_HEIGHT - 6 - ROW_END, 0, 16)
 	title.TextTruncate = Enum.TextTruncate.AtEnd
-	row.hint = label(button, "", 10, Enum.Font.Gotham)
+	row.hint = label(button, "", 11, UiKit.FONT_BODY)
 	row.hint.Position = UDim2.fromOffset(ROW_HEIGHT + 6, 23)
 	row.hint.Size = UDim2.new(1, -ROW_HEIGHT - 6 - ROW_END, 0, 13)
 	row.hint.TextColor3 = UiKit.TEXT_DIM
@@ -145,10 +145,10 @@ function Vicinity:_newRow(closed)
 	row.ring.frame.AnchorPoint = Vector2.new(0.5, 0.5)
 	row.ring.frame.Position = UDim2.new(1, -24, 0.5, 0)
 	row.ring.frame.Visible = false
-	row.seconds = label(row.ring.frame, "", 9, Enum.Font.GothamBold)
+	row.seconds = label(row.ring.frame, "", 10, UiKit.FONT_DISPLAY)
 	row.seconds.Size = UDim2.fromScale(1, 1)
 	row.seconds.TextXAlignment = Enum.TextXAlignment.Center
-	row.sign = label(button, closed.prompt.ActionText == "Search" and "Search" or "Open", 11, Enum.Font.GothamBold)
+	row.sign = label(button, closed.prompt.ActionText == "Search" and "SEARCH" or "OPEN", 10, UiKit.FONT_TECH)
 	row.sign.Position = UDim2.new(1, -ROW_END, 0, 0)
 	row.sign.Size = UDim2.new(0, ROW_END - 12, 1, 0)
 	row.sign.TextXAlignment = Enum.TextXAlignment.Right
@@ -294,7 +294,7 @@ function Vicinity:_newSection(info, buttons)
 		end)
 		right += info.width + 6
 	end
-	local title = label(frame, "", 12, Enum.Font.GothamBold)
+	local title = label(frame, "", 11, UiKit.FONT_TECH)
 	title.Size = UDim2.new(1, -right, 0, self.pill)
 	title.TextColor3 = info.color
 	title.TextTruncate = Enum.TextTruncate.AtEnd
@@ -459,7 +459,7 @@ function Vicinity.New(parent, board, measures)
 	board:AddWindow(self.window)
 	self:SetHeight(height)
 
-	self.none = label(frame, "Nothing around", 12, Enum.Font.Gotham)
+	self.none = label(frame, "Nothing around", 13, UiKit.FONT_BODY)
 	self.none.Position = UDim2.fromOffset(0, self.top)
 	self.none.Size = UDim2.new(1, 0, 0, 20)
 	self.none.TextColor3 = UiKit.TEXT_DIM

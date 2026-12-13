@@ -26,11 +26,11 @@ local SIZE = Vector2.new(960, 410) -- Low, so that it is big on phones.
 local TOP = Screen.HEADER + 30
 local ROW, GAP = 82, 6
 local BUTTON = Vector2.new(124, 34)
-local GREEN = Color3.fromRGB(92, 204, 96)
+local GREEN = UiKit.GREEN
 local ACTIONS = {
-	Accept = { text = "Accept", color = Color3.fromRGB(24, 64, 113) },
-	Claim = { text = "Get reward", color = Color3.fromRGB(38, 104, 46) },
-	Drop = { text = "Give up", color = UiKit.DARK },
+	Accept = { text = "ACCEPT", color = UiKit.Theme.OLIVE },
+	Claim = { text = "GET REWARD", color = Color3.fromRGB(54, 108, 42) },
+	Drop = { text = "GIVE UP", color = UiKit.SLOT },
 }
 local HELP = ("Take up to %d at once. Come back here for the reward."):format(MissionCatalog.MOST)
 
@@ -76,10 +76,10 @@ local function addRow(parent, index, mission)
 		BackgroundTransparency = 0.4,
 		BorderSizePixel = 0,
 	})
-	newText(frame, mission.name, 10, 20, 15, Enum.Font.GothamBold, UiKit.TEXT)
-	newText(frame, mission.description:format(mission.goal), 31, 16, 12, Enum.Font.Gotham, UiKit.TEXT_DIM)
-	newText(frame, rewardOf(mission), 52, 18, 12, Enum.Font.GothamBold, UiKit.GOLD)
-	local count = label(frame, "", 13, Enum.Font.GothamBold)
+	newText(frame, string.upper(mission.name), 10, 20, 17, UiKit.FONT_DISPLAY, UiKit.TEXT)
+	newText(frame, mission.description:format(mission.goal), 31, 16, 13, UiKit.FONT_BODY, UiKit.TEXT_DIM)
+	newText(frame, rewardOf(mission), 52, 18, 13, UiKit.FONT_BODY, UiKit.GOLD)
+	local count = label(frame, "", 14, UiKit.FONT_DISPLAY)
 	count.AnchorPoint = Vector2.new(1, 0)
 	count.Position = UDim2.new(1, -16, 0, 8)
 	count.Size = UDim2.fromOffset(BUTTON.X, 24)
@@ -124,7 +124,7 @@ local function open()
 		end,
 	})
 	view = { screen = screen, rows = {} }
-	local help = label(screen.canvas, HELP, 13, Enum.Font.Gotham)
+	local help = label(screen.canvas, HELP, 14, UiKit.FONT_BODY)
 	help.Position = UDim2.fromOffset(0, Screen.HEADER - 6)
 	help.Size = UDim2.new(1, 0, 0, 24)
 	help.TextColor3 = UiKit.TEXT_DIM

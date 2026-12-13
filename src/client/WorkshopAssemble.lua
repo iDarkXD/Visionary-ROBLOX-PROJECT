@@ -63,14 +63,14 @@ function WorkshopAssemble.New(view)
 		BackgroundTransparency = 0.5,
 	})
 	self.previewShape = middleWidth / PREVIEW_HEIGHT
-	self.name = label(self.preview, "", 14, Enum.Font.GothamBold)
+	self.name = label(self.preview, "", 17, UiKit.FONT_DISPLAY)
 	self.name.Position = UDim2.fromOffset(8, 4)
 	self.name.Size = UDim2.new(1, -16, 0, 18)
 	self.name.ZIndex = 2
 
 	local belowY = top + PREVIEW_HEIGHT + 6
 	local halfWidth = (middleWidth - GAP) / 2
-	self.stats = label(root, "", 12, Enum.Font.Gotham)
+	self.stats = label(root, "", 13, UiKit.FONT_BODY)
 	self.stats.RichText = true
 	self.stats.TextYAlignment = Enum.TextYAlignment.Top
 	self.stats.TextColor3 = UiKit.TEXT_DIM
@@ -95,7 +95,7 @@ function WorkshopAssemble.New(view)
 	self.card.frame.Position = UDim2.fromOffset(rightX - 3, top + FITS_HEIGHT + 6)
 	self.card.frame.Size = UDim2.fromOffset(rightWidth - 6, ItemCard.FULL_HEIGHT)
 
-	self.hint = label(root, "", 13, Enum.Font.Gotham)
+	self.hint = label(root, "", 14, UiKit.FONT_BODY)
 	self.hint.TextWrapped = true
 	self.hint.TextYAlignment = Enum.TextYAlignment.Top
 	self.hint.TextColor3 = UiKit.TEXT_DIM
@@ -161,7 +161,7 @@ function WorkshopAssemble:_showList(thing)
 			Position = UDim2.fromOffset(0, (index - 1) * ROW),
 			Size = UDim2.new(1, -6, 0, ROW - 2),
 		})
-		local text = label(row, ("%s:  %s"):format(slotName(slot), id and ItemCatalog.ITEMS[id].name or "—"), 12, Enum.Font.Gotham)
+		local text = label(row, ("%s:  %s"):format(slotName(slot), id and ItemCatalog.ITEMS[id].name or "—"), 13, UiKit.FONT_BODY)
 		text.Size = UDim2.new(1, -30, 1, 0)
 		text.TextTruncate = Enum.TextTruncate.AtEnd
 		text.TextColor3 = id and UiKit.TEXT or UiKit.TEXT_DIM
@@ -176,7 +176,7 @@ function WorkshopAssemble:_showList(thing)
 		table.insert(self.rows, row)
 	end
 	if #slots == 0 then
-		local row = label(self.list, "Nothing on it yet.", 12, Enum.Font.Gotham)
+		local row = label(self.list, "Nothing on it yet.", 13, UiKit.FONT_BODY)
 		row.Size = UDim2.new(1, 0, 0, ROW)
 		row.TextColor3 = UiKit.TEXT_DIM
 		table.insert(self.rows, row)

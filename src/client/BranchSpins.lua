@@ -89,10 +89,10 @@ function BranchSpins:_buildChances(y)
 	local block = self:_newBlock("Chances", 0, y, "Chances")
 	for index, prize in ipairs(KIND.prizes) do
 		local rowY = HEADING + (index - 1) * m.row
-		newText(block, 12, Enum.Font.GothamBold, 0, rowY, 110, m.row, colorOf(prize)).Text = prize.icon .. "  " .. prize.name
-		newText(block, 12, Enum.Font.Gotham, 96, rowY, 70, m.row, UiKit.TEXT_DIM).Text = prize.rarity
-		newText(block, 12, Enum.Font.GothamBold, 168, rowY, 56, m.row, UiKit.TEXT).Text = writeXp(prize)
-		local chance = newText(block, 12, Enum.Font.GothamBold, 0, rowY, m.side, m.row, UiKit.TEXT)
+		newText(block, 13, UiKit.FONT_BODY, 0, rowY, 110, m.row, colorOf(prize)).Text = prize.icon .. "  " .. prize.name
+		newText(block, 12, UiKit.FONT_BODY, 96, rowY, 70, m.row, UiKit.TEXT_DIM).Text = prize.rarity
+		newText(block, 13, UiKit.FONT_DISPLAY, 168, rowY, 56, m.row, UiKit.TEXT).Text = writeXp(prize)
+		local chance = newText(block, 13, UiKit.FONT_DISPLAY, 0, rowY, m.side, m.row, UiKit.TEXT)
 		chance.TextXAlignment = Enum.TextXAlignment.Right
 		chance.Text = prize.chance .. "%"
 	end
@@ -104,10 +104,10 @@ function BranchSpins:_buildLatest(y)
 	self.latestRows = {}
 	for index = 1, LATEST do
 		local rowY = HEADING + (index - 1) * m.row
-		local xp = newText(self.latest, 12, Enum.Font.GothamBold, 0, rowY, m.side, m.row, UiKit.TEXT_DIM)
+		local xp = newText(self.latest, 13, UiKit.FONT_DISPLAY, 0, rowY, m.side, m.row, UiKit.TEXT_DIM)
 		xp.TextXAlignment = Enum.TextXAlignment.Right
 		self.latestRows[index] = {
-			name = newText(self.latest, 12, Enum.Font.GothamMedium, 0, rowY, m.side - 80, m.row, UiKit.TEXT),
+			name = newText(self.latest, 13, UiKit.FONT_BODY, 0, rowY, m.side - 80, m.row, UiKit.TEXT),
 			xp = xp,
 		}
 	end
@@ -122,18 +122,18 @@ function BranchSpins:_buildMiddle(y)
 		text.TextXAlignment = Enum.TextXAlignment.Center
 		return text
 	end
-	self.result = centered(18, Enum.Font.GothamBold, y, 24, UiKit.TEXT)
+	self.result = centered(20, UiKit.FONT_DISPLAY, y, 24, UiKit.TEXT)
 	local button, title = UiKit.button(self.frame, "Spin", nil, true)
 	button.Position = UDim2.fromOffset((self.size.X - BUTTON.X) / 2, y + 32)
 	button.Size = UDim2.fromOffset(BUTTON.X, BUTTON.Y)
 	title.Position, title.Size = UDim2.new(), UDim2.fromScale(1, 1)
 	title.TextXAlignment = Enum.TextXAlignment.Center
-	title.TextSize = 15
+	title.TextSize = 14
 	button.Activated:Connect(function()
 		self:_press()
 	end)
 	self.first, self.buttonTitle = button, title
-	self.note = centered(12, Enum.Font.Gotham, y + 32 + BUTTON.Y + 8, 16, UiKit.TEXT_DIM)
+	self.note = centered(13, UiKit.FONT_BODY, y + 32 + BUTTON.Y + 8, 16, UiKit.TEXT_DIM)
 end
 
 -- The level of the branch.
@@ -150,8 +150,8 @@ function BranchSpins:_buildBranch()
 	local PAD = 16
 	local width = self.size.X - 2 * PAD
 	local middle = (m.branch - 10) / 2
-	local name = newText(block, 17, Enum.Font.GothamBold, PAD, 0, width, middle * 2, UiKit.TEXT)
-	local info = newText(block, 13, Enum.Font.GothamBold, PAD, 0, width - TREE.X - 16, middle * 2, UiKit.TEXT_DIM)
+	local name = newText(block, 19, UiKit.FONT_DISPLAY, PAD, 0, width, middle * 2, UiKit.TEXT)
+	local info = newText(block, 13, UiKit.FONT_BODY, PAD, 0, width - TREE.X - 16, middle * 2, UiKit.TEXT_DIM)
 	info.TextXAlignment = Enum.TextXAlignment.Right
 	info.RichText = true
 	local tree = UiKit.pill(block, "Skill tree  ›", TREE.X, TREE.Y)
@@ -293,7 +293,7 @@ end
 function BranchSpins:_updateBranch(state, class)
 	local points = math.max(0, SkillCatalog.PointsLeft(state, class))
 	self.pointsText = points > 0
-		and ('     <font color="#F0C454">%s</font>'):format(points == 1 and "1 skill point" or points .. " skill points")
+		and ('     <font color="#4FD8E8">%s</font>'):format(points == 1 and "1 skill point" or points .. " skill points")
 		or ""
 	local xp = state.branchXp[class.name]
 	if class ~= self.class then -- It has just been opened, or they have another class.
@@ -310,12 +310,12 @@ end
 
 -- The button: what it says, what it does (nil if nothing), and what is under it.
 function BranchSpins:_setButton(text, action, note)
-	self.buttonTitle.Text = text
+	self.buttonTitle.Text = string.upper(text)
 	self.action = action
 	self.note.Text = note
 	local isOn = action ~= nil or self.reel.isSpinning
-	self.first.BackgroundColor3 = isOn and UiKit.TEXT or UiKit.DARK
-	self.first.BackgroundTransparency = isOn and 0.05 or 0.3
+	self.first.BackgroundColor3 = isOn and UiKit.CYAN or UiKit.SLOT
+	self.first.BackgroundTransparency = isOn and 0 or 0.3
 	self.first.AutoButtonColor = isOn
 	self.buttonTitle.TextColor3 = isOn and UiKit.DARK or UiKit.TEXT_DIM
 end

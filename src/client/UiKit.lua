@@ -1,18 +1,33 @@
 --[[
 	UiKit (ModuleScript, client only)
 
-	Pieces shared by the menus, so they all look alike: flat and simple, with square corners, over
-	the game out of focus (see MenuShell). Little text, and small, but for the title of each one.
+	Shared Tactical Decay UI primitives built on Theme.lua: chamfered dark panels (with automatic
+	9-slice support when assets/ui/chamfer_*.png are uploaded, and crisp zero-corner Frame fallback),
+	3-font hierarchy (Oswald, Michroma, RobotoCondensed), rarity bars, keycaps, and coins.
 ]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Theme"))
 
 local UiKit = {}
 
-UiKit.DARK = Color3.fromRGB(11, 12, 14)
-UiKit.GOLD = Color3.fromRGB(240, 196, 84)
-UiKit.TEXT = Color3.fromRGB(244, 244, 239)
-UiKit.TEXT_DIM = Color3.fromRGB(195, 204, 206)
-UiKit.LINE = Color3.fromRGB(129, 141, 134)
-UiKit.WARNING = Color3.fromRGB(255, 110, 90)
+UiKit.Theme = Theme
+UiKit.DARK = Theme.CHARCOAL
+UiKit.PANEL = Theme.PANEL
+UiKit.SLOT = Theme.SLOT
+UiKit.GOLD = Theme.AMBER
+UiKit.TEXT = Theme.BONE
+UiKit.TEXT_DIM = Theme.MUTED
+UiKit.LINE = Theme.BORDER
+UiKit.GUNMETAL = Theme.GUNMETAL
+UiKit.WARNING = Theme.RED
+UiKit.GREEN = Theme.GREEN
+UiKit.CYAN = Theme.CYAN
+
+UiKit.FONT_DISPLAY = Theme.FONT_DISPLAY
+UiKit.FONT_TECH = Theme.FONT_TECH
+UiKit.FONT_BODY = Theme.FONT_BODY
 
 function UiKit.create(className, parent, properties)
 	local instance = Instance.new(className)
@@ -28,23 +43,23 @@ function UiKit.label(parent, content, size, font)
 		BackgroundTransparency = 1,
 		Text = content,
 		TextSize = size,
-		Font = font,
-		TextColor3 = UiKit.TEXT,
+		Font = font or Theme.FONT_BODY,
+		TextColor3 = Theme.BONE,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	})
 end
 
--- The name of a whole screen, 32 pixels high, and the one of a part of it, 20 pixels high.
+-- Screen title (Oswald Display) and section header (Michroma Tech).
 function UiKit.title(parent, text)
-	local title = UiKit.label(parent, text, 26, Enum.Font.GothamBold)
+	local title = UiKit.label(parent, string.upper(text), 28, Theme.FONT_DISPLAY)
 	title.Size = UDim2.new(0.6, 0, 0, 32)
 	return title
 end
 
 function UiKit.heading(parent, text)
-	local heading = UiKit.label(parent, text, 14, Enum.Font.GothamBold)
+	local heading = UiKit.label(parent, string.upper(text), 12, Theme.FONT_TECH)
 	heading.Size = UDim2.new(1, 0, 0, 20)
-	heading.TextColor3 = UiKit.TEXT_DIM
+	heading.TextColor3 = Theme.MUTED
 	return heading
 end
 
@@ -52,37 +67,195 @@ function UiKit.round(instance, radius)
 	return UiKit.create("UICorner", instance, { CornerRadius = UDim.new(0, radius) })
 end
 
-function UiKit.outline(instance, color, transparency)
+function UiKit.outline(instance, color, transparency, thickness)
 	return UiKit.create("UIStroke", instance, {
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		Color = color,
-		Transparency = transparency,
+		Color = color or Theme.BORDER,
+		Transparency = transparency or 0,
+		Thickness = thickness or 1,
 	})
 end
 
--- The way a weight in grams is written: 3.6 kg.
+-- Tactical Decay panel surface: Charcoal/Panel fill, Gunmetal/Border 1px outline, optional 2px top
+-- accent bar (e.g. Theme.AMBER for active/brand panels or Theme.RED for combat warnings).
+-- Automatically renders 45-degree 9-slice chamfers when Theme.ASSETS.CHAMFER_PANEL is populated.
+function UiKit.panel(parent, accentColor, options)
+	options = options or {}
+	local bgColor = options.backgroundColor or Theme.CHARCOAL
+	local bgTransparency = options.backgroundTransparency
+	if bgTransparency == nil then
+		bgTransparency = Theme.HUD_TRANSPARENCY
+	end
+	local borderColor = options.borderColor or Theme.BORDER
+	local borderTransparency = options.borderTransparency or 0.15
+	local sliceAsset = Theme.ASSETS.CHAMFER_PANEL
+	local borderAsset = Theme.ASSETS.CHAMFER_BORDER
+
+	local root
+	if sliceAsset ~= "" then
+		root = UiKit.create("ImageLabel", parent, {
+			Name = options.name or "Panel",
+			BackgroundTransparency = 1,
+			Image = sliceAsset,
+			ImageColor3 = bgColor,
+			ImageTransparency = bgTransparency,
+			ScaleType = Enum.ScaleType.Slice,
+			SliceCenter = Theme.SLICE_CENTER,
+			SliceScale = options.sliceScale or Theme.SLICE_SCALE,
+		})
+		if borderAsset ~= "" then
+			UiKit.create("ImageLabel", root, {
+				Name = "ChamferBorder",
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				Image = borderAsset,
+				ImageColor3 = borderColor,
+				ImageTransparency = borderTransparency,
+				ScaleType = Enum.ScaleType.Slice,
+				SliceCenter = Theme.SLICE_CENTER,
+				SliceScale = options.sliceScale or Theme.SLICE_SCALE,
+				ZIndex = 4,
+			})
+		end
+	else
+		root = UiKit.create("Frame", parent, {
+			Name = options.name or "Panel",
+			BackgroundColor3 = bgColor,
+			BackgroundTransparency = bgTransparency,
+			BorderSizePixel = 0,
+		})
+		UiKit.outline(root, borderColor, borderTransparency, options.borderThickness or 1)
+	end
+
+	local topBar
+	if accentColor then
+		topBar = UiKit.create("Frame", root, {
+			Name = "TopAccent",
+			Size = UDim2.new(1, 0, 0, 2),
+			BackgroundColor3 = accentColor,
+			BorderSizePixel = 0,
+			ZIndex = 5,
+		})
+	end
+	return root, topBar
+end
+
+-- Compact Michroma keycap badge for HUD keyboard hints (e.g. TAB, R, L-SHIFT, V).
+function UiKit.keycap(parent, keyText)
+	local cap = UiKit.create("Frame", parent, {
+		Name = "Key_" .. keyText,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, 18),
+		BackgroundColor3 = Theme.PANEL,
+		BackgroundTransparency = 0.12,
+		BorderSizePixel = 0,
+	})
+	UiKit.outline(cap, Theme.BORDER, 0.15, 1)
+	UiKit.create("UIPadding", cap, {
+		PaddingLeft = UDim.new(0, 5),
+		PaddingRight = UDim.new(0, 5),
+	})
+	local text = UiKit.label(cap, string.upper(keyText), 10, Theme.FONT_TECH)
+	text.AutomaticSize = Enum.AutomaticSize.X
+	text.Size = UDim2.fromScale(0, 1)
+	text.TextColor3 = Theme.BONE
+	text.TextXAlignment = Enum.TextXAlignment.Center
+	return cap, text
+end
+
+-- Military left-edge rarity bar (3px) + progressive bottom glow (only for Rare+ where glowStrength > 0).
+function UiKit.rarityBar(parent, color, glowStrength, accentColor)
+	local bar = UiKit.create("Frame", parent, {
+		Name = "RarityBar",
+		Size = UDim2.new(0, 3, 1, 0),
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		ZIndex = 3,
+	})
+	if accentColor then
+		UiKit.create("UIGradient", bar, {
+			Rotation = 90,
+			Color = ColorSequence.new(color, accentColor),
+		})
+	end
+
+	local glow
+	if glowStrength and glowStrength > 0 then
+		local baseTrans = math.clamp(1 - glowStrength, 0.25, 0.92)
+		local midTrans = math.clamp(baseTrans + (1 - baseTrans) * 0.6, 0.55, 0.97)
+		glow = UiKit.create("Frame", parent, {
+			Name = "RarityGlow",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			ZIndex = 1,
+		})
+		UiKit.create("UIGradient", glow, {
+			Rotation = -90, -- Glow rises from bottom edge
+			Color = ColorSequence.new(accentColor or color, color),
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, baseTrans),
+				NumberSequenceKeypoint.new(0.45, midTrans),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		})
+	end
+	return bar, glow
+end
+
+-- Diagonal Hazard Amber bar (pure UIGradient, zero texture overhead).
+function UiKit.hazardStripe(parent, height)
+	local bar = UiKit.create("Frame", parent, {
+		Name = "HazardStripe",
+		Size = UDim2.new(1, 0, 0, height or 6),
+		BackgroundColor3 = Theme.AMBER,
+		BorderSizePixel = 0,
+	})
+	local segments = 10
+	local keys = {}
+	for i = 0, segments * 2 do
+		keys[i + 1] = NumberSequenceKeypoint.new(i / (segments * 2), i % 2 == 0 and 0.05 or 0.92)
+	end
+	UiKit.create("UIGradient", bar, {
+		Rotation = -45,
+		Transparency = NumberSequence.new(keys),
+	})
+	return bar
+end
+
+-- Weight in grams formatted as "3.6 kg".
 function UiKit.kilos(grams)
 	return ("%.1f kg"):format(grams / 1000)
 end
 
--- A coin of one of the Currencies.
+-- Currency emblem: uses uploaded custom icon when available, otherwise clean tactical emblem.
 function UiKit.coin(parent, currency, size)
-	local coin = UiKit.label(parent, currency.letter, size * 0.55, Enum.Font.GothamBlack)
+	if currency.icon and currency.icon ~= "" then
+		return UiKit.create("ImageLabel", parent, {
+			Name = currency.id,
+			Size = UDim2.fromOffset(size, size),
+			BackgroundTransparency = 1,
+			Image = currency.icon,
+			ScaleType = Enum.ScaleType.Fit,
+		})
+	end
+	local coin = UiKit.label(parent, currency.letter, math.max(10, math.round(size * 0.5)), Theme.FONT_TECH)
+	coin.Name = currency.id
 	coin.Size = UDim2.fromOffset(size, size)
 	coin.TextXAlignment = Enum.TextXAlignment.Center
-	coin.TextColor3 = UiKit.DARK
+	coin.TextColor3 = Theme.CHARCOAL
 	coin.BackgroundColor3 = currency.color
 	coin.BackgroundTransparency = 0
-	UiKit.create("UICorner", coin, { CornerRadius = UDim.new(1, 0) })
+	UiKit.outline(coin, Theme.CHARCOAL, 0.35, 1)
 	return coin
 end
 
--- Diagonal stripes all over something, more or less visible.
+-- Diagonal stripes for empty or locked slots.
 function UiKit.stripes(parent, transparency)
 	local stripes = UiKit.create("Frame", parent, {
 		Name = "Stripes",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = UiKit.LINE,
+		BackgroundColor3 = Theme.GUNMETAL,
 		BorderSizePixel = 0,
 	})
 	local count = 9
@@ -94,49 +267,62 @@ function UiKit.stripes(parent, transparency)
 	return stripes
 end
 
--- A small button with only an outline, and its text.
+-- Compact tactical action button (sharp edges, Michroma uppercase, no rounded pill corners).
 function UiKit.pill(parent, text, width, height)
 	local pill = UiKit.create("TextButton", parent, {
 		Name = text,
 		Size = UDim2.fromOffset(width, height),
-		BackgroundColor3 = UiKit.DARK,
-		BackgroundTransparency = 0.4,
+		BackgroundColor3 = Theme.SLOT,
+		BackgroundTransparency = 0.15,
+		BorderSizePixel = 0,
 		Text = text,
 		TextSize = 11,
-		Font = Enum.Font.GothamBold,
-		TextColor3 = UiKit.TEXT,
+		Font = Theme.FONT_TECH,
+		TextColor3 = Theme.BONE,
 		Modal = true,
 	})
-	UiKit.create("UICorner", pill, { CornerRadius = UDim.new(0.5, 0) })
-	UiKit.outline(pill, UiKit.TEXT, 0.25)
+	UiKit.outline(pill, Theme.BORDER, 0.1, 1)
 	return pill
 end
 
--- primary: the one that stands out. Returns it, and its title.
+-- Tactical button: primary uses Hazard Amber fill + Charcoal text; secondary uses Slot dark +
+-- Gunmetal/Amber left accent bar and Bone text. Returns button and title label.
 function UiKit.button(parent, title, subtitle, primary)
 	local item = UiKit.create("TextButton", parent, {
 		Name = title,
-		Size = UDim2.new(1, -5, 0, 36),
-		BackgroundColor3 = primary and UiKit.TEXT or UiKit.DARK,
-		BackgroundTransparency = primary and 0.05 or 0.3,
+		Size = UDim2.new(1, -5, 0, 38),
+		BackgroundColor3 = primary and Theme.AMBER or Theme.SLOT,
+		BackgroundTransparency = primary and 0 or 0.12,
 		BorderSizePixel = 0,
+		AutoButtonColor = false,
 		Modal = true,
 		Text = "",
 	})
+	local stroke
 	if not primary then
-		UiKit.outline(item, UiKit.LINE, 0.75)
+		stroke = UiKit.outline(item, Theme.BORDER, 0.25, 1)
 	end
-	local titleLabel = UiKit.label(item, title, 14, Enum.Font.GothamBold)
+	local accentBar = UiKit.create("Frame", item, {
+		Name = "AccentBar",
+		Position = UDim2.fromOffset(0, 0),
+		Size = UDim2.new(0, 3, 1, 0),
+		BackgroundColor3 = primary and Theme.CHARCOAL or Theme.GUNMETAL,
+		BackgroundTransparency = primary and 0.65 or 0,
+		BorderSizePixel = 0,
+	})
+
+	local titleLabel = UiKit.label(item, string.upper(title), primary and 14 or 15, primary and Theme.FONT_TECH or Theme.FONT_DISPLAY)
 	titleLabel.Position = UDim2.fromOffset(14, 0)
 	titleLabel.Size = UDim2.new(1, -28, 1, 0)
-	titleLabel.TextColor3 = primary and UiKit.DARK or UiKit.TEXT
+	titleLabel.TextColor3 = primary and Theme.CHARCOAL or Theme.BONE
+
 	if subtitle then
-		local hint = UiKit.label(item, subtitle, 12, Enum.Font.Gotham)
+		local hint = UiKit.label(item, subtitle, 13, Theme.FONT_BODY)
 		hint.Size = UDim2.new(0.44, -14, 1, 0)
 		hint.Position = UDim2.fromScale(0.56, 0)
 		hint.TextXAlignment = Enum.TextXAlignment.Right
-		hint.TextColor3 = primary and UiKit.DARK or UiKit.TEXT_DIM
-		hint.TextTransparency = 0.25
+		hint.TextColor3 = primary and Theme.CHARCOAL or Theme.MUTED
+		hint.TextTransparency = primary and 0.18 or 0.1
 		local function resizeText()
 			hint.Visible = item.AbsoluteSize.X >= 310
 			titleLabel.Size = hint.Visible and UDim2.new(0.56, -14, 1, 0) or UDim2.new(1, -28, 1, 0)
@@ -144,14 +330,39 @@ function UiKit.button(parent, title, subtitle, primary)
 		item:GetPropertyChangedSignal("AbsoluteSize"):Connect(resizeText)
 		resizeText()
 	end
+
+	item.MouseEnter:Connect(function()
+		if primary then
+			item.BackgroundColor3 = Theme.AMBER:Lerp(Theme.BONE, 0.16)
+		else
+			item.BackgroundColor3 = Theme.GUNMETAL
+			accentBar.BackgroundColor3 = Theme.AMBER
+			if stroke then
+				stroke.Color = Theme.AMBER
+				stroke.Transparency = 0.2
+			end
+		end
+	end)
+	item.MouseLeave:Connect(function()
+		if primary then
+			item.BackgroundColor3 = Theme.AMBER
+		else
+			item.BackgroundColor3 = Theme.SLOT
+			accentBar.BackgroundColor3 = Theme.GUNMETAL
+			if stroke then
+				stroke.Color = Theme.BORDER
+				stroke.Transparency = 0.25
+			end
+		end
+	end)
 	return item, titleLabel
 end
 
--- A thin bar, and what fills it up.
+-- Clean rectangular progress/stat bar.
 function UiKit.bar(parent, color)
 	local track = UiKit.create("Frame", parent, {
-		BackgroundColor3 = UiKit.LINE,
-		BackgroundTransparency = 0.75,
+		BackgroundColor3 = Theme.GUNMETAL,
+		BackgroundTransparency = 0.35,
 		BorderSizePixel = 0,
 	})
 	local fill = UiKit.create("Frame", track, {
@@ -162,7 +373,7 @@ function UiKit.bar(parent, color)
 	return track, fill
 end
 
--- A window that scrolls up and down.
+-- Vertical ScrollingFrame styled with Gunmetal scrollbar.
 function UiKit.scroller(parent, name)
 	return UiKit.create("ScrollingFrame", parent, {
 		Name = name,
@@ -170,7 +381,7 @@ function UiKit.scroller(parent, name)
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 3,
-		ScrollBarImageColor3 = UiKit.LINE,
+		ScrollBarImageColor3 = Theme.BORDER,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		Selectable = false,
 	})
