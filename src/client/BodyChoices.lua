@@ -9,9 +9,15 @@
 		BodyChoices.Talked(body, tracks)       -- The local player talked to this person.
 		BodyChoices.WeaponGroup(itemId)        -- -> the part of the names of the weapon animations
 		                                       --    for it ("Fusil", "Pistola"...) and the one to reload
-		BodyChoices.ReloadOf(itemId)           -- -> the name of its animation to reload, or nil
+		BodyChoices.ReloadOf(itemId, isEmpty)  -- -> the name of its animation to reload, or nil.
+		                                       --    isEmpty: it had no shots left (see Magazines)
+		BodyChoices.InspectOf(itemId)          -- -> the name of its animation to look at it, or nil
 		BodyChoices.HOLDS                      -- [a name of HoldPoses] = "Arma_Largo"...
 		BodyChoices.USES                       -- [item id] = the animation of using it up
+
+	It follows these attributes of the character, besides those of BodyAnimator:
+		ReloadEmpty   the weapon being reloaded was empty (see Magazines)
+		Inspecting    since when it looks at its weapon, in time of the server (see Combat)
 
 	The layers are those of BodyTracks: base (how it stands or moves), hold (how it holds its
 	weapon), action (what it does with it) and hit (getting hurt).
@@ -111,14 +117,28 @@ function BodyChoices.WeaponGroup(itemId)
 	return group, AK[itemId] and "AK" or group
 end
 
-function BodyChoices.ReloadOf(itemId)
+function BodyChoices.ReloadOf(itemId, isEmpty)
 	local item = ItemCatalog.ITEMS[itemId]
 	local _, group = BodyChoices.WeaponGroup(itemId)
 	if not group or not item.attack or not item.attack.reload then
 		return nil
+	elseif item.attack.oneByOne then
+		return "Arma_Escopeta_Recargar_Cartucho"
 	end
-	local name = item.attack.oneByOne and "Arma_Escopeta_Recargar_Cartucho" or "Arma_" .. group .. "_Recargar"
+	local name = "Arma_" .. group .. "_Recargar"
+	-- Empty, the bolt or the slide is pulled too, if there is an animation for it.
+	if isEmpty and exists(name .. "_Vacio") then
+		return name .. "_Vacio"
+	elseif isEmpty and exists(name .. "_Vacia") then
+		return name .. "_Vacia"
+	end
 	return exists(name) and name or "Arma_Fusil_Recargar"
+end
+
+function BodyChoices.InspectOf(itemId)
+	local _, group = BodyChoices.WeaponGroup(itemId)
+	local name = group and "Arma_" .. group .. "_Inspeccionar"
+	return exists(name) and name or nil
 end
 
 local function sinceFall(body, now)
@@ -287,7 +307,7 @@ local function playerAction(body, tracks, now)
 	local reloading = character:GetAttribute("Reloading")
 	if reloading ~= body.reloading then
 		body.reloading = reloading
-		local name = BodyChoices.ReloadOf(itemId)
+		local name = BodyChoices.ReloadOf(itemId, character:GetAttribute("ReloadEmpty"))
 		local _, seconds = HoldPoses.ReloadOf(itemId, character)
 		if reloading and name and seconds then
 			local track = tracks:Play("action", name, { seconds = seconds, at = workspace:GetServerTimeNow() - reloading, fade = 0.12 })
@@ -311,6 +331,22 @@ local function playerAction(body, tracks, now)
 			pending.TimePosition = math.clamp(elapsed * pending.Speed, 0, pending.Length - 0.001)
 		end
 		body.pendingReload = nil
+	end
+
+	-- Looking at the weapon: it ends on its own, or with whatever is played over it.
+	local inspecting = character:GetAttribute("Inspecting")
+	if inspecting ~= body.inspecting then
+		body.inspecting = inspecting
+		local name = BodyChoices.InspectOf(itemId)
+		local elapsed = inspecting and workspace:GetServerTimeNow() - inspecting
+		if name and elapsed and elapsed < ANIMATIONS[name].length then
+			tracks:Play("action", name, { at = math.max(0, elapsed), fade = 0.15 })
+		elseif not inspecting then
+			local playing = tracks:Playing("action")
+			if playing and playing:find("_Inspeccionar$") then
+				tracks:Stop("action")
+			end
+		end
 	end
 
 	-- Shooting, or striking.

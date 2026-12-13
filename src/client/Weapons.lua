@@ -5,7 +5,8 @@
 	camera does and tells the server what it hit, which decides the damage (see Combat); what is
 	seen and heard does not wait for it. It also shows the attacks of the other players.
 
-	Reloading is the server's (see Magazines), and the clients move the hands (see HoldPoses).
+	Reloading is the server's (see Magazines), and the clients move the hands (see BodyChoices).
+	So is inspecting what is in the hand: the client asks, the server tells everybody (see Combat).
 
 		Weapons.Start(CameraController, isInControl)
 		Weapons.OnHit(callback)  -- callback(isHead, isDead): the player hurt something.
@@ -64,6 +65,7 @@ local nextAttackAt = 0
 local left = 0
 local shotAt = -math.huge
 local reloadAskedAt = -math.huge
+local stopAskedAt = -math.huge -- Of inspecting.
 
 ------------------------------------------------------------------------------- What is in the hand
 
@@ -304,7 +306,7 @@ local function reload()
 	local loaded, spare = Weapons.GetAmmo()
 	if root and loaded and loaded < Perks.Magazine(player, weapon) and spare > 0 and isFree(root) and not isReloading() then
 		reloadAskedAt = os.clock()
-		combatRemote:FireServer("Reload")
+		combatRemote:FireServer("Reload", loaded == 0)
 	end
 end
 
@@ -333,6 +335,27 @@ local function attack()
 	end
 end
 
+-- To look at what is in the hand, if it has a way to be looked at.
+local function inspect()
+	local root, weapon = livingRoot(), heldWeapon()
+	if not root or not weapon or not isFree(root) or isReloading() or os.clock() < nextAttackAt then
+		return
+	end
+	local held = HeldItem.Of(root.Parent)
+	if held and BodyChoices.InspectOf(held:GetAttribute("ItemId")) then
+		combatRemote:FireServer("Inspect")
+	end
+end
+
+-- Running puts an end to it.
+local function stopInspecting()
+	local character, now = player.Character, os.clock()
+	if character and character:GetAttribute("Inspecting") and Movement.IsRunning() and now - stopAskedAt > ASK_SECONDS then
+		stopAskedAt = now
+		combatRemote:FireServer("StopInspect")
+	end
+end
+
 -- What is heard of a character that reloads.
 local function onReloading(character)
 	local since, held = character:GetAttribute("Reloading"), HeldItem.Of(character)
@@ -340,7 +363,7 @@ local function onReloading(character)
 		return
 	end
 	local move, seconds = HoldPoses.ReloadOf(held:GetAttribute("ItemId"), character)
-	if WeaponParts.Of(BodyChoices.ReloadOf(held:GetAttribute("ItemId"))) then
+	if WeaponParts.Of(BodyChoices.ReloadOf(held:GetAttribute("ItemId"), character:GetAttribute("ReloadEmpty"))) then
 		return -- What its parts do is heard (see BodyAnimator).
 	end
 	for _, sound in ipairs(move and move.sounds or {}) do
@@ -380,7 +403,9 @@ function Weapons.Start(cameraController, isPlayerInControl)
 			reload()
 		end
 	end)
+	Inputs.OnPressed("Inspect", inspect)
 	RunService.Heartbeat:Connect(function()
+		stopInspecting()
 		local weapon = heldWeapon()
 		if weapon and weapon.automatic and Inputs.IsDown("Attack") then
 			attack()

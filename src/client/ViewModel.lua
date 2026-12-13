@@ -65,6 +65,9 @@ local controller -- CameraController
 -- While it is on screen: { character, itemId, model, hold, held, heldSince, pieces, pose (of
 -- what is held), left (where the left hand is in it) }.
 local view
+-- What the character has in the hands, and since when: also while it is not on screen, so that
+-- going back to first person does not take it out again.
+local heldModel, heldSince
 local attackedAt = -math.huge
 local lastCamera
 local muzzle
@@ -143,7 +146,7 @@ local function show(character, itemId, look)
 	hide()
 	local model = Instance.new("Model")
 	model.Name = "ViewModel"
-	view = { character = character, itemId = itemId, look = look, shirt = shirtOf(character), model = model, pieces = {}, heldSince = os.clock() }
+	view = { character = character, itemId = itemId, look = look, shirt = shirtOf(character), model = model, pieces = {}, heldSince = heldSince or os.clock() }
 	-- Roblox only draws a shirt on the arms of a model with an R15 Humanoid. This one does nothing else.
 	local shirt = character:FindFirstChildOfClass("Shirt")
 	if shirt then
@@ -177,7 +180,9 @@ local function show(character, itemId, look)
 		held.Parent = model
 	end
 	model.Parent = workspace.CurrentCamera
-	draw.value, draw.speed = 1, 0
+	if not (view.hold and view.hold.draw) then
+		draw.value, draw.speed = 1, 0 -- What has no move of its own to be taken out comes up from below.
+	end
 end
 
 ------------------------------------------------------------------------------- The animations
@@ -258,7 +263,7 @@ local function clipNow(character, hold, now, action, since, duration)
 
 	-- Reloading.
 	local reloadSince = character:GetAttribute("Reloading")
-	local reload = BodyChoices.ReloadOf(itemId)
+	local reload = BodyChoices.ReloadOf(itemId, character:GetAttribute("ReloadEmpty"))
 	local _, seconds = HoldPoses.ReloadOf(itemId, character)
 	if reloadSince and reload and seconds then
 		local elapsed = workspace:GetServerTimeNow() - reloadSince
@@ -274,6 +279,14 @@ local function clipNow(character, hold, now, action, since, duration)
 		local speed = length / math.min(length, item.attack.seconds or length)
 		if (now - attackedAt) * speed < length then
 			return shot, (now - attackedAt) * speed
+		end
+	end
+	-- Looking at it, until it ends, or it attacks, or takes something else (see Combat).
+	local inspect, inspectSince = BodyChoices.InspectOf(itemId), character:GetAttribute("Inspecting")
+	if inspect and inspectSince then
+		local elapsed = workspace:GetServerTimeNow() - inspectSince
+		if elapsed >= 0 and elapsed < ANIMATIONS[inspect].length and now - attackedAt > elapsed and now - view.heldSince > elapsed then
+			return inspect, elapsed
 		end
 	end
 	if now - view.heldSince < ANIMATIONS[prefix .. "_Sacar"].length then
@@ -435,20 +448,28 @@ local function update(deltaTime)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local interaction, since, duration
+	local model
+	if character then
+		interaction, since, duration = BodyChoices.Interaction(character)
+		model = HeldItem.Of(character)
+		if interaction and interaction ~= "Jugador_Abrir_Caja" then model = nil end
+	end
+	if model ~= heldModel then
+		heldModel, heldSince = model, os.clock()
+	end
 	if not (root and humanoid and humanoid.Health > 0 and controller.IsControllable() and controller.IsFirstPerson())
 		or Aiming.IsScoped() then
 		hide()
 		return
 	end
-	local interaction, since, duration = BodyChoices.Interaction(character)
-	local model = HeldItem.Of(character)
-	if interaction and interaction ~= "Jugador_Abrir_Caja" then model = nil end
 	local itemId = model and model:GetAttribute("ItemId")
 	local look = model and model:GetAttribute("Look")
 	if not view or view.character ~= character or view.itemId ~= itemId or view.look ~= look or not view.model.Parent
 		or view.shirt ~= shirtOf(character) then
 		show(character, itemId, look)
 	end
+	view.heldSince = heldSince
 
 	local camera = controller.GetAimCFrame()
 	local stance = Movement.GetStance()

@@ -33,7 +33,7 @@ local IMAGE_SECONDS = 4 -- The most that they are waited for.
 
 local TUTORIAL = "Leave the safe zone to explore and collect loot, but watch out for the zombies: at night there are more, and faster. Return to store it in the vault. If you die out there, or leave the game in the middle of a fight, you drop everything you were carrying in a chest.\n\n"
 local CONTROLS = {
-	[Enum.PreferredInput.KeyboardAndMouse] = "Tab: inventory. 1-9: use slots. Click: attack, or switch on a flashlight. Right click: aim. R: reload. E: pick up, or hold it to open. Shift: run. C: crouch, or slide while running. Z: dive to the ground. V: switch camera. L: free the mouse in third person.",
+	[Enum.PreferredInput.KeyboardAndMouse] = "Tab: inventory. 1-9: use slots. Click: attack, or switch on a flashlight. Right click: aim. R: reload. T: inspect your weapon. E: pick up, or hold it to open. Shift: run. C: crouch, or slide while running. Z: dive to the ground. V: switch camera. L: free the mouse in third person.",
 	[Enum.PreferredInput.Gamepad] = "Y: inventory. Bumpers: change weapon. Right trigger: attack, or switch on a flashlight. Left trigger: aim. X: reload or pick up, or hold it to open. Press the left stick to run. B: crouch, or slide while running. D-pad: down to dive, up to switch camera, right and left to choose an item and use it.",
 	[Enum.PreferredInput.Touch] = "The buttons on the right are to attack, aim, reload, run, crouch and dive, and those at the top, for the inventory and the camera. Attack also switches on a flashlight. Tap a slot to use it, and a sign to pick something up. Hold the sign of a crate to open it.",
 }

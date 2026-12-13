@@ -27,6 +27,7 @@ local ACTIONS = {
 		Attack = { K.MouseLeftButton, K.ButtonR2 },
 		Aim = { K.MouseRightButton, K.ButtonL2 },
 		Reload = { K.R, K.ButtonX },
+		Inspect = { K.T },
 		View = { K.V, K.DPadUp },
 		FreeMouse = { K.L },
 		NextWeapon = { K.ButtonR1 },

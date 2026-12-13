@@ -4,12 +4,16 @@
 	The shots in the weapons of the players, and reloading them with the ammo they carry. They
 	have to keep the weapon in their hands until it is done.
 
-		Magazines.Reload(player)         -- The player wants to reload what they hold.
+		Magazines.Reload(player, saysEmpty)  -- The player wants to reload what they hold. saysEmpty:
+		                                     -- their client counted no shots left in it.
 		Magazines.Shoot(player, weapon)  -- Spends a shot of it, but not in the shooting range.
 		                                    Returns whether they could.
 
 	While one reloads, the attribute "Reloading" of their character is since when, in time of the
 	server. With weapons that take the shots one by one, since when they are putting that one in.
+	"ReloadEmpty" is whether the weapon had no shots left when they started: then it takes
+	`emptyReload` times as long, if the weapon has it, because the bolt has to be pulled too.
+	Reloading puts an end to "Inspecting" (see Combat).
 ]]
 
 local Players = game:GetService("Players")
@@ -25,13 +29,14 @@ local ShootingRange = require(script.Parent.ShootingRange)
 
 local Magazines = {}
 
-local reloads = {} -- [player] = { weapon, attack (of ItemCatalog), character, doneAt }
+local reloads = {} -- [player] = { weapon, attack (of ItemCatalog), character, isEmpty, doneAt }
 
 local function stop(player)
 	local reload = reloads[player]
 	if reload then
 		reloads[player] = nil
 		reload.character:SetAttribute("Reloading", nil)
+		reload.character:SetAttribute("ReloadEmpty", nil)
 	end
 end
 
@@ -42,7 +47,11 @@ local function canFill(player, reload)
 end
 
 local function begin(player, reload)
-	reload.doneAt = os.clock() + Perks.ReloadSeconds(player, reload.attack)
+	local isEmpty = reload.isEmpty and not reload.attack.oneByOne
+	reload.doneAt = os.clock() + Perks.ReloadSeconds(player, reload.attack, isEmpty)
+	reload.character:SetAttribute("Inspecting", nil)
+	-- Before "Reloading", which is what the clients wait for.
+	reload.character:SetAttribute("ReloadEmpty", isEmpty or nil)
 	reload.character:SetAttribute("Reloading", workspace:GetServerTimeNow())
 end
 
@@ -67,13 +76,16 @@ local function update()
 	end
 end
 
-function Magazines.Reload(player)
+function Magazines.Reload(player, saysEmpty)
 	local weapon = ItemUse.GetReady(player)
 	local attack = weapon and ItemCatalog.GetAttack(weapon)
 	if not attack or not attack.magazine or reloads[player] then
 		return
 	end
-	local reload = { weapon = weapon, attack = attack, character = player.Character }
+	-- The client may count one shot less than here, if a shot came too soon to count. Believing it
+	-- only makes the reload longer.
+	local isEmpty = saysEmpty or ItemCatalog.GetLoaded(weapon) == 0
+	local reload = { weapon = weapon, attack = attack, character = player.Character, isEmpty = isEmpty }
 	if canFill(player, reload) then
 		reloads[player] = reload
 		begin(player, reload)

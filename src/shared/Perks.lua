@@ -14,7 +14,7 @@
 	And some of what changes in more than one place (with the traits too: see TraitCatalog):
 
 		Perks.Magazine(player, attack)       -> the shots that a weapon (see ItemCatalog) holds
-		Perks.ReloadSeconds(player, attack)
+		Perks.ReloadSeconds(player, attack, isEmpty)  -- isEmpty: it had no shots left (see Magazines)
 		Perks.OpenSeconds(player, seconds)   -> what takes them to open a crate
 ]]
 
@@ -85,8 +85,9 @@ function Perks.Magazine(player, attack)
 	return math.round(attack.magazine * (1 + Perks.Share(player, "Big Mag")))
 end
 
-function Perks.ReloadSeconds(player, attack)
-	return attack.reload / (1 + Perks.Share(player, "Reloader") + TraitCatalog.Share(player, "Dexterity"))
+function Perks.ReloadSeconds(player, attack, isEmpty)
+	local seconds = attack.reload * (isEmpty and not attack.oneByOne and attack.emptyReload or 1)
+	return seconds / (1 + Perks.Share(player, "Reloader") + TraitCatalog.Share(player, "Dexterity"))
 end
 
 function Perks.OpenSeconds(player, seconds)

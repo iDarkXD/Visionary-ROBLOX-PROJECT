@@ -13,6 +13,8 @@
 		scale     see ItemCatalog
 		value     Virions it is worth (see ShopCatalog)
 	And its `attack` may have:
+		emptyReload   times as long as `reload` when it was empty, because the bolt or the slide is
+		              pulled too (as long as the animations of the pack that do it, see BodyChoices)
 		blast     studs around where it hits that are hurt too (launchers)
 		quiet     the zombies do not hear it (see Combat)
 
@@ -27,11 +29,11 @@ local WeaponCatalog = {}
 local CLASSES = {
 	Pistol = {
 		slot = "Secondary", hold = "Pistol", description = "A sidearm for when everything else runs dry.",
-		attack = { seconds = 0.2, reach = 250, reload = 1.5, spread = 1.2, recoil = 1, zoom = 1.2, sound = "Pistol" },
+		attack = { seconds = 0.2, reach = 250, reload = 1.5, emptyReload = 1.17, spread = 1.2, recoil = 1, zoom = 1.2, sound = "Pistol" },
 	},
 	MachinePistol = {
 		slot = "Secondary", hold = "Pistol", description = "A pistol that fires as long as you hold the trigger.",
-		attack = { reach = 200, reload = 1.6, spread = 2.4, recoil = 0.6, zoom = 1.2, sound = "Pistol", automatic = true },
+		attack = { reach = 200, reload = 1.6, emptyReload = 1.17, spread = 2.4, recoil = 0.6, zoom = 1.2, sound = "Pistol", automatic = true },
 	},
 	Revolver = {
 		slot = "Secondary", hold = "Pistol", description = "Six heavy rounds. Make them count.",
@@ -39,19 +41,19 @@ local CLASSES = {
 	},
 	Smg = {
 		slot = "Primary", hold = "Long", description = "Light and fast. Made for tight spaces.",
-		attack = { reach = 250, reload = 1.9, spread = 2, recoil = 0.4, zoom = 1.3, sound = "Pistol", automatic = true },
+		attack = { reach = 250, reload = 1.9, emptyReload = 1.18, spread = 2, recoil = 0.4, zoom = 1.3, sound = "Pistol", automatic = true },
 	},
 	Rifle = {
 		slot = "Primary", hold = "Long", description = "Reliable automatic rifle for fights at any range.",
-		attack = { reach = 400, reload = 2.2, spread = 1.1, recoil = 0.55, zoom = 1.4, sound = "Rifle", automatic = true },
+		attack = { reach = 400, reload = 2.2, emptyReload = 1.18, spread = 1.1, recoil = 0.55, zoom = 1.4, sound = "Rifle", automatic = true },
 	},
 	BattleRifle = {
 		slot = "Primary", hold = "Long", description = "Full-power rounds. Hits hard, kicks hard.",
-		attack = { seconds = 0.1, reach = 500, reload = 2.4, spread = 1.2, recoil = 0.9, zoom = 1.4, sound = "Rifle", automatic = true },
+		attack = { seconds = 0.1, reach = 500, reload = 2.4, emptyReload = 1.18, spread = 1.2, recoil = 0.9, zoom = 1.4, sound = "Rifle", automatic = true },
 	},
 	Marksman = {
 		slot = "Primary", hold = "Long", description = "One careful shot at a time, and each one counts.",
-		attack = { reach = 650, reload = 2.4, spread = 0.7, recoil = 1.2, zoom = 2, sound = "Rifle" },
+		attack = { reach = 650, reload = 2.4, emptyReload = 1.18, spread = 0.7, recoil = 1.2, zoom = 2, sound = "Rifle" },
 	},
 	Lmg = {
 		slot = "Primary", hold = "Long", description = "A wall of lead. Heavy, and slow to reload.",
@@ -63,7 +65,7 @@ local CLASSES = {
 	},
 	AutoShotgun = {
 		slot = "Primary", hold = "Long", description = "A shotgun fed from a magazine.",
-		attack = { reach = 110, reload = 2.4, pellets = 8, spread = 4.5, recoil = 2, zoom = 1.2, sound = "Shotgun" },
+		attack = { reach = 110, reload = 2.4, emptyReload = 1.18, pellets = 8, spread = 4.5, recoil = 2, zoom = 1.2, sound = "Shotgun" },
 	},
 	Sniper = {
 		slot = "Primary", hold = "Long", description = "Bolt-action rifle for very long shots.",

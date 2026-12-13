@@ -438,7 +438,8 @@ function HoldPoses.ReloadOf(itemId, character)
 	if not hold or not attack or not attack.reload then
 		return nil
 	end
-	local seconds = Perks.ReloadSeconds(Players:GetPlayerFromCharacter(character), attack)
+	local seconds = Perks.ReloadSeconds(Players:GetPlayerFromCharacter(character), attack,
+		character and character:GetAttribute("ReloadEmpty"))
 	return attack.oneByOne and hold.reloadOne or hold.reload, seconds
 end
 

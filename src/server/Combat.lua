@@ -15,7 +15,10 @@
 		"Hit", isHead, isDead         -- The player who gets this hurt something.
 		"Push", velocity              -- And this one is thrown by a blow (see Zombies).
 
-	Through that one, clients ask for something too: "Reload" (see Magazines).
+	Through that one, clients ask for something too: "Reload", isEmpty (see Magazines), and "Inspect" and
+	"StopInspect", to look at the weapon in their hands. While they do, the attribute "Inspecting"
+	of their character is since when, in time of the server; the clients play the animation (see
+	BodyChoices) and stop on their own when it ends, or when they attack or change weapon.
 
 	TODO: decision pending. Only zombies can be hurt for now; fights between players come later.
 ]]
@@ -25,6 +28,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local HeldItem = require(Shared:WaitForChild("HeldItem"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local Perks = require(Shared:WaitForChild("Perks"))
 local Damage = require(script.Parent.Damage)
@@ -247,9 +251,18 @@ end
 
 function Combat.Start()
 	combatRemote = ReplicatedStorage:WaitForChild("Combat")
-	combatRemote.OnServerEvent:Connect(function(player, what)
+	combatRemote.OnServerEvent:Connect(function(player, what, saysEmpty)
+		local character = player.Character
 		if what == "Reload" then
-			Magazines.Reload(player)
+			Magazines.Reload(player, saysEmpty == true)
+		elseif what == "Inspect" and character and not character:GetAttribute("Reloading") then
+			local held = HeldItem.Of(character)
+			local item = held and ItemCatalog.ITEMS[held:GetAttribute("ItemId")]
+			if item and item.attack then
+				character:SetAttribute("Inspecting", workspace:GetServerTimeNow())
+			end
+		elseif what == "StopInspect" and character then
+			character:SetAttribute("Inspecting", nil)
 		end
 	end)
 	ReplicatedStorage:WaitForChild("Attack").OnServerEvent:Connect(onAttack)
