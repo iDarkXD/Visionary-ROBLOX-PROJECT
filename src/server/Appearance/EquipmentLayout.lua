@@ -52,7 +52,7 @@ end
 
 -- Measure in the resting body's axes, after dressing and rotation. A model's
 -- pivot can be far from its visual center, and hidden variants must not count.
-local function visibleBounds(model)
+local function visibleBounds(model, height)
 	local low, high
 	for _, part in ipairs(model:GetDescendants()) do
 		if part:IsA("BasePart") and part.Transparency < 1 then
@@ -60,12 +60,15 @@ local function visibleBounds(model)
 			local extent = frame.XVector:Abs() * half.X
 				+ frame.YVector:Abs() * half.Y + frame.ZVector:Abs() * half.Z
 			local a, b = frame.Position - extent, frame.Position + extent
+			if height and (a.Y > height + 0.055 or b.Y < height - 0.055) then continue end
 			low = low and low:Min(a) or a
 			high = high and high:Max(b) or b
 		end
 	end
 	return low, high
 end
+
+EquipmentLayout.VisibleBounds = visibleBounds
 
 function EquipmentLayout.Rear(model)
 	local _, high = visibleBounds(model)

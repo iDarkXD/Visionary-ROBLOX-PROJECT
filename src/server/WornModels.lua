@@ -11,6 +11,7 @@ local ClothingKit = require(Appearance.ClothingKit)
 local Outfits = require(Appearance.Outfits)
 local EquipmentLayout = require(Appearance.EquipmentLayout)
 
+local PackMounts = require(Appearance.PackMounts)
 local WornModels = {}
 WornModels.Rear = EquipmentLayout.Rear
 
@@ -43,6 +44,7 @@ function WornModels.Wear(itemId, withVest)
 	if own then
 		local model = own:Clone()
 		EquipmentLayout.FitPack(model, withVest == true)
+		model:SetAttribute("SideAnchor", PackMounts.Anchor(model, itemId))
 		return model
 	end
 	local info = EquipmentLayout.Wearables[itemId]
@@ -56,11 +58,11 @@ function WornModels.Wear(itemId, withVest)
 	return nil
 end
 
-function WornModels.Stow(itemId, placeName, build, rear)
+function WornModels.Stow(itemId, placeName, build, rear, anchor)
 	local place = EquipmentLayout.Places[placeName]
 	local item = ItemCatalog.ITEMS[itemId]
 	local model = fromItemModel(itemId, WEAPON_SCALE * (item and item.scale or 1), place.limb, place.at, build)
-	if model and place.limb == "UpperTorso" then
+	if model and place.limb == "UpperTorso" and not PackMounts.Place(model, placeName, anchor, item and item.class) then
 		EquipmentLayout.CenterOnBack(model, rear)
 	end
 	return model

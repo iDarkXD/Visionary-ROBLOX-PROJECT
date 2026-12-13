@@ -73,17 +73,19 @@ local function refresh(player)
 			model:Destroy()
 		end
 	end
-	local function mount(name, rear)
+	local function mount(name, rear, anchor)
 		local thing = list[name]
 		if not thing then return rear end
 		local model = worn:FindFirstChild(name)
-		if model and rear and model:GetAttribute("MountedAt") ~= rear then
+		local changedAnchor = model and thing.place and model:GetAttribute("MountAnchor") ~= anchor
+		if model and rear and (model:GetAttribute("MountedAt") ~= rear or changedAnchor) then
 			model:Destroy()
 			model = nil
 		end
 		if not model then
 			if thing.place then
-				model = WornModels.Stow(thing.id, thing.place, thing.build, rear)
+				model = WornModels.Stow(thing.id, thing.place, thing.build, rear, anchor)
+				if model then model:SetAttribute("MountAnchor", anchor) end
 			else
 				model = WornModels.Wear(thing.id, thing.look == "Vest")
 			end
@@ -108,8 +110,10 @@ local function refresh(player)
 	local rear = mount("Vest", 0.55)
 	rear = mount("Backpack", rear)
 	local slots = list.Backpack and STOWED_WITH_PACK or STOWED
-	rear = mount(slots[1], rear)
-	mount(slots[2], rear)
+	local pack = worn:FindFirstChild("Backpack")
+	local anchor = pack and pack:GetAttribute("SideAnchor")
+	rear = mount(slots[1], rear, anchor)
+	mount(slots[2], rear, anchor)
 	for name, thing in pairs(list) do
 		if name ~= "Vest" and name ~= "Backpack" and name ~= slots[1] and name ~= slots[2] then
 			mount(name)
