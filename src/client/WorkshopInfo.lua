@@ -7,6 +7,7 @@
 		WorkshopInfo.Workpieces(state, station) -> a list of { key, entry, container, slot }
 			-- What the player carries (or wears) that can be worked on at that station.
 		WorkshopInfo.Carried(state, test) -> the same, of what they carry, for which test(entry) is true
+		WorkshopInfo.Worn(state, test)    -> the same, of what they carry or wear
 		WorkshopInfo.Stats(entry, compared?) -> rich text with its numbers; with another entry,
 			-- those that would change, in green if better.
 		WorkshopInfo.Cost(needs, virions) -> rich text, in red what the player does not have
@@ -48,10 +49,14 @@ function WorkshopInfo.Carried(state, test)
 	return collect(state, CARRIED, test)
 end
 
-function WorkshopInfo.Workpieces(state, station)
+function WorkshopInfo.Worn(state, test)
 	local containers = table.clone(CARRIED)
 	table.insert(containers, 1, "Equipment")
-	return collect(state, containers, function(entry)
+	return collect(state, containers, test)
+end
+
+function WorkshopInfo.Workpieces(state, station)
+	return WorkshopInfo.Worn(state, function(entry)
 		return CraftCatalog.Assembles(station, entry.id)
 	end)
 end
@@ -67,8 +72,12 @@ local WEAPON_STATS = {
 	{ "Reach", "reach", function(v) return ("%.0f"):format(v) end, true },
 	{ "Magazine", "magazine", function(v) return ("%d"):format(v) end, true },
 	{ "Reload", "reload", function(v) return ("%.2fs"):format(v) end, false },
-	{ "Spread", "spread", function(v) return ("%.2f"):format(v) end, false },
+	{ "Hip-fire", "spread", function(v) return ("%.2f"):format(v) end, false },
 	{ "Recoil", "recoil", function(v) return ("%.2f"):format(v) end, false },
+	{ "Penetration", "penetration", function(v) return ("%.1f"):format(v) end, true },
+	{ "Bullet speed", "velocity", function(v) return ("%.0f"):format(v) end, true },
+	{ "Aim time", "aimTime", function(v) return ("%.2fs"):format(v) end, false },
+	{ "Mobility", "mobility", function(v) return ("%.0f%%"):format(v * 100) end, true },
 	{ "Zoom", "zoom", function(v) return ("%.1fx"):format(v) end, true },
 }
 
@@ -83,13 +92,23 @@ local function gearStats(entry, compared)
 	end
 	line("Armor", WeaponBuild.GetArmor(entry), compared and WeaponBuild.GetArmor(compared))
 	line("Pockets", WeaponBuild.GetPockets(entry), compared and WeaponBuild.GetPockets(compared))
+	line("Holds (kg)", WeaponBuild.GetHolds(entry) / 1000, compared and WeaponBuild.GetHolds(compared) / 1000)
 	return table.concat(lines, "\n")
+end
+
+-- Its tier, if it has, and then the rest.
+local function withTier(entry, text)
+	if not ItemCatalog.HasTiers(entry.id) then
+		return text
+	end
+	local _, rarity = ItemCatalog.TierRarity(entry)
+	return colored(ItemCatalog.TierName(entry), rarity.color) .. "\n" .. text
 end
 
 function WorkshopInfo.Stats(entry, compared)
 	local attack = ItemCatalog.GetAttack(entry)
 	if not attack or not attack.damage then
-		return gearStats(entry, compared)
+		return withTier(entry, gearStats(entry, compared))
 	end
 	local other = compared and ItemCatalog.GetAttack(compared)
 	local lines = {}
@@ -108,7 +127,7 @@ function WorkshopInfo.Stats(entry, compared)
 	if attack.quiet or (other and other.quiet) then
 		table.insert(lines, (attack.quiet and "Quiet" or colored("Quiet", GOOD)))
 	end
-	return table.concat(lines, "\n")
+	return withTier(entry, table.concat(lines, "\n"))
 end
 
 function WorkshopInfo.Cost(needs, virions)

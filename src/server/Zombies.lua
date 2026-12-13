@@ -41,6 +41,7 @@ local Avatar = require(script.Parent.Avatar)
 local Drops = require(script.Parent.Drops)
 local Fights = require(script.Parent.Fights)
 local Harm = require(script.Parent.Harm)
+local Hitboxes = require(script.Parent.Hitboxes)
 local LootTable = require(script.Parent.LootTable)
 local PlayerInventory = require(script.Parent.PlayerInventory)
 local Ragdoll = require(script.Parent.Ragdoll)
@@ -198,6 +199,7 @@ local function newBody(kindName)
 	WornModels.Attach(clothes, body)
 	clothes.Parent = body
 	body:ScaleTo(kind.scale)
+	Hitboxes.Add(body)
 	return body, humanoid
 end
 
@@ -257,6 +259,7 @@ local function spawnAt(ground, kindName)
 	end)
 	humanoid.Died:Once(function()
 		local hunters = Zombies.GetHunters(model)
+		Hitboxes.Remove(model)
 		forget(model)
 		Debris:AddItem(model, CORPSE_SECONDS)
 		model:SetAttribute("GoneAt", workspace:GetServerTimeNow() + CORPSE_SECONDS)

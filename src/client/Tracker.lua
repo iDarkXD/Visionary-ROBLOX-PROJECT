@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 
 local MissionCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MissionCatalog"))
 local Inputs = require(script.Parent:WaitForChild("Inputs"))
+local Minimap = require(script.Parent:WaitForChild("Minimap"))
 local MissionsClient = require(script.Parent:WaitForChild("MissionsClient"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 
@@ -44,11 +45,12 @@ local function showMission(mission, line)
 	line.TextColor3 = isDone and GREEN or UiKit.TEXT
 end
 
--- Away from the chat and, on touch screens, from the buttons.
+-- Away from the chat and, on touch screens, from the buttons; on the right, under the minimap.
 local function place(panel)
 	local side = Inputs.IsTouch() and 0 or 1
 	panel.AnchorPoint = Vector2.new(side, 0)
-	panel.Position = UDim2.new(side, side == 0 and MARGIN or -MARGIN, 0, 8)
+	panel.Position = side == 0 and UDim2.new(0, MARGIN, 0, 8)
+		or UDim2.new(1, -MARGIN, Minimap.SHARE, Minimap.MARGIN + 8)
 	for _, line in ipairs(lines) do
 		line.TextXAlignment = side == 0 and Enum.TextXAlignment.Left or Enum.TextXAlignment.Right
 	end

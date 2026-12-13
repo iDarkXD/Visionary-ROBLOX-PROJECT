@@ -8,6 +8,7 @@
 		from the client   "Attach", container, slot, itemId, fromContainer, fromSlot, accessoryId
 		                  "Detach", container, slot, itemId, buildSlot
 		                  "Upgrade", container, slot, itemId, part
+		                  "Tier", container, slot, itemId          -- To the next tier (see CraftCatalog.TierCost).
 		                  "Craft", number in CraftCatalog.RECIPES
 	A weapon or a piece of gear is what the player carries or wears in that slot (see
 	PlayerInventory.GetCarried); an accessory, what they carry. What comes off goes where they carry
@@ -187,6 +188,36 @@ local function upgrade(player, container, slot, itemId, part)
 	PlayerInventory.Notify(player, ("%s: %s level %d"):format(name, part, level), true)
 end
 
+local function raiseTier(player, container, slot, itemId)
+	if type(container) ~= "string" or type(itemId) ~= "string" or stationNear(player) ~= CraftCatalog.TierStation(itemId) then
+		return
+	end
+	local entry = PlayerInventory.GetCarried(player, container, slot, itemId)
+	local tier = entry and ItemCatalog.TierOf(entry) + 1
+	local cost = tier and CraftCatalog.TierCost(itemId, tier)
+	if not cost then
+		return
+	end
+	local ok, why = canPay(player, cost.needs, cost.virions)
+	if not ok then
+		PlayerInventory.Notify(player, why)
+		return
+	end
+	local name = ItemCatalog.ITEMS[itemId].name
+	pay(player, cost.needs, cost.virions, ("Tier %d: %s"):format(tier, name))
+	-- Paid first, as in `upgrade`; the slot may have changed with what was paid.
+	if not PlayerInventory.SetTier(player, container, slot, itemId, tier) then
+		local back = {}
+		for _, need in ipairs(cost.needs) do
+			table.insert(back, { id = need.id, amount = need.amount })
+		end
+		giveOrDrop(player, back)
+		PlayerInventory.AddMoney(player, "Virions", cost.virions, "Refund: " .. name)
+		return
+	end
+	PlayerInventory.Notify(player, ("%s: Tier %d"):format(name, tier), true)
+end
+
 local function craft(player, number)
 	local recipe = type(number) == "number" and CraftCatalog.RECIPES[number]
 	if not recipe or stationNear(player) ~= recipe.station then
@@ -201,7 +232,7 @@ local function craft(player, number)
 	giveOrDrop(player, { { id = recipe.id, amount = recipe.amount } })
 end
 
-local ACTIONS = { Attach = attach, Detach = detach, Upgrade = upgrade, Craft = craft }
+local ACTIONS = { Attach = attach, Detach = detach, Upgrade = upgrade, Tier = raiseTier, Craft = craft }
 
 local function addPrompt(model, remote)
 	local station = stationOf(model)
@@ -218,7 +249,7 @@ local function addPrompt(model, remote)
 	prompt.Style = Enum.ProximityPromptStyle.Custom -- Shown by HoldPrompt.
 	prompt.ObjectText = info.name
 	prompt.ActionText = info.action
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.KeyboardKeyCode = Enum.KeyCode.F
 	prompt.MaxActivationDistance = REACH
 	prompt.RequiresLineOfSight = false
 	prompt.Triggered:Connect(function(player)

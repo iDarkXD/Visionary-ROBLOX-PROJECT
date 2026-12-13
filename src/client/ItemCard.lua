@@ -97,7 +97,7 @@ local function factsOf(entry)
 		table.insert(facts, ("%d/%d"):format(loaded, Perks.Magazine(Players.LocalPlayer, ItemCatalog.GetAttack(entry))))
 	end
 	if item.pockets then
-		table.insert(facts, ("+%d slots, %d kg"):format(WeaponBuild.GetPockets(entry), WeaponBuild.GetHolds(entry) / 1000))
+		table.insert(facts, ("+%d slots, %s"):format(WeaponBuild.GetPockets(entry), UiKit.kilos(WeaponBuild.GetHolds(entry))))
 	end
 	if armor > 0 then
 		table.insert(facts, ("%d armor"):format(armor))
@@ -107,8 +107,8 @@ end
 
 function ItemCard:Show(entry, actionText, canDrop)
 	local item = ItemCatalog.ITEMS[entry.id]
-	local rarityName = entry.rarity or item.rarity
-	local color = ItemCatalog.RARITIES[rarityName].color
+	local _, rarity = ItemCatalog.TierRarity(entry)
+	local color = rarity.color
 	local shown = entry.id .. "|" .. WeaponBuild.LookKey(entry)
 	if self.shownId ~= shown then
 		self.shownId = shown
@@ -117,7 +117,7 @@ function ItemCard:Show(entry, actionText, canDrop)
 	end
 	self.picture.BackgroundColor3 = color
 	self.name.Text = item.name
-	self.kind.Text = rarityName .. "  ·  " .. item.category
+	self.kind.Text = ItemCatalog.TierName(entry) .. "  ·  " .. item.category
 	self.kind.TextColor3 = color
 	self.facts.Text = factsOf(entry)
 	self.description.Text = item.description

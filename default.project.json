@@ -4,6 +4,10 @@
     "$className": "DataModel",
 
     "ReplicatedStorage": {
+      "FieldBoxes": {
+        "$path": "assets/FieldBoxes",
+        "$ignoreUnknownInstances": true
+      },
       "RequestSpawn": {
         "$className": "RemoteEvent"
       },
@@ -26,6 +30,9 @@
         "$className": "RemoteEvent"
       },
       "SetAiming": {
+        "$className": "RemoteEvent"
+      },
+      "SetLean": {
         "$className": "RemoteEvent"
       },
       "Shop": {

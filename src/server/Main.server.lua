@@ -32,6 +32,7 @@ local setStance = ReplicatedStorage:WaitForChild("SetStance")
 local setLook = ReplicatedStorage:WaitForChild("SetLook")
 local setLight = ReplicatedStorage:WaitForChild("SetLight")
 local setAiming = ReplicatedStorage:WaitForChild("SetAiming")
+local setLean = ReplicatedStorage:WaitForChild("SetLean")
 local RETRY_DELAY = 2
 local MAX_RETRY_DELAY = 15
 local HUMANOID_TIMEOUT = 10
@@ -231,6 +232,25 @@ end)
 setLight.OnServerEvent:Connect(function(player, isOn)
 	if player.Character then
 		player.Character:SetAttribute("Light", isOn == true or nil)
+	end
+end)
+
+-- Things are picked up and opened with F: Q and E are for peeking (see Peek, on the client).
+-- Prompts placed in the map with Roblox's default key change too.
+local function useInteractKey(prompt)
+	if prompt:IsA("ProximityPrompt") and prompt.KeyboardKeyCode == Enum.KeyCode.E then
+		prompt.KeyboardKeyCode = Enum.KeyCode.F
+	end
+end
+for _, item in ipairs(workspace:GetDescendants()) do
+	useInteractKey(item)
+end
+workspace.DescendantAdded:Connect(useInteractKey)
+
+-- Leaning out to a side (see Peek): -1, 1, or not at all.
+setLean.OnServerEvent:Connect(function(player, side)
+	if player.Character then
+		player.Character:SetAttribute("Lean", (side == -1 or side == 1) and side or nil)
 	end
 end)
 

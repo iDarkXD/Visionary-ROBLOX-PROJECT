@@ -41,7 +41,7 @@ local KINDS = {
 	Optic = { slot = "Optic" },
 	TopRail = { slot = "TopRail" },
 	Grip = { slot = "Underbarrel", fits = "Long", mods = { recoil = 0.88 } },
-	Bipod = { slot = "Underbarrel", fits = "Long", mods = { recoil = 0.8 } },
+	Bipod = { slot = "Underbarrel", fits = "Long", mods = { recoil = 0.8, mobility = 0.97, aimTime = 1.08 } },
 	Laser = { slot = "Side", mods = { spread = 0.85 } },
 	Light = { slot = "Side", mods = { spread = 0.95 } },
 	SideLook = { slot = "Side" },
@@ -104,19 +104,19 @@ local ACCESSORIES = {
 	ScopeRings = { "Scope Rings", "TopRail", "Common", 140 },
 	-- Under the barrel
 	AngledGrip = { "Angled Grip", "Grip", "Uncommon", 70, { mods = { recoil = 0.9, spread = 0.92 } } },
-	BipodAtlas = { "Atlas Bipod", "Bipod", "Rare", 330, { mods = { recoil = 0.78 } } },
+	BipodAtlas = { "Atlas Bipod", "Bipod", "Rare", 330, { mods = { recoil = 0.78, mobility = 0.97, aimTime = 1.08 } } },
 	BipodHarris = { "Harris Bipod", "Bipod", "Uncommon", 380 },
-	BipodRail = { "Rail Bipod", "Bipod", "Uncommon", 300, { mods = { recoil = 0.82 } } },
+	BipodRail = { "Rail Bipod", "Bipod", "Uncommon", 300, { mods = { recoil = 0.82, mobility = 0.97, aimTime = 1.08 } } },
 	GripPod = { "Grip Pod", "Grip", "Rare", 250, { mods = { recoil = 0.85, spread = 0.95 } } },
 	HandStop = { "Hand Stop", "Grip", "Common", 40, { mods = { recoil = 0.93 } } },
 	M203 = { "M203 Grenade Launcher", "Grip", "Legendary", 1360, { mods = {}, unused = true } },
 	Masterkey = { "Masterkey Shotgun", "Grip", "Legendary", 1200, { mods = {}, unused = true } },
 	PistolLight = { "Pistol Light", "Light", "Uncommon", 100, { slot = "Underbarrel", fits = "Pistol" } },
 	StubbyGrip = { "Stubby Grip", "Grip", "Common", 50, { mods = { recoil = 0.9 } } },
-	Tripod = { "Tripod", "Bipod", "Epic", 900, { mods = { recoil = 0.75 } } },
+	Tripod = { "Tripod", "Bipod", "Epic", 900, { mods = { recoil = 0.75, mobility = 0.94, aimTime = 1.15 } } },
 	VerticalGrip = { "Vertical Grip", "Grip", "Common", 90, { mods = { recoil = 0.85 } } },
 	-- On the side
-	BipodMLOK = { "Side Bipod", "Bipod", "Uncommon", 300, { slot = "Side", mods = { recoil = 0.82 } } },
+	BipodMLOK = { "Side Bipod", "Bipod", "Uncommon", 300, { slot = "Side", mods = { recoil = 0.82, mobility = 0.97, aimTime = 1.08 } } },
 	DBALA2 = { "DBAL-A2 Laser", "Laser", "Epic", 220, { mods = { spread = 0.82 } } },
 	Flashlight = { "Weapon Light", "Light", "Common", 140 },
 	LaserBlue = { "Blue Laser", "Laser", "Uncommon", 90 },
@@ -143,8 +143,8 @@ local ACCESSORIES = {
 	BaseExtension5 = { "+5 Base Plate", "Part", "Uncommon", 40 },
 	MagLoop = { "Magazine Pull Loop", "Part", "Common", 10, { mods = { reload = 0.92 } } },
 	-- Pieces that take the place of the weapon's own
-	BarrelRifle = { "Rifle-Length Barrel", "Part", "Rare", 900, { mods = { damage = 1.08, reach = 1.2, recoil = 0.95 } } },
-	BarrelSBR = { "Short Barrel", "Part", "Uncommon", 500, { mods = { damage = 0.92, reach = 0.8, spread = 1.1, recoil = 1.1 } } },
+	BarrelRifle = { "Rifle-Length Barrel", "Part", "Rare", 900, { mods = { damage = 1.08, reach = 1.2, recoil = 0.95, velocity = 1.08, penetration = 1.1, aimTime = 1.1, mobility = 0.98 } } },
+	BarrelSBR = { "Short Barrel", "Part", "Uncommon", 500, { mods = { damage = 0.92, reach = 0.8, spread = 1.1, recoil = 1.1, velocity = 0.88, penetration = 0.9, aimTime = 0.85, mobility = 1.03 } } },
 	BufferTubeAR = { "AR Buffer Tube", "Part", "Common", 150 },
 	ChargingHandleAmbi = { "Ambidextrous Charging Handle", "Part", "Uncommon", 50, { mods = { reload = 0.96 } } },
 	DustCoverCustom = { "Custom Dust Cover", "Part", "Common", 30 },
@@ -155,7 +155,7 @@ local ACCESSORIES = {
 	HandguardAKRail = { "AK Rail Handguard", "Part", "Rare", 400, { mods = { spread = 0.97 } } },
 	HandguardMLOK = { "M-LOK Handguard", "Part", "Rare", 350, { mods = { spread = 0.97 } } },
 	HandguardQuadShort = { "Short Quad-Rail Handguard", "Part", "Uncommon", 380 },
-	HeavyBarrelAR = { "Heavy AR Barrel", "Part", "Epic", 1100, { mods = { spread = 0.85, recoil = 0.9 } } },
+	HeavyBarrelAR = { "Heavy AR Barrel", "Part", "Epic", 1100, { mods = { spread = 0.85, recoil = 0.9, velocity = 1.04, aimTime = 1.08, mobility = 0.98 } } },
 	LowGasBlock = { "Low-Profile Gas Block", "Part", "Common", 60 },
 	SelectorAmbi45 = { "45° Ambidextrous Selector", "Part", "Uncommon", 20 },
 	SideSaddle = { "Shell Side Saddle", "Part", "Uncommon", 200, { mods = { reload = 0.8 } } },
@@ -209,7 +209,8 @@ local PLACES = {
 local PLATFORMS = { AR15 = "AR-15 rifles", AK = "AK rifles", Glock = "Glock pistols", M249 = "the M249", R870 = "the Remington 870" }
 local CHANGES = { -- In the order they are told.
 	{ "damage", "Damage" }, { "reach", "Range" }, { "seconds", "Time between shots" }, { "recoil", "Recoil" },
-	{ "spread", "Spread" }, { "reload", "Reload time" },
+	{ "spread", "Hip-fire spread" }, { "reload", "Reload time" }, { "velocity", "Bullet speed" },
+	{ "penetration", "Penetration" }, { "aimTime", "Time to aim" }, { "mobility", "Speed while held" },
 }
 
 local function describe(id, data, accessory)

@@ -4,14 +4,21 @@
 	Attacks of the players, with what they have in their hands (see ItemUse). The client of each
 	one aims, and tells what it hit through the RemoteEvent Attack:
 
-		Attack:FireServer(origin, hits)   -- hits: { { position, part? (of what it hit) }... }
+		Attack:FireServer(origin, hits)                   -- A blow. hits: { { position, part? } }
+		Attack:FireServer(origin, nil, shot, directions)  -- A shot goes off. shot: a number of the
+		                                                     client's; directions: one for each bullet
+		Attack:FireServer(origin, hits, shot)             -- Its bullets have all stopped. hits:
+			{ { position, part?, bullet (its number), stop? (where it stopped) }... }, in order
 
-	Nothing of that is believed without checking it. What explodes (`blast` in its attack) also
-	hurts every zombie that near where it hit; what is quiet does not tell the zombies where the
-	player is. Then everybody else is told, so that they see and hear it, through the RemoteEvent
-	Combat:
+	The bullets fly, and go through what their penetration lets them (see Ballistics and, on the
+	client, Bullets): what they go through makes them hurt less. Nothing of that is believed without
+	checking it. What explodes (`blast` in its attack) also hurts every zombie that near where it
+	stopped; what is quiet does not tell the zombies where the player is. Then everybody else is
+	told, so that they see and hear it, through the RemoteEvent Combat:
 
-		"Shot", character, positions, sound, blast  -- Somebody else attacked.
+		"Shot", character, origin?, directions?, sound?  -- Somebody else attacked: with a firearm,
+		                                                     from there and towards those directions
+		"Blast", position, radius     -- What somebody else shot exploded there.
 		"Hit", isHead, isDead         -- The player who gets this hurt something.
 		"Push", velocity              -- And this one is thrown by a blow (see Zombies).
 
@@ -30,9 +37,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local HeldItem = require(Shared:WaitForChild("HeldItem"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
+local Ballistics = require(Shared:WaitForChild("Ballistics"))
 local Perks = require(Shared:WaitForChild("Perks"))
 local Damage = require(script.Parent.Damage)
 local Fights = require(script.Parent.Fights)
+local Hitboxes = require(script.Parent.Hitboxes)
 local ItemUse = require(script.Parent.ItemUse)
 local Magazines = require(script.Parent.Magazines)
 local ShootingRange = require(script.Parent.ShootingRange)
@@ -50,9 +59,16 @@ local HEARD_DISTANCE = 600
 local PUSH = 14 -- Studs per second, of the one that kills.
 local SWEEP = math.rad(65) -- A blow that hits several, hits those within that angle.
 local SWEEP_MARGIN = 1.5 -- Studs.
+local MELEE_MARGIN = 2.5 -- Studs: blows reach the middle of a body that much farther (see Weapons).
 local BLAST_EDGE = 0.35 -- Share of the damage at the edge of an explosion; all of it in the middle.
+-- Of the bullets that fly (see Ballistics and Bullets, on the client).
+local LATE_SECONDS = 2 -- More than they take to fly all their reach, for what they say they hit to count.
+local FORGOTTEN_SECONDS = 10
+local MOST_HITS = 8 -- Of each bullet.
+local PENETRATION_MARGIN = 0.4 -- Forgiven, because the walls are a little different for each one.
 
 local nextAttack = {} -- [player] = time
+local fired = {} -- [player] = { [shot] = { attack, from, at } }: the shots whose bullets fly.
 local listeners = {}
 local combatRemote
 
@@ -104,7 +120,7 @@ end
 
 -- Returns whether it was in the head, and whether that was the end of it.
 local function hurt(player, zombie, humanoid, attack, hit, direction, isUnaware)
-	local isHead, isMelee = hit.part.Name == "Head", attack.ammo == nil
+	local isHead, isMelee = Hitboxes.PartOf(hit.part).Name == "Head", attack.ammo == nil
 	local damage = Damage.Of(player, zombie, attack, { isHead = isHead, isUnaware = isUnaware })
 	Zombies.Alert(zombie, player)
 	local hunters = Zombies.GetHunters(zombie)
@@ -162,54 +178,166 @@ local function weaponOf(player)
 	return attack
 end
 
-local function onAttack(player, origin, hits)
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if not root or not isPoint(origin) or type(hits) ~= "table" or (origin - root.Position).Magnitude > ORIGIN_DISTANCE then
-		return
+-- Who hears that player, but them.
+local function hearers(player, root)
+	local list = {}
+	for _, other in ipairs(Players:GetPlayers()) do
+		local ears = other ~= player and other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+		if ears and (ears.Position - root.Position).Magnitude < HEARD_DISTANCE then
+			table.insert(list, other)
+		end
 	end
+	return list
+end
+
+-- The bodies, which do not count as walls.
+local function bodies()
+	local list = CollectionService:GetTagged(ZOMBIE_TAG)
+	for _, player in ipairs(Players:GetPlayers()) do
+		table.insert(list, player.Character)
+	end
+	return list
+end
+
+-- A blow, which hits at once.
+local function onBlow(player, root, origin, hits)
 	local attack = weaponOf(player)
 	if not attack then
 		return
 	end
-
-	if not attack.quiet then
-		Zombies.Reveal(player)
+	if attack.ammo then
+		return -- Firearms say when they fire, and then what their bullets hit (see onFire).
 	end
 	local positions = {}
 	local anyHit, anyHead, anyDead = false, false, false
-	local isUnaware = {} -- [zombie] = whether it was not after them before this.
-	local times = {} -- [zombie] = how many times it has been hit.
 	local struck
-	local pellets, isMelee = attack.pellets or 1, attack.ammo == nil
-	local reach = attack.reach * (1 + (isMelee and Perks.Share(player, "Long Arm") or 0))
+	local reach = attack.reach * (1 + Perks.Share(player, "Long Arm"))
 	local function land(zombie, humanoid, hit)
-		if isUnaware[zombie] == nil then
-			isUnaware[zombie] = not Zombies.IsAfter(zombie, player)
-		end
-		local isHead, isDead = hurt(player, zombie, humanoid, attack, hit, hit.position - origin, isUnaware[zombie])
+		local isHead, isDead = hurt(player, zombie, humanoid, attack, hit, hit.position - origin, not Zombies.IsAfter(zombie, player))
 		anyHit, anyHead, anyDead = true, anyHead or isHead, anyDead or isDead
 	end
-	for i = 1, pellets * (1 + (isMelee and 0 or Perks.Of(player, "Piercing"))) do
-		local hit = hits[i]
-		if type(hit) ~= "table" or not isPoint(hit.position) then
-			break
-		end
+	local hit = hits[1]
+	if type(hit) == "table" and isPoint(hit.position) then
 		table.insert(positions, hit.position)
 		local zombie, humanoid = zombieOf(hit.part)
-		if zombie and (times[zombie] or 0) < pellets
-			and (hit.position - origin).Magnitude < reach + ORIGIN_DISTANCE
+		if zombie and (hit.position - origin).Magnitude < reach + ORIGIN_DISTANCE + MELEE_MARGIN
 			and (zombie.HumanoidRootPart.Position - hit.position).Magnitude < HIT_DISTANCE
 			and isClear(root.Position + Vector3.yAxis, hit.position) then
-			times[zombie] = (times[zombie] or 0) + 1
 			struck = zombie
 			land(zombie, humanoid, hit)
-		elseif not zombie and not isMelee then
-			local isTarget, isMiddle = ShootingRange.Hit(hit.part)
-			anyHit, anyHead = anyHit or isTarget, anyHead or isMiddle
 		end
 	end
-	local blastAt = attack.blast and positions[1]
-	if blastAt and (blastAt - origin).Magnitude < reach + ORIGIN_DISTANCE and isClear(root.Position + Vector3.yAxis, blastAt) then
+	if struck and Perks.Has(player, "Cleave") then
+		for _, other in ipairs(sweep(player, root, attack, struck)) do
+			land(zombieOf(other.part), other.part.Parent:FindFirstChildOfClass("Humanoid"), other)
+		end
+	end
+	if anyHit then
+		combatRemote:FireClient(player, "Hit", anyHead, anyDead)
+	end
+	for _, other in ipairs(hearers(player, root)) do
+		combatRemote:FireClient(other, "Shot", player.Character)
+	end
+end
+
+-- A firearm goes off: its bullets fly from there towards those directions, one for each.
+local function onFire(player, root, origin, shot, directions)
+	if type(shot) ~= "number" or type(directions) ~= "table" then
+		return
+	end
+	local attack = weaponOf(player)
+	if not attack or not attack.ammo then
+		return
+	end
+	local now = os.clock()
+	local own = fired[player] or {}
+	fired[player] = own
+	for id, old in pairs(own) do
+		if now - old.at > FORGOTTEN_SECONDS then
+			own[id] = nil
+		end
+	end
+	-- Where the bullets start: where the player says, if nothing is in the way from their head (they
+	-- may lean out, see Peek on the client); if not, from their head.
+	local head = root.Position + Vector3.yAxis * 1.5
+	local from = Ballistics.WallsBetween(head, origin, bodies()) == 0 and origin or head
+	own[shot] = { attack = attack, from = from, at = now }
+	if not attack.quiet then
+		Zombies.Reveal(player)
+	end
+	local seen = {}
+	for i = 1, attack.pellets or 1 do
+		local direction = directions[i]
+		if isPoint(direction) and direction.Magnitude > 0.5 then
+			table.insert(seen, direction.Unit)
+		end
+	end
+	for _, other in ipairs(hearers(player, root)) do
+		combatRemote:FireClient(other, "Shot", player.Character, origin, seen, attack.sound)
+	end
+end
+
+-- All the bullets of a shot have stopped: what they hit, in order, and where they stopped. Each one
+-- has the number of its bullet; what it went through before (see Ballistics) is worked out here.
+local function onLand(player, root, shot, hits)
+	local own = fired[player]
+	local shotData = own and own[shot]
+	if not shotData then
+		return
+	end
+	own[shot] = nil
+	local attack, from = shotData.attack, shotData.from
+	if os.clock() - shotData.at > attack.reach / math.max(attack.velocity or 1000, 1) + LATE_SECONDS then
+		return
+	end
+	local pellets = attack.pellets or 1
+	local reach = attack.reach + ORIGIN_DISTANCE
+	local ignore = bodies()
+	local anyHit, anyHead, anyDead = false, false, false
+	local isUnaware = {} -- [zombie] = whether it was not after them before this.
+	local times = {} -- [zombie] = how many times it has been hit.
+	local passed = {} -- [bullet] = bodies that it has gone through.
+	local free = Perks.Of(player, "Piercing")
+	local blastAt
+	for i = 1, math.min(#hits, pellets * MOST_HITS) do
+		local hit = hits[i]
+		local bullet = type(hit) == "table" and hit.bullet
+		if type(bullet) ~= "number" or bullet < 1 or bullet > pellets or not isPoint(hit.position)
+			or (hit.position - from).Magnitude > reach then
+			continue
+		end
+		local zombie, humanoid = zombieOf(hit.part)
+		if zombie and (times[zombie] or 0) < pellets
+			and (zombie.HumanoidRootPart.Position - hit.position).Magnitude < HIT_DISTANCE then
+			local before = passed[bullet] or 0
+			local spent = Ballistics.WallsBetween(from, hit.position, ignore, WALL_DISTANCE)
+				+ math.max(0, before - free) * Ballistics.BODY
+			passed[bullet] = before + 1
+			if spent <= (attack.penetration or 0) + PENETRATION_MARGIN then
+				times[zombie] = (times[zombie] or 0) + 1
+				if isUnaware[zombie] == nil then
+					isUnaware[zombie] = not Zombies.IsAfter(zombie, player)
+				end
+				local share = Ballistics.Share(spent, attack.penetration or 0)
+				local kept = attack
+				if share < 1 then
+					kept = table.clone(attack)
+					kept.damage *= share
+				end
+				local isHead, isDead = hurt(player, zombie, humanoid, kept, hit, hit.position - from, isUnaware[zombie])
+				anyHit, anyHead, anyDead = true, anyHead or isHead, anyDead or isDead
+			end
+		elseif hit.stop then
+			if bullet == 1 then
+				blastAt = hit.position
+			end
+			if not zombie then
+				local isTarget, isMiddle = ShootingRange.Hit(hit.part)
+				anyHit, anyHead = anyHit or isTarget, anyHead or isMiddle
+			end
+		end
+	end
+	if attack.blast and blastAt and isClear(from, blastAt) then
 		for _, zombie in ipairs(CollectionService:GetTagged(ZOMBIE_TAG)) do
 			local torso = zombie:FindFirstChild("UpperTorso")
 			local humanoid = torso and select(2, zombieOf(torso))
@@ -223,23 +351,29 @@ local function onAttack(player, origin, hits)
 				anyHit, anyHead, anyDead = true, anyHead or isHead, anyDead or isDead
 			end
 		end
-	else
-		blastAt = nil
-	end
-	if struck and isMelee and Perks.Has(player, "Cleave") then
-		for _, hit in ipairs(sweep(player, root, attack, struck)) do
-			land(zombieOf(hit.part), hit.part.Parent:FindFirstChildOfClass("Humanoid"), hit)
+		for _, other in ipairs(hearers(player, root)) do
+			combatRemote:FireClient(other, "Blast", blastAt, attack.blast)
 		end
 	end
 	if anyHit then
 		combatRemote:FireClient(player, "Hit", anyHead, anyDead)
 	end
+end
 
-	for _, other in ipairs(Players:GetPlayers()) do
-		local ears = other ~= player and other.Character and other.Character:FindFirstChild("HumanoidRootPart")
-		if ears and (ears.Position - root.Position).Magnitude < HEARD_DISTANCE then
-			combatRemote:FireClient(other, "Shot", player.Character, positions, attack.sound, blastAt and attack.blast)
-		end
+-- origin: where it attacks from. A blow: hits = { what it hit }. A shot, when it goes off: hits =
+-- nil, shot (a number of the client's own) and the directions of its bullets; and when they have
+-- all stopped, hits and that number again.
+local function onAttack(player, origin, hits, shot, directions)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not root or not isPoint(origin) or (origin - root.Position).Magnitude > ORIGIN_DISTANCE then
+		return
+	end
+	if shot ~= nil and hits == nil then
+		onFire(player, root, origin, shot, directions)
+	elseif shot ~= nil and type(hits) == "table" then
+		onLand(player, root, shot, hits)
+	elseif type(hits) == "table" then
+		onBlow(player, root, origin, hits)
 	end
 end
 
@@ -268,6 +402,7 @@ function Combat.Start()
 	ReplicatedStorage:WaitForChild("Attack").OnServerEvent:Connect(onAttack)
 	Players.PlayerRemoving:Connect(function(player)
 		nextAttack[player] = nil
+		fired[player] = nil
 	end)
 end
 

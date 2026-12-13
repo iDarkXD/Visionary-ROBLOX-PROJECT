@@ -1,9 +1,10 @@
 --[[
 	WorkshopUpgrade (ModuleScript, client only)
 
-	The page of WorkshopMenu where the parts of a weapon get better (see WeaponBuild.PART_EFFECTS
-	and CraftCatalog.UpgradeCost): on the left the weapons, in the middle their parts with what the
-	next level does and costs, and on the right the weapon's numbers.
+	The page of WorkshopMenu where weapons and gear get better: on the left what the player has
+	that can, in the middle its tier (see CraftCatalog.TierCost) and, of weapons, their parts (see
+	WeaponBuild.PART_EFFECTS and CraftCatalog.UpgradeCost), with what the next one does and costs,
+	and on the right its numbers.
 
 		local page = WorkshopUpgrade.New(view)  -- view: see WorkshopMenu.
 		page:Refresh()   page:First()   page:ActOnSelected(guiObject)   page:Destroy()
@@ -31,7 +32,24 @@ local GAP = 10
 local ROW = 48
 local BUTTON_WIDTH = 92
 local STATS_WIDTH = 210
-local NOTHING = "You carry no weapon whose parts can be upgraded."
+local NOTHING = "You carry nothing that can be upgraded here."
+local WEAPON_TIER = "more damage, less spread and recoil"
+
+-- What its next tier does, in words.
+local function tierText(id)
+	local item = ItemCatalog.ITEMS[id]
+	if item.attack then
+		return WEAPON_TIER
+	end
+	local list = {}
+	if item.armor then
+		table.insert(list, "more armor")
+	end
+	if item.holds then
+		table.insert(list, "holds more")
+	end
+	return #list > 0 and table.concat(list, ", ") or "only its tier"
+end
 local FIELD_NAMES = { damage = "damage", reach = "reach", seconds = "fire time", reload = "reload", spread = "spread", recoil = "recoil" }
 
 -- What a level of a part does, in words.
@@ -75,19 +93,27 @@ function WorkshopUpgrade.New(view)
 	return self
 end
 
+-- A row of the list. part: of the weapon, or nil for its tier.
 function WorkshopUpgrade:_row(index, thing, part)
 	local entry = thing.entry
-	local level = WeaponBuild.Of(entry).levels[part] or 0
-	local cost = CraftCatalog.UpgradeCost(entry.id, level + 1)
+	local level, most, effects, cost
+	if part then
+		level, most, effects = WeaponBuild.Of(entry).levels[part] or 0, WeaponBuild.MOST_LEVEL, effectText(part)
+		cost = CraftCatalog.UpgradeCost(entry.id, level + 1)
+	else
+		level, most = ItemCatalog.TierOf(entry), ItemCatalog.MostTier(entry.id)
+		effects = tierText(entry.id)
+		cost = CraftCatalog.TierCost(entry.id, level + 1)
+	end
 	local row = create("Frame", self.list, {
-		Name = part,
+		Name = part or "Tier",
 		Position = UDim2.fromOffset(0, (index - 1) * ROW),
 		Size = UDim2.new(1, -6, 0, ROW - 4),
 		BackgroundColor3 = UiKit.DARK,
 		BackgroundTransparency = 0.6,
 	})
-	local title = label(row, ('%s   <font color="#%s" size="12">Level %d/%d   ·   %s</font>'):format(part,
-		UiKit.TEXT_DIM:ToHex(), level, WeaponBuild.MOST_LEVEL, effectText(part)), 13, Enum.Font.GothamBold)
+	local title = label(row, ('%s   <font color="#%s" size="12">%s %d/%d   ·   %s</font>'):format(part or "Tier",
+		UiKit.TEXT_DIM:ToHex(), part and "Level" or "Tier", level, most, effects), 13, Enum.Font.GothamBold)
 	title.RichText = true
 	title.Position = UDim2.fromOffset(8, 3)
 	title.Size = UDim2.new(1, -BUTTON_WIDTH - 20, 0, 18)
@@ -99,11 +125,15 @@ function WorkshopUpgrade:_row(index, thing, part)
 	detail.Size = UDim2.new(1, -BUTTON_WIDTH - 20, 0, 18)
 	if cost then
 		detail.Text = WorkshopInfo.Cost(cost.needs, cost.virions)
-		local button = UiKit.pill(row, "Upgrade", BUTTON_WIDTH, 26)
+		local button = UiKit.pill(row, part and "Upgrade" or "To Tier " .. level + 1, BUTTON_WIDTH, 26)
 		button.Position = UDim2.new(1, -BUTTON_WIDTH - 8, 0.5, -13)
 		button.TextTransparency = WorkshopInfo.CanPay(cost.needs, cost.virions) and 0 or 0.5
 		button.Activated:Connect(function()
-			self.view.send("Upgrade", thing.container, thing.slot, entry.id, part)
+			if part then
+				self.view.send("Upgrade", thing.container, thing.slot, entry.id, part)
+			else
+				self.view.send("Tier", thing.container, thing.slot, entry.id)
+			end
 		end)
 	else
 		detail.Text = "At its best"
@@ -121,7 +151,10 @@ function WorkshopUpgrade:_show(thing)
 	if not thing then
 		return
 	end
-	local parts = WeaponData[thing.entry.id].parts
+	if ItemCatalog.HasTiers(thing.entry.id) then
+		table.insert(self.rows, self:_row(1, thing, nil))
+	end
+	local parts = WeaponData[thing.entry.id] and WeaponData[thing.entry.id].parts or {}
 	for _, part in ipairs(WeaponBuild.PARTS) do
 		if parts[part] and WeaponBuild.PART_EFFECTS[part] then
 			table.insert(self.rows, self:_row(#self.rows + 1, thing, part))
@@ -131,12 +164,10 @@ function WorkshopUpgrade:_show(thing)
 end
 
 function WorkshopUpgrade:Refresh()
-	local weapons = {}
-	for _, thing in ipairs(WorkshopInfo.Workpieces(InventoryClient.Get(), self.view.station)) do
-		if WeaponData[thing.entry.id] then
-			table.insert(weapons, thing)
-		end
-	end
+	local station = self.view.station
+	local weapons = WorkshopInfo.Worn(InventoryClient.Get(), function(entry)
+		return station == "WeaponBench" and WeaponData[entry.id] ~= nil or CraftCatalog.TierStation(entry.id) == station
+	end)
 	if not self.weapons.chosen and weapons[1] then
 		self.weapons.chosen = weapons[1]
 	end

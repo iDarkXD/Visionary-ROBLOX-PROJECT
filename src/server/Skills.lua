@@ -9,7 +9,7 @@
 
 	Through the RemoteEvent Skills, from the client:
 
-		"Learn", class, place   -- The first one that they learn makes them of that class.
+		"Learn", class, place   -- The first one that they learn, the Sign, makes them of that class.
 		"Leave"                 -- The class: it has a price, and they get all their points back.
 ]]
 
@@ -38,6 +38,10 @@ local function dataOf(player)
 		if SkillCatalog.SkillAt(class, place) and not table.find(learned, place) then
 			table.insert(learned, place)
 		end
+	end
+	-- From before there were Signs: who had skills of a class has its Sign.
+	if #learned > 0 and not table.find(learned, SkillCatalog.SIGN) then
+		table.insert(learned, 1, SkillCatalog.SIGN)
 	end
 	data.class = #learned > 0 and class.name or nil
 	data.learned = learned

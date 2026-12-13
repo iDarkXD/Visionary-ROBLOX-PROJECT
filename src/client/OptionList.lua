@@ -1,8 +1,10 @@
 --[[
 	OptionList (ModuleScript, client only)
 
-	What the player can choose, each thing on or off: a list of buttons, the same in the start menu and
-	in the menu of the world (see StartMenu and SettingsPage). To add one, add it to OPTIONS.
+	What the player can choose, each thing on or off, or a number: a list of buttons, the same in the
+	start menu and in the menu of the world (see StartMenu and SettingsPage). To add one, add it to
+	OPTIONS. A number goes up with the button (back to the least after the most), and up and down
+	with its - and + buttons.
 
 		local list = OptionList.New(parent)   -- It fills it up.
 		list.first       -- What is selected first with a gamepad.
@@ -11,6 +13,7 @@
 
 local CameraController = require(script.Parent:WaitForChild("CameraController"))
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
+local Sensitivity = require(script.Parent:WaitForChild("Sensitivity"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 
 local create, label = UiKit.create, UiKit.label
@@ -18,7 +21,26 @@ local create, label = UiKit.create, UiKit.label
 local OptionList = {}
 OptionList.__index = OptionList
 
+-- A number option of Sensitivity.
+local function sensitivity(title, about, name)
+	return {
+		title = title,
+		about = about,
+		get = function()
+			return Sensitivity.Get(name)
+		end,
+		set = function(value)
+			Sensitivity.Set(name, value)
+		end,
+		least = Sensitivity.LEAST,
+		most = Sensitivity.MOST,
+		step = Sensitivity.STEP,
+	}
+end
+
 local OPTIONS = {
+	sensitivity("Camera Sensitivity", "How fast the mouse turns the view.", Sensitivity.LOOK),
+	sensitivity("Aim Sensitivity", "Times the one of the camera, while aiming down the sights.", Sensitivity.AIM),
 	{
 		title = "Camera Drag",
 		about = "The view falls a little behind when you turn fast.",
@@ -34,6 +56,7 @@ local OPTIONS = {
 }
 
 local BUTTON_HEIGHT, ABOUT_HEIGHT, GAP = 40, 32, 6
+local STEPPER, VALUE_WIDTH = 28, 52 -- The - and + buttons, and the room for the number.
 
 function OptionList:_addRow(index, option)
 	local row = create("Frame", self.frame, {
@@ -54,15 +77,46 @@ function OptionList:_addRow(index, option)
 	about.TextWrapped = true
 	about.TextYAlignment = Enum.TextYAlignment.Top
 
+	self.first = self.first or item
+	if option.get then
+		self:_addNumber(item, value, option)
+		return
+	end
 	item.Activated:Connect(function()
 		option.set(not option.isOn())
 		self:Refresh()
 	end)
-	self.first = self.first or item
 	table.insert(self.rows, function()
 		local isOn = option.isOn()
 		value.Text = isOn and "On" or "Off"
 		value.TextColor3 = isOn and UiKit.GOLD or UiKit.TEXT_DIM
+	end)
+end
+
+function OptionList:_addNumber(item, value, option)
+	local function change(steps, wraps)
+		local new = option.get() + steps * option.step
+		if wraps and new > option.most + option.step / 2 then
+			new = option.least
+		end
+		option.set(math.clamp(new, option.least, option.most))
+		self:Refresh()
+	end
+	value.Size = UDim2.new(1, -14 - STEPPER - 6, 1, 0)
+	for index, sign in ipairs({ "+", "-" }) do
+		local button = UiKit.pill(item, sign, STEPPER, STEPPER)
+		button.TextSize = 16
+		button.Position = UDim2.new(1, -index * (STEPPER + 6) - (index == 2 and VALUE_WIDTH or 0), 0.5, -STEPPER / 2)
+		button.Activated:Connect(function()
+			change(sign == "+" and 1 or -1, false)
+		end)
+	end
+	item.Activated:Connect(function()
+		change(1, true)
+	end)
+	table.insert(self.rows, function()
+		value.Text = ("%.1fx"):format(option.get())
+		value.TextColor3 = UiKit.GOLD
 	end)
 end
 

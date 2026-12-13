@@ -55,9 +55,9 @@ end
 local function showcase(spawn, world)
 	showChests(spawn, world)
 	-- Field cases have their own row, closer to the player than the rarity showcase.
-	for i, kind in ipairs({ "Supply", "Ammo" }) do
+	for i, kind in ipairs({ "WeaponLocker", "AmmoLocker", "Supply", "Airdrop", "Ammo", "Drawers", "Trashcan" }) do
 		local box = FieldBoxes.New(kind)
-		local spot = spawn.CFrame * CFrame.new((i - 1.5) * 6, 0, -15)
+		local spot = spawn.CFrame * CFrame.new((i - 4) * 5.8, 0, -15)
 		box:PivotTo(onGround(spot) * CFrame.Angles(0, math.pi, 0))
 		box.Parent = world
 	end

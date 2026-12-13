@@ -190,10 +190,11 @@ function SkillWheel:_buildNode(branch, index, skill, parent, color)
 	local button, stroke = newCircle("TextButton", parent, color)
 	button.Name = skill.name
 	button.AutoButtonColor = false
-	button.Text = skill.icon
+	button.Text = skill.isSign and "" or skill.icon -- The emblem is drawn over the Sign.
 	button.TextColor3 = UiKit.TEXT
 	button.Font = Enum.Font.GothamBold
-	local node = { branch = index, skill = skill, button = button, stroke = stroke, color = color, size = isCrown and CROWN or NODE }
+	local node = { branch = index, skill = skill, button = button, stroke = stroke, color = color,
+		size = isCrown and CROWN or skill.isSign and HUB - 12 or NODE }
 	node.halo = UiKit.outline(button, color, 1)
 	node.halo.Thickness = 7
 	node.name = label(button, skill.name, NAME_SIZE, Enum.Font.GothamMedium)
@@ -202,8 +203,8 @@ function SkillWheel:_buildNode(branch, index, skill, parent, color)
 	node.name.Size = UDim2.fromOffset(110, 12)
 	node.name.TextXAlignment = Enum.TextXAlignment.Center
 	node.name.TextStrokeColor3 = FILL
-	self:_put(button, Layout.onBranch(index, Layout.PLACES[skill.place]), node.size, 5)
-	if not isCrown then
+	self:_put(button, Layout.onBranch(index, Layout.PLACES[skill.place] or Layout.HUB_PLACE), node.size, 5)
+	if not isCrown and not skill.isSign then
 		self.points[#self.points].growth = NODE_GROWTH
 	end
 
@@ -269,10 +270,10 @@ function SkillWheel:_buildBranch(index, info)
 		fading(branch, stroke, "Transparency", size == HUB and 0 or 0.5)
 		self:_put(circle, at(Layout.HUB_PLACE), size)
 	end
-	self:_buildEmblem(branch, frame, at(Layout.HUB_PLACE), info.emblem, color)
 	for _, skill in ipairs(info.skills) do
 		self:_buildNode(branch, index, skill, frame, color)
 	end
+	self:_buildEmblem(branch, frame, at(Layout.HUB_PLACE), info.emblem, color) -- Over its node, the Sign.
 end
 
 -- What is pressed to go to a branch.

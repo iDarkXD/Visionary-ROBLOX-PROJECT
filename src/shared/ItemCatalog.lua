@@ -31,6 +31,61 @@ ItemCatalog.RARITIES = {
 	Godly = { order = 8, color = Color3.fromRGB(255, 236, 190), accent = Color3.fromRGB(255, 150, 30), chest = "GodlyChest" },
 }
 
+-- The chests, the spins and the zones have rarities; the items are shown by tier instead, from
+-- Tier 1 up: the order of a rarity (see LootTable). The rarity is still the `rarity` of the item,
+-- and of the entries that say it.
+-- Weapons, clothes and packs (HasTiers) come at Tier 1 and get better at the workshop (see
+-- CraftCatalog.TierCost), up to the tier of their rarity (MostTier): an entry says its own in
+-- `tier`, 1 if it does not. TierShare is how good it is at its tier: TIER_FLOOR at Tier 1, and all
+-- that it can be at the last (see WeaponBuild). The rest of the items are always at their last.
+-- TODO: decision pending (balance of the tiers).
+ItemCatalog.TIER_FLOOR = 0.7
+
+function ItemCatalog.HasTiers(id)
+	local item = ItemCatalog.ITEMS[id]
+	return item ~= nil and not item.stack
+		and (item.category == "Weapons" and item.attack ~= nil or item.category == "Gear" and item.slot ~= nil)
+end
+
+function ItemCatalog.MostTier(id)
+	local rarity = ItemCatalog.RARITIES[ItemCatalog.ITEMS[id].rarity]
+	return rarity and rarity.order or 1
+end
+
+function ItemCatalog.TierOf(entry)
+	if ItemCatalog.HasTiers(entry.id) then
+		return math.clamp(entry.tier or 1, 1, ItemCatalog.MostTier(entry.id))
+	end
+	local rarity = ItemCatalog.RARITIES[entry.rarity or ItemCatalog.ITEMS[entry.id].rarity]
+	return rarity and rarity.order or 1
+end
+
+function ItemCatalog.TierShare(entry)
+	local most = ItemCatalog.HasTiers(entry.id) and ItemCatalog.MostTier(entry.id) or 1
+	if most <= 1 then
+		return 1
+	end
+	return ItemCatalog.TIER_FLOOR + (1 - ItemCatalog.TIER_FLOOR) * (ItemCatalog.TierOf(entry) - 1) / (most - 1)
+end
+
+-- "Tier 2/5" while it can get better.
+function ItemCatalog.TierName(entry)
+	local tier = ItemCatalog.TierOf(entry)
+	local most = ItemCatalog.HasTiers(entry.id) and ItemCatalog.MostTier(entry.id) or tier
+	return "Tier " .. tier .. (tier < most and "/" .. most or "")
+end
+
+-- The rarity whose colour its tier has.
+function ItemCatalog.TierRarity(entry)
+	local tier = ItemCatalog.TierOf(entry)
+	for name, rarity in pairs(ItemCatalog.RARITIES) do
+		if rarity.order == tier then
+			return name, rarity
+		end
+	end
+	return "Common", ItemCatalog.RARITIES.Common
+end
+
 -- In the order they are listed.
 ItemCatalog.CATEGORIES = { "Weapons", "Gear", "Attachments", "Ammo", "Medical", "Supplies", "Materials", "Spins" }
 
@@ -165,6 +220,26 @@ end
 for id, extra in pairs(require(script.Parent:WaitForChild("GearCatalog")).EXTRA) do
 	for key, value in pairs(extra) do
 		ItemCatalog.ITEMS[id][key] = value
+	end
+end
+
+-- The weights and what is carried, over what all the catalogs say: the weapons weigh WEAPON_SHARE
+-- of what is written and everything else WEIGHT_SHARE (so that many weapons cannot be carried),
+-- the shirts and pants with pockets hold CLOTHES_EXTRA grams more, and the packs PACK_SHARE times
+-- as much. TODO: decision pending (balance of the weights).
+ItemCatalog.WEIGHT_SHARE = 0.65
+ItemCatalog.WEAPON_SHARE = 1.15
+ItemCatalog.CLOTHES_EXTRA = 3000
+ItemCatalog.PACK_SHARE = 1.5
+for _, data in pairs(ItemCatalog.ITEMS) do
+	if data.weight then
+		local share = data.category == "Weapons" and ItemCatalog.WEAPON_SHARE or ItemCatalog.WEIGHT_SHARE
+		data.weight = math.max(1, math.round(data.weight * share))
+	end
+	if data.holds and (data.slot == "Shirt" or data.slot == "Pants") then
+		data.holds += ItemCatalog.CLOTHES_EXTRA
+	elseif data.holds and data.slot == "Backpack" then
+		data.holds = math.round(data.holds * ItemCatalog.PACK_SHARE)
 	end
 end
 

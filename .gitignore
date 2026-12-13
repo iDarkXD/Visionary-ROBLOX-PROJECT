@@ -3,3 +3,5 @@
 *.rbxlx
 *.rbxm
 *.rbxmx
+!assets/FieldBoxes/*.rbxm
+!assets/VisionaryLoot.rbxm

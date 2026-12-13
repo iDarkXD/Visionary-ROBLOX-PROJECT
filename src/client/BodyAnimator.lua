@@ -18,6 +18,7 @@
 		Prying      since when it is breaking a crate open (see Crates)
 		Reloading   since when it is reloading (see Magazines)
 		Aiming      it aims with its weapon (see Aiming)
+		Lean        it leans out to a side: -1 to the left, 1 to the right (see Peek)
 		Attacks     of a zombie, how many times it has attacked (see Zombies)
 		Kind        of a zombie, a name of ZombieKinds
 		GoneAt      of a dead zombie, when its body disappears: it fades away before
@@ -78,6 +79,7 @@ local AIM_SECONDS = 2.5 -- With the weapon up, after attacking.
 local MAX_NECK = math.rad(85)
 local CRAWL_SPEED = 9 -- Faster than this while prone, it skids.
 local FADE_SECONDS = 1 -- What a dead zombie takes to fade away.
+local LEAN_TILT, LEAN_RESPONSE = math.rad(22), 12 -- Of the waist, leaning out (see Peek).
 
 local bodies = {} -- [character] = what is remembered of it from one frame to the next
 
@@ -400,8 +402,11 @@ local function afterTracks(body, playing, hold, move, seconds, deltaTime)
 	local upright = 1 - body.lying
 	local armed = holding and body.weights.held > 0.5 and body.hold and body.hold.kick ~= nil
 	local look = body.look * upright
-	joints.Waist.Transform = CFrame.Angles(look * (armed and 0.7 or 0.15), 0, 0) * joints.Waist.Transform
-	joints.Neck.Transform = CFrame.Angles(look * (armed and 0.15 or 0.6), 0, 0) * joints.Neck.Transform
+	-- Leaning out to a side (see Peek): the chest goes over, and the head not quite as much.
+	local lean = (body.character:GetAttribute("Lean") or 0) * upright
+	body.lean = (body.lean or 0) + (lean - (body.lean or 0)) * (1 - math.exp(-LEAN_RESPONSE * deltaTime))
+	joints.Waist.Transform = CFrame.Angles(look * (armed and 0.7 or 0.15), 0, -body.lean * LEAN_TILT) * joints.Waist.Transform
+	joints.Neck.Transform = CFrame.Angles(look * (armed and 0.15 or 0.6), 0, body.lean * LEAN_TILT * 0.4) * joints.Neck.Transform
 
 	if not body.held then
 		body.heldPose = nil

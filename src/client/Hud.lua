@@ -1,8 +1,8 @@
 --[[
 	Hud (ModuleScript, client only)
 
-	What is always at the bottom of the screen: health (green), stamina (yellow), the ammo that is
-	left, whether the player carries too much, and the hotbar. What is in a slot of it is used (see ItemUse, on the server) by touching it
+	What is always at the bottom of the screen: a compass, health (green), stamina (yellow), the ammo
+	that is left, whether the player carries too much, and the hotbar. What is in a slot of it is used (see ItemUse, on the server) by touching it
 	or with its key, from 1 to 9. With a gamepad, some buttons change of weapon and others choose
 	one of the rest and use it (see Inputs).
 
@@ -18,6 +18,7 @@ local UserInputService = game:GetService("UserInputService")
 local InventoryLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("InventoryLayout"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local Inputs = require(script.Parent:WaitForChild("Inputs"))
+local Minimap = require(script.Parent:WaitForChild("Minimap"))
 local InventoryClient = require(script.Parent:WaitForChild("InventoryClient"))
 local ItemSlot = require(script.Parent:WaitForChild("ItemSlot"))
 local Movement = require(script.Parent:WaitForChild("Movement"))
@@ -51,6 +52,10 @@ local BURDENS = { -- See Movement.GetBurden.
 	Stuck = { text = "TOO HEAVY", color = WARNING },
 }
 local BAR_RESPONSE = 12
+-- The compass, over the bars: how wide, how high, and how many degrees fit in it.
+local COMPASS_WIDTH, COMPASS_HEIGHT, COMPASS_DEGREES, COMPASS_Y = 300, 22, 130, -30
+local COMPASS_STEP = 15
+local POINTS = { [0] = "N", [45] = "NE", [90] = "E", [135] = "SE", [180] = "S", [225] = "SW", [270] = "W", [315] = "NW" }
 
 local COUNT = #InventoryLayout.HOTBAR
 
@@ -246,6 +251,54 @@ local function addBars(panel)
 end
 
 -- Returns what has to be called each frame.
+local function addCompass(panel)
+	local strip = create("Frame", panel, {
+		Name = "Compass",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, COMPASS_Y),
+		Size = UDim2.fromOffset(COMPASS_WIDTH, COMPASS_HEIGHT),
+		BackgroundColor3 = UiKit.DARK,
+		BackgroundTransparency = 0.55,
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+	})
+	UiKit.round(strip, 6)
+	local marks = {}
+	for degrees = 0, 359, COMPASS_STEP do
+		local name = POINTS[degrees]
+		local mark = addText(strip, 0, COMPASS_HEIGHT, name and (#name == 1 and 15 or 11) or 10,
+			name and Enum.Font.GothamBlack or Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		mark.AnchorPoint = Vector2.new(0.5, 0)
+		mark.Size = UDim2.fromOffset(30, COMPASS_HEIGHT)
+		mark.Text = name or "|"
+		mark.TextColor3 = degrees == 0 and Color3.fromRGB(255, 96, 86) or name and UiKit.TEXT or UiKit.TEXT_DIM
+		marks[degrees] = mark
+	end
+	local middle = create("Frame", strip, {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.new(0, 2, 0, 4),
+		BackgroundColor3 = STAMINA,
+		BorderSizePixel = 0,
+		ZIndex = 3,
+	})
+	local pixels = COMPASS_WIDTH / COMPASS_DEGREES -- For each degree.
+	return function()
+		local heading = Minimap.Heading()
+		strip.Visible = heading ~= nil
+		middle.Visible = heading ~= nil
+		if not heading then
+			return
+		end
+		for degrees, mark in pairs(marks) do
+			local away = (degrees - heading + 540) % 360 - 180
+			mark.Visible = math.abs(away) < COMPASS_DEGREES / 2 + 10
+			mark.Position = UDim2.fromOffset(COMPASS_WIDTH / 2 + away * pixels, 0)
+		end
+	end
+end
+
+-- Returns what has to be called each frame.
 local function addFight()
 	local sign = create("Frame", gui, {
 		Name = "Fight",
@@ -274,7 +327,7 @@ end
 local function addMessage(panel)
 	local text = addText(panel, -90, 80, 14, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
 	-- If it is long, in several lines: the ammo is beside it.
-	text.Position = UDim2.fromOffset(AMMO_WIDTH, -90)
+	text.Position = UDim2.fromOffset(AMMO_WIDTH, -90 + COMPASS_Y)
 	text.Size = UDim2.new(1, -2 * AMMO_WIDTH, 0, 80)
 	text.TextWrapped = true
 	text.TextYAlignment = Enum.TextYAlignment.Bottom
@@ -324,6 +377,7 @@ function Hud.Init(isVisible)
 	fit()
 
 	local updateBars = addBars(panel)
+	local updateCompass = addCompass(panel)
 	local showMessage = addMessage(panel)
 	InventoryClient.Listen(function(state, message, _, isGood)
 		for index, slot in ipairs(slots) do
@@ -341,6 +395,7 @@ function Hud.Init(isVisible)
 		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 		if gui.Enabled and humanoid then
 			updateBars(humanoid, deltaTime)
+			updateCompass()
 			updateFight()
 		end
 	end)

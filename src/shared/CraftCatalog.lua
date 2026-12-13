@@ -10,6 +10,8 @@
 		CraftCatalog.RECIPES                -- A list of { id, amount?, station, needs, virions? }
 		                                    -- needs: a list of { id, amount }.
 		CraftCatalog.UpgradeCost(itemId, level) -> { needs, virions }, or nil  -- To get a part to that level.
+		CraftCatalog.TierCost(itemId, tier) -> { needs, virions }, or nil  -- To get it to that tier.
+		CraftCatalog.TierStation(itemId)    -> where it gets to a higher tier, or nil (see ItemCatalog.TierOf)
 		CraftCatalog.ForStation(stationId)  -> the numbers in RECIPES of the ones made there
 		CraftCatalog.Assembles(stationId, itemId) -> whether things can be put on it there
 
@@ -23,7 +25,7 @@ local CraftCatalog = {}
 
 CraftCatalog.STATIONS = {
 	WeaponBench = { name = "Weapon Bench", action = "Work on weapons", tabs = { "Assemble", "Upgrade", "Craft" } },
-	GearBench = { name = "Gear Bench", action = "Work on gear", tabs = { "Assemble", "Craft" } },
+	GearBench = { name = "Gear Bench", action = "Work on gear", tabs = { "Assemble", "Upgrade", "Craft" } },
 	Workbench = { name = "Workbench", action = "Make things", tabs = { "Craft" } },
 	AmmoBench = { name = "Ammo Bench", action = "Make ammo", tabs = { "Craft" } },
 	MedicalStation = { name = "Medical Station", action = "Make medicine", tabs = { "Craft" } },
@@ -140,6 +142,41 @@ function CraftCatalog.UpgradeCost(itemId, level)
 	end
 	local steps = ItemCatalog.RARITIES[item.rarity].order - 1
 	return { needs = cost.needs, virions = math.ceil(cost.virions * RARITY_FACTOR ^ steps / 5) * 5 }
+end
+
+-- What it takes to get a weapon or a piece of gear to each tier, from the second: { id, amount at
+-- the second tier, more at each one after it, from which tier }, and the Virions at the second
+-- tier, that are TIER_FACTOR times more at each one after it.
+local TIER_NEEDS = {
+	WeaponBench = {
+		{ "ScrapMetal", 3, 1 }, { "WeaponParts", 1, 1 }, { "Springs", 1, 1, 3 }, { "Electronics", 1, 1, 5 },
+	},
+	GearBench = {
+		{ "Fabric", 3, 1 }, { "Leather", 1, 1 }, { "Rope", 1, 1, 3 }, { "Glue", 1, 1, 5 },
+	},
+}
+local TIER_VIRIONS, TIER_FACTOR = 100, 1.8
+
+function CraftCatalog.TierStation(itemId)
+	if not ItemCatalog.HasTiers(itemId) then
+		return nil
+	end
+	return ItemCatalog.ITEMS[itemId].category == "Weapons" and "WeaponBench" or "GearBench"
+end
+
+function CraftCatalog.TierCost(itemId, tier)
+	local station = CraftCatalog.TierStation(itemId)
+	if not station or tier < 2 or tier > ItemCatalog.MostTier(itemId) then
+		return nil
+	end
+	local needs = {}
+	for _, row in ipairs(TIER_NEEDS[station]) do
+		local id, amount, more, from = row[1], row[2], row[3], row[4] or 2
+		if tier >= from then
+			table.insert(needs, { id = id, amount = amount + more * (tier - from) })
+		end
+	end
+	return { needs = needs, virions = math.ceil(TIER_VIRIONS * TIER_FACTOR ^ (tier - 2) / 5) * 5 }
 end
 
 function CraftCatalog.Assembles(stationId, itemId)

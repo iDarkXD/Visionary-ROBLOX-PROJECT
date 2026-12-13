@@ -3,7 +3,8 @@
 
 	What the camera does on its own so that the player feels their body: it follows the steps,
 	sinks when landing, leans when sliding or strafing, widens when running or sliding and shakes with the
-	blows. It never turns where the player looks: CameraController undoes it on each frame.
+	blows. It never turns where the player looks: CameraController undoes it on each frame. And it
+	leans out to look around corners (see Peek).
 
 		CameraFeel.Start(CameraController)
 		CameraFeel.Kick(pitch, yaw)          -- The recoil of a shot, in degrees.
@@ -17,6 +18,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Movement = require(script.Parent:WaitForChild("Movement"))
+local Peek = require(script.Parent:WaitForChild("Peek"))
 local Spring = require(script.Parent:WaitForChild("Spring"))
 
 local CameraFeel = {}
@@ -110,7 +112,7 @@ local function update(deltaTime, firstPerson)
 	local pitch = -hop * 0.25 * strength - landing.value * 5 + kick.value.X * (firstPerson and 0.45 or 1) + shake.value.X
 	local yaw = kick.value.Y + shake.value.Y
 	local roll = -sway * 0.35 * strength - weights.strafe * 0.8 + weights.lean * (firstPerson and 1 or 0.4) + shake.value.Z
-	return CFrame.new(move) * CFrame.fromOrientation(math.rad(pitch), math.rad(yaw), math.rad(roll))
+	return Peek.GetView(firstPerson) * CFrame.new(move) * CFrame.fromOrientation(math.rad(pitch), math.rad(yaw), math.rad(roll))
 end
 
 local function widen(controllable)

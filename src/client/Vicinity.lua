@@ -79,7 +79,9 @@ local function pictureOf(parent, chest, rarity)
 	if FieldBoxes.Names[kind] then
 		local preview = FieldBoxes.New(kind)
 		preview:RemoveTag(LootChest.TAG)
-		preview.Lid:RemoveTag("ChestLid")
+		for _, child in preview:GetChildren() do
+			if child:HasTag("ChestLid") then child:RemoveTag("ChestLid") end
+		end
 		return ItemIcon.OfModel(parent, preview, Vector3.new(-20, 150, 0))
 	end
 	if not chest:GetAttribute("IsBag") then

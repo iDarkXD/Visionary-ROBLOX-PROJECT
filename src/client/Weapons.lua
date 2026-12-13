@@ -27,6 +27,7 @@ local Perks = require(Shared:WaitForChild("Perks"))
 local Aiming = require(script.Parent:WaitForChild("Aiming"))
 local BodyAnimator = require(script.Parent:WaitForChild("BodyAnimator"))
 local BodyChoices = require(script.Parent:WaitForChild("BodyChoices"))
+local Bullets = require(script.Parent:WaitForChild("Bullets"))
 local CameraFeel = require(script.Parent:WaitForChild("CameraFeel"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
@@ -45,10 +46,17 @@ local DRAW_SECONDS = 0.35 -- From taking a weapon to being able to use it.
 local EMPTY_SECONDS = 0.35 -- Between one click of an empty weapon and the next.
 local SYNC_SECONDS = 0.6 -- What the server may take to count the last shots...
 local ASK_SECONDS = 0.4 -- ...and to start to reload.
-local STRIKE_ANGLE, TOUCHING = math.rad(45), 3 -- Who is hit without aiming at them: that near the aim, or nearer than that.
+local STRIKE_ANGLE, TOUCHING = math.rad(55), 3.5 -- Who is hit without aiming at them: that near the aim, or nearer than that.
+local MELEE_MARGIN = 2.5 -- Studs: the middle of a body is that much farther than its edge (see Combat).
 -- Share of what the shots spread, and of the recoil, that is left while aiming.
 local AIMED_SPREAD, SCOPED_SPREAD, AIMED_RECOIL = 0.3, 0.04, 0.65
-local MAX_PIERCED = 8 -- Things that are not solid, like leaves, that a bullet goes through.
+-- Share of the recoil, in degrees, that really turns where the player looks: they have to bring it
+-- back down. The rest only shakes the view.
+local CLIMB = 0.35
+-- Times more that they spread from the hip while moving at a walk (more, faster), and in the air.
+local MOVING_SPREAD, AIR_SPREAD = 0.6, 1.5
+local WALK_SPEED = 16
+local MAX_PIERCED = 8 -- Things that are not solid, like leaves, that a blow goes through.
 
 local BLOOD = Color3.fromRGB(110, 16, 16)
 local METALS = { [Enum.Material.Metal] = true, [Enum.Material.DiamondPlate] = true, [Enum.Material.CorrodedMetal] = true, [Enum.Material.Foil] = true }
@@ -157,7 +165,7 @@ local function zombieAhead(from, direction, reach)
 			local offset = torso.Position - from
 			local distance = offset.Magnitude
 			local isAhead = distance < TOUCHING and offset:Dot(direction) > 0 or offset:Angle(direction) < STRIKE_ANGLE
-			if isAhead and distance < math.min(reach, bestDistance or reach) then
+			if isAhead and distance - MELEE_MARGIN < reach and distance < (bestDistance or math.huge) then
 				best, bestDistance = torso, distance
 			end
 		end
@@ -192,24 +200,26 @@ local function showImpact(hit, attacker, shotId)
 	end
 end
 
--- blast: the radius of the explosion where the first one hit, if it explodes.
-local function showShot(sound, muzzle, positions, blast, id, remote)
+-- What is heard and the flash. ahead: where the first bullet goes, far away. The bullets are seen
+-- flying (see Bullets).
+local function showShot(sound, muzzle, ahead, id, remote)
 	local item = id and ItemCatalog.ITEMS[id]
 	local suppressed = sound == "Silenced" and not (item and item.attack and item.attack.quiet)
-	if suppressed or not Sfx.Shot(id, muzzle, positions, remote) then
+	if suppressed or not Sfx.Shot(id, muzzle, { ahead }, remote) then
 		Effects.Sound(sound, muzzle)
 	end
 	Effects.Flash(muzzle)
-	for _, position in ipairs(positions) do
-		Effects.Tracer(muzzle, position)
-	end
-	if blast and positions[1] then
-		Effects.Blast(positions[1], blast)
-	end
 end
 
--- Another player attacked.
-local function onShot(character, positions, sound, blast)
+-- A hole where a bullet comes out of a wall.
+local function showExit(hit, out)
+	local color = hit.Instance:IsA("Terrain") and Color3.new(0.5, 0.5, 0.5) or hit.Instance.Color
+	Effects.Dust(out, -hit.Normal, 2, color:Lerp(Color3.new(0.5, 0.5, 0.5), 0.4))
+end
+
+-- Another player attacked. With a firearm, from there and towards those directions, one for each
+-- bullet; they are only seen, and the server says if they explode (see Combat).
+local function onShot(character, origin, directions, sound)
 	local held = character and HeldItem.Of(character)
 	local item = held and ItemCatalog.ITEMS[held:GetAttribute("ItemId")]
 	local weapon = item and item.attack
@@ -218,15 +228,32 @@ local function onShot(character, positions, sound, blast)
 	end
 	BodyAnimator.Attack(character)
 	local muzzle = muzzleOf(character)
-	if not weapon.ammo then
+	if not weapon.ammo or typeof(origin) ~= "Vector3" or type(directions) ~= "table" then
 		if not Sfx.Play("MELEE-SWING", muzzle, 60, 0.8, character) then
 			Effects.Sound("Swing", muzzle)
 		end
 		return
 	end
-	showShot(sound or weapon.sound, muzzle, positions, blast, held:GetAttribute("ItemId"), true)
-	for _, position in ipairs(positions) do
-		Effects.Sparks(position, muzzle - position, 3)
+	local first = typeof(directions[1]) == "Vector3" and directions[1] or (muzzle - origin)
+	showShot(sound or weapon.sound, muzzle, origin + first.Unit * weapon.reach, held:GetAttribute("ItemId"), true)
+	for _, direction in ipairs(directions) do
+		if typeof(direction) == "Vector3" and direction.Magnitude > 0.5 then
+			Bullets.Fire({
+				from = origin, direction = direction.Unit, muzzle = muzzle, attack = weapon, ignore = { character },
+				onBody = function(hit)
+					showBlood(hit.Position, hit.Normal)
+				end,
+				onWall = function(hit, out)
+					showImpact(hit)
+					showExit(hit, out)
+				end,
+				onEnd = function(_, hit)
+					if hit and not weapon.blast then
+						showImpact(hit)
+					end
+				end,
+			})
+		end
 	end
 end
 
@@ -238,38 +265,70 @@ local function livingRoot()
 	return humanoid and humanoid.Health > 0 and character:FindFirstChild("HumanoidRootPart") or nil
 end
 
+-- How many times more the shots spread from the hip, for how the player moves: the faster, the
+-- more, and in the air even more. Aiming takes most of it away.
+local function movingSpread(root, aim)
+	local velocity = root.AssemblyLinearVelocity
+	local moving = math.min(1.5, (velocity * Vector3.new(1, 0, 1)).Magnitude / WALK_SPEED)
+	local humanoid = root.Parent:FindFirstChildOfClass("Humanoid")
+	local inAir = humanoid and humanoid.FloorMaterial == Enum.Material.Air
+	return 1 + (MOVING_SPREAD * moving + (inAir and AIR_SPREAD or 0)) * (1 - 0.8 * aim)
+end
+
+local shots = 0 -- Of this player, to tell the server which one landed.
+
+-- The server is told when the shot is fired, and then, when all its bullets have stopped, what
+-- they hit (see Combat).
 local function shoot(weapon, root)
 	local from, direction = getAim(root)
-	local hits, positions, impacts = {}, {}, {}
 	local aim = Aiming.GetAmount()
 	local aimed = (weapon.scope and SCOPED_SPREAD or AIMED_SPREAD) * (1 - Perks.Share(player, "Sharp Eye"))
-	local spread = (weapon.spread or 0) * (1 - aim * (1 - aimed))
+	local spread = (weapon.spread or 0) * (1 - aim * (1 - aimed)) * movingSpread(root, aim)
 	local recoil = weapon.recoil * (1 - aim * (1 - AIMED_RECOIL)) * (1 - Perks.Share(player, "Steady"))
+	local directions = {}
 	for i = 1, weapon.pellets or 1 do
-		local path = scatter(direction, spread) * weapon.reach
-		local params = newParams()
-		-- What it goes through, and then where it ends.
-		for _ = 0, Perks.Of(player, "Piercing") do
-			local hit = cast(from, path, params)
-			positions[i] = hit and hit.Position or from + path
-			table.insert(hits, { position = positions[i], part = hit and hit.Instance or nil })
-			table.insert(impacts, hit)
-			local body = hit and bodyOf(hit.Instance)
-			if not body then
-				break
-			end
-			params:AddToFilter(body)
-		end
+		directions[i] = scatter(direction, spread)
 	end
-	attackRemote:FireServer(from, hits)
+	shots += 1
+	local shot = shots
+	attackRemote:FireServer(from, nil, shot, directions)
 
 	local _, entry = heldWeapon()
 	local id = entry and entry.id
-	showShot(weapon.sound, muzzleOf(root.Parent), positions, weapon.blast, id, false)
-	for i, hit in ipairs(impacts) do
-		showImpact(hit, nil, i == 1 and id or nil)
+	local muzzle = muzzleOf(root.Parent)
+	showShot(weapon.sound, muzzle, from + direction * weapon.reach, id, false)
+	local hits, flying = {}, #directions
+	for i, toward in ipairs(directions) do
+		Bullets.Fire({
+			from = from, direction = toward, muzzle = muzzle, attack = weapon, ignore = { root.Parent },
+			free = Perks.Of(player, "Piercing"),
+			onBody = function(hit)
+				table.insert(hits, { position = hit.Position, part = hit.Instance, bullet = i })
+				showBlood(hit.Position, hit.Normal)
+			end,
+			onWall = function(hit, out)
+				showImpact(hit)
+				showExit(hit, out)
+			end,
+			onEnd = function(position, hit)
+				-- Where it stopped, for targets and explosions.
+				table.insert(hits, { position = position, part = hit and hit.Instance or nil, bullet = i, stop = true })
+				if hit and not weapon.blast then
+					showImpact(hit, nil, i == 1 and id or nil)
+				end
+				if weapon.blast and i == 1 then
+					Effects.Blast(position, weapon.blast)
+				end
+				flying -= 1
+				if flying == 0 then
+					attackRemote:FireServer(from, hits, shot)
+				end
+			end,
+		})
 	end
-	CameraFeel.Kick(recoil, recoil * random:NextNumber(-0.35, 0.35))
+	local sideways = random:NextNumber(-0.35, 0.35)
+	CameraFeel.Kick(recoil, recoil * sideways)
+	controller.Turn(recoil * CLIMB, recoil * CLIMB * sideways)
 end
 
 local function strike(weapon, root)
@@ -386,6 +445,8 @@ function Weapons.Start(cameraController, isPlayerInControl)
 	combatRemote.OnClientEvent:Connect(function(what, ...)
 		if what == "Shot" then
 			onShot(...)
+		elseif what == "Blast" then
+			Effects.Blast(...)
 		elseif what == "Hit" then
 			onHit(...)
 		elseif what == "Push" then

@@ -11,6 +11,8 @@
 		CameraController.Init()
 		CameraController.IsControllable()  -> boolean: not in a menu, a cutscene...
 		CameraController.SetFeel(feel)     -- feel(deltaTime, firstPerson) -> CFrame to add, each frame
+		CameraController.Turn(pitch, yaw)  -- Turns where the player looks, in degrees (up, right),
+			-- in a moment: the climb of the recoil (see Weapons).
 		CameraController.GetAimCFrame()    -> CFrame currently shown on screen (use for aiming/raycasts)
 		CameraController.GetBaseCFrame()   -> CFrame without what is added to it
 		CameraController.SetDragEnabled(enabled: boolean)  -- What the player wants: see OptionList.
@@ -61,6 +63,9 @@ local appliedFeel -- And what the feel of the body multiplied after it.
 local appliedCFrame
 local baseCFrame
 local displayedCFrame
+local pendingTurn = Vector2.zero -- Degrees still to turn (see Turn)...
+local TURN_RATE = 30 -- ...of which this share goes each second.
+local MOST_PITCH = math.rad(80) -- Up or down: it does not turn past that.
 
 local function isCameraControllable(camera)
 	return camera ~= nil and camera.CameraType == Enum.CameraType.Custom and not UserInputService.VREnabled
@@ -137,16 +142,34 @@ local function computeDrag(camera, cameraCFrame, deltaTime)
 	return CFrame.new(pivot) * CFrame.Angles(0, dragAngle, 0) * CFrame.new(-pivot)
 end
 
+-- The camera, after it has turned what it had to now, of what Turn asked for.
+local function turned(camera, deltaTime)
+	local cameraCFrame = camera.CFrame
+	if pendingTurn.Magnitude < 1e-3 then
+		pendingTurn = Vector2.zero
+		return cameraCFrame
+	end
+	local step = pendingTurn * math.min(1, TURN_RATE * deltaTime)
+	pendingTurn -= step
+	local pitchNow = math.asin(math.clamp(cameraCFrame.LookVector.Y, -1, 1))
+	local pitch = math.clamp(math.rad(step.X), -MOST_PITCH - pitchNow, MOST_PITCH - pitchNow)
+	local rotation = cameraCFrame - cameraCFrame.Position
+	cameraCFrame = CFrame.new(cameraCFrame.Position) * CFrame.Angles(0, -math.rad(step.Y), 0) * rotation * CFrame.Angles(pitch, 0, 0)
+	camera.CFrame = cameraCFrame
+	return cameraCFrame
+end
+
 local function onDragStep(deltaTime)
 	local camera = workspace.CurrentCamera
 	local controllable = isCameraControllable(camera)
 	CameraPointer.Update(camera, controllable, controllable and isViewFirstPerson())
 	if not controllable then
+		pendingTurn = Vector2.zero
 		resetDrag()
 		return
 	end
 
-	local cameraCFrame = camera.CFrame
+	local cameraCFrame = turned(camera, deltaTime)
 	baseCFrame = cameraCFrame
 	displayedCFrame = cameraCFrame
 
@@ -225,6 +248,10 @@ end
 
 function CameraController.IsControllable()
 	return initialized and isCameraControllable(workspace.CurrentCamera)
+end
+
+function CameraController.Turn(pitch, yaw)
+	pendingTurn += Vector2.new(pitch, yaw)
 end
 
 function CameraController.SetFeel(feel)

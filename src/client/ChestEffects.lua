@@ -193,6 +193,14 @@ local function watchChest(chest)
 		return
 	end
 	watched[chest] = true
+	local kind = chest:GetAttribute("BoxKind")
+	if kind == "Drawers" or kind == "Trashcan" then
+		chest:GetAttributeChangedSignal("Opening"):Connect(function()
+			if chest:GetAttribute("Opening") then Effects.Sound("Rummage", chest.Hitbox.Position) end
+		end)
+		chest.Destroying:Once(function() watched[chest] = nil end)
+		return
+	end
 	chest:GetAttributeChangedSignal("Open"):Connect(function()
 		if chest:GetAttribute("Open") then
 			breakOpen(chest)
@@ -235,6 +243,7 @@ local function addLid(lid)
 			hitbox = hitbox,
 			rest = hitbox.CFrame:ToObjectSpace(lid:GetPivot()),
 			angles = angles * math.rad(1),
+			offset = lid:GetAttribute("OpenOffset") or Vector3.zero,
 			amount = 0,
 			speed = 0,
 		}
@@ -262,7 +271,7 @@ local function updateLid(lid, data, deltaTime)
 		data.amount, data.speed = target, 0
 	end
 	local angles = data.angles * data.amount
-	lid:PivotTo(data.hitbox.CFrame * data.rest * CFrame.Angles(angles.X, angles.Y, angles.Z))
+	lid:PivotTo(data.hitbox.CFrame * data.rest * CFrame.new(data.offset * data.amount) * CFrame.Angles(angles.X, angles.Y, angles.Z))
 end
 
 local function watchBag(bag)

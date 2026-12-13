@@ -17,6 +17,16 @@
 		              pulled too (as long as the animations of the pack that do it, see BodyChoices)
 		blast     studs around where it hits that are hurt too (launchers)
 		quiet     the zombies do not hear it (see Combat)
+	And these, which come from its round (CALIBERS), its class (BARREL) and what it weighs, unless
+	the weapon says otherwise:
+		penetration  how much it goes through, in studs of wood; what each thing takes is in
+		             Ballistics. What is left of it is the share of the damage that the bullet keeps
+		velocity     studs per second that the bullet flies at...
+		drop         ...and times the gravity of Ballistics that pulls it down
+		aimTime      seconds that it takes to aim with it (see Aiming)
+		mobility     times the normal speed of whoever holds it (see Movement)
+	And `spread`, from the hip; aiming, less (see Weapons). The `recoil` of the class, or its own, is
+	then made bigger for heavy weapons and powerful rounds (recoilOf).
 
 	TODO: decision pending. Every number here is a first proposal for the team to balance.
 ]]
@@ -80,6 +90,36 @@ local CLASSES = {
 		attack = { seconds = 1, reach = 350, reload = 3, spread = 1.5, recoil = 3, zoom = 1.3, sound = "Launcher", blast = 12 },
 	},
 }
+
+-- What the bullets of each round do: { penetration, velocity, drop? }. Studs per second, and of a
+-- long barrel: shorter ones are slower (BARREL).
+local CALIBERS = {
+	["380ACP"] = { 0.6, 900 }, ["9x18"] = { 0.7, 950 }, ["9x19"] = { 1, 1100 }, ["45ACP"] = { 0.9, 900 },
+	["762x25"] = { 1.3, 1300 }, ["57x28"] = { 1.8, 1500 }, ["46x30"] = { 1.8, 1500 },
+	["357Mag"] = { 1.6, 1250 }, ["44Mag"] = { 1.9, 1250 }, ["50AE"] = { 2, 1150 }, ["9x39"] = { 2, 850 },
+	["545x39"] = { 2.6, 2400 }, ["556x45"] = { 2.6, 2500 }, ["58x42"] = { 2.8, 2500 }, ["762x39"] = { 2.8, 2000 },
+	["68x51"] = { 3.6, 2600 }, ["762x51"] = { 3.8, 2500 }, ["762x54R"] = { 3.8, 2500 }, ["792x57"] = { 3.8, 2400 },
+	["338LM"] = { 5, 2700 }, ["408CT"] = { 5.5, 2800 }, ["50BMG"] = { 8, 2600 },
+	["12ga"] = { 0.5, 1100 }, -- Each pellet.
+	["40mm"] = { 0, 220, 1 }, PG7 = { 0, 300, 0.2 }, -- They explode where they hit.
+}
+-- [class] = times the velocity and the penetration of the round, for its barrel.
+local BARREL = {
+	Pistol = 0.85, MachinePistol = 0.85, Revolver = 0.9, Marksman = 1.08, Sniper = 1.12, AntiMateriel = 1.1,
+}
+-- From what it weighs, in kilos: the heavier, the slower to aim with and to move with.
+local function aimTimeOf(kilos)
+	return math.clamp(0.12 + kilos * 0.035, 0.15, 0.7)
+end
+local function mobilityOf(kilos)
+	return math.clamp(1 - kilos * 0.018, 0.7, 1)
+end
+-- Times its recoil: for each kilo over LIGHT, and for each point of penetration over the one of
+-- rifle rounds.
+local LIGHT, RIFLE = 3, 2.6
+local function recoilOf(kilos, penetration)
+	return 1 + 0.06 * math.max(0, kilos - LIGHT) + 0.08 * math.max(0, penetration - RIFLE)
+end
 
 -- id = { name, class, ammo (Ammo_<this>, see SupplyCatalog), damage, seconds between shots (nil: the
 -- class's), magazine, rarity, kilos, extra? }. extra: what the weapon has of its own, over the class.
@@ -216,11 +256,18 @@ local function newWeapon(id, row)
 	local attack = table.clone(class.attack)
 	attack.damage, attack.magazine, attack.ammo = damage, magazine, "Ammo_" .. ammo
 	attack.seconds = seconds or attack.seconds
+	local round, barrel = assert(CALIBERS[ammo], "No round " .. ammo), BARREL[className] or 1
+	attack.penetration = round[1] * barrel
+	attack.velocity = math.round(round[2] * barrel)
+	attack.drop = round[3] or 1
+	attack.aimTime = attack.aimTime or aimTimeOf(kilos)
+	attack.mobility = attack.mobility or mobilityOf(kilos)
 	for key, value in pairs(extra) do
 		if not ITEM_FIELDS[key] then
 			attack[key] = value
 		end
 	end
+	attack.recoil = attack.recoil and attack.recoil * recoilOf(kilos, attack.penetration)
 	local points = data.points
 	return {
 		name = name,

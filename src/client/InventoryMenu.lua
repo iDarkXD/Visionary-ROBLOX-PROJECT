@@ -244,6 +244,18 @@ function InventoryMenu.Init(mayOpen, leave)
 	Inputs.OnPressed("PreviousPage", function()
 		turnPage(-1)
 	end)
+	-- G: what is in the hand, or in the menu what is pointed at (see InventoryPage).
+	Inputs.OnPressed("DropHeld", function()
+		local slot = player:GetAttribute("HeldSlot")
+		if not view and slot and canOpen() then
+			action:FireServer("Drop", "Hotbar", slot)
+		end
+	end)
+	Inputs.OnPressed("DropItem", function()
+		if view and view.shown == INVENTORY then
+			view.pages[INVENTORY]:DropPointed(GuiService.SelectedObject)
+		end
+	end)
 	Inputs.OnPressed("QuickMove", function()
 		if view and view.shown == INVENTORY and GuiService.SelectedObject then
 			view.pages[INVENTORY]:QuickMove(GuiService.SelectedObject)

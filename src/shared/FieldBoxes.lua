@@ -9,28 +9,98 @@ local rubber, shadow = rgb(31, 36, 31), rgb(51, 57, 45)
 local yellow, ivory = rgb(249, 200, 72), rgb(229, 226, 189)
 local names = { Supply = "Supply Box", Ammo = "Ammo Box" }
 
-local function stencil(part, face, text, color, font)
-	local gui = Instance.new("SurfaceGui")
-	gui.Name = "Stencil"
-	gui.Face = face
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 100
-	gui.LightInfluence = 0.55
-	gui.MaxDistance = 65
-	gui.Parent = part
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(0.94, 0.84)
-	label.Position = UDim2.fromScale(0.03, 0.08)
-	label.BackgroundTransparency = 1
-	label.TextColor3 = color
-	label.TextScaled = true
-	label.Font = font or Enum.Font.GothamBlack
-	label.Text = text
-	label.Parent = gui
+local Art = script.Parent:WaitForChild("ContainerArt")
+local Kit = require(Art:WaitForChild("Kit"))
+local block, stencil = Kit.Block, Kit.Stencil
+local builders = {
+	Airdrop = "Airdrop", WeaponLocker = "Lockers", AmmoLocker = "Lockers",
+	Drawers = "Furniture", Trashcan = "Furniture",
+	MedicalCabinet = "Cabinets",
+	Refrigerator = "Cabinets",
+	VendingMachine = "Electronics",
+	ServerRack = "Electronics",
+	Safe = "Cabinets",
+	Toolbox = "Workshop",
+	FuelTank = "Workshop",
+	CashRegister = "Electronics",
+	Suitcase = "Travel",
+	FishingCooler = "Travel",
+	AbandonedBackpack = "Travel",
+	CarTrunk = "SalvageCar",
+	ATM = "Street",
+	Mailbox = "Street",
+	Dumpster = "Street",
+	RecyclingContainer = "Street",
+	ShoppingCart = "Street",
+	PharmacyCabinet = "Interiors",
+	SchoolLocker = "Interiors",
+	WashingMachine = "Interiors",
+	ElectricalPanel = "Interiors",
+	OfficeFilingCabinet = "Interiors",
+	HotelMinibar = "Interiors",
+	MorgueDrawer = "Interiors",
+	MilitaryDuffelBag = "Expedition",
+	Tent = "Expedition",
+	AbandonedDrone = "Expedition",
+	SuitcaseTrolley = "Expedition",
+	CargoContainer = "Freight",
+	DeliveryVan = "Freight",
+	LooseFloorboards = "Secrets",
+	FalseBottom = "Secrets",
+	VentDuct = "Secrets",
+	CrackedWall = "Secrets",
+}
+names.Airdrop = "Airdrop Box"
+names.WeaponLocker = "Weapon Locker"
+names.AmmoLocker = "Ammo Locker"
+names.Drawers = "Drawers"
+names.Trashcan = "Trashcan"
+names.MedicalCabinet = "Medical Cabinet"
+names.Refrigerator = "Refrigerator"
+names.VendingMachine = "Vending Machine"
+names.ServerRack = "Server Rack"
+names.Safe = "Safe"
+names.Toolbox = "Toolbox"
+names.FuelTank = "Fuel Tank"
+names.CashRegister = "Cash Register"
+names.Suitcase = "Suitcase"
+names.FishingCooler = "Fishing Cooler"
+names.AbandonedBackpack = "Abandoned Backpack"
+names.CarTrunk = "Car Trunk"
+names.ATM = "ATM"
+names.Mailbox = "Mailbox"
+names.Dumpster = "Dumpster"
+names.RecyclingContainer = "Recycling Container"
+names.ShoppingCart = "Shopping Cart"
+names.PharmacyCabinet = "Pharmacy Cabinet"
+names.SchoolLocker = "School Locker"
+names.WashingMachine = "Washing Machine"
+names.ElectricalPanel = "Electrical Panel"
+names.OfficeFilingCabinet = "Office Filing Cabinet"
+names.HotelMinibar = "Hotel Minibar"
+names.MorgueDrawer = "Morgue Drawer"
+names.MilitaryDuffelBag = "Military Duffel Bag"
+names.Tent = "Tent"
+names.AbandonedDrone = "Abandoned Drone"
+names.SuitcaseTrolley = "Suitcase Trolley"
+names.CargoContainer = "Cargo Container"
+names.DeliveryVan = "Delivery Van"
+names.LooseFloorboards = "Loose Floorboards"
+names.FalseBottom = "False Bottom"
+names.VentDuct = "Vent Duct"
+names.CrackedWall = "Cracked Wall"
+
+function FieldBoxes.ModelName(kind)
+	return builders[kind] and kind ~= "Airdrop" and kind or kind .. "Box"
 end
 
 function FieldBoxes.Build(kind)
 	assert(names[kind], "Unknown case")
+	if builders[kind] then
+		local model = require(Art:WaitForChild(builders[kind]))(kind)
+		model.Name = FieldBoxes.ModelName(kind)
+		return model
+	end
 	local ammo = kind == "Ammo"
 	local olive = ammo and rgb(80, 89, 58) or rgb(104, 124, 93)
 	local edge = ammo and rgb(111, 118, 77) or rgb(137, 153, 113)
@@ -44,20 +114,6 @@ function FieldBoxes.Build(kind)
 	local lid = Instance.new("Model")
 	lid.Name = "Lid"
 	lid.Parent = box
-
-	local function block(parent, name, size, position, color, material, rotation)
-		local part = Instance.new("Part")
-		part.Name = name
-		part.Size = size
-		part.CFrame = cf(position) * (rotation or CFrame.identity)
-		part.Anchored = true
-		part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
-		part.TopSurface, part.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-		part.Color = color
-		part.Material = material or metal
-		part.Parent = parent
-		return part
-	end
 
 	local hit = block(box, "Hitbox", v(5.12, 1.96, 2.55), v(0, 0.98, 0), shadow)
 	hit.Transparency, hit.CanCollide, hit.CanQuery = 1, true, true
@@ -151,7 +207,7 @@ end
 
 function FieldBoxes.New(kind)
 	local folder = ReplicatedStorage:FindFirstChild("FieldBoxes")
-	local source = folder and folder:FindFirstChild(kind .. "Box")
+	local source = folder and folder:FindFirstChild(FieldBoxes.ModelName(kind))
 	return source and source:Clone() or FieldBoxes.Build(kind)
 end
 

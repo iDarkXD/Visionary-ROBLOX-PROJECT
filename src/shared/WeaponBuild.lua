@@ -22,6 +22,8 @@
 		WeaponBuild.GetAttack(entry)                  -> its attack, with what it has
 		WeaponBuild.GetLoaded(entry)                  -> the shots in it, or nil if it does not shoot
 		WeaponBuild.GetArmor(entry), GetPockets(entry), GetHolds(entry)   -- Of gear.
+	Both the attack and the armor and weight that gear holds depend on its tier too (see
+	ItemCatalog.TierShare).
 		WeaponBuild.LookKey(entry)                    -> a text that changes when its look does
 		WeaponBuild.Read(itemId, saved)               -> the build that was saved, if it makes sense
 ]]
@@ -475,15 +477,32 @@ function WeaponBuild.LookKey(entry)
 	return keyOf(WeaponBuild.Of(entry), false)
 end
 
+-- Below its last tier, a weapon hurts less, and its shots spread and kick more (see
+-- ItemCatalog.TierShare).
+local function atTier(attack, share)
+	if share < 1 then
+		attack.damage = attack.damage and attack.damage * share
+		attack.spread = attack.spread and attack.spread / share
+		attack.recoil = attack.recoil and attack.recoil / share
+	end
+	return attack
+end
+
 local attacks = {} -- [id and key] = attack
 function WeaponBuild.GetAttack(entry)
 	local item = ITEMS[entry.id]
 	local base = item and item.attack
+	local share = base and ItemCatalog.TierShare(entry) or 1
+	if base and not isWeapon(entry.id) and share < 1 then
+		local key = entry.id .. "|tier" .. ItemCatalog.TierOf(entry)
+		attacks[key] = attacks[key] or table.freeze(atTier(table.clone(base), share))
+		return attacks[key]
+	end
 	if not base or not isWeapon(entry.id) then
 		return base
 	end
 	local build = WeaponBuild.Of(entry)
-	local key = entry.id .. "|" .. keyOf(build, true)
+	local key = entry.id .. "|" .. keyOf(build, true) .. "|" .. ItemCatalog.TierOf(entry)
 	if attacks[key] then
 		return attacks[key]
 	end
@@ -515,6 +534,7 @@ function WeaponBuild.GetAttack(entry)
 			end
 		end
 	end
+	atTier(attack, share)
 	for _, field in ipairs({ "damage", "seconds", "reach", "reload", "spread", "recoil" }) do
 		attack[field] = attack[field] and round(attack[field])
 	end
@@ -538,8 +558,11 @@ local function gearSum(entry, field)
 	return total
 end
 
+-- Below its last tier, gear protects less, and holds less weight (see ItemCatalog.TierShare).
 function WeaponBuild.GetArmor(entry)
-	return gearSum(entry, "armor")
+	local item = ITEMS[entry.id]
+	local own = item and item.armor or 0
+	return gearSum(entry, "armor") - own + math.round(own * ItemCatalog.TierShare(entry))
 end
 
 function WeaponBuild.GetPockets(entry)
@@ -548,7 +571,8 @@ end
 
 function WeaponBuild.GetHolds(entry)
 	local item = ITEMS[entry.id]
-	return (item and item.holds or 0) + (WeaponBuild.GetPockets(entry) - (item and item.pockets or 0)) * GearCatalog.GRAMS_PER_POCKET
+	return math.round((item and item.holds or 0) * ItemCatalog.TierShare(entry))
+		+ (WeaponBuild.GetPockets(entry) - (item and item.pockets or 0)) * GearCatalog.GRAMS_PER_POCKET
 end
 
 ------------------------------------------------------------------------------- Saving

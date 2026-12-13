@@ -163,12 +163,27 @@ end
 -- player: who opens it. Returns a list of { id, rarity?, amount? }.
 function LootTable.Roll(crateRarity, player, boxKind)
 	local range = COUNTS[crateRarity]
-	if boxKind == "Supply" or boxKind == "Ammo" then
+	if boxKind == "WeaponLocker" then
+		local loot = { { id = pick(weapons), rarity = crateRarity } }
+		for i = 2, random:NextInteger(range[1], range[2]) + Perks.Of(player, "Thorough") do
+			table.insert(loot, rollSupplies(i == 2 and "Ammo" or "Attachments"))
+		end
+		return loot
+	elseif boxKind == "Drawers" or boxKind == "Trashcan" then
+		local kinds = boxKind == "Drawers" and { "Supplies", "Medical", "Materials" } or { "Materials", "Supplies" }
+		local count = boxKind == "Drawers" and random:NextInteger(2, 3) or random:NextInteger(1, 2)
+		local loot = {}
+		for i = 1, count + Perks.Of(player, "Thorough") do
+			table.insert(loot, rollSupplies(kinds[(i - 1) % #kinds + 1]))
+		end
+		return loot
+	end
+	if boxKind == "Supply" or boxKind == "Ammo" or boxKind == "AmmoLocker" then
 		local loot = {}
 		local count = random:NextInteger(range[1], range[2]) + Perks.Of(player, "Thorough")
 		local kinds = { "Supplies", "Medical", "Materials" }
 		for i = 1, count do
-			table.insert(loot, rollSupplies(boxKind == "Ammo" and "Ammo" or kinds[(i - 1) % #kinds + 1]))
+			table.insert(loot, rollSupplies(boxKind == "Supply" and kinds[(i - 1) % #kinds + 1] or "Ammo"))
 		end
 		return loot
 	end
