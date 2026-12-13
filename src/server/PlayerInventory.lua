@@ -487,6 +487,21 @@ function PlayerInventory.SetBuild(player, container, slot, itemId, build)
 	return true
 end
 
+-- Takes a weapon or a piece of gear that the player carries or wears to that tier (see
+-- ItemCatalog.TierOf). Returns whether it did.
+function PlayerInventory.SetTier(player, container, slot, itemId, tier)
+	local inventory = inventories[player]
+	local old = PlayerInventory.GetCarried(player, container, slot, itemId)
+	if not old or not ItemCatalog.HasTiers(itemId) or tier < 1 or tier > ItemCatalog.MostTier(itemId) then
+		return false
+	end
+	local new = table.clone(old) -- Another table, as in SetBuild.
+	new.tier = tier > 1 and tier or nil
+	Slots.readSpot(inventory, container, slot).contents[slot] = new
+	send(player)
+	return true
+end
+
 -- currency: the id of one (see Currencies).
 function PlayerInventory.GetMoney(player, currency)
 	local inventory = inventories[player]

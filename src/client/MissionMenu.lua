@@ -42,7 +42,7 @@ local function rewardOf(mission)
 	for _, entry in ipairs(mission.items or {}) do
 		local name = ItemCatalog.ITEMS[entry.id].name
 		if entry.rarity then
-			name = entry.rarity .. " " .. name
+			name = ItemCatalog.TierName(entry) .. " " .. name
 		end
 		table.insert(rewards, (entry.amount or 1) > 1 and name .. " x" .. entry.amount or name)
 	end

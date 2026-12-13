@@ -2,8 +2,9 @@
 	Aiming (ModuleScript, client only)
 
 	Aiming down the sights of the weapon in the hand, while its key is down (see Inputs); on touch
-	screens, its button starts and stops. Things are seen nearer, the mouse turns slower, the player
+	screens, its button starts and stops. It takes the `aimTime` of the weapon (see WeaponCatalog). Things are seen nearer, the mouse turns slower, the player
 	walks slower and the shots spread less. Weapons with a scope cover the rest of the screen.
+	How fast the mouse turns is what the player chose (see Sensitivity), over the zoom.
 
 		Aiming.Start(CameraController, isInControl)
 		Aiming.GetAmount() -> from 0, not aiming, to 1
@@ -24,13 +25,15 @@ local CameraFeel = require(script.Parent:WaitForChild("CameraFeel"))
 local Inputs = require(script.Parent:WaitForChild("Inputs"))
 local InventoryClient = require(script.Parent:WaitForChild("InventoryClient"))
 local Movement = require(script.Parent:WaitForChild("Movement"))
+local Sensitivity = require(script.Parent:WaitForChild("Sensitivity"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 
 local create = UiKit.create
 
 local Aiming = {}
 
-local RESPONSE = 16 -- How fast it goes from one to the other.
+local RESPONSE = 16 -- How fast it goes from one to the other, with what has no `aimTime` (see WeaponCatalog)...
+local AIMED_SHARE = 0.95 -- ...which is the time it takes to get this far.
 local SCOPED = 0.9 -- From how much of it the scope is in front of the eye.
 local SCOPE_SIZE = 0.92 -- Share of the height of the screen.
 local BLACK = Color3.new()
@@ -45,7 +48,6 @@ local amount = 0
 local weapon -- The `attack` of what it aims with, until it has stopped aiming.
 local toggled = false
 local wasAiming = false
-local sensitivity -- The player's own, while it is changed.
 
 -- The `attack` of what is in the hand if the player can aim with it now, or nil.
 local function aimable()
@@ -108,12 +110,9 @@ local function newScope()
 end
 
 local function setSensitivity(zoom)
-	if zoom > 1.001 then
-		sensitivity = sensitivity or UserInputService.MouseDeltaSensitivity
-		UserInputService.MouseDeltaSensitivity = sensitivity / zoom
-	elseif sensitivity then
-		UserInputService.MouseDeltaSensitivity = sensitivity
-		sensitivity = nil
+	local wanted = Sensitivity.Of(amount) / zoom
+	if math.abs(UserInputService.MouseDeltaSensitivity - wanted) > 1e-4 then
+		UserInputService.MouseDeltaSensitivity = wanted
 	end
 end
 
@@ -125,7 +124,8 @@ local function update(deltaTime)
 	elseif not now then
 		toggled = false
 	end
-	amount += ((isAiming and 1 or 0) - amount) * (1 - math.exp(-RESPONSE * deltaTime))
+	local rate = weapon and weapon.aimTime and -math.log(1 - AIMED_SHARE) / weapon.aimTime or RESPONSE
+	amount += ((isAiming and 1 or 0) - amount) * (1 - math.exp(-rate * deltaTime))
 	if math.abs(amount - (isAiming and 1 or 0)) < 0.002 then
 		amount = isAiming and 1 or 0
 	end

@@ -9,11 +9,14 @@
 	It has what any page of the InventoryMenu has (see there), and besides:
 		page:Reveal(container)  -- So that it is seen.
 		page:QuickMove(button)  -- What is in that slot, if it is the one of a slot.
+		page:DropPointed(button?) -- Drops what is in that slot, or under the mouse, or selected.
 ]]
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
@@ -21,6 +24,7 @@ local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local CharacterPreview = require(script.Parent:WaitForChild("CharacterPreview"))
 local InventoryClient = require(script.Parent:WaitForChild("InventoryClient"))
 local ItemCard = require(script.Parent:WaitForChild("ItemCard"))
+local Inputs = require(script.Parent:WaitForChild("Inputs"))
 local ItemSlot = require(script.Parent:WaitForChild("ItemSlot"))
 local Movement = require(script.Parent:WaitForChild("Movement"))
 local SlotBoard = require(script.Parent:WaitForChild("SlotBoard"))
@@ -33,7 +37,7 @@ local InventoryPage = {}
 InventoryPage.__index = InventoryPage
 
 InventoryPage.HELP = {
-	[Enum.PreferredInput.KeyboardAndMouse] = "Drag to move  ·  Drag to Vicinity to drop  ·  Right click to equip, put away or take",
+	[Enum.PreferredInput.KeyboardAndMouse] = "Drag to move  ·  G or drag to Vicinity to drop  ·  Right click to equip, put away or take",
 	[Enum.PreferredInput.Gamepad] = "Select an item and press X to equip, put away or take",
 	[Enum.PreferredInput.Touch] = "Hold to drag  ·  Drag to Vicinity to drop  ·  Double tap to equip, put away or take",
 }
@@ -443,6 +447,16 @@ function InventoryPage:QuickMove(button)
 	local spot = self.board:SpotOf(button)
 	if spot then
 		self.board:Quick(spot)
+	end
+end
+
+function InventoryPage:DropPointed(button)
+	local inset = GuiService:GetGuiInset()
+	local spot = button and self.board:SpotOf(button)
+		or not Inputs.IsGamepad() and self.board:SpotAt(UserInputService:GetMouseLocation() - inset)
+		or self.board.selected
+	if spot and self.board:EntryAt(spot) and self:_canDrop(spot) then
+		self:_drop(spot)
 	end
 end
 

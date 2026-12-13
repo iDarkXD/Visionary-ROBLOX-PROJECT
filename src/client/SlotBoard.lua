@@ -112,6 +112,13 @@ function SlotBoard:_find(test)
 	return nil
 end
 
+-- The one at that point of the screen (as the Position of an InputObject), if any.
+function SlotBoard:SpotAt(position)
+	return self:_find(function(slot)
+		return isSeenAt(slot.frame, position)
+	end)
+end
+
 function SlotBoard:SpotOf(button)
 	return self:_find(function(slot)
 		return slot.frame == button

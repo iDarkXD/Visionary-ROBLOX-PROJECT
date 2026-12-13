@@ -28,6 +28,9 @@ local NONE = {}
 local exists = {}
 for _, class in ipairs(SkillCatalog.CLASSES) do
 	for _, skill in ipairs(class.skills) do
+		if not skill.perk then
+			continue -- The Sign.
+		end
 		assert(exists[skill.perk] == nil or exists[skill.perk] == class, "Perks: two classes have a " .. skill.perk)
 		exists[skill.perk] = class
 	end
@@ -48,7 +51,7 @@ local function valuesOf(player)
 		local info, learned = SkillCatalog.ClassOf(class), SkillCatalog.StateOf(player).learned
 		-- In order: the second one of a skill takes the place of the first one.
 		for _, skill in ipairs(info and info.skills or {}) do
-			if learned[skill.place] then
+			if learned[skill.place] and skill.perk then
 				data.values[skill.perk] = skill.value
 			end
 		end

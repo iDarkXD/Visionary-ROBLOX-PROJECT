@@ -192,7 +192,8 @@ function SkillTree:_showDetails()
 	details.level.Text = "Requires branch level " .. skill.level
 	details.level.TextColor3 = level >= skill.level and MET or UiKit.WARNING
 	local isLearned = state.class == class.name and state.learned[skill.place] == true
-	details.cost.Text = isLearned and "" or ("Costs %d of your %d points"):format(skill.cost, math.max(0, SkillCatalog.PointsLeft(state, class)))
+	details.cost.Text = isLearned and "" or skill.cost == 0 and "Free"
+		or ("Costs %d of your %d points"):format(skill.cost, math.max(0, SkillCatalog.PointsLeft(state, class)))
 	local needs = #skill.needs
 	details.after.Text = needs == 0 and "" or needs == 1 and "After " .. skill.needs[1].name or "After all the others"
 

@@ -25,6 +25,9 @@ local function readEntry(saved)
 		amount = item.stack and math.clamp(amount, 1, item.stack * (item.category == MEDICAL and MOST_SKILL or 1)) or nil,
 		build = WeaponBuild.Read(id, saved.build),
 	}
+	if ItemCatalog.HasTiers(id) and type(saved.tier) == "number" and saved.tier > 1 then
+		entry.tier = math.min(math.floor(saved.tier), ItemCatalog.MostTier(id))
+	end
 	local attack = ItemCatalog.GetAttack(entry)
 	local magazine = attack and attack.magazine
 	local loaded = type(saved.loaded) == "number" and math.floor(saved.loaded) or magazine

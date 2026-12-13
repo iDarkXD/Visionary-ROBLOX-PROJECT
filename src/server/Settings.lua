@@ -12,7 +12,15 @@ local PlayerInventory = require(script.Parent.PlayerInventory)
 
 local Settings = {}
 
-local TYPES = { LowGraphics = "boolean" } -- What can be chosen.
+local TYPES = { LowGraphics = "boolean", LookSensitivity = "number", AimSensitivity = "number" } -- What can be chosen...
+local LEAST, MOST = 0.1, 3 -- ...and, of numbers, between what (see Sensitivity, on the client).
+
+local function isValid(name, value)
+	if type(value) ~= TYPES[name] then
+		return false
+	end
+	return type(value) ~= "number" or value >= LEAST and value <= MOST -- Not NaN either.
+end
 
 -- { [name] = value }, or nil if it is not loaded.
 local function dataOf(player)
@@ -22,8 +30,8 @@ local function dataOf(player)
 	end
 	local saved = type(record.settings) == "table" and record.settings or {}
 	local data = {}
-	for name, kind in pairs(TYPES) do
-		if type(saved[name]) == kind then
+	for name in pairs(TYPES) do
+		if isValid(name, saved[name]) then
 			data[name] = saved[name]
 		end
 	end
@@ -39,7 +47,7 @@ local function onPlayerAdded(player)
 end
 
 local function save(player, name, value)
-	if type(name) ~= "string" or TYPES[name] == nil or type(value) ~= TYPES[name] then
+	if type(name) ~= "string" or TYPES[name] == nil or not isValid(name, value) then
 		return
 	end
 	PlayerInventory.WaitUntilLoaded(player)

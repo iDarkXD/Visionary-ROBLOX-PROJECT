@@ -59,7 +59,7 @@ function ItemSlot.New(parent)
 end
 
 function ItemSlot:SetEntry(entry)
-	local key = entry and entry.id .. "/" .. (entry.rarity or "") .. "/" .. WeaponBuild.LookKey(entry)
+	local key = entry and entry.id .. "/" .. (entry.rarity or "") .. "/" .. ItemCatalog.TierOf(entry) .. "/" .. WeaponBuild.LookKey(entry)
 	if key ~= self.key then
 		self.key = key
 		if self.content then
@@ -175,7 +175,7 @@ end
 
 function ItemSlot:_showItem(entry)
 	local item = ItemCatalog.ITEMS[entry.id]
-	local rarity = ItemCatalog.RARITIES[entry.rarity or item.rarity]
+	local _, rarity = ItemCatalog.TierRarity(entry)
 	local color, accent = rarity.color, rarity.accent
 	local content = create("Frame", self.frame, {
 		Name = "Item",

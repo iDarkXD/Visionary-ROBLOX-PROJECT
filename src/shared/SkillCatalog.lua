@@ -31,12 +31,14 @@
 	Their state is in attributes of the player: "Class", "Skills" and, for each class, BRANCH_XP and its name
 	(see Skills).
 
-	All the classes have the same shape. From the middle outwards:
+	All the classes have the same shape. First of all, the Sign of the class (its emblem, which does
+	nothing by itself: learning it, for free, is what makes them of that class). After it, from the
+	middle outwards:
 
 		Left -> LeftOuter1 -> LeftOuter2      Core1 -> Core2      Right -> RightOuter1 -> RightOuter2
 		     -> LeftInner1 -> LeftInner2                                -> RightInner1 -> RightInner2
 
-	And all of them lead to the last one, Crown, which needs all the others.
+	And all of them lead to the last one, Crown, which needs all the others. The Sign has no `perk`.
 
 	TODO: decision pending. The numbers are a first proposal for the team to balance.
 ]]
@@ -52,10 +54,11 @@ local XP_PER_LEVEL = 100
 
 -- Each place, the skill of the class that goes there (the same one twice means that it gets better),
 -- the least level (of the branch) and the points it takes, and the place that comes before.
+SkillCatalog.SIGN = "Sign" -- Its place.
 local PLACES = {
-	{ place = "Left", skill = "Left", level = 1, cost = 1 },
-	{ place = "Right", skill = "Right", level = 1, cost = 1 },
-	{ place = "Core1", skill = "Core", level = 1, cost = 1 },
+	{ place = "Left", skill = "Left", level = 1, cost = 1, after = SkillCatalog.SIGN },
+	{ place = "Right", skill = "Right", level = 1, cost = 1, after = SkillCatalog.SIGN },
+	{ place = "Core1", skill = "Core", level = 1, cost = 1, after = SkillCatalog.SIGN },
 	{ place = "LeftOuter1", skill = "LeftOuter", level = 4, cost = 1, after = "Left" },
 	{ place = "LeftInner1", skill = "LeftInner", level = 4, cost = 1, after = "Left" },
 	{ place = "RightInner1", skill = "RightInner", level = 4, cost = 1, after = "Right" },
@@ -73,7 +76,17 @@ local SECOND = " II"
 -- it is written where the description says %d. Of the ones that get better there are two, and there may
 -- be two descriptions too.
 local function newClass(name, role, color, emblemSides, emblemTurn, skills)
-	local list, byPlace = {}, {}
+	local sign = {
+		place = SkillCatalog.SIGN,
+		isSign = true,
+		name = "Sign of the " .. name,
+		icon = "✦",
+		description = ("Take the sign of the %ss, and their skills can be learnt."):format(name),
+		level = 1,
+		cost = 0,
+		needs = {},
+	}
+	local list, byPlace = { sign }, { [sign.place] = sign }
 	for _, info in ipairs(PLACES) do
 		local skill = skills[info.skill]
 		local tier = info.place:sub(-1) == "2" and 2 or 1

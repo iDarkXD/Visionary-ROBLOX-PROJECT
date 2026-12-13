@@ -171,7 +171,8 @@ end
 -- Closed, there is something to do with it that takes a while; open, what is inside is seen.
 local function updatePrompt(crate)
 	local isOpen = crate.openedAt ~= nil
-	crate.prompt.ActionText = isOpen and "Loot" or crate.isBag and "Search" or "Break open"
+	local search = crate.isBag or crate.boxKind == "Trashcan" or crate.boxKind == "Drawers"
+	crate.prompt.ActionText = isOpen and "Loot" or search and "Search" or "Break open"
 	crate.prompt.HoldDuration = isOpen and 0 or crate.seconds
 	crate.prompt.Enabled = not isOpen or crate.contents ~= nil
 end
@@ -333,7 +334,7 @@ local function add(chest, options)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Style = Enum.ProximityPromptStyle.Custom -- Shown by HoldPrompt.
 	prompt.ObjectText = crate.title
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.KeyboardKeyCode = Enum.KeyCode.F
 	prompt.MaxActivationDistance = REACH
 	prompt.RequiresLineOfSight = false
 	crate.prompt = prompt

@@ -21,6 +21,8 @@
 		Movement.GetBurden()  -> "Heavy" or "Stuck", for what they carry, or nil
 		Movement.IsThrown()   -> whether they are sliding or diving, rather than on their feet
 		Movement.SetAiming(aiming)  -- Meanwhile, slowly and without running (see Aiming).
+		Movement.SetLeaning(leaning)  -- Meanwhile, without running (see Peek).
+	What the player holds makes them slower, by its `mobility` (see WeaponCatalog).
 		Movement.Push(velocity)     -- Something throws the player.
 ]]
 
@@ -29,6 +31,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local HeldItem = require(Shared:WaitForChild("HeldItem"))
 local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local Perks = require(Shared:WaitForChild("Perks"))
@@ -67,10 +70,10 @@ local DIVE_MIN_SECONDS, DIVE_MAX_SECONDS = 0.25, 1.2
 local SKID_SPEED, SKID_BRAKE, SKID_END_SPEED = 30, 60, 5 -- On their belly, after a dive.
 local CRASH_SECONDS, CRASH_SHARE = 0.12, 0.3 -- Going slower than that share of what they should, they have hit something.
 
--- TODO: decision pending (stamina balance).
 local MAX_STAMINA = 100
-local RUN_COST = 12 -- Per second.
-local SLIDE_COST, DIVE_COST = 15, 20
+local RUN_SECONDS = 180 -- What a full bar lasts running, without skills or traits.
+local RUN_COST = MAX_STAMINA / RUN_SECONDS -- Per second.
+local SLIDE_COST, DIVE_COST = 6, 12
 local RECOVERY = 18 -- Per second...
 local RECOVERY_DELAY = 0.8 -- ...after these seconds without spending any.
 local RECOVERED = 20 -- After running out, what it takes to run again.
@@ -89,6 +92,7 @@ local lastSpent = 0
 local exhausted = false
 local running = false
 local aiming = false
+local leaning = false
 local burden -- See Movement.GetBurden.
 local runToggled = false -- Without a keyboard, the button does not have to be held.
 local sentLook, sentLookAt = 0, 0
@@ -333,9 +337,18 @@ local function updateStuck()
 	end
 end
 
+-- Of what is in the hands, if it says.
+local function heldMobility()
+	local held = HeldItem.Of(own.character)
+	local state = held and InventoryClient.Get()
+	local entry = state and state.Hotbar[player:GetAttribute("HeldSlot") or 0]
+	local attack = entry and entry.id == held:GetAttribute("ItemId") and ItemCatalog.GetAttack(entry)
+	return math.min(attack and attack.mobility or 1, 1)
+end
+
 -- Times the normal one.
 local function speedOf(stance)
-	local speed = STANCES[stance].speed
+	local speed = STANCES[stance].speed * heldMobility()
 	if running then
 		speed *= RUN_SPEED * (1 + Perks.Share(player, "Fleet") + TraitCatalog.Share(player, "Speed"))
 	end
@@ -367,7 +380,7 @@ local function updateOwn(deltaTime, blend)
 	if exhausted or not isMoving() then
 		runToggled = false
 	end
-	running = own.stance == STAND and not exhausted and not aiming and burden ~= "Stuck" and isMoving() and wantsToRun()
+	running = own.stance == STAND and not exhausted and not aiming and not leaning and burden ~= "Stuck" and isMoving() and wantsToRun()
 	if running then
 		spend(RUN_COST * deltaTime)
 	elseif os.clock() - lastSpent > RECOVERY_DELAY then
@@ -438,6 +451,10 @@ end
 
 function Movement.SetAiming(isAiming)
 	aiming = isAiming
+end
+
+function Movement.SetLeaning(isLeaning)
+	leaning = isLeaning
 end
 
 function Movement.Push(velocity)

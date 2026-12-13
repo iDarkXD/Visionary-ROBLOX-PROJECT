@@ -106,9 +106,22 @@ function InventoryLayout.GetWeight(contents)
 	return total
 end
 
--- And what the player carries altogether: what they wear too.
+-- And what the player carries altogether: what they wear too. What they wear, and the weapons in
+-- the slots for them in the Hotbar, weigh EQUIPPED_SHARE of what they do in a pocket.
+-- TODO: decision pending (balance of the weights).
+InventoryLayout.EQUIPPED_SHARE = 0.5
 function InventoryLayout.GetTotalWeight(inventory)
-	local total = InventoryLayout.GetWeight(inventory.Equipment) + InventoryLayout.GetWeight(inventory.Hotbar)
+	local equipped = InventoryLayout.GetWeight(inventory.Equipment)
+	local quick = 0
+	for slot, entry in ipairs(inventory.Hotbar) do
+		local weight = entry and ItemCatalog.GetWeight(entry) or 0
+		if InventoryLayout.HOTBAR[slot] == ANY then
+			quick += weight
+		else
+			equipped += weight
+		end
+	end
+	local total = equipped * InventoryLayout.EQUIPPED_SHARE + quick
 	for _, container in ipairs(InventoryLayout.STORAGE) do
 		total += InventoryLayout.GetWeight(inventory[container])
 	end

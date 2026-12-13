@@ -71,7 +71,7 @@ function Townsfolk.Add(tag, info, onTalk)
 		prompt.Style = Enum.ProximityPromptStyle.Custom -- Shown by HoldPrompt.
 		prompt.ObjectText = info.title
 		prompt.ActionText = info.action
-		prompt.KeyboardKeyCode = Enum.KeyCode.E
+		prompt.KeyboardKeyCode = Enum.KeyCode.F
 		prompt.MaxActivationDistance = REACH
 		prompt.RequiresLineOfSight = false
 		prompt.Triggered:Connect(function(player)

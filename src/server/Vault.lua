@@ -51,7 +51,7 @@ local function add(model)
 	prompt.Style = Enum.ProximityPromptStyle.Custom -- Shown by HoldPrompt.
 	prompt.ObjectText = "Vault"
 	prompt.ActionText = "Open"
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.KeyboardKeyCode = Enum.KeyCode.F
 	prompt.HoldDuration = HOLD_SECONDS
 	prompt.MaxActivationDistance = REACH
 	prompt.RequiresLineOfSight = false
