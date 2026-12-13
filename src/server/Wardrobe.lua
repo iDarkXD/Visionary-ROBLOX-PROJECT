@@ -22,7 +22,7 @@ local Wardrobe = {}
 local MODEL_NAME = "Worn"
 -- What is seen where nothing is worn: the body under it is bare. Only a look, not items.
 local DEFAULTS = { Shirt = "MinimalTee", Pants = "MinimalTrousers", Boots = "Sneakers" }
--- Where the weapons of each slot of the hotbar go. With a backpack on, beside it.
+-- Where the weapons of each slot of the hotbar go. With a backpack on, across its back.
 local STOWED = { "Back1", "Back2", "Thigh", "Hip" }
 local STOWED_WITH_PACK = { "Pack1", "Pack2", "Thigh", "Hip" }
 
@@ -73,17 +73,46 @@ local function refresh(player)
 			model:Destroy()
 		end
 	end
-	for name, thing in pairs(list) do
-		if not worn:FindFirstChild(name) then
-			local model = thing.place and WornModels.Stow(thing.id, thing.place, thing.build)
-				or WornModels.Wear(thing.id, thing.look == "Vest")
-			if model then
-				model.Name = name
-				model:SetAttribute("ItemId", thing.id)
-				model:SetAttribute("Look", thing.look)
-				WornModels.Attach(model, character)
-				model.Parent = worn
+	local function mount(name, rear)
+		local thing = list[name]
+		if not thing then return rear end
+		local model = worn:FindFirstChild(name)
+		if model and rear and model:GetAttribute("MountedAt") ~= rear then
+			model:Destroy()
+			model = nil
+		end
+		if not model then
+			if thing.place then
+				model = WornModels.Stow(thing.id, thing.place, thing.build, rear)
+			else
+				model = WornModels.Wear(thing.id, thing.look == "Vest")
 			end
+			if not model then return rear end
+			model.Name = name
+			model:SetAttribute("ItemId", thing.id)
+			model:SetAttribute("Look", thing.look)
+			if rear then
+				model:SetAttribute("MountedAt", rear)
+				if not thing.place then
+					model:SetAttribute("Rear", WornModels.Rear(model))
+				end
+			end
+			WornModels.Attach(model, character)
+			model.Parent = worn
+		end
+		if rear then return math.max(rear, model:GetAttribute("Rear") or rear) end
+	end
+
+	-- Cache depths in rest space before welding. Removing the inner layer
+	-- moves the remaining model back against the torso, even in mid-animation.
+	local rear = mount("Vest", 0.55)
+	rear = mount("Backpack", rear)
+	local slots = list.Backpack and STOWED_WITH_PACK or STOWED
+	rear = mount(slots[1], rear)
+	mount(slots[2], rear)
+	for name, thing in pairs(list) do
+		if name ~= "Vest" and name ~= "Backpack" and name ~= slots[1] and name ~= slots[2] then
+			mount(name)
 		end
 	end
 end

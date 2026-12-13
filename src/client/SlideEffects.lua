@@ -14,6 +14,7 @@ local CameraFeel = require(script.Parent:WaitForChild("CameraFeel"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local Movement = require(script.Parent:WaitForChild("Movement"))
 
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local SlideEffects = {}
 
 local RANGE = 150 -- Studs from the camera.
@@ -91,7 +92,7 @@ local function update()
 		end
 		local velocity = root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
 		local scraping = (stance == "Slide" or stance == "Prone") and velocity.Magnitude > DUST_SPEED
-		muteSteps(state, root, scraping or stance == "Dive")
+		muteSteps(state, root, Sfx.StepsReady() or scraping or stance == "Dive")
 		if scraping and os.clock() - state.dustAt > DUST_SECONDS then
 			state.dustAt = os.clock()
 			local ground = groundUnder(character, root)

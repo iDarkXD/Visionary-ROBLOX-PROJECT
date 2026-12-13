@@ -22,6 +22,7 @@ local Drops = require(script.Parent.Drops)
 local PlayerInventory = require(script.Parent.PlayerInventory)
 local Townsfolk = require(script.Parent.Townsfolk)
 
+local MissionProgress = require(script.Parent.Progression.MissionProgress)
 local Missions = {}
 
 local TAG = "Missions"
@@ -38,18 +39,7 @@ local listeners = {}
 
 -- { [id] = progress } of the player, or nil if it is not loaded yet.
 local function missionsOf(player)
-	local record = PlayerInventory.GetRecord(player)
-	if not record then
-		return nil
-	elseif type(record.missions) ~= "table" then
-		record.missions = {}
-	end
-	for id, progress in pairs(record.missions) do
-		if not MissionCatalog.BY_ID[id] or type(progress) ~= "number" then
-			record.missions[id] = nil -- The game has changed.
-		end
-	end
-	return record.missions
+	return MissionProgress.read(PlayerInventory.GetRecord(player))
 end
 
 local function send(player)
@@ -62,17 +52,9 @@ end
 -- Something of that kind has been done by the player.
 local function advance(player, event)
 	local missions = missionsOf(player)
-	local changed = false
-	for id, progress in pairs(missions or {}) do
-		local mission = MissionCatalog.BY_ID[id]
-		if mission.event == event and progress < mission.goal then
-			missions[id] = progress + 1
-			changed = true
-			if missions[id] == mission.goal then
-				PlayerInventory.Notify(player, ("Mission complete: %s. See the captain."):format(mission.name), true)
-			end
-		end
-	end
+	local changed = MissionProgress.advance(missions, event, function(mission)
+		PlayerInventory.Notify(player, ("Mission complete: %s. See the captain."):format(mission.name), true)
+	end)
 	if changed then
 		send(player)
 	end

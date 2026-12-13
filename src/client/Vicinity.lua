@@ -23,6 +23,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
+local FieldBoxes = require(Shared:WaitForChild("FieldBoxes"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local LootChest = require(Shared:WaitForChild("LootChest"))
 local Perks = require(Shared:WaitForChild("Perks"))
@@ -74,6 +75,13 @@ end
 
 -- What its row looks like.
 local function pictureOf(parent, chest, rarity)
+	local kind = chest:GetAttribute("BoxKind")
+	if FieldBoxes.Names[kind] then
+		local preview = FieldBoxes.New(kind)
+		preview:RemoveTag(LootChest.TAG)
+		preview.Lid:RemoveTag("ChestLid")
+		return ItemIcon.OfModel(parent, preview, Vector3.new(-20, 150, 0))
+	end
 	if not chest:GetAttribute("IsBag") then
 		return ItemIcon.OfModel(parent, LootChest.New(rarity.color, rarity.chest), Vector3.new(-20, 150, 0))
 	end

@@ -24,7 +24,8 @@
 
 local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
-local PathfindingService = game:GetService("PathfindingService")
+local Navigation = require(script.Parent.NPC.Navigation)
+local Perception = require(script.Parent.NPC.Perception)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -48,7 +49,7 @@ local Zombies = {}
 
 local TAG = "Zombie"
 local CROWD_DISTANCE, CROWD_PUSH = 4, 3 -- They keep this far from one another, if they can.
-local HIDDEN = { Crouch = 0.5, Prone = 0.35 } -- Times the sight, for who is in those stances.
+
 local REVEALED_SECONDS = 10
 local SHOVE_SECONDS = 0.2
 
@@ -64,10 +65,10 @@ local FALL_SECONDS = 0.7 -- What the body takes to fall: its bag appears after t
 local DROP_DISTANCE = 30 -- ...on the ground, if it is not farther down than this.
 
 local THINK_SECONDS = 0.15
-local PATH_SECONDS = 1
+
 local WANDER_RADIUS = 24
 local WANDER_SECONDS = NumberRange.new(4, 10)
-local EYES = Vector3.new(0, 1.5, 0)
+local EYES = Perception.EYES
 local ZONE_MARGIN = 6 -- Studs.
 local IN_VIEW_DISTANCE, IN_VIEW = 160, 0.2 -- Of a player, and the cosine of the angle from where they face.
 
@@ -317,90 +318,6 @@ end
 
 ------------------------------------------------------------------------------- Thinking
 
-local function canSee(data, root, params)
-	local from = data.root.Position + EYES
-	return workspace:Raycast(from, root.Position - from, params) == nil
-end
-
--- From how far it sees that character: `sight`, or less. Skills make some harder to notice.
-local function noticeDistance(data, character, root, sight)
-	local player = Players:GetPlayerFromCharacter(character)
-	if DayCycle.IsNight() and Perks.Has(player, "Nightmare") and not data.hunters[player] and os.clock() > (revealed[player] or 0) then
-		return 0
-	end
-	local stance = character:GetAttribute("Stance")
-	local distance = sight * (HIDDEN[stance] or 1) * (1 - Perks.Share(player, "Quiet"))
-	if HIDDEN[stance] then
-		distance *= 1 - Perks.Share(player, "Shadow")
-	end
-	if data.root.CFrame.LookVector:Dot(root.Position - data.root.Position) < 0 then
-		distance *= 1 - Perks.Share(player, "Blind Side")
-	end
-	return distance
-end
-
--- The one to go after: the one it was after, or the nearest it sees.
-local function chooseTarget(data, prey, params, now)
-	local position, kind = data.root.Position, data.kind
-	local current = data.target and prey[data.target]
-	local patience = 1 - Perks.Share(current and Players:GetPlayerFromCharacter(data.target), "Lost Trail")
-	if current and (current.Position - position).Magnitude < kind.lose * patience then
-		if canSee(data, current, params) then
-			data.seenAt = now
-		end
-		if now - data.seenAt < kind.loseAfter * patience then
-			return data.target, current
-		end
-	end
-	local sight = DayCycle.IsNight() and kind.nightSight or kind.sight
-	local best, bestRoot, bestDistance
-	for character, root in pairs(prey) do
-		local distance = (root.Position - position).Magnitude
-		if distance < math.min(sight, bestDistance or math.huge) and distance < noticeDistance(data, character, root, sight) and canSee(data, root, params) then
-			best, bestRoot, bestDistance = character, root, distance
-		end
-	end
-	if best then
-		data.seenAt = now
-	end
-	return best, bestRoot
-end
-
-local function findPath(data, goal, now)
-	if data.finding or now - (data.foundAt or 0) < PATH_SECONDS then
-		return
-	end
-	data.finding = true
-	task.spawn(function()
-		local path = PathfindingService:CreatePath({ AgentRadius = data.kind.radius, AgentHeight = data.kind.height, AgentCanJump = true })
-		local ok = pcall(path.ComputeAsync, path, data.root.Position, goal)
-		data.finding, data.foundAt = false, os.clock()
-		if ok and path.Status == Enum.PathStatus.Success then
-			data.path, data.step = path:GetWaypoints(), 2
-		else
-			data.path = nil
-		end
-	end)
-end
-
--- Around the obstacles.
-local function followPath(data, goal, now)
-	findPath(data, goal, now)
-	local waypoint = data.path and data.path[data.step]
-	if not waypoint then
-		data.humanoid:MoveTo(goal)
-		return
-	end
-	local offset = waypoint.Position - data.root.Position
-	if Vector3.new(offset.X, 0, offset.Z).Magnitude < 2.5 then
-		data.step += 1
-	end
-	if waypoint.Action == Enum.PathWaypointAction.Jump then
-		data.humanoid.Jump = true
-	end
-	data.humanoid:MoveTo(waypoint.Position)
-end
-
 local function countUp(model, attribute)
 	model:SetAttribute(attribute, (model:GetAttribute(attribute) or 0) + 1)
 end
@@ -472,7 +389,7 @@ local function chase(model, data, character, root, params, now)
 	local position = data.root.Position
 	local distance = (root.Position - position).Magnitude
 	local toward = flat(root.Position - position)
-	local sees = canSee(data, root, params)
+	local sees = Perception.canSee(data, root, params)
 	local attacks = sees and distance < kind.range
 	humanoid.WalkSpeed = charge(model, data, distance, sees, now) or DayCycle.IsNight() and kind.nightChase or kind.chase
 	humanoid.AutoRotate = not attacks
@@ -488,7 +405,7 @@ local function chase(model, data, character, root, params, now)
 		end
 		humanoid:MoveTo(goal)
 	else
-		followPath(data, root.Position, now)
+		Navigation.followPath(data, root.Position, now)
 	end
 	if attacks and now - data.attackAt > kind.cooldown then
 		data.chargeEnds = 0 -- It got there.
@@ -542,7 +459,7 @@ local function think(model, data, prey, params, now)
 		leaveSafeZone(data)
 		return
 	end
-	local character, root = chooseTarget(data, prey, params, now)
+	local character, root = Perception.chooseTarget(data, prey, params, now, revealed)
 	if character then
 		chase(model, data, character, root, params, now)
 	else

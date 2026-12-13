@@ -41,6 +41,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateTiming = require(Shared:WaitForChild("CrateTiming"))
 local HeldItem = require(Shared:WaitForChild("HeldItem"))
 local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
+local FieldBoxes = require(Shared:WaitForChild("FieldBoxes"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local LootChest = require(Shared:WaitForChild("LootChest"))
 local Perks = require(Shared:WaitForChild("Perks"))
@@ -231,7 +232,7 @@ local function open(crate, player)
 		return
 	end
 	if not crate.contents then
-		fill(crate, LootTable.Roll(crate.rarity, player))
+		fill(crate, LootTable.Roll(crate.rarity, player, crate.boxKind))
 	end
 	crate.openedAt = os.clock()
 	crate.chest:SetAttribute("Open", true)
@@ -305,12 +306,14 @@ local function add(chest, options)
 	end
 
 	count += 1
+	local boxKind = chest:GetAttribute("BoxKind")
 	local crate = {
+		boxKind = boxKind,
 		key = InventoryLayout.CRATE .. count,
 		chest = chest,
 		hitbox = hitbox,
 		rarity = rarity,
-		title = options and options.title or rarity .. " Crate",
+		title = options and options.title or FieldBoxes.Names[boxKind] or rarity .. " Crate",
 		slots = options and options.slots or InventoryLayout.CRATE_SLOTS,
 		isBag = options ~= nil and options.isBag == true,
 		onOpened = options and options.onOpened,

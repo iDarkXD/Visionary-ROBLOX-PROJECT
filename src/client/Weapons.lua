@@ -28,6 +28,7 @@ local BodyAnimator = require(script.Parent:WaitForChild("BodyAnimator"))
 local BodyChoices = require(script.Parent:WaitForChild("BodyChoices"))
 local CameraFeel = require(script.Parent:WaitForChild("CameraFeel"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local HoldPoses = require(script.Parent:WaitForChild("HoldPoses"))
 local HoldPrompt = require(script.Parent:WaitForChild("HoldPrompt"))
 local Inputs = require(script.Parent:WaitForChild("Inputs"))
@@ -164,15 +165,22 @@ end
 
 ------------------------------------------------------------------------------- What is seen and heard
 
-local function showBlood(position, direction)
+local function showBlood(position, direction, attacker)
 	Effects.Dust(position, direction, 7, BLOOD)
-	Effects.Sound("Flesh", position)
+	if not attacker or not Sfx.Play("STAB", position, 60, 0.8, attacker) then
+		Effects.Sound("Flesh", position)
+	end
 end
 
-local function showImpact(hit)
+local function showImpact(hit, attacker, shotId)
 	if bodyOf(hit.Instance) then
-		showBlood(hit.Position, hit.Normal)
+		showBlood(hit.Position, hit.Normal, attacker)
 		return
+	end
+	if attacker then
+		Sfx.Play("MELEE-HITTING-SOLID", hit.Position, 60, 0.8)
+	elseif shotId then
+		Sfx.Impact(shotId, hit.Position, METALS[hit.Material])
 	end
 	local isTerrain = hit.Instance:IsA("Terrain")
 	local color = isTerrain and workspace.Terrain:GetMaterialColor(hit.Material) or hit.Instance.Color
@@ -183,8 +191,12 @@ local function showImpact(hit)
 end
 
 -- blast: the radius of the explosion where the first one hit, if it explodes.
-local function showShot(sound, muzzle, positions, blast)
-	Effects.Sound(sound, muzzle)
+local function showShot(sound, muzzle, positions, blast, id, remote)
+	local item = id and ItemCatalog.ITEMS[id]
+	local suppressed = sound == "Silenced" and not (item and item.attack and item.attack.quiet)
+	if suppressed or not Sfx.Shot(id, muzzle, positions, remote) then
+		Effects.Sound(sound, muzzle)
+	end
 	Effects.Flash(muzzle)
 	for _, position in ipairs(positions) do
 		Effects.Tracer(muzzle, position)
@@ -205,10 +217,12 @@ local function onShot(character, positions, sound, blast)
 	BodyAnimator.Attack(character)
 	local muzzle = muzzleOf(character)
 	if not weapon.ammo then
-		Effects.Sound("Swing", muzzle)
+		if not Sfx.Play("MELEE-SWING", muzzle, 60, 0.8, character) then
+			Effects.Sound("Swing", muzzle)
+		end
 		return
 	end
-	showShot(sound or weapon.sound, muzzle, positions, blast)
+	showShot(sound or weapon.sound, muzzle, positions, blast, held:GetAttribute("ItemId"), true)
 	for _, position in ipairs(positions) do
 		Effects.Sparks(position, muzzle - position, 3)
 	end
@@ -247,15 +261,19 @@ local function shoot(weapon, root)
 	end
 	attackRemote:FireServer(from, hits)
 
-	showShot(weapon.sound, muzzleOf(root.Parent), positions, weapon.blast)
-	for _, hit in ipairs(impacts) do
-		showImpact(hit)
+	local _, entry = heldWeapon()
+	local id = entry and entry.id
+	showShot(weapon.sound, muzzleOf(root.Parent), positions, weapon.blast, id, false)
+	for i, hit in ipairs(impacts) do
+		showImpact(hit, nil, i == 1 and id or nil)
 	end
 	CameraFeel.Kick(recoil, recoil * random:NextNumber(-0.35, 0.35))
 end
 
 local function strike(weapon, root)
-	Effects.Sound("Swing", root.Position)
+	if not Sfx.Play("MELEE-SWING", root.Position, 60, 0.8, root.Parent) then
+		Effects.Sound("Swing", root.Position)
+	end
 	local _, entry = heldWeapon()
 	task.wait(HoldPoses[ItemCatalog.ITEMS[entry.id].hold].attack.hit)
 	if livingRoot() ~= root or heldWeapon() ~= weapon then
@@ -268,9 +286,9 @@ local function strike(weapon, root)
 	local torso = not (hit and bodyOf(hit.Instance)) and zombieAhead(from, direction, reach)
 	if torso then
 		hits = { { position = torso.Position, part = torso } }
-		showBlood(torso.Position - direction, -direction)
+		showBlood(torso.Position - direction, -direction, root.Parent)
 	elseif hit then
-		showImpact(hit)
+		showImpact(hit, root.Parent)
 		CameraFeel.Shake(0.4)
 	end
 	attackRemote:FireServer(from, hits)
@@ -318,7 +336,7 @@ end
 -- What is heard of a character that reloads.
 local function onReloading(character)
 	local since, held = character:GetAttribute("Reloading"), HeldItem.Of(character)
-	if not since or not held then
+	if Sfx.Reload(character, held, since) or not since or not held then
 		return
 	end
 	local move, seconds = HoldPoses.ReloadOf(held:GetAttribute("ItemId"), character)

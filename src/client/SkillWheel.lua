@@ -7,7 +7,7 @@
 
 		local wheel = SkillWheel.New(parent, {
 			whole, near,        -- { center (Vector2), scale }: where the middle goes, and how big it is.
-			onBranch(index),    -- They want to see that branch...
+			Layout.onBranch(index),    -- They want to see that branch...
 			onHover(index?),    -- ...or the pointer is over it, or over none.
 			onNode(node),       -- They choose a skill: { branch (a number), skill, button }.
 			onOutside(),        -- They press where there is nothing, near a branch.
@@ -41,7 +41,7 @@ SkillWheel.RADIUS = 667
 SkillWheel.BRANCH = NumberRange.new(100, 520) -- Where it starts, and where its last skill ends.
 SkillWheel.BRANCH_WIDTH = 280
 
-local FIRST_ANGLE = -math.pi / 2 -- Upwards.
+local Layout = require(script.Parent:WaitForChild("Progression"):WaitForChild("WheelLayout"))
 local ZOOM_SECONDS = 0.8
 local FADE_SPEED = 9
 local DARK, DARKER = 0.45, 0.8 -- How much the rest fade: with one highlighted, and near one.
@@ -55,122 +55,9 @@ local NAME_SIZE = 11
 -- How wide things are.
 local NODE, CROWN, HUB, DOT = 23, 40, 60, 7
 local NODE_GROWTH = 0.35 -- What nodes grow besides, near them, to be easy to press.
--- { along the branch, to its right } of each skill.
-local PLACES = {
-	Left = Vector2.new(244, -48),
-	Right = Vector2.new(244, 48),
-	Core1 = Vector2.new(301, 0),
-	Core2 = Vector2.new(373, 0),
-	LeftOuter1 = Vector2.new(282, -94),
-	LeftOuter2 = Vector2.new(352, -115),
-	LeftInner1 = Vector2.new(318, -48),
-	LeftInner2 = Vector2.new(376, -58),
-	RightOuter1 = Vector2.new(282, 94),
-	RightOuter2 = Vector2.new(352, 115),
-	RightInner1 = Vector2.new(318, 48),
-	RightInner2 = Vector2.new(376, 58),
-	Crown = Vector2.new(490, 0),
-}
-local HUB_PLACE = Vector2.new(191, 0)
-local START = Vector2.new(60, 0) -- Of the line along the middle of the branch: it ends in the constellation.
--- The lines between skills, or from the hub to them. All the branches lead to the last one.
-local LINES = {
-	{ to = "Left" },
-	{ from = "Left", to = "LeftOuter1" },
-	{ from = "LeftOuter1", to = "LeftOuter2" },
-	{ from = "LeftOuter2", to = "Crown" },
-	{ from = "Left", to = "LeftInner1" },
-	{ from = "LeftInner1", to = "LeftInner2" },
-	{ from = "LeftInner2", to = "Crown" },
-	{ to = "Core1" },
-	{ from = "Core1", to = "Core2" },
-	{ from = "Core2", to = "Crown" },
-	{ to = "Right" },
-	{ from = "Right", to = "RightInner1" },
-	{ from = "RightInner1", to = "RightInner2" },
-	{ from = "RightInner2", to = "Crown" },
-	{ from = "Right", to = "RightOuter1" },
-	{ from = "RightOuter1", to = "RightOuter2" },
-	{ from = "RightOuter2", to = "Crown" },
-}
--- Just for the looks, on the lines.
-local DOTS = {
-	Vector2.new(130, 0),
-	Vector2.new(248, 0),
-	Vector2.new(337, 0),
-	Vector2.new(281, -48),
-	Vector2.new(281, 48),
-	Vector2.new(317, -104.5),
-	Vector2.new(317, 104.5),
-	Vector2.new(421, -57.5),
-	Vector2.new(421, 57.5),
-	Vector2.new(424, -33.6),
-	Vector2.new(424, 33.6),
-}
-
--- The circles around the middle (how far, transparency), and the lines between the branches.
-local RINGS = { { 191, 0.55 }, { 378, 0.72 }, { 400, 0.6 }, { 408, 0.8 }, { 480, 0.8 }, { 545, 0.7 }, { 610, 0.82 }, { 667, 0.5 } }
-local SPOKE_FROM, SPOKE_KNOTS = 378, { 400, 667 }
-
--- The constellation of each branch: its stars, one after another as x, y, and the lines that join them,
--- as numbers of stars. They are in the same order as the branches.
-local CONSTELLATIONS = {
-	{
-		stars = { 0, -560, -52, -585, -88, -560, -120, -600, -70, -640, -10, -622, 46, -590, 95, -615, 130, -580, 70, -650, 20, -664 },
-		lines = { 1, 2, 2, 3, 3, 4, 2, 5, 5, 6, 1, 6, 1, 7, 7, 8, 8, 9, 8, 10, 10, 11, 11, 6 },
-	},
-	{
-		stars = { 405, -393, 448, -437, 486, -480, 469, -390, 506, -387, 463, -357, 493, -327, 505, -295, 449, -326, 424, -301,
-			391, -432, 373, -485, 356, -485, 361, -411, 337, -403, 310, -397 },
-		lines = { 1, 2, 2, 3, 1, 4, 4, 5, 1, 6, 6, 7, 7, 8, 6, 9, 9, 10, 1, 11, 11, 12, 12, 13, 1, 14, 14, 15, 15, 16 },
-	},
-	{
-		stars = { 606, 0, 661, -35, 707, -70, 740, -49, 725, -35, 691, -2, 699, 23, 715, 47, 725, 65, 662, 23, 675, 75,
-			555, 30, 541, 75, 593, 55, 615, 75, 583, -20, 520, -17, 553, -65, 538, -80 },
-		lines = { 1, 2, 2, 3, 3, 4, 4, 5, 1, 6, 6, 7, 7, 8, 8, 9, 1, 10, 10, 11, 1, 12, 12, 13, 1, 14, 14, 15, 1, 16, 16, 17, 17, 18, 18, 19 },
-	},
-	{
-		stars = { 403, 395, 374, 417, 328, 454, 350, 490, 393, 496, 414, 522, 485, 515, 458, 478, 508, 442, 523, 371, 503, 347, 468, 332, 538, 378, 556, 360 },
-		lines = { 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 1, 10, 13, 13, 14 },
-	},
-	{
-		stars = { 0, 557, -44, 565, -54, 596, -78, 630, -87, 669, 51, 547, 41, 596, 83, 627, 53, 658, 93, 505, 68, 475, 113, 465, 121, 521 },
-		lines = { 1, 2, 2, 3, 3, 4, 4, 5, 1, 6, 6, 7, 7, 8, 8, 9, 3, 7, 6, 10, 10, 11, 10, 12, 10, 13 },
-	},
-	{
-		stars = { -404, 395, -427, 438, -478, 403, -499, 343, -472, 310, -442, 320, -399, 453, -344, 432, -325, 440, -302, 470, -397, 516, -352, 533, -502, 457 },
-		lines = { 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 2, 7, 7, 8, 8, 9, 9, 10, 7, 11, 11, 12, 3, 13 },
-	},
-	{
-		stars = { -574, 0, -607, -19, -679, -51, -727, -84, -749, -96, -546, -45, -516, -61, -503, -84, -626, 3, -587, 20, -601, 55, -625, 46, -590, 65 },
-		lines = { 1, 2, 2, 3, 3, 4, 4, 5, 2, 6, 6, 7, 7, 8, 2, 9, 9, 3, 1, 10, 10, 11, 11, 13, 9, 12, 12, 11 },
-	},
-	{
-		stars = { -410, -394, -490, -450, -511, -387, -536, -358, -473, -347, -436, -321, -410, -351, -400, -467, -429, -488, -407, -534, -381, -423, -322, -453, -301, -435 },
-		lines = { 1, 2, 1, 3, 3, 4, 1, 5, 5, 6, 1, 7, 1, 8, 8, 9, 9, 10, 1, 11, 11, 12, 12, 13 },
-	},
-}
 
 local function lerp(a, b, amount)
 	return a + (b - a) * amount
-end
-
-local function angleOf(index)
-	return FIRST_ANGLE + (index - 1) * 2 * math.pi / #SkillCatalog.CLASSES
-end
-
--- From { along it, to its right } to the map.
-local function onBranch(index, place)
-	local cos, sin = math.cos(angleOf(index)), math.sin(angleOf(index))
-	return Vector2.new(place.X * cos - place.Y * sin, place.X * sin + place.Y * cos)
-end
-
-local function starsOf(constellation)
-	local stars = {}
-	for i = 1, #constellation.stars, 2 do
-		table.insert(stars, Vector2.new(constellation.stars[i], constellation.stars[i + 1]))
-	end
-	return stars
 end
 
 ------------------------------------------------------------------------------- Pieces of it
@@ -213,17 +100,17 @@ function SkillWheel:_newGlow(parent, place, size, color)
 end
 
 function SkillWheel:_buildRings(parent)
-	for _, ring in ipairs(RINGS) do
+	for _, ring in ipairs(Layout.RINGS) do
 		local circle, stroke = newCircle("Frame", parent, RING_COLOR)
 		circle.BackgroundTransparency = 1
 		stroke.Transparency = ring[2]
 		self:_put(circle, Vector2.zero, ring[1] * 2)
 	end
 	for index = 1, #SkillCatalog.CLASSES do
-		local angle = angleOf(index + 0.5)
+		local angle = Layout.angleOf(index + 0.5)
 		local direction = Vector2.new(math.cos(angle), math.sin(angle))
-		self:_newLine(parent, direction * SPOKE_FROM, direction * SkillWheel.RADIUS, RING_COLOR, 1).BackgroundTransparency = 0.75
-		for _, distance in ipairs(SPOKE_KNOTS) do
+		self:_newLine(parent, direction * Layout.SPOKE_FROM, direction * SkillWheel.RADIUS, RING_COLOR, 1).BackgroundTransparency = 0.75
+		for _, distance in ipairs(Layout.SPOKE_KNOTS) do
 			local knot, stroke = newCircle("Frame", parent, RING_COLOR)
 			stroke.Transparency = 0.45
 			self:_put(knot, direction * distance, 14, 4)
@@ -283,8 +170,8 @@ function SkillWheel:_buildEmblem(branch, parent, middle, emblem, color)
 end
 
 function SkillWheel:_buildConstellation(branch, index, parent, color)
-	local constellation = CONSTELLATIONS[index]
-	local stars = starsOf(constellation)
+	local constellation = Layout.CONSTELLATIONS[index]
+	local stars = Layout.starsOf(constellation)
 	for i = 1, #constellation.lines, 2 do
 		local line = self:_newLine(parent, stars[constellation.lines[i]], stars[constellation.lines[i + 1]], color, 1)
 		fading(branch, line, "BackgroundTransparency", 0.25)
@@ -315,7 +202,7 @@ function SkillWheel:_buildNode(branch, index, skill, parent, color)
 	node.name.Size = UDim2.fromOffset(110, 12)
 	node.name.TextXAlignment = Enum.TextXAlignment.Center
 	node.name.TextStrokeColor3 = FILL
-	self:_put(button, onBranch(index, PLACES[skill.place]), node.size, 5)
+	self:_put(button, Layout.onBranch(index, Layout.PLACES[skill.place]), node.size, 5)
 	if not isCrown then
 		self.points[#self.points].growth = NODE_GROWTH
 	end
@@ -347,25 +234,25 @@ function SkillWheel:_buildBranch(index, info)
 	local branch = { frame = frame, class = info, fading = {}, links = {}, nodes = {}, fade = 0, zoom = 0 }
 	self.branches[index] = branch
 	local function at(place)
-		return onBranch(index, place)
+		return Layout.onBranch(index, place)
 	end
 
 	self:_buildConstellation(branch, index, frame, color)
-	for _, place in ipairs({ HUB_PLACE, PLACES.Crown }) do
+	for _, place in ipairs({ Layout.HUB_PLACE, Layout.PLACES.Crown }) do
 		fading(branch, self:_newGlow(frame, at(place), 150, color), "ImageTransparency", 0.35)
 	end
-	local stars = CONSTELLATIONS[index].stars
-	local start, finish = at(START), Vector2.new(stars[1], stars[2])
+	local stars = Layout.CONSTELLATIONS[index].stars
+	local start, finish = at(Layout.START), Vector2.new(stars[1], stars[2])
 	fading(branch, self:_newLine(frame, start, finish, color, 5), "BackgroundTransparency", 0.86)
 	fading(branch, self:_newLine(frame, start, finish, color, 1.2), "BackgroundTransparency", 0.35)
-	for _, line in ipairs(LINES) do
-		local from = line.from and PLACES[line.from] or HUB_PLACE
-		local object = self:_newLine(frame, at(from), at(PLACES[line.to]), color, 1.2)
+	for _, line in ipairs(Layout.LINES) do
+		local from = line.from and Layout.PLACES[line.from] or Layout.HUB_PLACE
+		local object = self:_newLine(frame, at(from), at(Layout.PLACES[line.to]), color, 1.2)
 		-- It lights up with the skill it goes to; to the last one, with the one it comes from.
 		branch.links[object] = line.to == "Crown" and line.from or line.to
 		fading(branch, object, "BackgroundTransparency", 0.4)
 	end
-	for _, place in ipairs(DOTS) do
+	for _, place in ipairs(Layout.DOTS) do
 		local dot, stroke = newCircle("Frame", frame, color)
 		dot.BackgroundColor3 = color
 		fading(branch, dot, "BackgroundTransparency", 0.35)
@@ -375,14 +262,14 @@ function SkillWheel:_buildBranch(index, info)
 	local halo, haloStroke = newCircle("Frame", frame, color)
 	fading(branch, halo, "BackgroundTransparency", 0.4)
 	fading(branch, haloStroke, "Transparency", 0.45)
-	self:_put(halo, at(PLACES.Crown), CROWN + 18)
+	self:_put(halo, at(Layout.PLACES.Crown), CROWN + 18)
 	for _, size in ipairs({ HUB, HUB - 12 }) do
 		local circle, stroke = newCircle("Frame", frame, color)
 		fading(branch, circle, "BackgroundTransparency", 0)
 		fading(branch, stroke, "Transparency", size == HUB and 0 or 0.5)
-		self:_put(circle, at(HUB_PLACE), size)
+		self:_put(circle, at(Layout.HUB_PLACE), size)
 	end
-	self:_buildEmblem(branch, frame, at(HUB_PLACE), info.emblem, color)
+	self:_buildEmblem(branch, frame, at(Layout.HUB_PLACE), info.emblem, color)
 	for _, skill in ipairs(info.skills) do
 		self:_buildNode(branch, index, skill, frame, color)
 	end
@@ -398,7 +285,7 @@ function SkillWheel:_buildHits()
 			Text = "",
 			Selectable = false, -- There is a list for that.
 		})
-		self:_put(hit, onBranch(index, Vector2.new(310, 0)), 236)
+		self:_put(hit, Layout.onBranch(index, Vector2.new(310, 0)), 236)
 		hit.Activated:Connect(function()
 			self.info.onBranch(index)
 		end)
@@ -563,7 +450,7 @@ function SkillWheel:LookAt(index)
 		node.button.Active = node.branch == index
 	end
 	local view = index and self.info.near or self.info.whole
-	local turn = index and -angleOf(index) or 0
+	local turn = index and -Layout.angleOf(index) or 0
 	-- The short way around.
 	local from = self.view.turn
 	turn = from + (turn - from + math.pi) % (2 * math.pi) - math.pi

@@ -1,0 +1,84 @@
+-- Rest-space placement for worn equipment. No character or inventory state.
+local EquipmentLayout = {}
+
+local function turn(x, y, z)
+	return CFrame.Angles(math.rad(x), math.rad(y), math.rad(z))
+end
+
+-- Of what is worn: its size and where it goes. The models look to +Z.
+local FACING = turn(0, 180, 0)
+EquipmentLayout.Wearables = {
+	CombatHelmet = { scale = 0.8, limb = "Head", at = CFrame.new(0, 1.62, 0) * FACING },
+	GasMask = { scale = 0.85, limb = "Head", at = CFrame.new(0, 1.5, 0) * FACING },
+	NightVision = { scale = 0.5, limb = "Head", at = CFrame.new(0, 1.5, -0.75) * FACING },
+	Backpack = { scale = 0.8, limb = "UpperTorso", at = CFrame.new(0, 0, 0.85) },
+}
+
+-- Where weapons go when they are not in the hands. The models point to +X.
+local left = { limb = "UpperTorso", at = turn(0, 0, 130) * turn(180, 0, 0) }
+local right = { limb = "UpperTorso", at = turn(0, 0, 50) }
+EquipmentLayout.Places = {
+	Back1 = left, Back2 = right,
+	Pack1 = left, Pack2 = right,
+	Thigh = { limb = "RightUpperLeg", at = CFrame.new(1.12, -1.5, -0.05) * turn(0, 90, 0) * turn(0, 0, -90) },
+	Hip = { limb = "LowerTorso", at = CFrame.new(-1.08, -1.2, 0.25) * turn(0, -90, 0) * turn(0, 0, -55) },
+}
+
+-- Backpacks of the kit have two sets of straps: "Fit" = "Body" without a vest, "Vest" with one.
+-- Over a vest, the pack also goes VestOffset studs further back (+Z: the body looks to -Z).
+function EquipmentLayout.FitPack(model, withVest)
+	local offset = model:GetAttribute("VestOffset")
+	if not offset then
+		return
+	end
+	local was = model:GetAttribute("WithVest") == true
+	for _, part in ipairs(model:GetDescendants()) do
+		if part:IsA("BasePart") then
+			local fit = part:GetAttribute("Fit")
+			if fit and (fit == "Vest") ~= withVest then
+				part:Destroy()
+				continue
+			end
+			if fit then
+				part.Transparency = 0
+			end
+			if was ~= withVest then
+				part.CFrame += Vector3.new(0, 0, withVest and offset or -offset)
+			end
+		end
+	end
+	model:SetAttribute("WithVest", withVest)
+end
+
+-- Measure in the resting body's axes, after dressing and rotation. A model's
+-- pivot can be far from its visual center, and hidden variants must not count.
+local function visibleBounds(model)
+	local low, high
+	for _, part in ipairs(model:GetDescendants()) do
+		if part:IsA("BasePart") and part.Transparency < 1 then
+			local frame, half = part.CFrame, part.Size * 0.5
+			local extent = frame.XVector:Abs() * half.X
+				+ frame.YVector:Abs() * half.Y + frame.ZVector:Abs() * half.Z
+			local a, b = frame.Position - extent, frame.Position + extent
+			low = low and low:Min(a) or a
+			high = high and high:Max(b) or b
+		end
+	end
+	return low, high
+end
+
+function EquipmentLayout.Rear(model)
+	local _, high = visibleBounds(model)
+	return high and high.Z
+end
+
+function EquipmentLayout.CenterOnBack(model, rear)
+	local low, high = visibleBounds(model)
+	if not low then return end
+	local center = (low + high) * 0.5
+	local shift = Vector3.new(-center.X, 0.05 - center.Y, (rear or 0.55) + 0.025 - low.Z)
+	model:PivotTo(model:GetPivot() + shift)
+	model:SetAttribute("Rear", high.Z + shift.Z)
+end
+
+return EquipmentLayout

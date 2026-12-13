@@ -17,6 +17,53 @@ Shooter-RNG-survival simulator set in a post-apocalyptic modern open world. Play
 - After being idle for a defined period, a player is moved to a protected AFK area. Hunger and temperature debuffs do not affect them there.
 - The central area is intended to contain safe services and activities such as shops, an AFK area, a shooting range, an arcade, and the coliseum.
 
+## Module layout
+
+Rojo maps plain `.lua` files to ModuleScripts. Keep startup in the existing
+`.server.lua` and `.client.lua` entry points.
+
+| Directory | Responsibility |
+| --- | --- |
+| `src/first` | Initial loading screen |
+| `src/client` | Input, camera, interface and local effects |
+| `src/server` | Authoritative game state and replicated character equipment |
+| `src/shared` | Data and logic needed on both sides, visible to clients |
+
+For character appearance, `Wardrobe` decides what is equipped and calls
+`WornModels` to build and attach it. Keep those calls stable when adding
+features under `src/server/Appearance`.
+
+- `ClothingKit` builds clothing pieces and maps them to body joints.
+- `Outfits` defines fallback clothing and NPC designs. Matching models in
+  `ReplicatedStorage.WornModels` take priority.
+- `EquipmentLayout` handles placement, backpack fit and visual bounds.
+
+Keep dependencies one-way. Appearance modules should not import `Wardrobe`
+or `WornModels`.
+
+### Feature modules
+
+The original entry points still own lifecycle, network handlers and player
+state. Use the following modules when changing an individual rule or view.
+
+| Entry point | Directory | Responsibilities |
+| --- | --- | --- |
+| PlayerInventory | `src/server/Inventory` | Slots validates locations and capacity. Transfers moves and sorts items. SaveCodec reads and writes the existing save format. |
+| Zombies | `src/server/NPC` | Perception selects targets. Navigation computes and follows paths. |
+| Missions | `src/server/Progression` | MissionProgress validates records and advances event objectives. |
+| TestWorld | `src/server/World` | SpawnProps places the vault and Studio showcase. |
+| BodyAnimator | `src/client/Animation` | BodyPoses computes joint transforms and step cycles. |
+| Sfx and Effects | `src/client/Audio` | Playback plays indexed clips. FallbackSounds preloads and plays default effects. |
+| SkillTree and SkillWheel | `src/client/Progression` | SkillTreeView builds the panels. WheelLayout defines the wheel geometry. |
+
+### Checking changes
+
+Build with `rojo build -o VisionaryTest.rbxlx` and run
+`python tests/camera_simulation.py`. In a Studio Play session, run
+`tests/server_modules.lua` in the server command bar and
+`tests/client_modules.lua` in the client command bar. The server checks use
+synthetic records without writing to DataStore.
+
 ## Development roadmap
 
 ### Phase 1 - Playable vertical slice

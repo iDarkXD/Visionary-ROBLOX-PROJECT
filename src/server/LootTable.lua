@@ -1,7 +1,7 @@
 --[[
 	LootTable (ModuleScript, server only)
 
-	What comes out of a crate. The first item is always a weapon or a piece of gear of the
+	Field cases only roll their category. In standard crates the first item is always a weapon or a piece of gear of the
 	crate's own rarity; the rest are a mix of gear, which can be worse, and supplies (ammo, medicine,
 	materials, accessories...), and there may be a spin (see SpinCatalog). And what
 	there is in the bag that a zombie leaves, if it leaves any. The skills of whoever opens the crate, or
@@ -161,8 +161,17 @@ local function newGear(rarity, luck)
 end
 
 -- player: who opens it. Returns a list of { id, rarity?, amount? }.
-function LootTable.Roll(crateRarity, player)
+function LootTable.Roll(crateRarity, player, boxKind)
 	local range = COUNTS[crateRarity]
+	if boxKind == "Supply" or boxKind == "Ammo" then
+		local loot = {}
+		local count = random:NextInteger(range[1], range[2]) + Perks.Of(player, "Thorough")
+		local kinds = { "Supplies", "Medical", "Materials" }
+		for i = 1, count do
+			table.insert(loot, rollSupplies(boxKind == "Ammo" and "Ammo" or kinds[(i - 1) % #kinds + 1]))
+		end
+		return loot
+	end
 	local luck = Perks.Share(player, "Lucky")
 	local loot = { newGear(crateRarity, luck) }
 	if Perks.Roll(player, "Jackpot") then
