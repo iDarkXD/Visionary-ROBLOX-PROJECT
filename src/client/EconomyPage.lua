@@ -24,7 +24,7 @@ EconomyPage.__index = EconomyPage
 
 EconomyPage.HELP = {}
 
-local GREEN, RED = Color3.fromRGB(150, 226, 60), Color3.fromRGB(255, 118, 98)
+local GREEN, RED = UiKit.GREEN, UiKit.WARNING
 local TITLE_HEIGHT = 42 -- There is none on small screens.
 local CARD_HEIGHT, CARD_GAP, COIN, COIN_X = 100, 12, 46, 18
 local TEXT_X = COIN_X + COIN + 18 -- In the cards.
@@ -129,8 +129,8 @@ function EconomyPage:_newCard(currency, x, y, width)
 	})
 	local coin = UiKit.coin(frame, currency, COIN)
 	coin.Position = UDim2.fromOffset(COIN_X, (CARD_HEIGHT - COIN) / 2)
-	newText(frame, 13, Enum.Font.GothamBold, TEXT_X, 12, 18, UiKit.TEXT_DIM).Text = currency.name
-	local arrow = newText(frame, 24, Enum.Font.GothamBold, 0, 0, CARD_HEIGHT, UiKit.TEXT_DIM)
+	newText(frame, 11, UiKit.FONT_TECH, TEXT_X, 12, 18, UiKit.TEXT_DIM).Text = string.upper(currency.name)
+	local arrow = newText(frame, 20, UiKit.FONT_TECH, 0, 0, CARD_HEIGHT, UiKit.TEXT_DIM)
 	arrow.Text = "›"
 	arrow.Size = UDim2.new(1, -18, 1, -4)
 	arrow.TextXAlignment = Enum.TextXAlignment.Right
@@ -148,12 +148,12 @@ function EconomyPage:_newCard(currency, x, y, width)
 		light(false)
 		self:_openMenu(currency)
 	end)
-	local amount = newText(frame, 32, Enum.Font.GothamBold, TEXT_X, 31, 36, currency.color)
+	local amount = newText(frame, 34, UiKit.FONT_DISPLAY, TEXT_X, 30, 36, currency.color)
 	table.insert(self.stops, showAmount(amount, currency.id))
 	return {
 		id = currency.id,
 		button = frame,
-		facts = newText(frame, 11, Enum.Font.Gotham, TEXT_X, 70, 16, UiKit.TEXT_DIM),
+		facts = newText(frame, 13, UiKit.FONT_BODY, TEXT_X, 70, 16, UiKit.TEXT_DIM),
 	}
 end
 
@@ -168,10 +168,10 @@ local function addList(parent, title, list, y)
 	headingAt(parent, title, 0, y)
 	y += HEADING
 	for _, thing in ipairs(list) do
-		local line = newText(parent, 13, Enum.Font.Gotham, 0, y, 20, UiKit.TEXT_DIM)
+		local line = newText(parent, 14, UiKit.FONT_BODY, 0, y, 20, UiKit.TEXT_DIM)
 		line.Size = UDim2.fromOffset(LEFT_WIDTH, 20)
 		line.RichText = true
-		line.Text = ('<font color="#F4F4EF"><b>%s</b></font>  %s'):format(thing[1], thing[2])
+		line.Text = ('<font color="#E8E2D0"><b>%s</b></font>  %s'):format(thing[1], thing[2])
 		y += LINE_HEIGHT
 	end
 	return y + LIST_GAP
@@ -219,7 +219,7 @@ function EconomyPage:_openMenu(currency)
 	local title = UiKit.title(frame, currency.name)
 	title.Position = UDim2.fromOffset(BACK.X + 18, 0)
 
-	local amount = label(frame, "", 26, Enum.Font.GothamBold)
+	local amount = label(frame, "", 28, UiKit.FONT_DISPLAY)
 	amount.AnchorPoint = Vector2.new(1, 0)
 	amount.Position = UDim2.fromScale(1, 0)
 	amount.Size = UDim2.fromOffset(0, 32)
@@ -275,16 +275,16 @@ local function showLog(window, log)
 			BackgroundTransparency = 0.5,
 			BorderSizePixel = 0,
 		})
-		newText(row, 13, Enum.Font.GothamBold, 14, 7, 16, UiKit.TEXT).Text = line.what
-		newText(row, 10, Enum.Font.Gotham, 14, 24, 13, UiKit.TEXT_DIM).Text = ago(line.at)
-		local amount = newText(row, 14, Enum.Font.GothamBold, 0, 0, ROW_HEIGHT, isGain and GREEN or RED)
+		newText(row, 14, UiKit.FONT_BODY, 14, 7, 16, UiKit.TEXT).Text = line.what
+		newText(row, 12, UiKit.FONT_BODY, 14, 24, 13, UiKit.TEXT_DIM).Text = ago(line.at)
+		local amount = newText(row, 16, UiKit.FONT_DISPLAY, 0, 0, ROW_HEIGHT, isGain and GREEN or RED)
 		amount.Size = UDim2.new(1, -14, 1, 0)
 		amount.TextXAlignment = Enum.TextXAlignment.Right
 		amount.Text = (isGain and "+" or "−") .. Currencies.Name(math.abs(line.amount), line.currency)
 	end
 	window.CanvasSize = UDim2.fromOffset(0, #log * (ROW_HEIGHT + ROW_GAP))
 	if #log == 0 then
-		local none = label(window, "Nothing yet", 12, Enum.Font.Gotham)
+		local none = label(window, "Nothing yet", 13, UiKit.FONT_BODY)
 		none.Size = UDim2.new(1, 0, 0, 20)
 		none.TextColor3 = UiKit.TEXT_DIM
 		none.TextTransparency = 0.4

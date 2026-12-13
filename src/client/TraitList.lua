@@ -52,7 +52,7 @@ end
 function TraitList:_buildHeader()
 	local confirm = UiKit.pill(self.frame, "Confirm", PILL.X, PILL.Y)
 	confirm.Position = UDim2.new(1, -PILL.X - 1, 0, 0)
-	confirm.BackgroundColor3, confirm.BackgroundTransparency = UiKit.TEXT, 0.05
+	confirm.BackgroundColor3, confirm.BackgroundTransparency = UiKit.GOLD, 0
 	confirm.TextColor3 = UiKit.DARK
 	confirm.Activated:Connect(function()
 		self.remote:FireServer(self.added)
@@ -65,7 +65,7 @@ function TraitList:_buildHeader()
 		self.added = {}
 		self:Update()
 	end)
-	local points = self:_newText(self.frame, 14, Enum.Font.GothamBold, UiKit.GOLD, true)
+	local points = self:_newText(self.frame, 13, UiKit.FONT_TECH, UiKit.GOLD, true)
 	self:_buildReset()
 	self.confirm, self.undo, self.points = confirm, undo, points
 end
@@ -75,7 +75,7 @@ function TraitList:_buildReset()
 	local price = TraitCatalog.RESET_PRICE
 	local currency = Currencies.BY_ID[price.currency]
 	local reset = UiKit.pill(self.frame, RESET, PILL.X, PILL.Y)
-	local amount = self:_newText(self.frame, 14, Enum.Font.GothamBold, currency.color, true)
+	local amount = self:_newText(self.frame, 16, UiKit.FONT_DISPLAY, currency.color, true)
 	amount.Text = Currencies.Write(price.amount)
 	amount.AutomaticSize = Enum.AutomaticSize.X
 	amount.AnchorPoint = Vector2.new(1, 0)
@@ -115,7 +115,7 @@ function TraitList:_newRow(trait, x, y, width, height)
 	})
 	create("Frame", row, { Size = UDim2.new(0, 3, 1, 0), BackgroundColor3 = trait.color, BorderSizePixel = 0 })
 	local middle = (height - 4) / 2
-	local icon = self:_newText(row, 26, Enum.Font.GothamBold, UiKit.TEXT)
+	local icon = self:_newText(row, 26, UiKit.FONT_DISPLAY, UiKit.TEXT)
 	icon.Text = trait.icon
 	icon.Position = UDim2.fromOffset(EDGE + 4, 0)
 	icon.Size = UDim2.fromOffset(34, middle * 2)
@@ -125,8 +125,8 @@ function TraitList:_newRow(trait, x, y, width, height)
 		part.Position = UDim2.fromOffset(EDGE + 46, middle + top)
 		part.Size = UDim2.fromOffset(150, textHeight)
 	end
-	line(trait.id, 15, Enum.Font.GothamBold, UiKit.TEXT, -20, 20)
-	line(trait.what, 12, Enum.Font.Gotham, UiKit.TEXT_DIM, 2, 16)
+	line(string.upper(trait.id), 17, UiKit.FONT_DISPLAY, UiKit.TEXT, -20, 20)
+	line(trait.what, 13, UiKit.FONT_BODY, UiKit.TEXT_DIM, 2, 16)
 
 	local buttonsX = width - EDGE - 2 * BUTTON.X - 6
 	local function button(text, position, step)
@@ -146,8 +146,8 @@ function TraitList:_newRow(trait, x, y, width, height)
 		part.Size = UDim2.fromOffset(90, textHeight)
 		return part
 	end
-	local value = number(16, Enum.Font.GothamBold, -20, 20)
-	local level = number(12, Enum.Font.Gotham, 2, 16)
+	local value = number(18, UiKit.FONT_DISPLAY, -20, 20)
+	local level = number(13, UiKit.FONT_BODY, 2, 16)
 
 	local track, added = UiKit.bar(row, UiKit.GOLD)
 	track.Position = UDim2.new(0, 3, 1, -4)

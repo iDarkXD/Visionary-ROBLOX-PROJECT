@@ -1,13 +1,14 @@
 --[[
 	Graphics (ModuleScript, client only)
 
-	The low graphics, for weaker devices: without shadows, without the effects of the light, and with
-	less of what is far (see FarDetails). The player chooses them in the settings of the menu, and they
-	are remembered (see Settings, on the server). Until then, phones and tablets have them.
+	Low graphics mode for modest and mobile devices: disables shadows, expensive post-processing
+	(BloomEffect, SunRaysEffect, DepthOfFieldEffect, Clouds), and distant detail (see FarDetails),
+	while adding +0.2 Brightness compensation so night and interiors stay legible without bloom.
 
 		Graphics.Start()
 		Graphics.IsLow() -> boolean
 		Graphics.SetLow(isLow)
+		Graphics.GetBrightnessBoost() -> number (+0.2 when LowGraphics is on, else 0)
 ]]
 
 local Lighting = game:GetService("Lighting")
@@ -19,16 +20,16 @@ local FarDetails = require(script.Parent:WaitForChild("FarDetails"))
 
 local Graphics = {}
 
-local ATTRIBUTE = "LowGraphics" -- Of the player: what they have chosen, if anything.
+local ATTRIBUTE = "LowGraphics"
 local IS_MOBILE = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 local EXPENSIVE = { BloomEffect = true, SunRaysEffect = true, DepthOfFieldEffect = true, Clouds = true }
+local LOW_BRIGHTNESS_BOOST = 0.2
 
 local player = Players.LocalPlayer
 local isApplied = false
-local removed = {} -- [effect] = where it was.
+local removed = {} -- [effect] = original parent
 
--- They are taken away, rather than disabled, because the scene of the menu enables and disables them
--- (see MenuScene).
+-- Detach rather than disable so MenuScene's Enabled toggles do not conflict.
 local function remove(effect)
 	if isApplied and EXPENSIVE[effect.ClassName] and effect.Parent then
 		removed[effect] = effect.Parent
@@ -45,15 +46,17 @@ local function apply()
 	Lighting.GlobalShadows = not isLow
 	FarDetails.SetHidden(isLow)
 	if isLow then
+		Lighting.Brightness += LOW_BRIGHTNESS_BOOST
 		for _, place in ipairs({ Lighting, workspace.Terrain }) do
 			for _, effect in ipairs(place:GetChildren()) do
 				remove(effect)
 			end
 		end
 	else
+		Lighting.Brightness = math.max(0, Lighting.Brightness - LOW_BRIGHTNESS_BOOST)
 		for effect, place in pairs(removed) do
 			pcall(function()
-				effect.Parent = place -- It fails if it has been destroyed meanwhile.
+				effect.Parent = place
 			end)
 		end
 		table.clear(removed)
@@ -68,8 +71,12 @@ function Graphics.IsLow()
 	return chosen
 end
 
+function Graphics.GetBrightnessBoost()
+	return isApplied and LOW_BRIGHTNESS_BOOST or 0
+end
+
 function Graphics.SetLow(isLow)
-	player:SetAttribute(ATTRIBUTE, isLow) -- Without waiting for the server.
+	player:SetAttribute(ATTRIBUTE, isLow)
 	ReplicatedStorage.SaveSetting:FireServer(ATTRIBUTE, isLow)
 end
 

@@ -68,12 +68,12 @@ local SCROLL_EDGE = 3 -- Room around the slots, or their borders would be cut.
 local WEAPON_SLOTS, WEAPON_GAP = 4, 5
 local DROP_EDGE = 6 -- Around the place to drop things.
 
-local HEALTH, STAMINA = Color3.fromRGB(150, 226, 60), Color3.fromRGB(250, 206, 72)
+local HEALTH, STAMINA = UiKit.GREEN, UiKit.GOLD
 -- Of the bars of weight, up to each share of what fits.
 local LOADS = {
-	{ 0.5, Color3.fromRGB(58, 140, 235) },
-	{ 0.85, Color3.fromRGB(242, 190, 40) },
-	{ math.huge, Color3.fromRGB(235, 66, 62) },
+	{ 0.5, UiKit.GREEN },
+	{ 0.85, UiKit.GOLD },
+	{ math.huge, UiKit.WARNING },
 }
 -- What is said of what the player carries altogether (see Movement.GetBurden).
 local FINE = { text = "", color = UiKit.TEXT }
@@ -140,7 +140,7 @@ function InventoryPage:_buildDropArea()
 		ZIndex = 5,
 	})
 	UiKit.outline(area, UiKit.TEXT, 0.4)
-	local text = label(area, "Drop here", 14, Enum.Font.GothamBold)
+	local text = label(area, "DROP HERE", 12, UiKit.FONT_TECH)
 	text.AnchorPoint = Vector2.new(0, 1)
 	text.Position = UDim2.new(0, 0, 1, -8)
 	text.Size = UDim2.new(1, 0, 0, 20)
@@ -151,13 +151,13 @@ end
 -- Beside the character.
 function InventoryPage:_buildVitals(x, y)
 	local function add(sign, color, lineY)
-		local icon = label(self.frame, sign, 17, Enum.Font.GothamBlack)
+		local icon = label(self.frame, sign, 16, UiKit.FONT_TECH)
 		icon.Position = UDim2.fromOffset(x, lineY)
 		icon.Size = UDim2.fromOffset(16, 20)
 		icon.TextXAlignment = Enum.TextXAlignment.Center
 		icon.TextColor3 = color
 		icon.ZIndex = 2
-		local value = label(self.frame, "", 16, Enum.Font.GothamMedium)
+		local value = label(self.frame, "", 18, UiKit.FONT_DISPLAY)
 		value.Position = UDim2.fromOffset(x + 20, lineY)
 		value.Size = UDim2.fromOffset(60, 20)
 		value.TextColor3 = color
@@ -226,7 +226,7 @@ function InventoryPage:_buildStorage()
 	sort.Activated:Connect(function()
 		self.action:FireServer("Sort")
 	end)
-	self.carrying = label(self.frame, "", m.hasTitles and 16 or 13, Enum.Font.Gotham)
+	self.carrying = label(self.frame, "", m.hasTitles and 16 or 14, UiKit.FONT_BODY)
 	self.carrying.TextXAlignment = Enum.TextXAlignment.Right
 	self.carrying.TextColor3 = UiKit.TEXT_DIM
 	self.carrying.RichText = true
@@ -256,10 +256,10 @@ function InventoryPage:_newSection(container)
 	local m = self.measures
 	local frame = create("Frame", self.storage, { Name = container, BackgroundTransparency = 1 })
 	local section = { frame = frame, slots = {} }
-	section.title = label(frame, "", 12, Enum.Font.GothamBold)
+	section.title = label(frame, "", 11, UiKit.FONT_TECH)
 	section.title.Size = UDim2.new(1, 0, 0, 14)
 	section.title.TextTruncate = Enum.TextTruncate.AtEnd
-	section.weight = label(frame, "", 10, Enum.Font.Gotham)
+	section.weight = label(frame, "", 12, UiKit.FONT_BODY)
 	section.weight.Position = UDim2.fromOffset(0, 16)
 	section.weight.Size = UDim2.new(1, 0, 0, 12)
 	section.weight.TextColor3 = UiKit.TEXT_DIM

@@ -48,7 +48,7 @@ end
 
 local function buildHeader(self, title)
 	UiKit.title(self.canvas, title)
-	local money = label(self.canvas, "", 16, Enum.Font.Gotham)
+	local money = label(self.canvas, "", 16, UiKit.FONT_BODY)
 	money.AnchorPoint = Vector2.new(1, 0)
 	money.Position = UDim2.fromScale(1, 0)
 	money.Size = UDim2.new(0.4, 0, 0, 32)
@@ -56,7 +56,7 @@ local function buildHeader(self, title)
 	money.TextColor3 = UiKit.TEXT_DIM
 	money.RichText = true
 	local function showMoney()
-		money.Text = ('Virions <font color="#F4F4EF"><b>%s</b></font>')
+		money.Text = ('Virions <font color="#9BD45A"><b>%s</b></font>')
 			:format(Currencies.Write(player:GetAttribute("Virions") or 0))
 	end
 	table.insert(self.connections, player:GetAttributeChangedSignal("Virions"):Connect(showMoney))
@@ -117,16 +117,18 @@ end
 function Screen.Tab(parent, text)
 	local tab = create("TextButton", parent, {
 		Name = text,
-		Text = text,
-		TextSize = 13,
-		Font = Enum.Font.GothamBold,
-		BackgroundColor3 = UiKit.TEXT,
+		Text = string.upper(text),
+		TextSize = 11,
+		Font = UiKit.FONT_TECH,
+		BackgroundColor3 = UiKit.GOLD,
 		BorderSizePixel = 0,
 	})
+	local stroke = UiKit.outline(tab, UiKit.LINE, 0.3, 1)
 	return tab, function(active)
-		tab.BackgroundColor3 = active and UiKit.TEXT or UiKit.DARK
-		tab.BackgroundTransparency = active and 0.05 or 0.4
+		tab.BackgroundColor3 = active and UiKit.GOLD or UiKit.PANEL
+		tab.BackgroundTransparency = active and 0 or 0.25
 		tab.TextColor3 = active and UiKit.DARK or UiKit.TEXT_DIM
+		stroke.Color = active and UiKit.GOLD or UiKit.LINE
 	end
 end
 

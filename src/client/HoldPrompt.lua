@@ -80,45 +80,48 @@ local function show(prompt, inputType)
 		Position = placeOn(gui, inputType),
 		Size = UDim2.fromOffset(SIZE.X, SIZE.Y),
 		BackgroundColor3 = UiKit.DARK,
-		BackgroundTransparency = 0.25,
+		BackgroundTransparency = 0.16,
+		BorderSizePixel = 0,
 		AutoButtonColor = false,
 		Selectable = false,
 		Text = "",
 	})
-	UiKit.round(panel, 12)
-	UiKit.outline(panel, color, 0.35)
+	UiKit.outline(panel, color, 0.25, 1)
+	create("Frame", panel, {
+		Size = UDim2.new(1, 0, 0, 2),
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		ZIndex = 3,
+	})
 
-	local key = label(panel, keyName(prompt, inputType), 20, Enum.Font.GothamBlack)
+	local key = label(panel, keyName(prompt, inputType), 16, UiKit.FONT_TECH)
 	key.Position = UDim2.fromOffset(12, (SIZE.Y - KEY_SIZE) / 2)
 	key.Size = UDim2.fromOffset(KEY_SIZE, KEY_SIZE)
 	key.TextXAlignment = Enum.TextXAlignment.Center
 	key.TextColor3 = UiKit.DARK
-	key.BackgroundColor3 = UiKit.TEXT
+	key.BackgroundColor3 = color
 	key.BackgroundTransparency = 0
-	UiKit.round(key, 8)
 
 	local x = 12 + KEY_SIZE + 14
-	local title = label(panel, "", 16, Enum.Font.GothamBold)
+	local title = label(panel, "", 18, UiKit.FONT_DISPLAY)
 	title.Size = UDim2.new(1, -x - 12, 0, 20)
 	title.TextColor3 = color
-	local hint = label(panel, "", 13, Enum.Font.Gotham)
+	local hint = label(panel, "", 13, UiKit.FONT_BODY)
 	hint.Size = UDim2.new(1, -x - 12, 0, 16)
 	hint.TextColor3 = UiKit.TEXT_DIM
 
 	local track = create("Frame", panel, {
 		Position = UDim2.fromOffset(x, 51),
 		Size = UDim2.new(1, -x - 14, 0, 5),
-		BackgroundColor3 = UiKit.LINE,
-		BackgroundTransparency = 0.6,
+		BackgroundColor3 = UiKit.GUNMETAL,
+		BackgroundTransparency = 0.25,
 		BorderSizePixel = 0,
 	})
-	UiKit.round(track, 3)
 	local fill = create("Frame", track, {
 		Size = UDim2.fromScale(0, 1),
 		BackgroundColor3 = color,
 		BorderSizePixel = 0,
 	})
-	UiKit.round(fill, 3)
 
 	local function fillTo(amount, seconds)
 		TweenService:Create(fill, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(amount, 1) }):Play()
@@ -127,7 +130,7 @@ local function show(prompt, inputType)
 		quicken(prompt)
 		local isHeld = prompt.HoldDuration > 0
 		local y = isHeld and 10 or 16
-		title.Text = prompt.ObjectText
+		title.Text = string.upper(prompt.ObjectText)
 		title.Position = UDim2.fromOffset(x, y)
 		hint.Text = isHeld and "Hold to " .. prompt.ActionText:lower() or prompt.ActionText
 		hint.Position = UDim2.fromOffset(x, y + 20)

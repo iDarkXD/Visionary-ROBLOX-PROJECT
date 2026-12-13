@@ -57,10 +57,10 @@ function ItemCard.New(parent, onAction, onDrop)
 		text.TextTruncate = Enum.TextTruncate.AtEnd
 		return text
 	end
-	self.name = line(TEXT_X, EDGE + 3, 18, 15, Enum.Font.GothamBold, UiKit.TEXT)
-	self.kind = line(TEXT_X, EDGE + 23, 14, 11, Enum.Font.GothamBold, UiKit.TEXT)
-	self.facts = line(TEXT_X, EDGE + 40, 14, 11, Enum.Font.GothamBold, UiKit.TEXT_DIM)
-	self.description = line(EDGE, DESCRIPTION_Y, DESCRIPTION_HEIGHT, 12, Enum.Font.Gotham, UiKit.TEXT_DIM)
+	self.name = line(TEXT_X, EDGE + 2, 20, 17, UiKit.FONT_DISPLAY, UiKit.TEXT)
+	self.kind = line(TEXT_X, EDGE + 23, 14, 10, UiKit.FONT_TECH, UiKit.TEXT)
+	self.facts = line(TEXT_X, EDGE + 40, 14, 12, UiKit.FONT_BODY, UiKit.TEXT_DIM)
+	self.description = line(EDGE, DESCRIPTION_Y, DESCRIPTION_HEIGHT, 13, UiKit.FONT_BODY, UiKit.TEXT_DIM)
 	self.description.TextWrapped = true
 	self.description.TextYAlignment = Enum.TextYAlignment.Top
 
@@ -116,8 +116,8 @@ function ItemCard:Show(entry, actionText, canDrop)
 		ItemIcon.New(self.picture, entry.id, entry)
 	end
 	self.picture.BackgroundColor3 = color
-	self.name.Text = item.name
-	self.kind.Text = rarityName .. "  ·  " .. item.category
+	self.name.Text = string.upper(item.name)
+	self.kind.Text = string.upper(rarityName .. "  ·  " .. item.category)
 	self.kind.TextColor3 = color
 	self.facts.Text = factsOf(entry)
 	self.description.Text = item.description

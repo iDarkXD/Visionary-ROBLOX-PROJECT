@@ -44,10 +44,10 @@ function OptionList:_addRow(index, option)
 	local item = UiKit.button(row, option.title, nil, false)
 	item.Position = UDim2.fromOffset(1, 1)
 	item.Size = UDim2.new(1, -2, 0, BUTTON_HEIGHT)
-	local value = label(item, "", 14, Enum.Font.GothamBold)
+	local value = label(item, "", 12, UiKit.FONT_TECH)
 	value.Size = UDim2.new(1, -14, 1, 0)
 	value.TextXAlignment = Enum.TextXAlignment.Right
-	local about = label(row, option.about, 12, Enum.Font.Gotham)
+	local about = label(row, option.about, 13, UiKit.FONT_BODY)
 	about.Position = UDim2.fromOffset(6, BUTTON_HEIGHT + 4)
 	about.Size = UDim2.new(1, -12, 0, ABOUT_HEIGHT)
 	about.TextColor3 = UiKit.TEXT_DIM
@@ -61,7 +61,7 @@ function OptionList:_addRow(index, option)
 	self.first = self.first or item
 	table.insert(self.rows, function()
 		local isOn = option.isOn()
-		value.Text = isOn and "On" or "Off"
+		value.Text = isOn and "ON" or "OFF"
 		value.TextColor3 = isOn and UiKit.GOLD or UiKit.TEXT_DIM
 	end)
 end

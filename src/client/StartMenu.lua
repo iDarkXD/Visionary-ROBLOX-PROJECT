@@ -1,12 +1,23 @@
+--[[
+	StartMenu (ModuleScript, client only)
+
+	Tactical Decay start menu faithful to assets/ui/References/Roblox_game_menu_redesign_92446907.png:
+	left armor-plate container with corner rivets, VISIONARY stencil header + hazard stripe,
+	Hazard Amber PLAY MULTIPLAYER CTA, tactical navigation rows (with Scan Cyan accent on Spins),
+	and unified subpanels for Tutorial, Stash, Settings, and patch notes.
+]]
+
 local ContentProvider = game:GetService("ContentProvider")
-local Players = game:GetService("Players")
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
-local InventoryLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("InventoryLayout"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
+local Theme = require(Shared:WaitForChild("Theme"))
 local LoadingScreen = require(ReplicatedFirst:WaitForChild("LoadingScreen"))
 local InventoryClient = require(script.Parent:WaitForChild("InventoryClient"))
 local MenuScene = require(script.Parent:WaitForChild("MenuScene"))
@@ -20,16 +31,12 @@ local create, label, button = UiKit.create, UiKit.label, UiKit.button
 
 local StartMenu = {}
 
--- Uploaded from assets/ui/logo_visionary.png (1024x256).
-local LOGO_IMAGE = "rbxassetid://106379048234575"
--- Image asset id of assets/ui/menu_background.png once uploaded, e.g. "rbxassetid://123".
--- Empty: the 3D scene of MenuScene is shown instead.
+-- Optional static background image; empty shows the live 3D MenuScene.
 local BACKGROUND_IMAGE = ""
--- Until the 3D scene is ready (or if there is none), this BasePart in Workspace frames the
--- map instead. Without it, the camera is frozen where it was when the menu opened.
 local MENU_CAMERA_PART_NAME = "MenuCamera"
 local MENU_CAMERA_STEP = "VisionaryStartMenuCamera"
-local IMAGE_SECONDS = 4 -- The most that they are waited for.
+local IMAGE_SECONDS = 4
+local CYAN_HEX = Theme.ToHex(Theme.CYAN)
 
 local TUTORIAL = "Leave the safe zone to explore and collect loot, but watch out for the zombies: at night there are more, and faster. Return to store it in the vault. If you die out there, or leave the game in the middle of a fight, you drop everything you were carrying in a chest.\n\n"
 local CONTROLS = {
@@ -39,23 +46,19 @@ local CONTROLS = {
 }
 
 local sections = {
-	{ id = "Tutorial", title = "Tutorial", subtitle = "Learn to Play" },
-	{ id = "Character", title = "Character & Auras", subtitle = "Customize Loadout", summary = "Character and aura customization is in development." },
+	{ id = "Tutorial", title = "Tutorial", subtitle = "Learn to Play", arrow = true },
+	{ id = "Character", title = "Character & Auras", subtitle = "Customize Loadout", arrow = true, summary = "Character and aura customization is in development." },
 	{ id = "WeaponSkins", title = "Weapon Skins", subtitle = "Gun Skins & Wraps", summary = "Weapon customization is in development." },
-	{ id = "Shop", title = "Shop", subtitle = "Spins & Gamepasses", summary = "The shop is in development." },
-	{ id = "UpdateLog", title = "Update Log", subtitle = "Patch Notes", summary = "The first prototype includes the start menu, first- and third-person views, and an adjustable camera drag setting." },
+	{ id = "Shop", title = "Shop", subtitle = ('<font color="%s">Spins</font> & Gamepasses'):format(CYAN_HEX), richSubtitle = true, cyanDot = true, summary = "The shop is in development." },
+	{ id = "UpdateLog", title = "Update Log", subtitle = "Patch Notes", summary = "Tactical Decay visual overhaul: unified HUD with 3D previews, redesigned start menu, 3-font typography, and dynamic dawn/day/dusk/night + safe zone lighting." },
 	{ id = "Stash", title = "Stash", subtitle = "Stored Equipment" },
 	{ id = "Settings", title = "Settings", subtitle = "Camera & Graphics" },
 }
 
 -- Lifetime state of the open menu (nil when closed).
 local openState
--- Field of view to give back to the game when the menu closes.
 local savedFieldOfView
 
--- Keeps the camera on a fixed shot while the menu is open, so the player cannot look
--- around or zoom behind it. Re-applied every frame in case something resets CameraType.
--- The framing part is looked up here because it may replicate after the menu opens.
 local function lockMenuCamera()
 	local frozenShot
 	savedFieldOfView = nil
@@ -83,7 +86,6 @@ local function unlockMenuCamera()
 	end
 end
 
--- What the player has in the vault, for StashMenu.
 local function getStash()
 	local state = InventoryClient.Get()
 	local entries = {}
@@ -99,7 +101,6 @@ local function getStash()
 	}
 end
 
--- The scene and the images of the menu, behind the LoadingScreen. Yields.
 local function prepare(state, gui)
 	local text = "Preparing the menu"
 	LoadingScreen.Show(text)
@@ -124,6 +125,181 @@ local function prepare(state, gui)
 	if openState == state then
 		LoadingScreen.Hide()
 	end
+end
+
+-- Four subtle corner rivets on the armor plate, matching the mockup.
+local function addRivets(plate)
+	local corners = {
+		{ Vector2.new(0, 0), UDim2.fromOffset(8, 8) },
+		{ Vector2.new(1, 0), UDim2.new(1, -8, 0, 8) },
+		{ Vector2.new(0, 1), UDim2.new(0, 8, 1, -8) },
+		{ Vector2.new(1, 1), UDim2.new(1, -8, 1, -8) },
+	}
+	for index, spec in ipairs(corners) do
+		local rivet = create("Frame", plate, {
+			Name = "Rivet" .. index,
+			AnchorPoint = spec[1],
+			Position = spec[2],
+			Size = UDim2.fromOffset(5, 5),
+			BackgroundColor3 = Theme.BORDER,
+			BackgroundTransparency = 0.25,
+			BorderSizePixel = 0,
+			ZIndex = 6,
+		})
+		create("Frame", rivet, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(2, 2),
+			BackgroundColor3 = Theme.CHARCOAL,
+			BorderSizePixel = 0,
+			ZIndex = 7,
+		})
+	end
+end
+
+-- Header block with uploaded stencil wordmark or crisp native Tactical Decay fallback.
+local function buildHeader(parent)
+	local header = create("Frame", parent, {
+		Name = "Header",
+		LayoutOrder = 0,
+		Size = UDim2.new(1, 0, 0, 102),
+		BackgroundColor3 = Theme.PANEL,
+		BackgroundTransparency = 0.25,
+		BorderSizePixel = 0,
+	})
+	create("Frame", header, {
+		Name = "BottomRule",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, 0, 0, 1),
+		BackgroundColor3 = Theme.GUNMETAL,
+		BorderSizePixel = 0,
+	})
+
+	if Theme.ASSETS.LOGO ~= "" then
+		create("ImageLabel", header, {
+			Name = "Logo",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(1, -24, 1, -18),
+			BackgroundTransparency = 1,
+			Image = Theme.ASSETS.LOGO,
+			ScaleType = Enum.ScaleType.Fit,
+		})
+	else
+		local wordmark = label(header, "VISIONARY", 44, Theme.FONT_DISPLAY)
+		wordmark.Position = UDim2.fromOffset(0, 10)
+		wordmark.Size = UDim2.new(1, 0, 0, 48)
+		wordmark.TextXAlignment = Enum.TextXAlignment.Center
+		wordmark.TextColor3 = Theme.BONE
+
+		local stripeWrap = create("Frame", header, {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 62),
+			Size = UDim2.new(1, -36, 0, 7),
+			BackgroundTransparency = 1,
+		})
+		UiKit.hazardStripe(stripeWrap, 7)
+
+		local tagline = label(header, "POST-APOCALYPTIC SURVIVAL SHOOTER", 9, Theme.FONT_TECH)
+		tagline.Position = UDim2.fromOffset(0, 76)
+		tagline.Size = UDim2.new(1, 0, 0, 16)
+		tagline.TextXAlignment = Enum.TextXAlignment.Center
+		tagline.TextColor3 = Theme.MUTED
+	end
+	return header
+end
+
+-- Tactical navigation row (or primary Hazard Amber CTA when isPrimary == true).
+local function buildMenuRow(parent, spec, isPrimary)
+	local rowHeight = isPrimary and 54 or 48
+	local row = create("TextButton", parent, {
+		Name = spec.id or spec.title,
+		LayoutOrder = spec.order,
+		Size = UDim2.new(1, 0, 0, rowHeight),
+		BackgroundColor3 = isPrimary and Theme.AMBER or Theme.PANEL,
+		BackgroundTransparency = isPrimary and 0 or 0.08,
+		BorderSizePixel = 0,
+		AutoButtonColor = false,
+		Modal = true,
+		Text = "",
+	})
+	local stroke = not isPrimary and UiKit.outline(row, Theme.BORDER, 0.35, 1) or nil
+
+	local leftBar = create("Frame", row, {
+		Name = "AccentBar",
+		Position = UDim2.fromOffset(isPrimary and 6 or 6, 8),
+		Size = UDim2.new(0, 3, 1, -16),
+		BackgroundColor3 = isPrimary and Theme.CHARCOAL or Theme.GUNMETAL,
+		BackgroundTransparency = isPrimary and 0.55 or 0,
+		BorderSizePixel = 0,
+	})
+
+	local titleLabel = label(row, string.upper(spec.title), isPrimary and 20 or 18, Theme.FONT_DISPLAY)
+	titleLabel.Position = UDim2.fromOffset(18, 6)
+	titleLabel.Size = UDim2.new(1, -46, 0, 22)
+	titleLabel.TextColor3 = isPrimary and Theme.CHARCOAL or Theme.BONE
+
+	local subLabel = label(row, spec.subtitle or "", 13, Theme.FONT_BODY)
+	subLabel.Position = UDim2.fromOffset(18, 28)
+	subLabel.Size = UDim2.new(1, -46, 0, 16)
+	subLabel.TextColor3 = isPrimary and Theme.CHARCOAL or Theme.MUTED
+	subLabel.TextTransparency = isPrimary and 0.12 or 0.05
+	if spec.richSubtitle then
+		subLabel.RichText = true
+	end
+
+	-- Cyan status indicator dot on Shop row (Spins & Gamepasses •)
+	if spec.cyanDot then
+		local dot = create("Frame", row, {
+			Name = "SpinsDot",
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.fromOffset(124, 36),
+			Size = UDim2.fromOffset(6, 6),
+			BackgroundColor3 = Theme.CYAN,
+			BorderSizePixel = 0,
+		})
+		UiKit.round(dot, 3)
+	end
+
+	local chevron = label(row, ">", 13, Theme.FONT_TECH)
+	chevron.AnchorPoint = Vector2.new(1, 0.5)
+	chevron.Position = UDim2.new(1, -14, 0.5, 0)
+	chevron.Size = UDim2.fromOffset(16, 20)
+	chevron.TextXAlignment = Enum.TextXAlignment.Right
+	chevron.TextColor3 = isPrimary and Theme.CHARCOAL or Theme.MUTED
+	chevron.TextTransparency = (isPrimary or spec.arrow) and 0.15 or 0.75
+
+	local function setLit(lit)
+		if isPrimary then
+			row.BackgroundColor3 = lit and Theme.AMBER:Lerp(Theme.BONE, 0.16) or Theme.AMBER
+			chevron.TextTransparency = lit and 0 or 0.15
+		else
+			row.BackgroundColor3 = lit and Theme.SLOT or Theme.PANEL
+			leftBar.BackgroundColor3 = lit and Theme.AMBER or Theme.GUNMETAL
+			chevron.TextColor3 = lit and Theme.AMBER or Theme.MUTED
+			chevron.TextTransparency = lit and 0 or (spec.arrow and 0.25 or 0.75)
+			if stroke then
+				stroke.Color = lit and Theme.AMBER or Theme.BORDER
+				stroke.Transparency = lit and 0.2 or 0.35
+			end
+		end
+	end
+
+	row.MouseEnter:Connect(function()
+		setLit(true)
+	end)
+	row.MouseLeave:Connect(function()
+		setLit(false)
+	end)
+	row.SelectionGained:Connect(function()
+		setLit(true)
+	end)
+	row.SelectionLost:Connect(function()
+		setLit(false)
+	end)
+
+	return row, titleLabel
 end
 
 function StartMenu.IsOpen()
@@ -152,13 +328,10 @@ function StartMenu.Close()
 	MenuScene.Hide()
 end
 
--- enterWorld() requests the spawn and yields; returns the Humanoid, or nil on timeout.
--- getReadyHumanoid() returns the spawned Humanoid right now, or nil.
 function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 	if openState then
 		return
 	end
-	-- Reserve the state before any yield so a second Open call cannot build a second menu.
 	local connections = {}
 	openState = { connections = connections }
 	local state = openState
@@ -166,10 +339,8 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui")
 	if openState ~= state then
-		return -- Closed while waiting.
+		return
 	end
-	-- Movement needs no lock: the player has no character until the server spawns one.
-	-- Do not wait for Roblox's PlayerModule here; its location depends on the place settings.
 	lockMenuCamera()
 	state.cameraLocked = true
 	local function track(connection)
@@ -182,6 +353,7 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 		ResetOnSpawn = false,
 		DisplayOrder = 10,
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	})
 	state.gui = gui
 	if BACKGROUND_IMAGE ~= "" then
@@ -192,82 +364,112 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 			ScaleType = Enum.ScaleType.Crop,
 		})
 	end
+
 	local shade = create("Frame", gui, {
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.fromRGB(7, 13, 14),
+		BackgroundColor3 = Theme.CHARCOAL,
 		BorderSizePixel = 0,
 	})
 	create("UIGradient", shade, {
-		-- The artwork is already dark on the left, so it needs a little less shading than the 3D scene.
 		Transparency = BACKGROUND_IMAGE ~= "" and NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 0.35),
 			NumberSequenceKeypoint.new(0.5, 0.85),
 			NumberSequenceKeypoint.new(1, 1),
 		}) or NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.25),
-			NumberSequenceKeypoint.new(0.45, 0.75),
+			NumberSequenceKeypoint.new(0, 0.2),
+			NumberSequenceKeypoint.new(0.42, 0.72),
 			NumberSequenceKeypoint.new(0.7, 1),
 			NumberSequenceKeypoint.new(1, 1),
 		}),
 	})
 
-	local column = create("ScrollingFrame", gui, {
+	-- Left armor plate container matching Roblox_game_menu_redesign_92446907.png
+	local plate = UiKit.panel(gui, nil, {
+		name = "MenuPlate",
+		backgroundColor = Theme.CHARCOAL,
+		backgroundTransparency = Theme.PANEL_TRANSPARENCY,
+		borderColor = Theme.GUNMETAL,
+		borderTransparency = 0.05,
+		borderThickness = 1.5,
+	})
+	create("UISizeConstraint", plate, { MaxSize = Vector2.new(360, 620) })
+	addRivets(plate)
+
+	local column = create("ScrollingFrame", plate, {
+		Name = "Rows",
+		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		CanvasSize = UDim2.fromOffset(0, 0),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
-		ScrollBarThickness = 4,
+		ScrollBarThickness = 3,
+		ScrollBarImageColor3 = Theme.BORDER,
+		Selectable = false,
 	})
-	create("UISizeConstraint", column, { MaxSize = Vector2.new(365, math.huge) })
-	create("UIListLayout", column, { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
-	create("UIPadding", column, { PaddingLeft = UDim.new(0, 2), PaddingBottom = UDim.new(0, 6) })
-	create("ImageLabel", column, {
-		Name = "Logo",
-		LayoutOrder = 0,
-		Size = UDim2.new(1, -5, 0, 92),
-		BackgroundTransparency = 1,
-		Image = LOGO_IMAGE,
-		ScaleType = Enum.ScaleType.Fit,
+	create("UIListLayout", column, { Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder })
+	create("UIPadding", column, {
+		PaddingTop = UDim.new(0, 12),
+		PaddingBottom = UDim.new(0, 14),
+		PaddingLeft = UDim.new(0, 14),
+		PaddingRight = UDim.new(0, 14),
 	})
-	local play, playLabel = button(column, "Play Multiplayer", "Enter the World", true)
-	play.LayoutOrder = 1
 
-	local panel = create("Frame", gui, {
-		BackgroundColor3 = UiKit.DARK,
-		BackgroundTransparency = 0.15,
-		BorderSizePixel = 0,
-		Visible = false,
+	buildHeader(column)
+	local play, playLabel = buildMenuRow(column, {
+		id = "PlayMultiplayer",
+		title = "Play Multiplayer",
+		subtitle = "Enter the World",
+		order = 1,
+	}, true)
+
+	-- Detail subpanel (Tutorial / Settings / Update Log / etc.)
+	local panel = UiKit.panel(gui, Theme.AMBER, {
+		name = "SubPanel",
+		backgroundColor = Theme.CHARCOAL,
+		backgroundTransparency = Theme.PANEL_TRANSPARENCY,
+		borderColor = Theme.BORDER,
+		borderTransparency = 0.15,
 	})
-	create("UISizeConstraint", panel, { MaxSize = Vector2.new(365, 330) })
+	panel.Visible = false
+	create("UISizeConstraint", panel, { MaxSize = Vector2.new(380, 380) })
+
 	track(TopBar.Watch(function(height)
-		local top = height + 6
-		for _, each in ipairs({ column, panel }) do
-			each.Position = UDim2.fromOffset(20, top)
-			each.Size = UDim2.new(1, -40, 1, -top - 12)
+		local top = height + 8
+		for _, each in ipairs({ plate, panel }) do
+			each.Position = UDim2.fromOffset(22, top)
+			each.Size = UDim2.new(1, -44, 1, -top - 16)
 		end
 	end))
-	local heading = label(panel, "", 24, Enum.Font.GothamBold)
+
+	local heading = label(panel, "", 24, Theme.FONT_DISPLAY)
 	heading.Position = UDim2.fromOffset(20, 16)
-	heading.Size = UDim2.new(1, -40, 0, 40)
-	heading.TextScaled = true
-	create("UITextSizeConstraint", heading, { MaxTextSize = 24 })
-	local summary = label(panel, "", 16, Enum.Font.Gotham)
-	summary.Position = UDim2.fromOffset(20, 62)
-	summary.Size = UDim2.new(1, -40, 1, -138)
+	heading.Size = UDim2.new(1, -40, 0, 34)
+	heading.TextColor3 = Theme.BONE
+
+	create("Frame", panel, {
+		Position = UDim2.fromOffset(20, 54),
+		Size = UDim2.new(1, -40, 0, 1),
+		BackgroundColor3 = Theme.GUNMETAL,
+		BorderSizePixel = 0,
+	})
+
+	local summary = label(panel, "", 15, Theme.FONT_BODY)
+	summary.Position = UDim2.fromOffset(20, 64)
+	summary.Size = UDim2.new(1, -40, 1, -134)
+	summary.TextColor3 = Theme.BONE
 	summary.TextWrapped = true
-	summary.TextScaled = true
 	summary.TextYAlignment = Enum.TextYAlignment.Top
-	create("UITextSizeConstraint", summary, { MaxTextSize = 16 })
+
 	local settings = create("Frame", panel, {
-		Position = UDim2.fromOffset(15, 66),
-		Size = UDim2.new(1, -23, 1, -130),
+		Position = UDim2.fromOffset(16, 66),
+		Size = UDim2.new(1, -26, 1, -134),
 		BackgroundTransparency = 1,
 	})
 	local options = OptionList.New(settings)
 	local back = button(panel, "Back", nil, false)
-	back.Position = UDim2.new(0, 16, 1, -56)
-	back.Size = UDim2.new(1, -32, 0, 40)
+	back.Position = UDim2.new(0, 16, 1, -54)
+	back.Size = UDim2.new(1, -32, 0, 38)
 
 	local function selectForGamepad(item)
 		if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
@@ -277,7 +479,7 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 
 	local entering = false
 	local openedFrom
-	local stash -- The stash menu while it is open.
+	local stash
 
 	local function firstButton()
 		if stash then
@@ -298,27 +500,34 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 		else
 			return
 		end
-		column.Visible = true
+		plate.Visible = true
 		selectForGamepad(openedFrom)
 	end
 
 	for index, section in ipairs(sections) do
-		local item = button(column, section.title, section.subtitle, false)
-		item.LayoutOrder = index + 1
+		local item = buildMenuRow(column, {
+			id = section.id,
+			title = section.title,
+			subtitle = section.subtitle,
+			richSubtitle = section.richSubtitle,
+			cyanDot = section.cyanDot,
+			arrow = section.arrow,
+			order = index + 1,
+		}, false)
 		item.Activated:Connect(function()
 			if entering then
 				return
 			end
 			openedFrom = item
-			column.Visible = false
+			plate.Visible = false
 			if section.id == "Stash" then
 				MenuScene.SetShot("StashCamera")
 				stash = StashMenu.Open(gui, getStash(), goBack)
 			else
-				heading.Text = section.title
+				heading.Text = string.upper(section.title)
 				summary.Text = section.summary or ""
 				if section.id == "Tutorial" then
-					summary.Text = TUTORIAL .. CONTROLS[UserInputService.PreferredInput]
+					summary.Text = TUTORIAL .. (CONTROLS[UserInputService.PreferredInput] or CONTROLS[Enum.PreferredInput.KeyboardAndMouse])
 				end
 				settings.Visible = section.id == "Settings"
 				options:Refresh()
@@ -330,8 +539,6 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 
 	back.Activated:Connect(goBack)
 
-	-- Gamepad: select something when the player switches to a controller mid-menu,
-	-- and let B return from a section to the main list.
 	track(UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
 		local selected = GuiService.SelectedObject
 		if selected == nil or not selected:IsDescendantOf(gui) then
@@ -358,7 +565,7 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 			return
 		end
 		entering = true
-		playLabel.Text = "Entering…"
+		playLabel.Text = "ENTERING..."
 		local humanoid = enterWorld()
 		if openState ~= state then
 			return
@@ -368,10 +575,8 @@ function StartMenu.Open(cameraController, enterWorld, getReadyHumanoid)
 			return
 		end
 		entering = false
-		playLabel.Text = "Retry Play"
+		playLabel.Text = "RETRY PLAY"
 
-		-- The server may still deliver the character after the timeout. Never leave it
-		-- exposed in the world behind the menu. Stops when the player retries.
 		while openState == state and not entering do
 			humanoid = getReadyHumanoid()
 			if humanoid then

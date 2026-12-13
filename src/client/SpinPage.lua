@@ -75,12 +75,12 @@ function SpinPage:_newCard(kind, x, y, width, height)
 		part.TextTransparency = dim
 		return part
 	end
-	text(kind.icon, math.floor(height * 0.24), Enum.Font.GothamBold, 0.08, 0.36, UiKit.TEXT)
-	text(kind.name, 20, Enum.Font.GothamBold, 0.48, 0.1, UiKit.TEXT)
-	local description = text(kind.description, 13, Enum.Font.Gotham, 0.59, 0.18, UiKit.TEXT_DIM)
+	text(kind.icon, math.floor(height * 0.24), UiKit.FONT_DISPLAY, 0.08, 0.36, UiKit.TEXT)
+	text(string.upper(kind.name), 22, UiKit.FONT_DISPLAY, 0.48, 0.1, UiKit.TEXT)
+	local description = text(kind.description, 14, UiKit.FONT_BODY, 0.59, 0.18, UiKit.TEXT_DIM)
 	description.TextWrapped = true
 	description.TextYAlignment = Enum.TextYAlignment.Top
-	local count = text("Coming soon", 14, Enum.Font.GothamBold, 0.82, 0.1, isReady and kind.color or UiKit.TEXT_DIM)
+	local count = text("COMING SOON", 12, UiKit.FONT_TECH, 0.82, 0.1, isReady and kind.color or UiKit.TEXT_DIM)
 
 	local function light(isLit)
 		local strength = not isReady and 0.9 or isLit and 0.45 or 0.7
@@ -135,7 +135,7 @@ function SpinPage:_open(kind)
 	end)
 	local title = UiKit.title(frame, kind.name)
 	title.Position = UDim2.fromOffset(BACK.X + 18, 0)
-	local count = label(frame, "", 16, Enum.Font.GothamBold)
+	local count = label(frame, "", 14, UiKit.FONT_TECH)
 	count.AnchorPoint = Vector2.new(1, 0)
 	count.Position = UDim2.fromScale(1, 0)
 	count.Size = UDim2.fromOffset(300, 32)
