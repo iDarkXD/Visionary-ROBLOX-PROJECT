@@ -20,6 +20,7 @@
 		Aiming      it aims with its weapon (see Aiming)
 		Attacks     of a zombie, how many times it has attacked (see Zombies)
 		Kind        of a zombie, a name of ZombieKinds
+		GoneAt      of a dead zombie, when its body disappears: it fades away before
 
 	The people of the town, with the tag "Person", are moved too (see Townsfolk).
 
@@ -31,6 +32,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AnimationCatalog = require(Shared:WaitForChild("AnimationCatalog"))
@@ -75,6 +77,7 @@ local HELD_RESPONSE = 16
 local AIM_SECONDS = 2.5 -- With the weapon up, after attacking.
 local MAX_NECK = math.rad(85)
 local CRAWL_SPEED = 9 -- Faster than this while prone, it skids.
+local FADE_SECONDS = 1 -- What a dead zombie takes to fade away.
 
 local bodies = {} -- [character] = what is remembered of it from one frame to the next
 
@@ -493,6 +496,23 @@ end
 
 ------------------------------------------------------------------------------- Whose bodies
 
+-- A dead zombie, before its body disappears.
+local function fadeAway(character)
+	local goneAt = character:GetAttribute("GoneAt")
+	if not goneAt then
+		return
+	end
+	local untilFade = goneAt - FADE_SECONDS - workspace:GetServerTimeNow()
+	task.delay(math.max(0, untilFade), function()
+		local info = TweenInfo.new(math.clamp(goneAt - workspace:GetServerTimeNow(), 0, FADE_SECONDS), Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		for _, item in ipairs(character:GetDescendants()) do
+			if (item:IsA("BasePart") or item:IsA("Decal")) and item.Transparency < 1 then
+				TweenService:Create(item, info, { Transparency = 1 }):Play()
+			end
+		end
+	end)
+end
+
 local function add(character, isZombie)
 	if bodies[character] then
 		return
@@ -559,6 +579,12 @@ local function add(character, isZombie)
 	character:GetAttributeChangedSignal("Attacks"):Connect(function()
 		body.attackedAt = os.clock()
 	end)
+	if isZombie then
+		character:GetAttributeChangedSignal("GoneAt"):Connect(function()
+			fadeAway(character)
+		end)
+		fadeAway(character)
+	end
 end
 
 local function isPosable(body)
