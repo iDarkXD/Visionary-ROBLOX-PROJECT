@@ -47,7 +47,7 @@ local BOTTOM_MARGIN = 24
 local SIDE_MARGIN = 28
 local BLOCK_GAP = 18
 
-local VITALS_WIDTH, VITALS_HEIGHT = 290, 102
+local VITALS_WIDTH, VITALS_HEIGHT = 320, 146
 local HELD_WIDTH, HELD_HEIGHT = 330, 102
 
 local WEAPON_SLOTS, GROUP_GAP = 4, 18
@@ -171,46 +171,46 @@ local function buildVitals(parent)
 	})
 
 	-- Health header row
-	local healthTitle = label(pad, "+  HEALTH", 10, Theme.FONT_TECH)
+	local healthTitle = label(pad, "+  HEALTH", 20, Theme.FONT_TECH)
 	healthTitle.Position = UDim2.fromOffset(0, 0)
-	healthTitle.Size = UDim2.new(0.55, 0, 0, 16)
+	healthTitle.Size = UDim2.new(0.45, 0, 0, 26)
 	healthTitle.TextColor3 = Theme.GREEN
 
-	local healthValue = label(pad, "100 / 100", 16, Theme.FONT_DISPLAY)
-	healthValue.Position = UDim2.new(0.45, 0, 0, -2)
-	healthValue.Size = UDim2.new(0.55, 0, 0, 19)
+	local healthValue = label(pad, "100 / 100", 26, Theme.FONT_DISPLAY)
+	healthValue.Position = UDim2.new(0.45, 0, 0, -1)
+	healthValue.Size = UDim2.new(0.55, 0, 0, 28)
 	healthValue.TextXAlignment = Enum.TextXAlignment.Right
 	healthValue.RichText = true
 
 	local healthTrack, healthFill = UiKit.bar(pad, Theme.GREEN)
 	healthTrack.Name = "HealthBar"
-	healthTrack.Position = UDim2.fromOffset(0, 18)
-	healthTrack.Size = UDim2.new(1, 0, 0, 10)
+	healthTrack.Position = UDim2.fromOffset(0, 29)
+	healthTrack.Size = UDim2.new(1, 0, 0, 15)
 	healthTrack.BackgroundColor3 = Theme.GUNMETAL
 	healthTrack.BackgroundTransparency = 0.25
 
 	-- Stamina header row
-	local staminaTitle = label(pad, "STAMINA", 9, Theme.FONT_TECH)
-	staminaTitle.Position = UDim2.fromOffset(0, 34)
-	staminaTitle.Size = UDim2.new(0.55, 0, 0, 14)
+	local staminaTitle = label(pad, "STAMINA", 20, Theme.FONT_TECH)
+	staminaTitle.Position = UDim2.fromOffset(0, 51)
+	staminaTitle.Size = UDim2.new(0.55, 0, 0, 26)
 	staminaTitle.TextColor3 = Theme.AMBER
 
-	local staminaValue = label(pad, "100%", 14, Theme.FONT_DISPLAY)
-	staminaValue.Position = UDim2.new(0.55, 0, 0, 32)
-	staminaValue.Size = UDim2.new(0.45, 0, 0, 16)
+	local staminaValue = label(pad, "100%", 24, Theme.FONT_DISPLAY)
+	staminaValue.Position = UDim2.new(0.55, 0, 0, 51)
+	staminaValue.Size = UDim2.new(0.45, 0, 0, 26)
 	staminaValue.TextXAlignment = Enum.TextXAlignment.Right
 	staminaValue.TextColor3 = Theme.BONE
 
 	local staminaTrack, staminaFill = UiKit.bar(pad, Theme.AMBER)
 	staminaTrack.Name = "StaminaBar"
-	staminaTrack.Position = UDim2.fromOffset(0, 49)
-	staminaTrack.Size = UDim2.new(1, 0, 0, 7)
+	staminaTrack.Position = UDim2.fromOffset(0, 80)
+	staminaTrack.Size = UDim2.new(1, 0, 0, 13)
 	staminaTrack.BackgroundColor3 = Theme.GUNMETAL
 	staminaTrack.BackgroundTransparency = 0.25
 
 	-- Divider
 	create("Frame", pad, {
-		Position = UDim2.fromOffset(0, 62),
+		Position = UDim2.fromOffset(0, 101),
 		Size = UDim2.new(1, 0, 0, 1),
 		BackgroundColor3 = Theme.GUNMETAL,
 		BorderSizePixel = 0,
@@ -218,14 +218,14 @@ local function buildVitals(parent)
 
 	-- Weight & burden status row
 	local weightText = label(pad, "0.0 / 20.0 kg", 13, Theme.FONT_BODY)
-	weightText.Position = UDim2.fromOffset(0, 67)
+	weightText.Position = UDim2.fromOffset(0, 107)
 	weightText.Size = UDim2.new(0.55, 0, 0, 18)
 	weightText.TextColor3 = Theme.MUTED
 
 	local burdenFrame = create("Frame", pad, {
 		Name = "BurdenBadge",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, 67),
+		Position = UDim2.new(1, 0, 0, 107),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromOffset(0, 18),
 		BackgroundColor3 = Theme.PANEL,
@@ -298,7 +298,7 @@ local function buildVitals(parent)
 		if hpInt ~= lastHpInt or maxInt ~= lastMaxInt or criticalChanged then
 			lastHpInt, lastMaxInt = hpInt, maxInt
 			local numHex = isCritical and RED_HEX or BONE_HEX
-			healthValue.Text = ('<font color="%s">%d</font> <font size="12" color="%s">/ %d</font>'):format(
+			healthValue.Text = ('<font color="%s">%d</font> <font size="20" color="%s">/ %d</font>'):format(
 				numHex,
 				hpInt,
 				MUTED_HEX,
@@ -938,7 +938,9 @@ function Hud.Init(isVisible)
 			local widthScale = screen.X / totalNeeded
 			local unifiedScale = math.max(0.45, math.min(heightScale, widthScale))
 
-			vitalsScale.Scale = unifiedScale
+			-- Use spare room left of the centered hotbar on short desktop windows.
+			local leftRoom = (screen.X - hotbarWidth * unifiedScale) / 2 - (SIDE_MARGIN + BLOCK_GAP) * unifiedScale
+			vitalsScale.Scale = math.max(unifiedScale, math.min(0.85, leftRoom / VITALS_WIDTH))
 			hotbarScale.Scale = unifiedScale
 			heldScale.Scale = unifiedScale
 

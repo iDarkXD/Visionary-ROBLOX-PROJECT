@@ -33,7 +33,7 @@ local function placeVault(spawn, parent)
 	vault.Parent = parent
 end
 
-local function showChests(spawn, parent)
+local function showChests(origin, parent)
 	local count = 0
 	for _ in pairs(ItemCatalog.RARITIES) do
 		count += 1
@@ -44,7 +44,7 @@ local function showChests(spawn, parent)
 			local chest = LootChest.ForRarity(name)
 			chest.Name = name .. "Chest"
 			-- Chests face -Z: turned around, they face whoever spawns.
-			chest:PivotTo(onGround(spawn.CFrame * CFrame.new(x, 0, -SHOWCASE_DISTANCE)) * CFrame.Angles(0, math.pi, 0))
+			chest:PivotTo(onGround(origin * CFrame.new(x, 0, -SHOWCASE_DISTANCE)) * CFrame.Angles(0, math.pi, 0))
 			chest.Parent = parent
 		else
 			warn(("TestWorld: ReplicatedStorage has no %s model."):format(rarity.chest))
@@ -53,11 +53,16 @@ local function showChests(spawn, parent)
 end
 
 local function showcase(spawn, world)
-	showChests(spawn, world)
+	local origin = spawn.CFrame
+	local town = workspace:FindFirstChild("Town")
+	if town and spawn:IsDescendantOf(town) and town:FindFirstChild("ArrivalPlaza") then
+		origin *= CFrame.new(-20, 0, 7) * CFrame.Angles(0, math.pi / 2, 0)
+	end
+	showChests(origin, world)
 	-- Field cases have their own row, closer to the player than the rarity showcase.
 	for i, kind in ipairs({ "WeaponLocker", "AmmoLocker", "Supply", "Airdrop", "Ammo", "Drawers", "Trashcan" }) do
 		local box = FieldBoxes.New(kind)
-		local spot = spawn.CFrame * CFrame.new((i - 4) * 5.8, 0, -15)
+		local spot = origin * CFrame.new((i - 4) * 5.8, 0, -15)
 		box:PivotTo(onGround(spot) * CFrame.Angles(0, math.pi, 0))
 		box.Parent = world
 	end

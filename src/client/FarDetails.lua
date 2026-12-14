@@ -29,7 +29,7 @@ local groups = {}
 local groupOf = {} -- [part] = its group.
 
 local function add(part)
-	if not part:IsA("BasePart") or groupOf[part] then
+	if not part:IsA("BasePart") or groupOf[part] or part:HasTag("TownFineDetail") then
 		return
 	end
 	local size = part.Size.Magnitude

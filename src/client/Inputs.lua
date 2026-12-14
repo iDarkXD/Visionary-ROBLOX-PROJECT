@@ -32,6 +32,7 @@ local ACTIONS = {
 		PeekLeft = { K.Q },
 		PeekRight = { K.E },
 		View = { K.V, K.DPadUp },
+		MapZoom = { K.M, K.ButtonR3 },
 		FreeMouse = { K.L },
 		NextWeapon = { K.ButtonR1 },
 		PreviousWeapon = { K.ButtonL1 },

@@ -6,7 +6,7 @@
 	  02 · Overcast Day (07:30-16:30): Desaturated dusty clarity (Sat -0.18, Density 0.40)
 	  03 · Dust Dusk (16:30-19:00): Amber backlight & glare (Sat -0.05, Glare 0.8, SunRays 0.12)
 	  04 · Night (19:00-05:00): Readable cold darkness (Sat -0.22, Bloom 0.60)
-	  05 · Safe Zone (local refuge): Smooth 1.5s warm thermal contrast (Tint #FFE8CC, Sat -0.05)
+	  05 · Safe Zone (local refuge): Smooth 1.5s transition, retaining daylight and blue shadows.
 
 	Also applies LowGraphics +0.2 Brightness compensation (see Graphics.lua) and Perks Night Eyes.
 
@@ -59,20 +59,20 @@ local dawn = {
 -- 02 · Overcast Day (07:30 - 16:30): Flat dusty light, desaturated so enemies & loot pop
 local day = {
 	Brightness = 2.4,
-	Ambient = rgb(94, 90, 80), -- #5E5A50
-	OutdoorAmbient = rgb(142, 136, 122), -- #8E887A
-	ColorShift_Top = rgb(224, 214, 194),
+	Ambient = rgb(99, 101, 105),
+	OutdoorAmbient = rgb(143, 153, 165),
+	ColorShift_Top = rgb(220, 206, 181),
 	ExposureCompensation = 0.05,
-	tint = rgb(240, 234, 216), -- #F0EAD8
-	saturation = -0.18,
-	bloom = { Intensity = 0.30, Threshold = 1.15 },
+	tint = rgb(250, 248, 242),
+	saturation = -0.13,
+	bloom = { Intensity = 0.18, Threshold = 1.25 },
 	sunRays = 0.05,
 	air = {
-		Density = 0.40,
-		Haze = 2.6,
+		Density = 0.32,
+		Haze = 1.55,
 		Glare = 0.2,
-		Color = rgb(206, 196, 178),
-		Decay = rgb(146, 136, 118),
+		Color = rgb(194, 210, 225),
+		Decay = rgb(136, 145, 158),
 	},
 }
 
@@ -105,7 +105,7 @@ local night = {
 	ExposureCompensation = 0.18,
 	tint = rgb(200, 212, 240), -- #C8D4F0
 	saturation = -0.22,
-	bloom = { Intensity = 0.60, Threshold = 0.95 },
+	bloom = { Intensity = 0.32, Threshold = 1.1 },
 	sunRays = 0,
 	air = {
 		Density = 0.36,
@@ -120,6 +120,12 @@ local night = {
 local SAFE_TINT = rgb(255, 232, 204) -- #FFE8CC
 local SAFE_SATURATION = -0.05
 local SAFE_AMBIENT = rgb(82, 64, 48)
+local COURTYARD = {
+	Ambient = rgb(69, 73, 80),
+	OutdoorAmbient = rgb(138, 148, 162),
+	ColorShift_Top = rgb(156, 151, 142),
+	Brightness = 3.15,
+}
 
 -- Keyframes across the 24h cycle separating cold dawn from amber dust dusk.
 local HOURS = {
@@ -208,8 +214,10 @@ local function update(dt)
 
 	local baseTint = between(a.tint, b.tint, amount)
 	local baseSat = between(a.saturation, b.saturation, amount)
-	correction.TintColor = safeBlend > 0 and baseTint:Lerp(SAFE_TINT, safeBlend) or baseTint
-	correction.Saturation = safeBlend > 0 and between(baseSat, SAFE_SATURATION, safeBlend) or baseSat
+	local daylight = safeBlend * ((a == day and 1 - amount or 0) + (b == day and amount or 0))
+	local warmth = safeBlend * .32
+	correction.TintColor = baseTint:Lerp(SAFE_TINT, warmth):Lerp(rgb(245, 247, 249), daylight)
+	correction.Saturation = between(baseSat, SAFE_SATURATION, warmth)
 
 	for _, property in ipairs(PROPERTIES) do
 		local value = between(a[property], b[property], amount)
@@ -218,11 +226,14 @@ local function update(dt)
 		elseif property == "Brightness" then
 			value += Graphics.GetBrightnessBoost()
 		end
+		if COURTYARD[property] then
+			value = between(value, COURTYARD[property], daylight)
+		end
 		Lighting[property] = value
 	end
 
 	if bloom and bloom.Parent == Lighting then
-		bloom.Intensity = between(a.bloom.Intensity, b.bloom.Intensity, amount)
+		bloom.Intensity = between(a.bloom.Intensity, b.bloom.Intensity, amount) * (1 - .38 * safeBlend)
 		bloom.Threshold = between(a.bloom.Threshold, b.bloom.Threshold, amount)
 	end
 	if sunRays and sunRays.Parent == Lighting then

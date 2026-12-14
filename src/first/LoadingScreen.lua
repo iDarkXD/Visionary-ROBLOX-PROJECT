@@ -114,9 +114,10 @@ local function build()
 			BackgroundColor3 = AMBER,
 			BorderSizePixel = 0,
 		})
+		local intervals = 18 -- Nine stripes plus the final endpoint use 19 of 20 keypoints.
 		local keys = {}
-		for i = 0, 20 do
-			keys[i + 1] = NumberSequenceKeypoint.new(i / 20, i % 2 == 0 and 0.05 or 0.92)
+		for i = 0, intervals do
+			keys[i + 1] = NumberSequenceKeypoint.new(i / intervals, i % 2 == 0 and 0.05 or 0.92)
 		end
 		create("UIGradient", stripe, { Rotation = -45, Transparency = NumberSequence.new(keys) })
 

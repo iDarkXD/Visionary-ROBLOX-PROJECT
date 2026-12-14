@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local FarDetails = require(script.Parent:WaitForChild("FarDetails"))
+local TownQuality = require(script.Parent:WaitForChild("TownQuality"))
 
 local Graphics = {}
 
@@ -45,6 +46,7 @@ local function apply()
 	isApplied = isLow
 	Lighting.GlobalShadows = not isLow
 	FarDetails.SetHidden(isLow)
+	TownQuality.SetLow(isLow)
 	if isLow then
 		Lighting.Brightness += LOW_BRIGHTNESS_BOOST
 		for _, place in ipairs({ Lighting, workspace.Terrain }) do
@@ -81,6 +83,7 @@ function Graphics.SetLow(isLow)
 end
 
 function Graphics.Start()
+	TownQuality.Start()
 	for _, place in ipairs({ Lighting, workspace.Terrain }) do
 		place.ChildAdded:Connect(function(effect)
 			task.defer(remove, effect)
