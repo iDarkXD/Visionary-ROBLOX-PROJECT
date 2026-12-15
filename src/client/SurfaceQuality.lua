@@ -6,7 +6,7 @@ local detailTag = "NV_UrbanDetail"
 local levels = { Low=1, Medium=2, High=3 }
 local tier
 local connection
-local architecture = { NV_Concrete=true, NV_Render=true, NV_Brick=true, NV_Road=true }
+local materialQuality = require(script.Parent:WaitForChild("MaterialQuality"))
 local SurfaceQuality = {}
 
 local function detail(item)
@@ -20,8 +20,7 @@ end
 local function apply(part)
 	local full = part:GetAttribute("NV_Surface")
 	if not full or not part:IsA("BasePart") then return end
-	local keep = tier == "High" or (tier == "Medium" and (architecture[full] or full:match("^Town_")))
-	local target = keep and full or ""
+	local target = materialQuality(full,tier)
 	if part.MaterialVariant ~= target then part.MaterialVariant = target end
 end
 

@@ -1,5 +1,24 @@
 # Acabados regionales de Visionary
 
+## Biblioteca PBR y aplicación regional
+
+Abrir [el catálogo local](../../previews/PBR.html) en un navegador. Incluye capturas, filtros y enlaces a los paquetes de Creator Store. Los números reflejan la primera aplicación. Las imágenes se referencian por ID en Roblox. Los nombres describen el uso artístico de la receta. Por ejemplo, la rejilla metálica simula cristal armado y una textura de hielo simula cristal tintado. Las cuatro muestras de cristal usan Plastic porque Studio rechazó Glass como base de MaterialVariant. Se reservan para paneles decorativos. No reemplazan ventanas.
+
+En modo edición, con Environment en ServerStorage y el mapa completo cargado, ejecutar en la barra de comandos de Studio
+
+```lua
+local env = game.ServerStorage.Environment
+local library = require(env.MaterialRegistry)
+print(library.install())
+print(require(env.RegionalMaterials).apply())
+```
+
+El primer comando de instalación reconstruye los paneles de ServerStorage.VisionaryMaterials e instala las variantes en MaterialService. Para ver un panel, clonar el modelo en Workspace y observar desde +Z local. La segunda operación usa RegionalProfiles para seleccionar acabados compatibles en Town y Map.Places. Omite piezas ya tratadas. Pyramid conserva su arenisca. Mantener NV_RegionalOriginals en ServerStorage junto al mapa para revertir.
+
+Para cambiar las reglas, ejecutar primero `print(require(game.ServerStorage.Environment.RegionalMaterials).restore())`. Devuelve el número de conflictos conservados para revisión manual. Con cero conflictos, actualizar los módulos y volver a aplicar en una sesión de edición nueva para evitar la caché de require. La compilación de Environment incluye los módulos. El mapa y los respaldos viven en el lugar de Studio.
+
+Para pintar una pieza de madera compatible a mano se puede usar `library.paint(part, "Timber_AgedOak", "Worn", 0.5)`. La pintura manual queda fuera del respaldo regional. Pristine, Worn, Abandoned, Ruined y Contaminated combinan tintes de polvo, humedad, vegetación, fuego y corrosión. Conservan los mapas PBR y la geometría. High activa todos los acabados asignados. Medium conserva arquitectura y suelo. Low conserva colores y materiales físicos sin variantes en las piezas etiquetadas.
+
 ## Fase 9 · Desgaste del pavimento
 
 En Studio, ejecutar `require(game.ServerStorage.Environment.PavementWear).install()` en edición tras crear East Avenue, Reclamation y la plaza. El módulo usa Client.GroundCover para las hierbas. Regenera Workspace.Town.PavementWear y oscurece cuatro superficies de asfalto. Antes de reinstalar, guardar fuera de la carpeta las modificaciones manuales.
@@ -147,4 +166,4 @@ TextureMaps registra los recursos usados en cada variante. Los mapas proceden de
 
 MaterialLibrary contiene recetas de color sobre el material físico original y variantes PBR ya instaladas. RegionalProfiles usa los nombres de Map.Places. Camp representa a los Visionaries, City a Dead City y Desert a la futura zona de casinos. FrozenPine se aplica a árboles Pine en Snow y RadioTower. Los perfiles no crean geometría. Las mallas con apariencia propia quedan fuera del piloto.
 
-El inventario docs/environment-baseline.json cuenta piezas con Transparency menor que 1, agrupadas por variante o material, y apariencias de superficie. Excluye el terreno de vóxeles. Los perfiles regionales fuera de Town se ensayan sobre copias y no se activan automáticamente.
+El inventario docs/environment-baseline.json cuenta piezas con Transparency menor que 1, agrupadas por variante o material, y apariencias de superficie. Excluye el terreno de vóxeles. Es una referencia anterior a RegionalMaterials.

@@ -1,0 +1,21 @@
+-- ID, material, tile (studs), tint, label, albedo, normal, roughness, metalness, source model, source variant
+return {
+	{"BlackHide","Leather",3,"373332","Cuero negro",12912732755,12912735881,12912731278,false,13547867466,"Black Leather"},
+	{"BrownHide","Leather",3,"825039","Cuero marrón",12912193132,12912202382,12912204770,false,13547867466,"Brown Leather"},
+	{"RedVelvet","Fabric",3,"8E2436","Terciopelo rojo",11257362581,11257363008,11257362879,false,13547867466,"Soft Blanket"},
+	{"WornVelvet","Fabric",3,"7A4648","Terciopelo gastado",11257368544,11257368931,11257368858,false,13547867466,"Old Textured Fabric"},
+	{"Linen","Fabric",3,"D2C1A5","Lino natural",14352473690,14352477093,14352479665,false,14352513188,"Fabric 2022"},
+	{"Ward","Fabric",4,"A3C3C2","Lino hospitalario",12912568102,12912568959,12912568747,false,15221806045,"White Quilted Fabric"},
+	{"Cotton","Fabric",4,"D3BFA1","Algodón manchado",11257380566,11257380462,11257380276,false,13547867466,"Old Soiled Cloth"},
+	{"Canvas","Fabric",5,"7A7952","Lona militar",11257392136,11257392619,11257392644,false,13547867466,"Nylon Tent Fabric"},
+	{"Rainproof","Fabric",5,"526B68","Lona impermeable",11144359961,11144376002,11144379562,false,115621793880207,"TentFabricMaterial2"},
+	{"Office","Carpet",5,"687279","Alfombra de oficina",11286667263,11286671369,11286671363,false,13547867466,"Office Carpet Fabric"},
+	{"Casino","Carpet",7,"933649","Alfombra de casino",11286675288,11286676235,11286676382,false,13547867466,"Old Motel Carpet"},
+	{"HomeRug","Carpet",5,"B09F85","Alfombra doméstica",11286496567,11286497360,11286501513,false,13547867466,"Beige Carpet Worn"},
+	{"Mattress","Fabric",4,"B6A48C","Colchón gastado",8440514658,8440514463,8440514227,false,13547867466,"Cushion"},
+	{"Upholstery","Fabric",3,"65615A","Tapicería",12912746081,12912747942,12912746620,false,13547867466,"Dirty Office Fabric"},
+	{"Floral","Plaster",6,"BEA38B","Papel floral",11286276919,11286278556,11286279116,false,13547867466,"Floral Embossed Wallpaper"},
+	{"Wallcloth","Plaster",6,"999C92","Papel industrial",8602640896,8602641773,8602641137,8602642017,13547867466,"Wallpaper MV"},
+	{"Curtain","Fabric",3,"D8CEC2","Cortina de trama abierta",11257404440,11257404901,11257404694,false,13547867466,"Coarse Loose Fabric"},
+	{"Mildew","Fabric",4,"827D56","Tela con moho",11257409856,11257410564,11257410919,false,13547867466,"Burlap Stained"},
+}

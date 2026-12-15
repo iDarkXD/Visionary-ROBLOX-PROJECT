@@ -1,0 +1,21 @@
+-- ID, material, tile (studs), tint, label, albedo, normal, roughness, metalness, source model, source variant
+return {
+	{"Rust","CorrodedMetal",5,"A96542","Acero oxidado",12913290281,12913288224,12913290384,12913289303,13547867466,"Rusted Steel"},
+	{"Galvanized","Metal",5,"B4BABB","Acero galvanizado",10434638101,10434640023,10434637989,10434637599,13547867466,"Streaky Metal"},
+	{"Reinforced","Metal",7,"7B8588","Acero reforzado",12912784485,12912787467,12912786592,12912784889,13547867466,"Reinforced Metal"},
+	{"Corrugated","CorrodedMetal",6,"9D8069","Chapa ondulada",12912884146,12912885046,12912882311,12912881426,13547867466,"Rusted Ribbed Metal"},
+	{"Alloy","Metal",5,"C4C7C5","Aluminio rayado",10434608699,10434608533,10434608522,10434606816,13547867466,"Scratched Scuffed Metal"},
+	{"Olive","Metal",6,"737A55","Metal militar",10434680236,10434680273,10434679845,10434678846,13547867466,"Worn Painted Metal"},
+	{"Titanium","Metal",5,"9BA9B0","Titanio cepillado",10434651726,10434651612,10434652336,10434651593,13547867466,"Titanium Scuffed"},
+	{"Stainless","Metal",5,"C3CACB","Acero inoxidable",12483628390,12483633134,12483646128,12483644622,13547867466,"Used Stainless Steel"},
+	{"CastIron","CorrodedMetal",4,"6B5542","Hierro fundido",10434409069,10434407663,10434409092,10434409302,13547867466,"Rusted Iron"},
+	{"Blued","Metal",4,"455261","Acero pavonado",10411380517,10411380186,10411379952,10411379206,13547867466,"Brushed Metal"},
+	{"Brass","Metal",3,"CBA760","Latón envejecido",10434354088,10434355180,10434354742,10434353966,13547867466,"Dull Brass"},
+	{"Bronze","Metal",4,"669887","Bronce patinado",10434504920,10434505307,10434504064,10434504666,13547867466,"Oxidized Copper"},
+	{"Frost","Metal",6,"B9CED3","Metal escarchado",10434452602,10434453861,10434453275,10434453560,13547867466,"Metal Splotchy"},
+	{"Welded","Metal",6,"848583","Placa soldada",10434625181,10434624876,10434624088,10434623638,13547867466,"Steel Plate"},
+	{"Chemical","CorrodedMetal",4,"92905D","Corrosión química",10411487329,10411487815,10411487242,10411487246,13547867466,"Pitted Rusted Metal"},
+	{"Dented","Metal",5,"8C8782","Chapa abollada",10411439815,10411439389,10411439482,10411438561,13547867466,"Dented Metal"},
+	{"Safety","Metal",5,"D4A345","Pintura de seguridad",10411397694,10411394323,10411395183,10411394859,13547867466,"Chipped Paint Metal"},
+	{"Grease","Metal",4,"706B60","Metal engrasado",10434390279,10434390699,10434389732,10434389768,13547867466,"Greasy Metal"},
+}
