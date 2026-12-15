@@ -130,6 +130,7 @@ local function check(isPaused)
 end
 
 function Climate.Start(isPaused)
+	require(script.Parent:WaitForChild("GroundCover")).Start(isPaused,landAt,Graphics)
 	cloud = Instance.new("Part")
 	cloud.Name = "VisionaryClimate"
 	cloud.Anchored = true

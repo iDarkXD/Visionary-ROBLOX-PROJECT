@@ -12,7 +12,7 @@ local PlayerInventory = require(script.Parent.PlayerInventory)
 
 local Settings = {}
 
-local TYPES = { LowGraphics = "boolean" } -- What can be chosen.
+local TYPES = { LowGraphics = "boolean", FineSurfaces = "boolean" } -- What can be chosen.
 
 -- { [name] = value }, or nil if it is not loaded.
 local function dataOf(player)

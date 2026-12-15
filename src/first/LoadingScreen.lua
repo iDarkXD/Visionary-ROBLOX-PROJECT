@@ -115,8 +115,8 @@ local function build()
 			BorderSizePixel = 0,
 		})
 		local keys = {}
-		for i = 0, 20 do
-			keys[i + 1] = NumberSequenceKeypoint.new(i / 20, i % 2 == 0 and 0.05 or 0.92)
+		for i = 0, 18 do
+			keys[i + 1] = NumberSequenceKeypoint.new(i / 18, i % 2 == 0 and 0.05 or 0.92)
 		end
 		create("UIGradient", stripe, { Rotation = -45, Transparency = NumberSequence.new(keys) })
 

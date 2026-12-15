@@ -211,7 +211,7 @@ function UiKit.hazardStripe(parent, height)
 		BackgroundColor3 = Theme.AMBER,
 		BorderSizePixel = 0,
 	})
-	local segments = 10
+	local segments = 9 -- Two keypoints per stripe plus the endpoint.
 	local keys = {}
 	for i = 0, segments * 2 do
 		keys[i + 1] = NumberSequenceKeypoint.new(i / (segments * 2), i % 2 == 0 and 0.05 or 0.92)

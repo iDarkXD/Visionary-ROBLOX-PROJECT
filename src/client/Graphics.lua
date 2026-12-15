@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local FarDetails = require(script.Parent:WaitForChild("FarDetails"))
+local SurfaceQuality = require(script.Parent:WaitForChild("SurfaceQuality"))
 
 local Graphics = {}
 
@@ -39,6 +40,7 @@ end
 
 local function apply()
 	local isLow = Graphics.IsLow()
+	SurfaceQuality.set(isLow and "Low" or Graphics.HasFineDetail() and "High" or "Medium")
 	if isLow == isApplied then
 		return
 	end
@@ -75,6 +77,15 @@ function Graphics.GetBrightnessBoost()
 	return isApplied and LOW_BRIGHTNESS_BOOST or 0
 end
 
+function Graphics.HasFineDetail()
+	return player:GetAttribute("FineSurfaces") ~= false
+end
+
+function Graphics.SetFineDetail(enabled)
+	player:SetAttribute("FineSurfaces", enabled)
+	ReplicatedStorage.SaveSetting:FireServer("FineSurfaces", enabled)
+end
+
 function Graphics.SetLow(isLow)
 	player:SetAttribute(ATTRIBUTE, isLow)
 	ReplicatedStorage.SaveSetting:FireServer(ATTRIBUTE, isLow)
@@ -87,6 +98,7 @@ function Graphics.Start()
 		end)
 	end
 	player:GetAttributeChangedSignal(ATTRIBUTE):Connect(apply)
+	player:GetAttributeChangedSignal("FineSurfaces"):Connect(apply)
 	apply()
 end
 

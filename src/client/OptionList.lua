@@ -27,9 +27,16 @@ local OPTIONS = {
 	},
 	{
 		title = "Low Graphics",
-		about = "For weaker devices: without shadows, and with less detail far away.",
+		about = "Uses basic surfaces, disables shadows and reduces distant detail.",
 		isOn = Graphics.IsLow,
 		set = Graphics.SetLow,
+	},
+	{
+		title = "Surface Detail",
+		about = "Medium keeps architecture. High adds wood, metal and fabrics.",
+		isOn = Graphics.HasFineDetail,
+		set = Graphics.SetFineDetail,
+		surface = true,
 	},
 }
 
@@ -55,12 +62,19 @@ function OptionList:_addRow(index, option)
 	about.TextYAlignment = Enum.TextYAlignment.Top
 
 	item.Activated:Connect(function()
+		if option.surface and Graphics.IsLow() then return end
 		option.set(not option.isOn())
 		self:Refresh()
 	end)
 	self.first = self.first or item
 	table.insert(self.rows, function()
 		local isOn = option.isOn()
+		if option.surface then
+			value.Text = Graphics.IsLow() and "LOW" or isOn and "HIGH" or "MEDIUM"
+			about.Text = Graphics.IsLow() and "Disable Low Graphics to choose Medium or High." or option.about
+			value.TextColor3 = Graphics.IsLow() and UiKit.TEXT_DIM or UiKit.GOLD
+			return
+		end
 		value.Text = isOn and "ON" or "OFF"
 		value.TextColor3 = isOn and UiKit.GOLD or UiKit.TEXT_DIM
 	end)
