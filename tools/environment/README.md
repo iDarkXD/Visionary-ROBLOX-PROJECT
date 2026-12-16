@@ -1,5 +1,39 @@
 # Acabados regionales de Visionary
 
+## Dead City · Los Ángeles
+
+### Plano de avenidas y parque circular
+
+La versión actual se instala después de MetroPlan, con el mapa cargado y en edición. Usar `require(game.ServerStorage.Environment.Avenues).install()`. Para repartir el trabajo entre llamadas, ejecutar prepare() una vez y grade(1) hasta que devuelva 16. No repetir la instalación sobre el mapa ampliado. El modelo anterior, sus edificios reubicados por referencia, los vehículos y el terreno se respaldan mediante ServerStorage.AvenuesOriginal. Ejecutar Avenues.restore() antes de revertir MetroPlan. Esto reemplaza las zonas generadas y los vóxeles modificados. Guardar aparte cualquier edición manual posterior.
+
+Dead City ocupa 2.340 × 2.340 studs. Cinder Borough ocupa 1.050 × 1.730. El recinto previsto para la central mide 690 × 640 y se registra en ReservedCenter y ReservedSize de County/Plant Approach. La planta mantiene su posición. La selección de deterioro depende de la distancia a la central.
+
+AngelesLayout y CinderLayout contienen los trazados compilados. Para regenerarlos en el repositorio se necesita Python con Shapely 2.1 y ejecutar `python tools/map/avenues.py`. El inventario metro-inventory.txt corresponde al estado anterior de MetroPlan y utiliza coordenadas en décimas de stud. Si cambia esa distribución, actualizar el inventario antes de regenerar. El comando `python tools/map/avenue_preview.py` genera el [plano interactivo](../../previews/Avenues.html) con huellas simplificadas. No requiere conexión.
+
+### Trazado metropolitano y carreteras regionales
+
+Aplicar una sola vez sobre las 100 manzanas completas, con Studio en edición, mediante `require(game.ServerStorage.Environment.MetroPlan).install()`. MetroBlocks reutiliza los edificios existentes, actualiza el punto Entrance y los orienta hacia la calle. MetroRoads genera pavimentos, cruces y calzadas. Los accesos regionales de CountyRoutes, las fábricas de RiverWorks y las ruinas de ReactorDistrict viven en Workspace.Map.County. Los tres anillos representan grados narrativos de deterioro.
+
+Para volver al trazado anterior ejecutar `require(game.ServerStorage.Environment.MetroPlan).restore()` antes de revertir AngelesFringe. ServerStorage.MetroOriginal conserva el modelo previo, posiciones de vehículos, vegetación y 16 recortes de terreno. La restauración sustituye Angeles y County y vuelve a aplicar esos recortes en orden inverso. Respaldar primero cualquier cambio manual realizado sobre las zonas generadas. El generador presupone los emplazamientos y la rotación actuales del mapa.
+
+### Periferia de 100 manzanas
+
+Sobre la ampliación de 72 manzanas, ejecutar en edición `require(game.ServerStorage.Environment.AngelesFringe).install()`. Motor Row añade ocho manzanas comerciales, Midtown seis de uso mixto y Hills catorce residenciales. Las 91 construcciones nuevas son exteriores. Las calles se unen al perímetro anterior sin superponer asfalto. Las cuatro franjas se guardan por separado en ServerStorage.AngelesFringeBackup.
+
+Para regresar a las 72 manzanas, ejecutar primero `require(game.ServerStorage.Environment.AngelesFringe).restore()`. Se retira OuterDistricts.Fringe y se restauran las franjas de terreno en orden inverso. Conservar las ediciones manuales de esas zonas antes de restaurar.
+
+### Ampliación exterior
+
+Después de construir el centro, ejecutar en edición `require(game.ServerStorage.Environment.AngelesExpansion).install()`. El módulo copia el centro actual con sus interiores, extiende la cuadrícula a 9 × 8 manzanas y añade edificios vacíos con ShellOnly. La red mide 1.647 × 1.520 studs entre los ejes de las avenidas exteriores. AngelesFacades aplica vidrio y desgaste a todos los edificios. AngelesSite nivela la periferia y conserva una transición hacia el terreno existente.
+
+Para deshacer la ampliación, ejecutar `require(game.ServerStorage.Environment.AngelesExpansion).restore()` antes de usar DeadCity.restore o regenerar el mapa. ServerStorage.AngelesOriginal guarda el centro anterior, el perímetro, los elementos naturales retirados y una copia de los vóxeles. Al restaurar se reemplaza la ciudad ampliada y el terreno de la región guardada, incluido el centro. Conservar aparte cualquier edición manual posterior antes de restaurar.
+
+### Centro original
+
+En edición, instalar la biblioteca PBR y cargar Town.Reclamation, Map.Places.City, Map.Wilds y el cliente GroundCover. Ejecutar `require(game.ServerStorage.Environment.DeadCity).install()`. El módulo conserva las calles del terreno, el perímetro y los coches. Traslada los edificios anteriores, escombros y autobuses a ServerStorage.DeadCityArchive. Para volver al trazado anterior, ejecutar `require(game.ServerStorage.Environment.DeadCity).restore()`. La reinstalación sustituye Angeles completo. Guardar fuera de ese modelo las ediciones manuales que se deseen conservar.
+
+DeadCity contiene las 24 manzanas, las avenidas y las plazas. AngelesBuilding genera las fachadas y los pisos altos escénicos. AngelesRooms combina interiores propios con CityKit. AngelesWear aplica deterioro y vegetación. Las 71 plantas bajas tienen un punto Entrance en coordenadas de mundo. RegionalMaterials omite el conjunto generado porque sus acabados se asignan al construirlo. Al regenerar el mapa base desde MapBuilder, restaurar primero la ciudad anterior e instalar de nuevo al finalizar.
+
 ## Biblioteca PBR y aplicación regional
 
 Abrir [el catálogo local](../../previews/PBR.html) en un navegador. Incluye capturas, filtros y enlaces a los paquetes de Creator Store. Los números reflejan la primera aplicación. Las imágenes se referencian por ID en Roblox. Los nombres describen el uso artístico de la receta. Por ejemplo, la rejilla metálica simula cristal armado y una textura de hielo simula cristal tintado. Las cuatro muestras de cristal usan Plastic porque Studio rechazó Glass como base de MaterialVariant. Se reservan para paneles decorativos. No reemplazan ventanas.
@@ -17,7 +51,11 @@ El primer comando de instalación reconstruye los paneles de ServerStorage.Visio
 
 Para cambiar las reglas, ejecutar primero `print(require(game.ServerStorage.Environment.RegionalMaterials).restore())`. Devuelve el número de conflictos conservados para revisión manual. Con cero conflictos, actualizar los módulos y volver a aplicar en una sesión de edición nueva para evitar la caché de require. La compilación de Environment incluye los módulos. El mapa y los respaldos viven en el lugar de Studio.
 
-Para pintar una pieza de madera compatible a mano se puede usar `library.paint(part, "Timber_AgedOak", "Worn", 0.5)`. La pintura manual queda fuera del respaldo regional. Pristine, Worn, Abandoned, Ruined y Contaminated combinan tintes de polvo, humedad, vegetación, fuego y corrosión. Conservan los mapas PBR y la geometría. High activa todos los acabados asignados. Medium conserva arquitectura y suelo. Low conserva colores y materiales físicos sin variantes en las piezas etiquetadas.
+Para pintar una pieza de madera compatible a mano se puede usar `library.paint(part, "Timber_AgedOak", "Devastated", 0.82)`. La pintura manual queda fuera del respaldo regional. La función devuelve el identificador del acabado aplicado. Los seis estados son Pristine, Worn, Abandoned, Ruined, Contaminated y Devastated. MaterialRegistry.finish elige conjuntos PBR compatibles de la biblioteca según el estado. Si no hay sustitución mantiene los mapas originales y aplica el tinte correspondiente.
+
+StructuralDamage asigna Devastated a las zonas de impacto de PowerPlant, a ciertas fachadas de City y a fragmentos quemados o rotos de Town.Reclamation. Durante la aplicación regional, añade relieves en NV_Fractures bajo muros seleccionados. No editar esas carpetas a mano porque restore las regenera en la siguiente aplicación. Para actualizar un mapa que ya tenía cinco estados, ejecutar restore antes de apply. Las piezas con conflictos quedan intactas.
+
+High muestra todo el relieve. Medium conserva grietas principales y núcleos expuestos. Low oculta el relieve y desactiva las variantes de las superficies etiquetadas. Los detalles siguen presentes al cargar la zona, sin colisión, contacto ni consultas físicas. El relieve simula desprendimientos sin abrir huecos transitables.
 
 ## Fase 9 · Desgaste del pavimento
 

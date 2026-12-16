@@ -1,5 +1,6 @@
 -- Edit-time pass. Keep backups on the server and preserve physics and authored decals.
 local registry=require(script.Parent.MaterialRegistry)
+local damage=require(script.Parent.StructuralDamage)
 local regions=require(script.Parent.RegionalProfiles).regions
 local storage=game:GetService("ServerStorage")
 local pass={}
@@ -40,7 +41,7 @@ local function eligible(p,root)
 	if p:FindFirstChildOfClass("SpecialMesh") or p:FindFirstChildWhichIsA("Decal") or p:FindFirstChildOfClass("SurfaceGui") then return false end
 	local q=p
 	while q~=root do
-		if q.Name=="NV_Canopy" or q.Name=="StreetSurface" or q.Name:lower():find("sign") or q:IsA("Tool")
+		if q:GetAttribute("GeneratedAngeles") or q.Name=="NV_Canopy" or q.Name=="StreetSurface" or q.Name:lower():find("sign") or q:IsA("Tool")
 			or q:HasTag("NV_Botany") or q:HasTag("NV_Print") or q:HasTag("NV_UrbanDetail")
 			or q:FindFirstChildWhichIsA("BaseScript") or q:FindFirstChildOfClass("Humanoid")
 			or q:FindFirstChildOfClass("ProximityPrompt") or q:FindFirstChildOfClass("ClickDetector") then return false end
@@ -81,13 +82,14 @@ function pass.apply()
 			b:SetAttribute("State",p:GetAttribute("NV_Condition"))
 			b:SetAttribute("Tagged",p:HasTag("NV_TownSurface"))
 			b.Parent=folder
-			local state=conditions[zone] or "Abandoned"
-			registry.paint(p,id,state,e.group=="Interior" and .28 or .52)
+			local state=damage.condition(p,root,conditions[zone] or "Abandoned")
+			b.Name=registry.paint(p,id,state,state=="Devastated" and .82 or e.group=="Interior" and .28 or .52)
 			b:SetAttribute("Applied",p.Color)
 			b:SetAttribute("Condition",state)
 			p:AddTag(tag)
+			damage.build(p,state)
 			counts[zone]+=1
-			used[id]=true
+			used[b.Name]=true
 		end
 	end
 	local k=0
@@ -110,6 +112,8 @@ function pass.restore()
 			p:SetAttribute("NV_Condition",b:GetAttribute("State"))
 			if not b:GetAttribute("Tagged") then p:RemoveTag("NV_TownSurface") end
 			p:RemoveTag(tag)
+			local relief=p:FindFirstChild("NV_Fractures")
+			if relief and relief:GetAttribute("GeneratedRelief") then relief:Destroy() end
 		end
 		b:Destroy()
 	end

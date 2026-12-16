@@ -12,6 +12,7 @@ local states={
 	Abandoned={{"Dust",1},{"Moisture",.5},{"Vegetation",.35}},
 	Ruined={{"FireDamage",.8},{"Dust",.4},{"Corrosion",.7}},
 	Contaminated={{"Moisture",1},{"Vegetation",.84},{"Corrosion",1}},
+	Devastated={{"Dust",.7},{"Moisture",.55},{"Vegetation",.42},{"Corrosion",1},{"FireDamage",1}},
 }
 Registry.states=states
 local function edit()
@@ -41,9 +42,30 @@ function Registry.color(entry,state)
 	return color
 end
 
+-- Switch entire matching PBR sets, keeping the part's physical material.
+local finishes={
+	Worn={Metal="Metals_Alloy"},
+	Abandoned={Plaster="Urban_PeelingPaint"},
+	Ruined={Concrete="Urban_ExposedRebar",Brick="Urban_BurntBrick",Metal="Metals_Dented",Wood="Timber_Charred",WoodPlanks="Timber_Splinter"},
+	Contaminated={Concrete="Urban_Seepage",CorrodedMetal="Metals_Chemical",Wood="Timber_Fungal",Fabric="Interior_Mildew"},
+	Devastated={Concrete="Urban_ExposedRebar",Brick="Urban_BurntBrick",Wood="Timber_Charred",WoodPlanks="Timber_Splinter",
+		Metal="Metals_Dented",CorrodedMetal="Metals_CastIron",Plaster="Urban_PeelingPaint",Fabric="Interior_Mildew",Asphalt="Urban_ScorchedRoad"},
+}
+function Registry.finish(id,state)
+	local e=assert(Registry.items[id],id)
+	assert(states[state],state)
+	local override=finishes[state] and finishes[state][e.base.Name]
+	if state=="Worn" and id~="Metals_Galvanized" then return e end
+	if state=="Abandoned" and id~="Urban_Stucco" then return e end
+	if state=="Ruined" and id=="Urban_MossSlab" then return e end
+	local result=assert(Registry.items[override or id])
+	assert(result.base==e.base)
+	return result
+end
+
 function Registry.paint(p,id,state,blend)
 	edit()
-	local e=assert(Registry.items[id],id)
+	local e=Registry.finish(id,state)
 	assert(p.Material==e.base,"Physical material mismatch: "..id)
 	assert(service:FindFirstChild(e.name),e.name)
 	p.Color=p.Color:Lerp(Registry.color(e,state),blend or 1)
@@ -51,6 +73,7 @@ function Registry.paint(p,id,state,blend)
 	p:SetAttribute("NV_Surface",e.name)
 	p:SetAttribute("NV_Condition",state)
 	p:AddTag("NV_TownSurface")
+	return e.id
 end
 
 local function url(n) return n and "rbxassetid://"..n or "" end
