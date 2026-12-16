@@ -94,6 +94,15 @@ function View.Header(self)
 
 	self.leave = UiKit.pill(self.header, View.LEAVE, BACK, PILL_HEIGHT)
 	self.leave.Position = UDim2.fromOffset(0, LEAVE_Y)
+	-- How the branch gets XP (see SkillCatalog.EARNS).
+	self.earns = label(self.header, "", 11, UiKit.FONT_BODY)
+	self.earns.Position = UDim2.fromOffset(0, LEAVE_Y + PILL_HEIGHT + 8)
+	self.earns.Size = UDim2.fromOffset(240, 30)
+	self.earns.TextWrapped = true
+	self.earns.TextYAlignment = Enum.TextYAlignment.Top
+	self.earns.TextColor3 = UiKit.TEXT_DIM
+	self.earns.TextStrokeColor3 = UiKit.DARK
+	self.earns.TextStrokeTransparency = 0.5
 	local price = SkillCatalog.LEAVE_PRICE
 	local currency = Currencies.BY_ID[price.currency]
 	local coin = UiKit.coin(self.leave, currency, COIN)

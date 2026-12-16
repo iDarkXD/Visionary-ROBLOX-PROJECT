@@ -69,6 +69,7 @@ local RAILS = {
 }
 local RAIL_NAMES = { RailTop = true, RailBottom = true, RailLeft = true, RailRight = true }
 local MIRRORED = CFrame.Angles(math.pi, 0, 0) -- For what is made for one side, on the other one.
+local MAGNIFIER_EYEPIECE = 1.15 -- See `eyepiece` in AccessoryCatalog.
 local CHARM_AT = Vector3.new(0.35, -0.2, 0.12) -- From the grip.
 local SUPPORT_BELOW = Vector3.new(0, -0.15, 0) -- Of a grip under the barrel, where the hand goes.
 local EMPTY = { parts = {}, levels = {} }
@@ -194,6 +195,7 @@ end
 		places = { [slot] = CFrame from the weapon's origin, of the accessory's },
 		hidden = { [name of a piece of the weapon] = true },  -- Others take their place.
 		points = { grip, support, muzzle, feed, sight },      -- As in WeaponData, with what it has.
+		backup = point of its backup iron sights (top rail), or nil; cant = degrees they lean to the side.
 		missing = { [slot] = true },                          -- What there was no room for.
 	}
 ]]
@@ -285,6 +287,13 @@ function WeaponBuild.Layout(itemId, build)
 	local opticData = layout.places.Optic and dataOf(parts.Optic)
 	if opticData and opticData.points and opticData.points.sight then
 		points.sight = (layout.places.Optic * CFrame.new(opticData.points.sight)).Position
+	end
+	-- Backup iron sights on the top rail: what the eye looks through, or the front post if that is all.
+	local ironsData = layout.places.TopRail and dataOf(parts.TopRail)
+	local ironsPoint = ironsData and ironsData.points and (ironsData.points.sight or ironsData.points.frontPost)
+	if ironsPoint then
+		layout.backup = (layout.places.TopRail * CFrame.new(ironsPoint)).Position
+		layout.cant = ironsData.cant or 0
 	end
 	local under = layout.places.Underbarrel and accessoryOf(parts.Underbarrel)
 	if under and under.kind == "Grip" then
@@ -507,7 +516,7 @@ function WeaponBuild.GetAttack(entry)
 		return attacks[key]
 	end
 	local attack = table.clone(base)
-	local bonus = 0
+	local bonus, magnified = 0, nil
 	for _, id in pairs(build.parts) do
 		local accessory = accessoryOf(id)
 		for field, times in pairs(accessory.mods or {}) do
@@ -518,11 +527,15 @@ function WeaponBuild.GetAttack(entry)
 		for field, value in pairs(accessory.sets or {}) do
 			attack[field] = value
 		end
-		if accessory.addZoom then
-			attack.zoom = math.max(attack.zoom or 1, accessory.addZoom)
-		end
+		magnified = accessory.addZoom or magnified
 		attack.magazine = accessory.capacity or attack.magazine
 		bonus += accessory.capacityBonus or 0
+	end
+	-- A magnifier, after the sight (whatever order they come in): looked through as a scope.
+	if magnified and (attack.zoom or 1) < magnified then
+		attack.zoom = magnified
+		attack.scope = true
+		attack.eyepiece = attack.eyepiece or MAGNIFIER_EYEPIECE
 	end
 	if attack.magazine then
 		attack.magazine += bonus

@@ -1,7 +1,10 @@
 -- North-up HUD. The survey is created in Studio by tools/map/MinimapSurvey.
 -- The four plaza images remain available while the terrain loads.
+-- The marks of Pings (and airdrops) are on it too, at its edge when they are farther.
 local Input=game:GetService("UserInputService")
 local Inputs=require(script.Parent:WaitForChild("Inputs"))
+local HudOptions=require(script.Parent:WaitForChild("HudOptions"))
+local Pings=require(script.Parent:WaitForChild("Pings"))
 local Raster=require(script.Parent:WaitForChild("MinimapRaster"))
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -125,6 +128,29 @@ function Minimap.Start(isVisible)
 		marker.Visible=false
 		markers[i]=marker
 	end
+	-- The marks of Pings: diamonds of their colour, made as they are needed.
+	local pingDots={}
+	local function showPings(corner,point,span,size)
+		local list=Pings.GetMarks()
+		for i,mark in list do
+			local dot=pingDots[i]
+			if not dot then
+				dot=textBox(view,"Ping","◆",UDim2.new(),14,14,Enum.Font.GothamBlack)
+				dot.TextSize=14
+				dot.ZIndex=3
+				pingDots[i]=dot
+			end
+			local at=corner:PointToObjectSpace(mark.position)
+			local x,y=(at.X-point.X)*size/span,(at.Z-point.Z)*size/span
+			local edge=size*.5-8
+			local far=math.max(math.abs(x),math.abs(y))
+			if far>edge then x,y=x*edge/far,y*edge/far end
+			dot.Position=UDim2.new(.5,x,.5,y)
+			dot.TextColor3=mark.color
+			dot.Visible=true
+		end
+		for i=#list+1,#pingDots do pingDots[i].Visible=false end
+	end
 	local north=textBox(view,"North","N",UDim2.new(.5,0,0,9),19,18,Enum.Font.GothamBold)
 	north.BackgroundColor3=ink
 	north.BackgroundTransparency=.12
@@ -175,7 +201,7 @@ function Minimap.Start(isVisible)
 	RunService.RenderStepped:Connect(function()
 		local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		local corner=origin()
-		gui.Enabled=isVisible() and root~=nil and corner~=nil
+		gui.Enabled=isVisible() and HudOptions.IsShown("Minimap") and root~=nil and corner~=nil
 		if not gui.Enabled then return end
 		if source~=lands then connectAtlas(lands) end
 		local point=corner:PointToObjectSpace(root.Position)
@@ -184,6 +210,7 @@ function Minimap.Start(isVisible)
 		if size<1 then return end
 		local heading=Minimap.Heading()
 		if heading then arrow.Rotation=heading end
+		showPings(corner,point,span,size)
 		if last and previousSpan==span and previousSize==size
 			and math.abs(last.X-point.X)<.35 and math.abs(last.Z-point.Z)<.35 then return end
 		last,previousSpan,previousSize=point,span,size

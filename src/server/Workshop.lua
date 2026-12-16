@@ -10,6 +10,7 @@
 		                  "Upgrade", container, slot, itemId, part
 		                  "Tier", container, slot, itemId          -- To the next tier (see CraftCatalog.TierCost).
 		                  "Craft", number in CraftCatalog.RECIPES
+		Workshop.OnCrafted(listener)  -- listener(player, recipe), once something is made
 	A weapon or a piece of gear is what the player carries or wears in that slot (see
 	PlayerInventory.GetCarried); an accessory, what they carry. What comes off goes where they carry
 	things or, if there is no room, to a bag at their feet.
@@ -34,7 +35,8 @@ local STAY = 18 -- Studs: farther than this, what they do there does not count.
 local FEET = 3
 local PROMPT_HEIGHT = 2.5 -- Over the Interact point, which is on the floor: or it is not seen, and cannot be used.
 
-local using = {} -- [player] = { station = id, at = Vector3 }
+local using = {} -- [player] = { station = id, at = Vector3, model }
+local craftedListeners = {}
 
 local function stationOf(model)
 	-- The kit's models have an attribute Station of their own, that is not this.
@@ -54,7 +56,8 @@ end
 local function stationNear(player)
 	local current = using[player]
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if not current or not root or (root.Position - current.at).Magnitude > STAY then
+	if not current or not root or (root.Position - current.at).Magnitude > STAY
+		or (current.model and not current.model.Parent) then -- A campfire that went out.
 		return nil
 	end
 	return current.station
@@ -230,6 +233,13 @@ local function craft(player, number)
 	end
 	pay(player, recipe.needs, recipe.virions, "Made: " .. ItemCatalog.ITEMS[recipe.id].name)
 	giveOrDrop(player, { { id = recipe.id, amount = recipe.amount } })
+	for _, listener in ipairs(craftedListeners) do
+		task.spawn(listener, player, recipe)
+	end
+end
+
+function Workshop.OnCrafted(listener)
+	table.insert(craftedListeners, listener)
 end
 
 local ACTIONS = { Attach = attach, Detach = detach, Upgrade = upgrade, Tier = raiseTier, Craft = craft }
@@ -253,7 +263,7 @@ local function addPrompt(model, remote)
 	prompt.MaxActivationDistance = REACH
 	prompt.RequiresLineOfSight = false
 	prompt.Triggered:Connect(function(player)
-		using[player] = { station = station, at = point.WorldPosition }
+		using[player] = { station = station, at = point.WorldPosition, model = model }
 		remote:FireClient(player, "Open", station)
 	end)
 	prompt.Parent = holder

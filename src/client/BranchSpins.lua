@@ -3,11 +3,15 @@
 
 	The menu of the Branch Spins (see SpinCatalog and SpinPage): the reel, the chances of each prize, the
 	latest ones, and the level of the branch of the player's class. It is the server that says what comes out
-	(see Spins there); here, it is kept secret until the reel stops.
+	(see Spins there); here, it is kept secret until the reel stops. The Booster Spins have the same menu,
+	with the boosters that the player has instead of the branch (see Boosts, on the server).
+
+		BranchSpins.New(parent, { size, isSmall, goTo, kind? (of SpinCatalog; the Branch Spins if nil) })
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
@@ -24,7 +28,6 @@ local create, label = UiKit.create, UiKit.label
 local BranchSpins = {}
 BranchSpins.__index = BranchSpins
 
-local KIND = SpinCatalog.BY_ID.Branch
 local MEASURES = { card = Vector2.new(128, 136), margin = 14, gap = 16, side = 280, row = 22, branch = 68 }
 local SMALL_MEASURES = { card = Vector2.new(104, 100), margin = 11, gap = 8, side = 240, row = 18, branch = 56 }
 local HEADING = 26 -- From a heading to what goes under it.
@@ -39,10 +42,11 @@ local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Spin")
 local random = Random.new()
 
-local latest = {} -- The prizes that have come out, the last one first.
+local latestOf = {} -- [kind id] = the prizes that have come out, the last one first.
 
+-- What it gives, in short.
 local function writeXp(prize)
-	return ("+%d XP"):format(prize.xp)
+	return prize.note or ("+%d XP"):format(prize.xp)
 end
 
 local function colorOf(prize)
@@ -59,8 +63,8 @@ local function newItem(prize)
 	}
 end
 
-local function randomItem()
-	return newItem(KIND.prizes[SpinCatalog.Roll(random, KIND)])
+local function randomItem(kind)
+	return newItem(kind.prizes[SpinCatalog.Roll(random, kind)])
 end
 
 ------------------------------------------------------------------------------- Building it
@@ -87,11 +91,19 @@ end
 function BranchSpins:_buildChances(y)
 	local m = self.measures
 	local block = self:_newBlock("Chances", 0, y, "Chances")
-	for index, prize in ipairs(KIND.prizes) do
+	for index, prize in ipairs(self.kind.prizes) do
 		local rowY = HEADING + (index - 1) * m.row
 		newText(block, 13, UiKit.FONT_BODY, 0, rowY, 110, m.row, colorOf(prize)).Text = prize.icon .. "  " .. prize.name
-		newText(block, 12, UiKit.FONT_BODY, 96, rowY, 70, m.row, UiKit.TEXT_DIM).Text = prize.rarity
-		newText(block, 13, UiKit.FONT_DISPLAY, 168, rowY, 56, m.row, UiKit.TEXT).Text = writeXp(prize)
+		local rarity = newText(block, 12, UiKit.FONT_BODY, 96, rowY, 70, m.row, UiKit.TEXT_DIM)
+		rarity.Text = prize.note and "" or prize.rarity -- Its colour says it, where the note goes.
+		local note = newText(block, 13, UiKit.FONT_DISPLAY, 168, rowY, 56, m.row, UiKit.TEXT)
+		note.Text = writeXp(prize)
+		if prize.note then -- Longer: where the rarity would be.
+			note.Position = UDim2.fromOffset(96, rowY)
+			note.Size = UDim2.fromOffset(m.side - 96 - 40, m.row)
+			note.TextSize = 11
+			note.TextColor3 = UiKit.TEXT_DIM
+		end
 		local chance = newText(block, 13, UiKit.FONT_DISPLAY, 0, rowY, m.side, m.row, UiKit.TEXT)
 		chance.TextXAlignment = Enum.TextXAlignment.Right
 		chance.Text = prize.chance .. "%"
@@ -165,9 +177,49 @@ function BranchSpins:_buildBranch()
 	self.branch = { frame = block, name = name, info = info, fill = fill }
 end
 
+-- The boosters that the player has, instead of the branch.
+function BranchSpins:_buildBoosts()
+	local m = self.measures
+	local block = create("Frame", self.frame, {
+		Name = "Boosts",
+		Position = UDim2.fromOffset(0, self.size.Y - m.branch),
+		Size = UDim2.fromOffset(self.size.X, m.branch),
+		BackgroundColor3 = UiKit.DARK,
+		BackgroundTransparency = 0.35,
+		BorderSizePixel = 0,
+	})
+	local text = newText(block, 13, UiKit.FONT_BODY, 16, 0, self.size.X - 32, m.branch, UiKit.TEXT)
+	text.TextWrapped = true
+	text.RichText = true
+	self.boosts = text
+end
+
+function BranchSpins:_updateBoosts()
+	local ok, data = pcall(HttpService.JSONDecode, HttpService, player:GetAttribute("Boosts") or "{}")
+	data = ok and type(data) == "table" and data or {}
+	local parts = {}
+	for boost, info in pairs(SpinCatalog.BOOSTS) do
+		local share = data.permanent and data.permanent[boost]
+		if share and share > 0 then
+			table.insert(parts, ("+%d%% %s for good"):format(math.round(share * 100), info.name))
+		end
+	end
+	local now = workspace:GetServerTimeNow()
+	for _, timed in ipairs(data.timed or {}) do
+		local left = math.floor(timed.ends - now)
+		local info = SpinCatalog.BOOSTS[timed.boost]
+		if info and left > 0 then
+			table.insert(parts, ('<font color="#78E68C">+%d%% %s, %d:%02d left</font>'):format(
+				math.round(timed.share * 100), info.name, left // 60, left % 60))
+		end
+	end
+	self.boosts.Text = #parts > 0 and "Your boosters:   " .. table.concat(parts, "     ") or "You have no boosters yet"
+end
+
 function BranchSpins.New(parent, info)
 	local m = info.isSmall and SMALL_MEASURES or MEASURES
 	local self = setmetatable({
+		kind = info.kind or SpinCatalog.BY_ID.Branch,
 		frame = create("Frame", parent, { Name = "BranchSpins", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }),
 		size = info.size,
 		goTo = info.goTo,
@@ -176,21 +228,38 @@ function BranchSpins.New(parent, info)
 	local reelSize = Vector2.new(self.size.X, m.card.Y + 2 * m.margin)
 	self.reel = SpinReel.New(self.frame, { size = reelSize, card = m.card })
 	self.reel.frame.Position = UDim2.fromOffset(0, 8)
-	self.reel:Fill(randomItem)
+	self.isBranch = self.kind.id == "Branch"
+	self.latestList = latestOf[self.kind.id] or {}
+	latestOf[self.kind.id] = self.latestList
+	self.reel:Fill(function()
+		return randomItem(self.kind)
+	end)
 	local y = 8 + reelSize.Y + m.gap
 	self:_buildChances(y)
 	self:_buildLatest(y)
 	self:_buildMiddle(y)
-	self:_buildBranch()
+	if self.isBranch then
+		self:_buildBranch()
+	else
+		self:_buildBoosts()
+	end
 
 	self.connections = {
 		player.AttributeChanged:Connect(function()
 			self:_update()
 		end),
+		-- The minutes left of the boosters.
+		RunService.Heartbeat:Connect(function()
+			local now = os.clock()
+			if not self.isBranch and now - (self.tickedAt or 0) > 1 and not (self.waiting or self.reel.isSpinning) then
+				self.tickedAt = now
+				self:_updateBoosts()
+			end
+		end),
 		remote.OnClientEvent:Connect(function(id, index)
-			if id == KIND.id and self.waiting then
+			if id == self.kind.id and self.waiting then
 				self.waiting = nil
-				self:_spin(index and KIND.prizes[index])
+				self:_spin(index and self.kind.prizes[index])
 			end
 		end),
 	}
@@ -223,7 +292,7 @@ function BranchSpins:_ask()
 	self.waiting = mark
 	self.result.Text = ""
 	self:_update()
-	remote:FireServer(KIND.id)
+	remote:FireServer(self.kind.id)
 	task.delay(ANSWER_SECONDS, function()
 		if self.waiting == mark then
 			self.waiting = nil
@@ -237,7 +306,10 @@ function BranchSpins:_spin(prize)
 		self:_update()
 		return
 	end
-	self.reel:Spin(newItem(prize), randomItem, function()
+	self.reel:Spin(newItem(prize), function()
+		return randomItem(self.kind)
+	end, function()
+		local latest = self.latestList
 		table.insert(latest, 1, prize)
 		latest[LATEST + 1] = nil
 		self.result.Text = ("%s  %s %s  %s"):format(prize.icon, prize.rarity, prize.name, writeXp(prize))
@@ -325,13 +397,22 @@ function BranchSpins:_updateButton(state, class)
 		self:_setButton("Skip", nil, "")
 	elseif self.waiting then
 		self:_setButton("...", nil, "")
+	elseif not self.isBranch then
+		local count = InventoryClient.CountAll(self.kind.item)
+		if count == 0 then
+			self:_setButton("No spins left", nil, "You find them in crates, and Juggernauts leave some")
+		else
+			self:_setButton("Spin", function()
+				self:_ask()
+			end, "It takes 1 " .. ItemCatalog.ITEMS[self.kind.item].name)
+		end
 	elseif not class then
 		self:_setButton("Choose a class", function()
 			self.goTo("Levels")
 		end, "The first one is free, and its branch is yours to level up")
 	elseif (SkillCatalog.LevelOf(state, class)) == SkillCatalog.MAX_LEVEL then
 		self:_setButton("Highest level", nil, "There is nothing left to raise in this branch")
-	elseif InventoryClient.CountAll(KIND.item) == 0 then
+	elseif InventoryClient.CountAll(self.kind.item) == 0 then
 		self:_setButton("No spins left", nil, "You find them in crates, and zombies leave some")
 	else
 		self:_setButton("Spin", function()
@@ -345,13 +426,20 @@ function BranchSpins:_update()
 	local class = state.class and SkillCatalog.ClassOf(state.class)
 	-- What has come out is not seen before the reel stops.
 	local isSecret = self.waiting or self.reel.isSpinning
-	self.branch.frame.Visible = class ~= nil
-	if class and not (isSecret and class == self.class) then
+	if not self.isBranch then
+		if not isSecret then
+			self:_updateBoosts()
+		end
+	elseif class and not (isSecret and class == self.class) then
 		self:_updateBranch(state, class)
 	elseif not class then
 		self.class = nil
 	end
+	if self.branch then
+		self.branch.frame.Visible = class ~= nil
+	end
 	self:_updateButton(state, class)
+	local latest = self.latestList
 	self.latest.Visible = #latest > 0
 	for index, row in ipairs(self.latestRows) do
 		local prize = latest[index]

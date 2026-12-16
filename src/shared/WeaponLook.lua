@@ -29,6 +29,9 @@ local SKIN_LOOKS = {
 	[Enum.Material.Foil] = "Metal",
 }
 local SKIN_LOOK_ELSE = "Polymer"
+-- The glass of sights is seen through (the models bring it solid): parts named so, of these.
+local LENS_NAMES = { "Lens$", "Glass$" }
+local LENS_TRANSPARENCY = 0.88
 
 local function applySkin(model, folderName)
 	local folder = ReplicatedStorage:FindFirstChild("Skins")
@@ -72,9 +75,24 @@ function WeaponLook.Dress(model, itemId, build)
 		if template then
 			local copy = template:Clone()
 			copy:PivotTo(origin * cframe)
+			local isSight = slot == "Optic" or accessory.addZoom ~= nil
 			for _, part in ipairs(copy:GetDescendants()) do
 				if part:IsA("BasePart") and slot == "Magazine" then
 					part.Name = MAGAZINE
+				elseif part:IsA("BasePart") and isSight then
+					local isLens = false
+					for _, pattern in ipairs(LENS_NAMES) do
+						isLens = isLens or part.Name:find(pattern) ~= nil
+					end
+					if isLens then
+						part.Transparency = LENS_TRANSPARENCY
+						part.CastShadow = false
+						if slot == "Optic" then
+							part:SetAttribute("OpticLens", true) -- Where its reticle is seen (see ViewModel).
+						end
+					elseif accessory.closed then
+						part:SetAttribute("FadeAimed", true) -- See ViewModel.
+					end
 				end
 			end
 			copy.Name = slot

@@ -55,6 +55,9 @@ local BodyAnimator = {}
 local ANIMATIONS = AnimationCatalog.ANIMATIONS
 local ZOMBIE_TAG, PERSON_TAG = "Zombie", "Person"
 local RANGE = 250 -- Studs from the camera; farther bodies stay still.
+-- Zombies farther than these studs from the camera move every so many frames (1, 2, 4), and
+-- those out of view every OUT_OF_VIEW_FRAMES, unless they are nearer than CLOSE.
+local NEAR_ZOMBIE, MID_ZOMBIE, OUT_OF_VIEW_FRAMES, CLOSE = 40, 90, 6, 15
 local Poses = require(script.Parent:WaitForChild("Animation"):WaitForChild("BodyPoses"))
 local TURN = Poses.TURN
 local HIPS = Poses.HIPS
@@ -605,8 +608,27 @@ local function isPosable(body)
 		and (camera.CFrame.Position - body.root.Position).Magnitude < RANGE
 end
 
+-- Every how many frames it moves: zombies, fewer far away and out of view.
+local function framesFor(body, camera)
+	if not body.zombie then
+		return 1
+	end
+	local distance = (camera.CFrame.Position - body.root.Position).Magnitude
+	local frames = distance < NEAR_ZOMBIE and 1 or distance < MID_ZOMBIE and 2 or 4
+	if distance > CLOSE then
+		local _, onScreen = camera:WorldToViewportPoint(body.root.Position)
+		if not onScreen then
+			frames = math.max(frames, OUT_OF_VIEW_FRAMES)
+		end
+	end
+	return frames
+end
+
+local frame = 0
 local function update(deltaTime)
 	local now = os.clock()
+	local camera = workspace.CurrentCamera
+	frame += 1
 	for character, body in pairs(bodies) do
 		if character.Parent == nil then
 			if bodies[character].tracks then
@@ -614,7 +636,12 @@ local function update(deltaTime)
 			end
 			bodies[character] = nil
 		elseif isPosable(body) then
-			animate(body, now, deltaTime)
+			body.waited = (body.waited or 0) + deltaTime
+			body.slot = body.slot or math.random(0, 11) -- So that not all of them move in the same frame.
+			if (frame + body.slot) % framesFor(body, camera) == 0 then
+				animate(body, now, math.min(body.waited, 0.2))
+				body.waited = 0
+			end
 		end
 	end
 end

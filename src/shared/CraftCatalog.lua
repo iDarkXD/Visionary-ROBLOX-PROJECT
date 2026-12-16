@@ -77,6 +77,7 @@ local RECIPE_ROWS = {
 	{ "Workbench", "SmokeGrenade", nil, { { "Gunpowder", 3 }, { "ScrapMetal", 1 } }, 20 },
 	{ "Workbench", "Grenade", nil, { { "Gunpowder", 5 }, { "ScrapMetal", 2 }, { "Springs", 1 } }, 40 },
 	{ "Workbench", "Matches", nil, { { "WoodPlanks", 1 } } },
+	{ "Workbench", "CampfireKit", nil, { { "WoodPlanks", 2 }, { "Matches", 1 } } },
 	{ "Workbench", "GunCleaningKit", nil, { { "Rags", 2 }, { "PlasticScrap", 1 } }, 10 },
 	{ "Workbench", "SewingKit", nil, { { "Fabric", 1 }, { "Nails", 2 } }, 5 },
 	-- Ammo bench.

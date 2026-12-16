@@ -3,6 +3,8 @@
 
 	What the player can do, and the key and the gamepad button for it, on Roblox's Input Action
 	System. To change a key, change ACTIONS. Touch screens have buttons (see TouchControls).
+	A key can be a pair { key, modifier }: the key while the modifier is held. While it is held, what
+	that key does alone does not happen (aiming with L2, D-pad up switches sights, not the view).
 
 		Inputs.Start()
 		Inputs.OnPressed("Crouch", callback)
@@ -33,10 +35,14 @@ local ACTIONS = {
 		PeekRight = { K.E },
 		View = { K.V, K.DPadUp },
 		MapZoom = { K.M, K.ButtonR3 },
+		NightVision = { K.N, { K.DPadLeft, K.ButtonL2 } },
+		SwitchSight = { K.B, { K.DPadUp, K.ButtonL2 } },
+		Ping = { K.MouseMiddleButton, { K.ButtonR3, K.ButtonL2 } },
 		FreeMouse = { K.L },
 		NextWeapon = { K.ButtonR1 },
 		PreviousWeapon = { K.ButtonL1 },
-		NextItem = { K.DPadRight },
+		NextItem = {}, -- On a gamepad, a tap of QuickWheel (see RadialMenu).
+		QuickWheel = { K.DPadRight }, -- Held, the wheel; a tap, NextItem.
 		UseItem = { K.DPadLeft },
 		Slot1 = { K.One }, Slot2 = { K.Two }, Slot3 = { K.Three },
 		Slot4 = { K.Four }, Slot5 = { K.Five }, Slot6 = { K.Six },
@@ -56,6 +62,7 @@ local PRIORITY = 2000
 
 local actions = {} -- [name] = InputAction
 local world
+local shadowedBy = {} -- [name of an action] = { modifiers that, held, keep it from happening }
 
 local function newBinding(action)
 	local binding = Instance.new("InputBinding")
@@ -74,12 +81,34 @@ function Inputs.Start()
 			local action = Instance.new("InputAction")
 			action.Name = name
 			for _, key in ipairs(keys) do
-				newBinding(action).KeyCode = key
+				local binding = newBinding(action)
+				if typeof(key) == "table" then
+					binding.KeyCode, binding.PrimaryModifier = key[1], key[2]
+				else
+					binding.KeyCode = key
+				end
 			end
 			action.Parent = context
 			actions[name] = action
 		end
 		context.Parent = folder
+	end
+	-- What each pair keeps from happening.
+	for _, list in pairs(ACTIONS) do
+		for _, keys in pairs(list) do
+			for _, pair in ipairs(keys) do
+				if typeof(pair) == "table" then
+					for _, other in pairs(ACTIONS) do
+						for otherName, otherKeys in pairs(other) do
+							if table.find(otherKeys, pair[1]) then
+								shadowedBy[otherName] = shadowedBy[otherName] or {}
+								table.insert(shadowedBy[otherName], pair[2])
+							end
+						end
+					end
+				end
+			end
+		end
 	end
 	world = folder.World
 	world.Enabled = false
@@ -92,9 +121,19 @@ function Inputs.SetPlaying(playing)
 	end
 end
 
+-- Whether a modifier of a pair with its key is held: then that key is for the pair.
+local function isShadowed(name)
+	for _, modifier in ipairs(shadowedBy[name] or {}) do
+		if UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, modifier) then
+			return true
+		end
+	end
+	return false
+end
+
 function Inputs.OnPressed(name, callback)
 	actions[name].Pressed:Connect(function()
-		if not UserInputService:GetFocusedTextBox() then
+		if not UserInputService:GetFocusedTextBox() and not isShadowed(name) then
 			callback()
 		end
 	end)
@@ -124,12 +163,17 @@ function Inputs.NameOf(name)
 	if Inputs.IsTouch() then
 		return nil
 	end
+	local function label(key)
+		local text = UserInputService:GetStringForKeyCode(key)
+		local name = text:match("^%g+$") or key.Name
+		return (name:gsub("^Button", ""):gsub("^Left", ""))
+	end
 	for _, key in ipairs(ACTIONS.World[name] or ACTIONS.Screens[name]) do
+		local pair = typeof(key) == "table" and key
+		key = pair and pair[1] or key
 		local ofGamepad = key.Name:find("^Button") ~= nil or key.Name:find("^DPad") ~= nil
 		if ofGamepad ~= Inputs.IsKeyboard() then
-			local text = UserInputService:GetStringForKeyCode(key)
-			local name = text:match("^%g+$") or key.Name
-			return (name:gsub("^Button", ""):gsub("^Left", ""))
+			return pair and label(pair[2]) .. "+" .. label(key) or label(key)
 		end
 	end
 	return nil

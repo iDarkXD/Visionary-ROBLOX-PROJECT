@@ -201,6 +201,18 @@ SkillCatalog.CLASSES = {
 	}),
 }
 
+-- How each class gets XP for its branch, besides the spins (see ClassXp, on the server).
+SkillCatalog.EARNS = {
+	Survivalist = "Branch XP: eating, drinking, and every minute alive.",
+	Stalker = "Branch XP: kills at night.",
+	Scavenger = "Branch XP: crates opened and bags searched.",
+	Medic = "Branch XP: the health you give back.",
+	Butcher = "Branch XP: kills with blades.",
+	Soldier = "Branch XP: kills with firearms, more with headshots.",
+	Hunter = "Branch XP: Juggernauts, and a little for any kill.",
+	Scout = "Branch XP: the ground you cover.",
+}
+
 function SkillCatalog.ClassOf(name)
 	for _, class in ipairs(SkillCatalog.CLASSES) do
 		if class.name == name then

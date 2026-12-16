@@ -2,17 +2,22 @@
 	OptionList (ModuleScript, client only)
 
 	What the player can choose, each thing on or off, or a number: a list of buttons, the same in the
-	start menu and in the menu of the world (see StartMenu and SettingsPage). To add one, add it to
-	OPTIONS. A number goes up with the button (back to the least after the most), and up and down
-	with its - and + buttons.
+	start menu and in the menu of the world (see StartMenu and SettingsPage). They are in sections,
+	each a submenu of the settings page. To add one, add it to its section in SECTIONS. A number goes
+	up with the button (back to the least after the most), and up and down with its - and + buttons.
+	A choice among several (`text` and `next`) goes to the next one.
 
-		local list = OptionList.New(parent)   -- It fills it up.
+		OptionList.SECTIONS                    -- { { name, options }... }, in order
+		local list = OptionList.New(parent, section?)  -- It fills it up: with that section only, or
+		                                       -- with all of them, each under its name.
 		list.first       -- What is selected first with a gamepad.
 		list:Refresh()   -- When it is shown: they may have been changed somewhere else.
 ]]
 
 local CameraController = require(script.Parent:WaitForChild("CameraController"))
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
+local HudOptions = require(script.Parent:WaitForChild("HudOptions"))
+local Reticle = require(script.Parent:WaitForChild("Reticle"))
 local Sensitivity = require(script.Parent:WaitForChild("Sensitivity"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 
@@ -38,24 +43,64 @@ local function sensitivity(title, about, name)
 	}
 end
 
-local OPTIONS = {
-	sensitivity("Camera Sensitivity", "How fast the mouse turns the view.", Sensitivity.LOOK),
-	sensitivity("Aim Sensitivity", "Times the one of the camera, while aiming down the sights.", Sensitivity.AIM),
-	{
-		title = "Camera Drag",
-		about = "The view falls a little behind when you turn fast.",
-		isOn = CameraController.IsDragEnabled,
-		set = CameraController.SetDragEnabled,
-	},
-	{
-		title = "Low Graphics",
-		about = "For weaker devices: without shadows, and with less detail far away.",
-		isOn = Graphics.IsLow,
-		set = Graphics.SetLow,
-	},
+-- An on/off option of HudOptions.
+local function hudPart(title, about, name)
+	return {
+		title = title,
+		about = about,
+		isOn = function()
+			return HudOptions.IsShown(name)
+		end,
+		set = function(shown)
+			HudOptions.SetShown(name, shown)
+		end,
+	}
+end
+
+OptionList.SECTIONS = {
+	{ name = "Controls", options = {
+		sensitivity("Camera Sensitivity", "How fast the mouse turns the view.", Sensitivity.LOOK),
+		sensitivity("Aim Sensitivity", "Times the one of the camera, while aiming down the sights.", Sensitivity.AIM),
+	} },
+	{ name = "Camera", options = {
+		{
+			title = "Camera Drag",
+			about = "The view falls a little behind when you turn fast.",
+			isOn = CameraController.IsDragEnabled,
+			set = CameraController.SetDragEnabled,
+		},
+	} },
+	{ name = "Sights", options = {
+		{
+			title = "Reticle",
+			about = "The mark in red dots and scopes. Auto: each sight its own (dot, holographic ring, chevron, duplex, mil-dot).",
+			text = Reticle.StyleName,
+			next = Reticle.NextStyle,
+		},
+		{
+			title = "Reticle Color",
+			about = "Its colour: what lights up in the sight.",
+			text = Reticle.ColorName,
+			next = Reticle.NextColor,
+		},
+	} },
+	{ name = "HUD", options = {
+		hudPart("Minimap", "The map in the corner of the screen.", "Minimap"),
+		hudPart("Compass", "The heading at the top of the screen.", "Compass"),
+		hudPart("Key Hints", "The keys under the hotbar.", "KeyHints"),
+	} },
+	{ name = "Graphics", options = {
+		{
+			title = "Low Graphics",
+			about = "For weaker devices: without shadows, and with less detail far away.",
+			isOn = Graphics.IsLow,
+			set = Graphics.SetLow,
+		},
+	} },
 }
 
 local BUTTON_HEIGHT, ABOUT_HEIGHT, GAP = 40, 32, 6
+local HEADER_HEIGHT = 26 -- The name of a section, with all of them.
 local STEPPER, VALUE_WIDTH = 28, 52 -- The - and + buttons, and the room for the number.
 
 function OptionList:_addRow(index, option)
@@ -80,6 +125,16 @@ function OptionList:_addRow(index, option)
 	self.first = self.first or item
 	if option.get then
 		self:_addNumber(item, value, option)
+		return
+	elseif option.text then
+		item.Activated:Connect(function()
+			option.next()
+			self:Refresh()
+		end)
+		table.insert(self.rows, function()
+			value.Text = string.upper(option.text())
+			value.TextColor3 = UiKit.GOLD
+		end)
 		return
 	end
 	item.Activated:Connect(function()
@@ -120,13 +175,27 @@ function OptionList:_addNumber(item, value, option)
 	end)
 end
 
-function OptionList.New(parent)
+function OptionList.New(parent, sectionName)
 	local self = setmetatable({ rows = {}, frame = UiKit.scroller(parent, "Options") }, OptionList)
 	self.frame.Size = UDim2.fromScale(1, 1)
 	self.frame.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	create("UIListLayout", self.frame, { Padding = UDim.new(0, GAP), SortOrder = Enum.SortOrder.LayoutOrder })
-	for index, option in ipairs(OPTIONS) do
-		self:_addRow(index, option)
+	local index = 0
+	for _, section in ipairs(OptionList.SECTIONS) do
+		if not sectionName or section.name == sectionName then
+			if not sectionName then
+				index += 1
+				local header = label(self.frame, string.upper(section.name), 13, UiKit.FONT_TECH)
+				header.LayoutOrder = index
+				header.Size = UDim2.new(1, -8, 0, HEADER_HEIGHT)
+				header.TextColor3 = UiKit.GOLD
+				header.TextYAlignment = Enum.TextYAlignment.Bottom
+			end
+			for _, option in ipairs(section.options) do
+				index += 1
+				self:_addRow(index, option)
+			end
+		end
 	end
 	self:Refresh()
 	return self

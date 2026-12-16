@@ -4,7 +4,8 @@
 	What hurts the players, given their skills and traits (see Perks and TraitCatalog) and the
 	armor they wear: each point of it stops a little less than the one before (see ARMOR).
 
-		Harm.Hurt(character, damage) -> whether it did
+		Harm.Hurt(character, damage, cause) -> whether it did. cause: what struck, for the listeners.
+		Harm.OnHurt(listener)  -- listener(player, damage, cause), once a player is hurt
 ]]
 
 local Players = game:GetService("Players")
@@ -26,6 +27,7 @@ local ARMOR = 100
 
 local dives = {} -- [player] = when the last one was
 local spared = {} -- [player] = when they last survived a blow
+local listeners = {}
 
 -- The share of the damage that what they wear stops.
 local function armorShare(player)
@@ -42,7 +44,7 @@ local function isDiving(player)
 	return player.Character:GetAttribute("Stance") == "Dive" and os.clock() - (dives[player] or 0) < DIVE_SECONDS
 end
 
-function Harm.Hurt(character, damage)
+function Harm.Hurt(character, damage, cause)
 	local player, humanoid = Players:GetPlayerFromCharacter(character), character:FindFirstChildOfClass("Humanoid")
 	if not player then
 		humanoid:TakeDamage(damage)
@@ -59,10 +61,17 @@ function Harm.Hurt(character, damage)
 		spared[player] = now
 		humanoid.Health = humanoid.MaxHealth * SPARED_HEALTH
 		PlayerInventory.Notify(player, "Last Breath!", true)
-		return true
+	else
+		humanoid:TakeDamage(damage)
 	end
-	humanoid:TakeDamage(damage)
+	for _, listener in ipairs(listeners) do
+		task.spawn(listener, player, damage, cause)
+	end
 	return true
+end
+
+function Harm.OnHurt(listener)
+	table.insert(listeners, listener)
 end
 
 local function watchPlayer(player)

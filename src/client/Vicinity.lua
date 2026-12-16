@@ -335,10 +335,11 @@ function Vicinity:_openOnes(state)
 			title = "Vault",
 			color = UiKit.GOLD,
 			contents = state.Stash,
-			locked = InventoryLayout.LOCKED_STASH_SLOTS,
+			locked = InventoryLayout.VaultUpgrade(state.vaultLevel) and InventoryLayout.LOCKED_STASH_SLOTS or 0,
 			buttons = {
 				{ text = "Close", width = 50, action = "CloseVault" },
 				{ text = "Store all", width = 64, action = "StoreAll" },
+				InventoryLayout.VaultUpgrade(state.vaultLevel) and { text = "Grow", width = 50, action = "GrowVault" } or nil,
 			},
 		})
 	end

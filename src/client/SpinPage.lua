@@ -27,7 +27,7 @@ SpinPage.__index = SpinPage
 
 SpinPage.HELP = {}
 
-local MENUS = { Branch = BranchSpins }
+local MENUS = { Branch = BranchSpins, Booster = BranchSpins }
 
 local TITLE_HEIGHT = 42 -- There is none on small screens.
 local MENU_HEADER, SMALL_MENU_HEADER = 42, 36
@@ -152,6 +152,7 @@ function SpinPage:_open(kind)
 		size = Vector2.new(size.X, size.Y - header),
 		isSmall = isSmall,
 		goTo = self.goTo,
+		kind = kind,
 	})
 	self.menu = { kind = kind, frame = frame, content = menu, count = count }
 	self:_update()

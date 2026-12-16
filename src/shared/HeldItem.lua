@@ -14,6 +14,8 @@
 		Look               what it has on it (see WeaponBuild.LookKey)
 		Hold               how it is held: a name of HoldPoses, on the client
 		Support, Muzzle, Feed, Sight    points of it, seen from the handle (see `weapon` in ItemCatalog)
+		Backup, Cant       the same, of its backup iron sights, if it has them, and degrees they lean
+		                   to the side (see WeaponBuild.Layout)
 		Scale, Grip        times its model was made bigger, and where the hand holds it in the model
 		                   (at that size): to move its parts (see WeaponParts, on the client)
 
@@ -57,11 +59,12 @@ function HeldItem.New(itemId, build)
 	-- `scale` of the item: for the models that would be too big in the hands at the usual one.
 	local scale = (item.grip and WEAPON_SCALE or ITEM_SCALE) * (item.scale or 1)
 	local model = template:Clone()
-	local points = item
+	local points, backup, cant = item, nil, 0
 	if item.attack and WeaponBuild.IsBuildable(itemId) then
 		build = build or WeaponBuild.Of({ id = itemId })
 		WeaponLook.Dress(model, itemId, build)
-		points = WeaponBuild.Layout(itemId, build).points
+		local layout = WeaponBuild.Layout(itemId, build)
+		points, backup, cant = layout.points, layout.backup, layout.cant
 	end
 	local grip = (points.grip or Vector3.zero) * scale
 
@@ -77,6 +80,11 @@ function HeldItem.New(itemId, build)
 		if point then
 			held:SetAttribute(attribute, AIM * (point * scale - grip))
 		end
+	end
+
+	if backup then
+		held:SetAttribute("Backup", AIM * (backup * scale - grip))
+		held:SetAttribute("Cant", cant)
 	end
 
 	local handle = Instance.new("Part")

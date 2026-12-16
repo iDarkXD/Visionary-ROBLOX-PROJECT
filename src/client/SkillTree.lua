@@ -124,6 +124,7 @@ function SkillTree:_goTo(index)
 		self.name.Text = branch.name
 		self.name.TextColor3 = branch.color
 		self.role.Text = branch.role
+		self.earns.Text = SkillCatalog.EARNS[branch.name] or ""
 		for _, node in ipairs(self.wheel.nodes) do
 			if node.branch == index then
 				self:_choose(node) -- The first one.

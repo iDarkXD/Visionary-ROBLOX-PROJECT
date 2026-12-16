@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local Perks = require(Shared:WaitForChild("Perks"))
+local SurvivalCatalog = require(Shared:WaitForChild("SurvivalCatalog"))
 local WeaponBuild = require(Shared:WaitForChild("WeaponBuild"))
 local ItemIcon = require(script.Parent:WaitForChild("ItemIcon"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
@@ -120,7 +121,8 @@ function ItemCard:Show(entry, actionText, canDrop)
 	self.kind.Text = string.upper(ItemCatalog.TierName(entry) .. "  ·  " .. item.category)
 	self.kind.TextColor3 = color
 	self.facts.Text = factsOf(entry)
-	self.description.Text = item.description
+	local does = SurvivalCatalog.Describe(entry.id)
+	self.description.Text = does and item.description .. "\n" .. does or item.description
 	if self.button then
 		self.button.Visible = actionText ~= nil
 		self.buttonText.Text = actionText or ""

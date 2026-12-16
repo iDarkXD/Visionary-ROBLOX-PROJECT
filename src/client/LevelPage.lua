@@ -3,8 +3,9 @@
 
 	The page of the InventoryMenu about the level of the player: how far they are from the next one
 	and, in some tabs, the skills (see SkillTree), the traits of their character, which get better with each
-	level (see TraitList), and what they have done so far. What they are is in
-	LevelCatalog, and the numbers are attributes of the player (see Levels, on the server).
+	level (see TraitList), what they have done so far, and their achievements (see AchievementList).
+	What they are is in LevelCatalog, and the numbers are attributes of the player (see Levels, on the
+	server).
 
 	The skills are drawn over a sky that takes the whole screen. As it is a lot to draw, they are not made
 	until they are seen.
@@ -18,6 +19,7 @@ local Currencies = require(Shared:WaitForChild("Currencies"))
 local LevelCatalog = require(Shared:WaitForChild("LevelCatalog"))
 local SkillCatalog = require(Shared:WaitForChild("SkillCatalog"))
 local TraitCatalog = require(Shared:WaitForChild("TraitCatalog"))
+local AchievementList = require(script.Parent:WaitForChild("AchievementList"))
 local ProgressRing = require(script.Parent:WaitForChild("ProgressRing"))
 local Screen = require(script.Parent:WaitForChild("Screen"))
 local SkillTree = require(script.Parent:WaitForChild("SkillTree"))
@@ -40,7 +42,7 @@ local RING_TOP = 8 -- Its line is drawn around it.
 local TAB, TAB_GAP, UNDER_TABS = Vector2.new(110, 30), 6, 14
 local STAT_COLUMNS, CELL_GAP = 3, 8
 local HEADING, LINE_HEIGHT = 26, 22
-local SKILLS, TRAITS, STATS = "Skill Tree", "Traits", "Stats" -- The tabs.
+local SKILLS, TRAITS, STATS, ACHIEVEMENTS = "Skill Tree", "Traits", "Stats", "Achievements" -- The tabs.
 local REWARDS_Y = 118 -- Under the name.
 
 local player = Players.LocalPlayer
@@ -65,7 +67,7 @@ local function listStats()
 			name = stat.name,
 			read = function()
 				local value = statOf(stat.id)
-				return stat.id == "Seconds" and writeTime(value) or Currencies.Write(value)
+				return stat.time and writeTime(value) or Currencies.Write(value)
 			end,
 		})
 	end
@@ -100,7 +102,7 @@ function LevelPage:_buildLevel(top)
 		text.TextColor3 = color
 		return text
 	end
-	centered(ring.frame, 10, UiKit.FONT_TECH, m.ring / 2 - 36, 14, UiKit.TEXT_DIM).Text = "LEVEL"
+	centered(ring.frame, 10, UiKit.FONT_TECH, m.ring / 2 - 36, 14, UiKit.TEXT_DIM).Text = "MILITARY EXP."
 	self.level = centered(ring.frame, 46, UiKit.FONT_DISPLAY, m.ring / 2 - 22, 46, UiKit.TEXT)
 
 	local y = top + RING_TOP + m.ring + 16
@@ -213,7 +215,7 @@ function LevelPage.New(shell)
 	self.info = create("Frame", self.frame, { Name = "Info", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 	local m, top = self.measures, 0
 	if not shell.isSmall then
-		UiKit.title(self.info, "Levels")
+		UiKit.title(self.info, "Military Experience")
 		top = TITLE_HEIGHT
 	end
 	self:_buildLevel(top)
@@ -226,6 +228,9 @@ function LevelPage.New(shell)
 	self.traits.frame.Position = UDim2.fromOffset(x, top) -- Its header is beside the tabs.
 	self:_addSection(2, TRAITS, x, top, self.traits.frame)
 	self:_addSection(3, STATS, x, top, stats)
+	self.achievements = AchievementList.New(self.frame, Vector2.new(shell.size.X - x, shell.size.Y - statsTop))
+	self.achievements.frame.Position = UDim2.fromOffset(x, statsTop)
+	self:_addSection(4, ACHIEVEMENTS, x, top, self.achievements.frame)
 	for name, section in pairs(self.sections) do
 		section.frame.Visible = name == SKILLS
 		section.light(name == SKILLS)
@@ -280,6 +285,7 @@ function LevelPage:_update()
 	for _, stat in ipairs(self.stats) do
 		stat.label.Text = stat.read(self.state)
 	end
+	self.achievements:Update()
 end
 
 function LevelPage:Refresh(state)

@@ -38,10 +38,10 @@ local MENU_CAMERA_STEP = "VisionaryStartMenuCamera"
 local IMAGE_SECONDS = 4
 local CYAN_HEX = Theme.ToHex(Theme.CYAN)
 
-local TUTORIAL = "Leave the safe zone to explore and collect loot, but watch out for the zombies: at night there are more, and faster. Return to store it in the vault. If you die out there, or leave the game in the middle of a fight, you drop everything you were carrying in a chest.\n\n"
+local TUTORIAL = "Leave the safe zone to explore and collect loot, but watch out for the zombies: at night there are more, and faster. Return to store it in the vault. Out there you get hungry, thirsty and cold, and zombies leave wounds and infections: eat, drink, dress warm and carry medicine. If you die out there, or leave the game in the middle of a fight, you drop everything you were carrying in a chest.\n\n"
 local CONTROLS = {
-	[Enum.PreferredInput.KeyboardAndMouse] = "Tab: inventory. 1-9: use slots. Click: attack, or switch on a flashlight. Right click: aim. R: reload. T: inspect your weapon. G: drop what is in your hand. Q, E: peek around corners. F: pick up, or hold it to open. Shift: run. C: crouch, or slide while running. Z: dive to the ground. V: switch camera. L: free the mouse in third person.",
-	[Enum.PreferredInput.Gamepad] = "Y: inventory. Bumpers: change weapon. Right trigger: attack, or switch on a flashlight. Left trigger: aim. X: reload or pick up, or hold it to open. Press the left stick to run. B: crouch, or slide while running. D-pad: down to dive, up to switch camera, right and left to choose an item and use it.",
+	[Enum.PreferredInput.KeyboardAndMouse] = "Tab: inventory. 1-9: use slots. Click: attack, or switch on a flashlight. Right click: aim; Shift meanwhile holds your breath. R: reload. T: inspect your weapon. N: night vision, if you wear it. B: switch to backup iron sights while aiming. Middle click: mark where you look, for you and your party. G: drop what is in your hand. Q, E: peek around corners. F: pick up, or hold it to open. Shift: run. C: crouch, or slide while running. Z: dive to the ground. V: switch camera. L: free the mouse in third person.",
+	[Enum.PreferredInput.Gamepad] = "Y: inventory. Bumpers: change weapon. Right trigger: attack, or switch on a flashlight. Left trigger: aim; press the left stick meanwhile to hold your breath. X: reload or pick up, or hold it to open. Press the left stick to run. B: crouch, or slide while running. D-pad: down to dive, up to switch camera, right and left to choose an item and use it; hold right for the quick wheel, point with the right stick and let go. While aiming: D-pad up switches to backup iron sights, D-pad left switches night vision, and pressing the right stick marks where you look.",
 	[Enum.PreferredInput.Touch] = "The buttons on the right are to attack, aim, reload, run, crouch and dive, and those at the top, for the inventory and the camera. Attack also switches on a flashlight. Tap a slot to use it, and a sign to pick something up. Hold the sign of a crate to open it.",
 }
 
@@ -96,8 +96,9 @@ local function getStash()
 	end
 	return {
 		entries = entries,
-		unlocked = InventoryLayout.STASH_SLOTS,
-		total = InventoryLayout.STASH_SLOTS + InventoryLayout.LOCKED_STASH_SLOTS,
+		unlocked = InventoryLayout.StashSize(state and state.vaultLevel),
+		total = InventoryLayout.StashSize(state and state.vaultLevel)
+			+ (InventoryLayout.VaultUpgrade(state and state.vaultLevel) and InventoryLayout.LOCKED_STASH_SLOTS or 0),
 	}
 end
 

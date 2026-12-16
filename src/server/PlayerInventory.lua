@@ -4,7 +4,8 @@
 	What each player carries, and their stash: what they keep in the vault. Clients only ask for
 	changes, through the RemoteEvent InventoryAction; everything is checked here and the result
 	is sent back through InventoryState. An item in a slot is { id, rarity?, amount? (if it
-	stacks), loaded? (the shots in a weapon: see ItemCatalog.GetLoaded), build? (what a weapon or
+	stacks), loaded? (the shots in a weapon: see ItemCatalog.GetLoaded), luck? and freeAt? (which of
+	them take no ammo: see Shoot), build? (what a weapon or
 	a piece of gear has on it: see WeaponBuild) }; an empty slot is false. The containers are explained in InventoryLayout.
 
 	It is all saved from one visit to the next (see PlayerData). Whoever dies loses what they
@@ -19,11 +20,13 @@
 		"Sort"                      puts in order what they carry there
 		"Drop", container, slot     leaves it on the ground, in a bag
 		"CloseVault"
+		"GrowVault"                 more slots in the vault (see InventoryLayout.VaultUpgrade)
 
 	InventoryState, to the client: state, message?, isGood? (it is good news). The state has each
 	container of InventoryLayout, and besides:
 		Crates    a list of { key (its name as a container), title, rarity, contents }
 		atVault   whether the vault is open
+		vaultLevel  how many times their vault has grown
 		show      the container that the player has just opened, to show it to them
 		wallet    { earned = { [currency] = amount }, spent = the same,
 		          log = { { currency, amount, what, at }... } }, only if it has changed
@@ -33,6 +36,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Currencies = require(Shared:WaitForChild("Currencies"))
 local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local Perks = require(Shared:WaitForChild("Perks"))
@@ -44,6 +48,11 @@ local PlayerData = require(script.Parent.PlayerData)
 local PlayerInventory = {}
 
 local NOT_LOADED = "Your things could not be loaded. What you get this time will not be saved"
+-- Growing the vault (see growVault).
+local VAULT_PRICE = "Press Grow again to pay %s Virions. It is free once you have %d kills (you have %d)"
+local VAULT_POOR = "You need %s Virions, or %d kills, to make the vault grow"
+local VAULT_GREW, VAULT_BIGGEST = "The vault has grown: %d slots", "The vault cannot grow any more"
+local SURE_SECONDS = 4
 
 local SAVE_SECONDS = 120
 local SHOTS_SECONDS = 0.2 -- How often, at most, the player is told about the shots they make.
@@ -70,6 +79,7 @@ local function send(player, message, isGood, show)
 		Crates = {},
 		Stash = inventory.Stash,
 		atVault = inventory.vault ~= nil,
+		vaultLevel = inventory.record.vaultLevel or 0,
 		show = show,
 		wallet = inventory.hasNewWallet and inventory.wallet or nil,
 	}
@@ -132,12 +142,46 @@ local function tellOfCrates(player, containers)
 	end
 end
 
+-- Makes the vault grow, while the player is at one: free with enough kills, or for Virions, if
+-- they press twice. Returns a message for them.
+local function growVault(player, inventory)
+	local level = inventory.record.vaultLevel or 0
+	local upgrade = InventoryLayout.VaultUpgrade(level)
+	if not inventory.vault then
+		return nil
+	elseif not upgrade then
+		return VAULT_BIGGEST
+	end
+	local kills, now = player:GetAttribute("StatKills") or 0, os.clock()
+	if kills < upgrade.kills then
+		if now - (inventory.vaultAskedAt or -math.huge) > SURE_SECONDS then
+			inventory.vaultAskedAt = now
+			return VAULT_PRICE:format(Currencies.Write(upgrade.virions), upgrade.kills, kills)
+		elseif not PlayerInventory.AddMoney(player, "Virions", -upgrade.virions, "Vault") then
+			inventory.vaultAskedAt = nil
+			return VAULT_POOR:format(Currencies.Write(upgrade.virions), upgrade.kills)
+		end
+	end
+	inventory.vaultAskedAt = nil
+	inventory.record.vaultLevel = level + 1
+	for _ = 1, InventoryLayout.StashSize(level + 1) - #inventory.Stash do
+		table.insert(inventory.Stash, false)
+	end
+	return VAULT_GREW:format(#inventory.Stash), true
+end
+
 local function onAction(player, action, container, slot, toContainer, toSlot)
 	local inventory = inventories[player]
 	if not inventory then
 		return
 	elseif action == "CloseVault" then
 		PlayerInventory.CloseVault(player)
+		return
+	elseif action == "GrowVault" then
+		local message, isGood = growVault(player, inventory)
+		if message then
+			send(player, message, isGood)
+		end
 		return
 	end
 
@@ -312,6 +356,9 @@ function PlayerInventory.Take(player, itemId, amount)
 		return false
 	end
 	eachCarried(inventories[player], itemId, function(contents, slot, entry)
+		if amount == 0 then
+			return -- Already taken: the rest stays.
+		end
 		local taken = math.min(amount, entry.amount or 1)
 		amount -= taken
 		if taken == (entry.amount or 1) then
@@ -388,6 +435,7 @@ function PlayerInventory.Load(player, weapon, most)
 		end
 	end)
 	weapon.loaded = loaded
+	weapon.luck, weapon.freeAt = math.random(1, 2 ^ 20), nil -- Which shots take no ammo (see Shoot).
 	send(player)
 end
 
@@ -397,7 +445,9 @@ function PlayerInventory.Shoot(player, weapon)
 	if not inventory or loaded == 0 then
 		return false
 	end
-	weapon.loaded = loaded - (Perks.Roll(player, "Thrifty") and 0 or 1)
+	-- With so many shots left, one shot at most takes no ammo; it is the same on the client.
+	local free = weapon.freeAt ~= loaded and Perks.RollAt(player, "Thrifty", weapon.luck or 0, loaded)
+	weapon.loaded, weapon.freeAt = free and loaded or loaded - 1, free and loaded or nil
 	if not inventory.shooting then
 		inventory.shooting = true
 		task.delay(SHOTS_SECONDS, function()
@@ -413,6 +463,10 @@ end
 -- Where they carry loot, or on top of what they have of it at hand. Returns why not all of it,
 -- if that is so.
 local function give(inventory, entry)
+	local item = ItemCatalog.ITEMS[entry.id]
+	if item and item.stack and not entry.amount then
+		entry.amount = 1 -- Things that stack always say how many (made at a station, for one).
+	end
 	local from = { container = InventoryLayout.CRATE, slot = 1, contents = { entry } }
 	for slot, other in ipairs(inventory.Hotbar) do
 		if Slots.stackRoom(inventory, entry, other) > 0 then

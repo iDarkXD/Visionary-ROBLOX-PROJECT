@@ -4,6 +4,9 @@
 	The experience of the players, and what is known of what they have done (see LevelCatalog). It is
 	saved with what they carry, and it is in attributes of the player: "Xp", and one for each of
 	the LevelCatalog.STATS.
+
+		Levels.GiveXp(player, amount)  -- Besides the rewards of LevelCatalog (boosts count too).
+	Time in the wild is what they spend alive out of the safe zone; BestLife, the most of it in one life.
 ]]
 
 local Players = game:GetService("Players")
@@ -17,11 +20,17 @@ local Combat = require(script.Parent.Combat)
 local Crates = require(script.Parent.Crates)
 local Drops = require(script.Parent.Drops)
 local Missions = require(script.Parent.Missions)
+local Boosts = require(script.Parent.Boosts)
+local Campfires = require(script.Parent.Campfires)
 local PlayerInventory = require(script.Parent.PlayerInventory)
+local Survival = require(script.Parent.Survival)
+local TestWorld = require(script.Parent.TestWorld)
+local Workshop = require(script.Parent.Workshop)
 
 local Levels = {}
 
 local CLOCK_SECONDS = 10 -- How often the time they play is counted.
+local wildLife = {} -- [player] = seconds in the wild in this life
 local NEWS_DELAY = 1.5 -- For the news of a new level not to be lost among those of what led to it.
 
 -- { xp, stats = { [id] = number } } of the player, or nil if it is not loaded yet.
@@ -45,23 +54,37 @@ local function addStat(player, id, amount)
 	end
 end
 
--- times: the usual amount, if it is not that.
-local function addXp(player, rewardId, times)
+-- Only if it is more than it was.
+local function setBest(player, id, value)
+	local data = dataOf(player)
+	if data and value > (tonumber(data.stats[id]) or 0) then
+		addStat(player, id, value - (tonumber(data.stats[id]) or 0))
+	end
+end
+
+local function giveXp(player, amount)
 	local data = dataOf(player)
 	if not data then
 		return
 	end
 	local before = LevelCatalog.Read(data.xp)
-	data.xp += math.round(LevelCatalog.XpOf(rewardId) * (times or 1))
+	data.xp += math.round(amount * (1 + Boosts.Share(player, "Xp")))
 	player:SetAttribute("Xp", data.xp)
 	local level = LevelCatalog.Read(data.xp)
 	if level > before then
 		task.delay(NEWS_DELAY, function()
 			local points = LevelCatalog.TraitPoints(level) - LevelCatalog.TraitPoints(before)
-			PlayerInventory.Notify(player, ("You are now level %d!   +%d trait points"):format(level, points), true)
+			PlayerInventory.Notify(player, ("Military experience %d!   +%d trait points"):format(level, points), true)
 		end)
 	end
 end
+
+-- times: the usual amount, if it is not that.
+local function addXp(player, rewardId, times)
+	giveXp(player, LevelCatalog.XpOf(rewardId) * (times or 1))
+end
+
+Levels.GiveXp = giveXp
 
 local function onKill(player, zombie, how)
 	addStat(player, "Kills")
@@ -87,6 +110,7 @@ end
 
 local function onPlayerAdded(player)
 	local function watchCharacter(character)
+		wildLife[player] = 0
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		if humanoid then
 			humanoid.Died:Once(function()
@@ -117,6 +141,20 @@ function Levels.Start()
 	Drops.OnSearched(function(player)
 		addStat(player, "Bags")
 	end)
+	Campfires.OnLit(function(player)
+		addStat(player, "Fires")
+	end)
+	Workshop.OnCrafted(function(player, recipe)
+		if recipe.station == "Campfire" then
+			addStat(player, "Cooked")
+		end
+	end)
+	Survival.OnCured(function(player)
+		addStat(player, "Cured")
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		wildLife[player] = nil
+	end)
 	Missions.OnCompleted(function(player)
 		addStat(player, "Missions")
 		addXp(player, "Mission")
@@ -131,6 +169,13 @@ function Levels.Start()
 			for _, player in ipairs(Players:GetPlayers()) do
 				if player.Character then -- Not in the start menu.
 					addStat(player, "Seconds", CLOCK_SECONDS)
+				end
+				local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				if humanoid and root and humanoid.Health > 0 and not TestWorld.IsSafePosition(root.Position) then
+					addStat(player, "Wild", CLOCK_SECONDS)
+					wildLife[player] = (wildLife[player] or 0) + CLOCK_SECONDS
+					setBest(player, "BestLife", wildLife[player])
 				end
 			end
 		end

@@ -85,7 +85,7 @@ local function fromSaved(saved)
 		end
 		inventory[container] = contents
 	end
-	read("Stash", InventoryLayout.STASH_SLOTS)
+	read("Stash", InventoryLayout.StashSize(inventory.record.vaultLevel))
 	-- From when there was a Chest slot, the 4th of 9: what was in it goes somewhere else.
 	if type(saved.Equipment) == "table" and #saved.Equipment == OLD_EQUIPMENT_SLOTS then
 		saved = table.clone(saved)

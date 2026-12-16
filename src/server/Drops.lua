@@ -10,7 +10,9 @@
 			-- slots.
 		Drops.OnSearched(listener)  -- listener(player): they were the first to search one.
 
-	They are as plain as they can be, because there can be many.
+	They are as plain as they can be, because there can be many. With one thing inside that has a
+	model of its own (see HeldItem), that is what lies on the ground, over a ring of its rarity's
+	colour, instead of the bag.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,8 +21,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Currencies = require(Shared:WaitForChild("Currencies"))
 local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
+local HeldItem = require(Shared:WaitForChild("HeldItem"))
 local LootChest = require(Shared:WaitForChild("LootChest"))
 local Crates = require(script.Parent.Crates)
+local Boosts = require(script.Parent.Boosts)
 local PlayerInventory = require(script.Parent.PlayerInventory)
 
 local Drops = {}
@@ -77,6 +81,41 @@ local function newTemplate()
 	return bag
 end
 
+-- Shows the one thing inside the bag lying on the ground, rather than the bag. The sack stays,
+-- unseen, as the Hitbox. Returns whether it could.
+local function dressAsItem(drop, entries)
+	local entry = #entries == 1 and entries[1]
+	local model = entry and HeldItem.New(entry.id, entry.build)
+	if not model then
+		return false
+	end
+	for _, part in ipairs(drop:GetChildren()) do
+		if part:IsA("BasePart") and part.Name ~= "Glow" then
+			part.Transparency = 1
+		end
+	end
+	local ground = drop:GetPivot()
+	local ring = drop:FindFirstChild("Glow")
+	ring.Size = Vector3.new(0.05, 2, 2)
+	ring.Transparency = 0.7
+	ring.CFrame = ground * CFrame.new(0, 0.03, 0) * CFrame.Angles(0, 0, math.rad(90))
+	-- On its side, as if it had been let fall.
+	model:PivotTo(ground * CFrame.Angles(0, 0, math.rad(90)))
+	local box, size = model:GetBoundingBox()
+	model:PivotTo(model:GetPivot() + Vector3.new(0, ground.Y - (box.Y - size.Y / 2) + 0.02, 0) + (ground.Position - box.Position) * Vector3.new(1, 0, 1))
+	for _, part in ipairs(model:GetDescendants()) do
+		if part:IsA("BasePart") then
+			part.Anchored = true
+			part.CanQuery = false
+			part.CanTouch = false
+			part.CastShadow = false
+		end
+	end
+	model.Name = "Item"
+	model.Parent = drop
+	return true
+end
+
 local function remove(drop)
 	local index = table.find(drops, drop)
 	if index then
@@ -105,6 +144,9 @@ function Drops.Place(entries, position, options)
 	LootChest.SetColor(drop, ItemCatalog.RARITIES[rarity].color)
 	drop:ScaleTo(options.scale or 1)
 	drop:PivotTo(CFrame.new(position) * CFrame.Angles(0, math.random() * 2 * math.pi, 0))
+	if (options.scale or 1) == 1 then
+		dressAsItem(drop, entries)
+	end
 	drop.Parent = folder
 	drop.Destroying:Once(function()
 		local index = table.find(drops, drop)
@@ -125,8 +167,9 @@ function Drops.Place(entries, position, options)
 		isBag = true,
 		isOpen = options.isOpen,
 		onOpened = function(player)
-			if virions and PlayerInventory.AddMoney(player, "Virions", virions, "Found on zombies") then
-				PlayerInventory.Notify(player, "+" .. Currencies.Name(virions, "Virions"), true)
+			local found = virions and Boosts.Apply(player, "Virions", virions)
+			if found and PlayerInventory.AddMoney(player, "Virions", found, "Found on zombies") then
+				PlayerInventory.Notify(player, "+" .. Currencies.Name(found, "Virions"), true)
 			end
 			for _, listener in ipairs(listeners) do
 				task.spawn(listener, player)

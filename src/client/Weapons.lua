@@ -1,8 +1,10 @@
 --[[
 	Weapons (ModuleScript, client only)
 
-	Attacking with what the player has in the hand (its attack: see ItemCatalog.GetAttack). It aims where the
-	camera does and tells the server what it hit, which decides the damage (see Combat); what is
+	Attacking with what the player has in the hand (its attack: see ItemCatalog.GetAttack), or
+	punching with nothing in it (ItemCatalog.FISTS). In first person it aims where the camera does;
+	in third person firearms shoot where the barrel points: from the muzzle, the way the body faces,
+	at the height the player looks (a small mark shows where that lands). It tells the server what it hit, which decides the damage (see Combat); what is
 	seen and heard does not wait for it. It also shows the attacks of the other players.
 
 	Reloading is the server's (see Magazines), and the clients move the hands (see BodyChoices).
@@ -50,12 +52,18 @@ local STRIKE_ANGLE, TOUCHING = math.rad(55), 3.5 -- Who is hit without aiming at
 local MELEE_MARGIN = 2.5 -- Studs: the middle of a body is that much farther than its edge (see Combat).
 -- Share of what the shots spread, and of the recoil, that is left while aiming.
 local AIMED_SPREAD, SCOPED_SPREAD, AIMED_RECOIL = 0.3, 0.04, 0.65
+-- Times the `recoil` of the weapons (degrees, see WeaponCatalog): firearms kick hard.
+local RECOIL_SCALE = 2.2
 -- Share of the recoil, in degrees, that really turns where the player looks: they have to bring it
--- back down. The rest only shakes the view.
-local CLIMB = 0.35
+-- back down. And how much of it shakes the view besides.
+local CLIMB, SHAKE = 0.8, 0.6
 -- Times more that they spread from the hip while moving at a walk (more, faster), and in the air.
 local MOVING_SPREAD, AIR_SPREAD = 0.6, 1.5
 local WALK_SPEED = 16
+-- In third person: the most the barrel points up or down, and how much at most a shot bends from it
+-- toward what the crosshair in the middle of the screen is on (the barrel is beside the camera).
+local MAX_PITCH, CONVERGE = math.rad(70), math.rad(15)
+local BARREL_STEP = "VisionaryBarrel"
 local MAX_PIERCED = 8 -- Things that are not solid, like leaves, that a blow goes through.
 
 local BLOOD = Color3.fromRGB(110, 16, 16)
@@ -71,6 +79,7 @@ local onHit = function() end
 local nextAttackAt = 0
 -- The shots left, counting those that the server has not counted yet.
 local left = 0
+local freeAt -- The shots left when the last one took no ammo (see PlayerInventory.Shoot).
 local shotAt = -math.huge
 local reloadAskedAt = -math.huge
 local stopAskedAt = -math.huge -- Of inspecting.
@@ -84,6 +93,16 @@ local function heldWeapon()
 	return entry and ItemCatalog.GetAttack(entry) or nil, entry
 end
 
+-- What attacking does now: with what is in the hand, or punching if there is nothing in it.
+local function readyAttack()
+	local weapon, entry = heldWeapon()
+	local character = player.Character
+	if not weapon and not entry and character and not HeldItem.Of(character) then
+		return ItemCatalog.FISTS, nil
+	end
+	return weapon, entry
+end
+
 local function isReloading()
 	local character = player.Character
 	return os.clock() - reloadAskedAt < ASK_SECONDS or character ~= nil and character:GetAttribute("Reloading") ~= nil
@@ -95,7 +114,11 @@ function Weapons.GetAmmo()
 		return nil
 	end
 	local loaded = ItemCatalog.GetLoaded(entry)
-	left = os.clock() - shotAt > SYNC_SECONDS and loaded or math.min(left, loaded)
+	if os.clock() - shotAt > SYNC_SECONDS then
+		left, freeAt = loaded, entry.freeAt
+	else
+		left = math.min(left, loaded)
+	end
 	return left, InventoryClient.Count(weapon.ammo), isReloading()
 end
 
@@ -154,6 +177,33 @@ local function cast(from, path, params)
 		params:AddToFilter(hit.Instance)
 	end
 	return nil
+end
+
+-- In third person, where a firearm shoots from and toward where, and whether the shot bent to the
+-- crosshair. Not where the mouse is: where the weapon points.
+local function barrelAim(root, reach)
+	local character = root.Parent
+	local muzzle = muzzleOf(character)
+	local head = character:FindFirstChild("Head")
+	local params = newParams()
+	-- A muzzle on the other side of a wall does not shoot through it.
+	if head and workspace:Raycast(head.Position, muzzle - head.Position, params) then
+		muzzle = head.Position
+	end
+	local flat = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+	flat = flat.Magnitude > 0.01 and flat.Unit or Vector3.new(0, 0, -1)
+	local pitch = math.clamp(math.asin(math.clamp(controller.GetAimCFrame().LookVector.Y, -1, 1)), -MAX_PITCH, MAX_PITCH)
+	local direction = flat * math.cos(pitch) + Vector3.yAxis * math.sin(pitch)
+	-- The crosshair in the middle (shift lock, gamepad) is a little to the side of the barrel.
+	if UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter or not Inputs.IsKeyboard() then
+		local from, toward = getAim(root)
+		local hit = cast(from, toward * reach, params)
+		local wanted = (hit and hit.Position or from + toward * reach) - muzzle
+		if wanted.Magnitude > 0.5 and wanted.Unit:Dot(direction) >= math.cos(CONVERGE) then
+			return muzzle, wanted.Unit, true
+		end
+	end
+	return muzzle, direction, false
 end
 
 -- The nearest zombie in front, or nil.
@@ -223,7 +273,11 @@ local function onShot(character, origin, directions, sound)
 	local held = character and HeldItem.Of(character)
 	local item = held and ItemCatalog.ITEMS[held:GetAttribute("ItemId")]
 	local weapon = item and item.attack
-	if not weapon then
+	if not held and character and character.PrimaryPart then
+		BodyAnimator.Attack(character) -- A punch.
+		Effects.Sound("Swing", character.PrimaryPart.Position)
+		return
+	elseif not weapon then
 		return
 	end
 	BodyAnimator.Attack(character)
@@ -280,11 +334,16 @@ local shots = 0 -- Of this player, to tell the server which one landed.
 -- The server is told when the shot is fired, and then, when all its bullets have stopped, what
 -- they hit (see Combat).
 local function shoot(weapon, root)
-	local from, direction = getAim(root)
+	local from, direction
+	if controller.IsFirstPerson() then
+		from, direction = getAim(root)
+	else
+		from, direction = barrelAim(root, weapon.reach)
+	end
 	local aim = Aiming.GetAmount()
 	local aimed = (weapon.scope and SCOPED_SPREAD or AIMED_SPREAD) * (1 - Perks.Share(player, "Sharp Eye"))
 	local spread = (weapon.spread or 0) * (1 - aim * (1 - aimed)) * movingSpread(root, aim)
-	local recoil = weapon.recoil * (1 - aim * (1 - AIMED_RECOIL)) * (1 - Perks.Share(player, "Steady"))
+	local recoil = weapon.recoil * RECOIL_SCALE * (1 - aim * (1 - AIMED_RECOIL)) * (1 - Perks.Share(player, "Steady"))
 	local directions = {}
 	for i = 1, weapon.pellets or 1 do
 		directions[i] = scatter(direction, spread)
@@ -327,7 +386,7 @@ local function shoot(weapon, root)
 		})
 	end
 	local sideways = random:NextNumber(-0.35, 0.35)
-	CameraFeel.Kick(recoil, recoil * sideways)
+	CameraFeel.Kick(recoil * SHAKE, recoil * SHAKE * sideways)
 	controller.Turn(recoil * CLIMB, recoil * CLIMB * sideways)
 end
 
@@ -335,9 +394,9 @@ local function strike(weapon, root)
 	if not Sfx.Play("MELEE-SWING", root.Position, 60, 0.8, root.Parent) then
 		Effects.Sound("Swing", root.Position)
 	end
-	local _, entry = heldWeapon()
-	task.wait(HoldPoses[ItemCatalog.ITEMS[entry.id].hold].attack.hit)
-	if livingRoot() ~= root or heldWeapon() ~= weapon then
+	local _, entry = readyAttack()
+	task.wait(weapon.fists and weapon.hit or HoldPoses[ItemCatalog.ITEMS[entry.id].hold].attack.hit)
+	if livingRoot() ~= root or readyAttack() ~= weapon then
 		return
 	end
 	local from, direction = getAim(root)
@@ -370,11 +429,12 @@ local function reload()
 end
 
 local function attack()
-	local root, weapon, now = livingRoot(), heldWeapon(), os.clock()
+	local root, weapon, now = livingRoot(), readyAttack(), os.clock()
 	if not root or not weapon or now < nextAttackAt or not isFree(root) then
 		return
 	end
 	local loaded = Weapons.GetAmmo()
+	local entry = select(2, readyAttack())
 	if isReloading() and not (weapon.oneByOne and loaded > 0) then
 		return
 	elseif loaded == 0 then
@@ -387,7 +447,9 @@ local function attack()
 	ViewModel.Attack()
 	BodyAnimator.Attack(root.Parent)
 	if loaded then
-		left, shotAt = loaded - 1, now
+		-- The server takes no ammo for the same shots (see PlayerInventory.Shoot).
+		local free = freeAt ~= loaded and Perks.RollAt(player, "Thrifty", entry.luck or 0, loaded)
+		left, freeAt, shotAt = free and loaded or loaded - 1, free and loaded or nil, now
 		shoot(weapon, root)
 	else
 		strike(weapon, root)
@@ -434,6 +496,25 @@ local function onReloading(character)
 	end
 end
 
+-- In third person, with a firearm, a mark where the barrel shoots, unless that is the crosshair.
+local function showBarrel()
+	local weapon = heldWeapon()
+	local root = livingRoot()
+	local camera = workspace.CurrentCamera
+	if not (weapon and weapon.ammo and root and camera and controller) or controller.IsFirstPerson() then
+		controller.SetBarrelPoint(nil)
+		return
+	end
+	local from, direction, converged = barrelAim(root, weapon.reach)
+	if converged then
+		controller.SetBarrelPoint(nil)
+		return
+	end
+	local hit = cast(from, direction * weapon.reach, newParams())
+	local point, inFront = camera:WorldToViewportPoint(hit and hit.Position or from + direction * weapon.reach)
+	controller.SetBarrelPoint(inFront and Vector2.new(point.X, point.Y) or nil)
+end
+
 function Weapons.OnHit(callback)
 	onHit = callback
 end
@@ -465,6 +546,7 @@ function Weapons.Start(cameraController, isPlayerInControl)
 		end
 	end)
 	Inputs.OnPressed("Inspect", inspect)
+	RunService:BindToRenderStep(BARREL_STEP, Enum.RenderPriority.Camera.Value + 5, showBarrel)
 	RunService.Heartbeat:Connect(function()
 		stopInspecting()
 		local weapon = heldWeapon()

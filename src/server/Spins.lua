@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local SkillCatalog = require(Shared:WaitForChild("SkillCatalog"))
 local SpinCatalog = require(Shared:WaitForChild("SpinCatalog"))
+local Boosts = require(script.Parent.Boosts)
 local PlayerInventory = require(script.Parent.PlayerInventory)
 local Skills = require(script.Parent.Skills)
 
@@ -30,6 +31,12 @@ local KINDS = {
 		give = function(player, prize)
 			Skills.AddBranchXp(player, prize.xp)
 		end,
+	},
+	Booster = {
+		canSpin = function()
+			return true
+		end,
+		give = Boosts.Add,
 	},
 }
 

@@ -66,6 +66,9 @@ local BLOWS = {
 	Melee = { "Jugador_Cuchillo_Tajo", "Jugador_Cuchillo_Reves" },
 }
 local GUARD = { Knife = "Jugador_Cuchillo_Guardia", Melee = "Jugador_Cuchillo_Guardia" }
+-- With nothing in the hands: punches, one hand and then the other, and the guard for a while after.
+local PUNCHES = { "Jugador_Puno_Der", "Jugador_Puno_Izq" }
+local FISTS_GUARD, FISTS_GUARD_SECONDS = "Jugador_Punos_Guardia", 3
 
 BodyChoices.USES = {
 	Bandage = "Jugador_Vendaje",
@@ -213,6 +216,10 @@ end
 -- How it holds its weapon: nil if it is not one, or it cannot be held so now.
 local function playerHold(body)
 	local hold, held = body.hold, body.held
+	if not held and os.clock() - (body.attackedAt or -math.huge) < FISTS_GUARD_SECONDS and body.weights.run < 0.5
+		and (body.stance == nil or body.stance == "Stand" or body.stance == "Crouch") then
+		return FISTS_GUARD
+	end
 	if not hold or not held or not body.grip then
 		return nil
 	end
@@ -362,6 +369,9 @@ local function playerAction(body, tracks, now)
 		elseif BLOWS[holdName] then
 			body.blow = (body.blow or 0) % #BLOWS[holdName] + 1
 			name = BLOWS[holdName][body.blow]
+		elseif not held then
+			body.blow = (body.blow or 0) % #PUNCHES + 1
+			name, attack = PUNCHES[body.blow], ItemCatalog.FISTS
 		end
 		if exists(name) and attack then
 			local length = ANIMATIONS[name].length

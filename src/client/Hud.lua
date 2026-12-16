@@ -3,7 +3,8 @@
 
 	Tactical Decay in-game HUD structured into 3 independent bottom blocks + top-center compass & combat alert:
 	  1. Bottom-Left (VitalsPanel): Health (Signal Green / critical Rust Red pulse), Stamina (Hazard Amber),
-	     and live Weight/Burden badge (NORMAL / OVERWEIGHT / TOO HEAVY).
+	     and live Weight/Burden badge (NORMAL / OVERWEIGHT / TOO HEAVY). Above it, food, water, body
+     temperature and conditions (see SurvivalHud).
 	  2. Bottom-Center (HotbarPanel): Left-aligned keyboard hints row (PC only, auto-hidden on Touch/Gamepad),
 	     4 wide weapon slots (3D ViewportFrame previews + role tags) + 18px gap + 5 square quick slots.
 	  3. Bottom-Right (HeldItemPanel): Mini 3D preview of held weapon/item, rarity + category header,
@@ -35,6 +36,8 @@ local InventoryClient = require(script.Parent:WaitForChild("InventoryClient"))
 local ItemIcon = require(script.Parent:WaitForChild("ItemIcon"))
 local ItemSlot = require(script.Parent:WaitForChild("ItemSlot"))
 local Movement = require(script.Parent:WaitForChild("Movement"))
+local HudOptions = require(script.Parent:WaitForChild("HudOptions"))
+local SurvivalHud = require(script.Parent:WaitForChild("SurvivalHud"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 local Weapons = require(script.Parent:WaitForChild("Weapons"))
 
@@ -381,7 +384,7 @@ local function buildHotbar(parent)
 	end
 
 	local function refreshHints()
-		local show = Inputs.IsKeyboard()
+		local show = Inputs.IsKeyboard() and HudOptions.IsShown("KeyHints")
 		hintsRow.Visible = show
 		if show then
 			for _, item in ipairs(hintCapLabels) do
@@ -869,7 +872,7 @@ local function buildCompass(parent)
 	local pixels = COMPASS_WIDTH / COMPASS_DEGREES -- Pixels per degree.
 	return strip, function()
 		local heading = Minimap.Heading()
-		strip.Visible = heading ~= nil
+		strip.Visible = heading ~= nil and HudOptions.IsShown("Compass") -- See SettingsPage.
 		middle.Visible = heading ~= nil
 		if not heading then
 			return
@@ -894,6 +897,7 @@ function Hud.Init(isVisible)
 	})
 
 	local vitalsPanel, updateVitals, updateWeight = buildVitals(gui)
+	local survival = SurvivalHud.New(vitalsPanel)
 	local hotbarPanel, placeSlots, refreshHints, showMessage = buildHotbar(gui)
 	local heldPanel, updateHeld = buildHeldItem(gui)
 	local fightSign, updateFight = buildFightSign(gui)
@@ -912,6 +916,7 @@ function Hud.Init(isVisible)
 		end
 		local isTouch = Inputs.IsTouch()
 		local isNarrow = screen.X < NARROW_SCREEN or isTouch
+		survival:Place(isTouch)
 		local hotbarWidth = placeSlots(isNarrow)
 		local heightScale = math.clamp(screen.Y / DESIGN_HEIGHT, MIN_SCALE, MAX_SCALE)
 
@@ -968,6 +973,7 @@ function Hud.Init(isVisible)
 		showSelected()
 		fit()
 	end)
+	HudOptions.OnChanged(refreshHints) -- What the player chose to see (see SettingsPage).
 	fit()
 
 	InventoryClient.Listen(function(state, message, _, isGood)
@@ -993,6 +999,7 @@ function Hud.Init(isVisible)
 			if humanoid then
 				updateVitals(humanoid, deltaTime)
 			end
+			survival:Update()
 			updateHeld()
 			updateCompass()
 			updateFight()

@@ -175,16 +175,17 @@ ItemCatalog.ITEMS = {
 
 	FirstAidKit = item("First Aid Kit", "Medical", "Rare", "Treats serious wounds.", { stack = 5, hold = "Medical", use = { seconds = 4, health = 75 } }),
 	Bandage = item("Bandage", "Medical", "Common", "Stops the bleeding.", { stack = 20, hold = "Medical", use = { seconds = 2, health = 20 } }),
-	Antidote = item("Antidote", "Medical", "Epic", "Cures infection before it is too late.", { stack = 5 }),
+	Antidote = item("Antidote", "Medical", "Epic", "Cures infection before it is too late.", { stack = 5, hold = "Medical", use = { seconds = 3 } }),
 
 	CannedFood = item("Canned Food", "Supplies", "Common", "Best before: long ago. Still food.", { stack = 10, hold = "Food", use = { seconds = 2.5, stamina = 60 } }),
-	WaterBottle = item("Water Bottle", "Supplies", "Common", "Clean water, hard to come by.", { stack = 10, hold = "Drink", use = { seconds = 1.5, stamina = 100 } }),
+	WaterBottle = item("Water Bottle", "Supplies", "Common", "Clean water, hard to come by.", { stack = 10, hold = "Drink", use = { seconds = 1.5, stamina = 100 }, empties = "EmptyBottle" }),
 	WorldMap = item("Found Map", "Supplies", "Uncommon", "Someone marked a spot on it."),
 	CarKey = item("Car Key", "Supplies", "Rare", "It has to open something out there."),
 	Radio = item("Radio", "Supplies", "Uncommon", "Mostly static. Mostly."),
 
 	-- See SpinCatalog.
 	BranchSpin = item("Branch Spin", "Spins", "Epic", "Spend it in the Spins menu, to raise the level of your branch.", { stack = 10 }),
+	BoosterSpin = item("Booster Spin", "Spins", "Epic", "Spend it in the Spins menu, for more XP or Virions.", { stack = 10 }),
 }
 
 -- What one of each thing weighs, in grams.
@@ -197,7 +198,7 @@ for id, grams in pairs({
 	KneePads = 600, LegPlates = 4000, CombatBoots = 1400, Backpack = 1500,
 	FirstAidKit = 800, Bandage = 50, Antidote = 100,
 	CannedFood = 400, WaterBottle = 500, WorldMap = 100, CarKey = 100, Radio = 600,
-	BranchSpin = 50,
+	BranchSpin = 50, BoosterSpin = 50,
 }) do
 	ItemCatalog.ITEMS[id].weight = grams
 end
@@ -227,6 +228,10 @@ end
 -- of what is written and everything else WEIGHT_SHARE (so that many weapons cannot be carried),
 -- the shirts and pants with pockets hold CLOTHES_EXTRA grams more, and the packs PACK_SHARE times
 -- as much. TODO: decision pending (balance of the weights).
+-- The attack of bare hands: punches, when there is nothing in them (see Weapons and Combat).
+-- hit: seconds from starting the punch to landing it.
+ItemCatalog.FISTS = table.freeze({ damage = 10, seconds = 0.5, reach = 4.5, hit = 0.18, fists = true })
+
 ItemCatalog.WEIGHT_SHARE = 0.65
 ItemCatalog.WEAPON_SHARE = 1.15
 ItemCatalog.CLOTHES_EXTRA = 3000

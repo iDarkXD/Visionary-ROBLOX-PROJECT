@@ -12,6 +12,8 @@
 	The prizes go from worst to best, and they have a name, icon, rarity (of ItemCatalog) and chance (out of
 	100; players have to see it). And those of each kind:
 		Branch   xp, for the branch of the player's class (see SkillCatalog)
+		Booster  boost (a name of BOOSTS), share (more of it, as a share) and minutes, or isPermanent
+		         (see Boosts, on the server); note, what it does in short
 
 	TODO: decision pending. The prizes are a first proposal for the team to balance.
 ]]
@@ -35,6 +37,21 @@ SpinCatalog.KINDS = {
 		},
 	},
 	{
+		id = "Booster",
+		name = "Booster Spins",
+		icon = "🚀",
+		color = Color3.fromRGB(120, 230, 140),
+		description = "More XP, Virions and branch XP, for a while or for good.",
+		item = "BoosterSpin",
+		prizes = {
+			{ name = "XP Rush", icon = "📈", rarity = "Common", chance = 45, boost = "Xp", share = 0.5, minutes = 15, note = "+50% XP, 15 min" },
+			{ name = "Virion Rush", icon = "💰", rarity = "Uncommon", chance = 30, boost = "Virions", share = 0.5, minutes = 15, note = "+50% Virions, 15 min" },
+			{ name = "Branch Rush", icon = "🌌", rarity = "Rare", chance = 15, boost = "BranchXp", share = 1, minutes = 20, note = "+100% branch XP, 20 min" },
+			{ name = "Veteran", icon = "🎖️", rarity = "Epic", chance = 8, boost = "Xp", share = 0.03, isPermanent = true, note = "+3% XP for good" },
+			{ name = "Fortune", icon = "🍀", rarity = "Legendary", chance = 2, boost = "Virions", share = 0.05, isPermanent = true, note = "+5% Virions for good" },
+		},
+	},
+	{
 		id = "Skin",
 		name = "Skin Spins",
 		icon = "🎨",
@@ -48,6 +65,13 @@ SpinCatalog.KINDS = {
 		color = Color3.fromRGB(255, 160, 72),
 		description = "Better attributes for your weapons and gear.",
 	},
+}
+
+-- What boosters make more of, with their names, and the most that the permanent ones add up to.
+SpinCatalog.BOOSTS = {
+	Xp = { name = "XP", mostPermanent = 0.3 },
+	Virions = { name = "Virions", mostPermanent = 0.3 },
+	BranchXp = { name = "Branch XP", mostPermanent = 0 },
 }
 
 SpinCatalog.BY_ID = {}

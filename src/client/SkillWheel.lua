@@ -51,6 +51,7 @@ local RING_COLOR = UiKit.LINE
 local MIDDLE_GLOW = UiKit.CYAN
 local SILVER = UiKit.TEXT
 local NAME_SIZE = 11
+local TIP_WIDTH, TIP_GAP = 220, 10 -- The note of a skill under the pointer: how wide, and how far from it.
 
 -- How wide things are.
 local NODE, CROWN, HUB, DOT = 23, 40, 60, 7
@@ -217,15 +218,69 @@ function SkillWheel:_buildNode(branch, index, skill, parent, color)
 	button.MouseEnter:Connect(function()
 		self.hovered = node
 		self:_paintNode(node)
+		self:_showTip(node)
 	end)
 	button.MouseLeave:Connect(function()
 		if self.hovered == node then
 			self.hovered = nil
+			self.tip.Visible = false
 		end
 		self:_paintNode(node)
 	end)
 	table.insert(branch.nodes, node)
 	table.insert(self.nodes, node)
+end
+
+-- A short note of what a skill is, beside the pointer.
+function SkillWheel:_buildTip()
+	local tip = create("Frame", self.frame, {
+		Name = "Tip",
+		Size = UDim2.fromOffset(TIP_WIDTH, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = UiKit.PANEL,
+		BackgroundTransparency = 0.08,
+		BorderSizePixel = 0,
+		Visible = false,
+		ZIndex = 20,
+	})
+	UiKit.outline(tip, UiKit.LINE, 0, 1)
+	create("UIPadding", tip, {
+		PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8),
+		PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10),
+	})
+	create("UIListLayout", tip, { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4) })
+	local function line(order, size, font, color)
+		local text = label(tip, "", size, font)
+		text.LayoutOrder = order
+		text.Size = UDim2.new(1, 0, 0, 0)
+		text.AutomaticSize = Enum.AutomaticSize.Y
+		text.TextWrapped = true
+		text.TextColor3 = color
+		text.ZIndex = 21
+		return text
+	end
+	self.tip = tip
+	self.tipName = line(1, 14, UiKit.FONT_BODY, UiKit.TEXT)
+	self.tipDescription = line(2, 12, UiKit.FONT_BODY, UiKit.TEXT)
+	self.tipNeeds = line(3, 11, UiKit.FONT_BODY, UiKit.TEXT_DIM)
+end
+
+function SkillWheel:_showTip(node)
+	local skill, tip = node.skill, self.tip
+	self.tipName.Text = skill.name
+	self.tipName.TextColor3 = node.color
+	self.tipDescription.Text = skill.description
+	self.tipNeeds.Text = ("Branch level %d  ·  %s"):format(skill.level,
+		skill.cost == 0 and "Free" or skill.cost == 1 and "1 point" or skill.cost .. " points")
+	local corner = self.frame.AbsolutePosition
+	local at = node.button.AbsolutePosition - corner
+	local size = node.button.AbsoluteSize
+	local x = at.X + size.X + TIP_GAP
+	if x + TIP_WIDTH > self.frame.AbsoluteSize.X then
+		x = at.X - TIP_GAP - TIP_WIDTH -- To the left, when there is no room on the right.
+	end
+	tip.Position = UDim2.fromOffset(x, math.max(0, at.Y + size.Y / 2 - 30))
+	tip.Visible = true
 end
 
 function SkillWheel:_buildBranch(index, info)
@@ -514,6 +569,7 @@ function SkillWheel.New(parent, info)
 	end
 	self:_buildMiddle(create("Frame", self.frame, { Name = "Middle", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }))
 	self:_buildHits()
+	self:_buildTip()
 	self:SetState(self.state)
 	self:_place()
 	return self

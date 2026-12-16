@@ -24,8 +24,11 @@ local InventoryLayout = {}
 InventoryLayout.BAG_SLOTS = 18
 InventoryLayout.CRATE_SLOTS = 10
 InventoryLayout.LOOT_BAG_SLOTS = 5
-InventoryLayout.STASH_SLOTS = 30
-InventoryLayout.LOCKED_STASH_SLOTS = 6 -- Shown after those, for when it can grow.
+InventoryLayout.STASH_SLOTS = 30 -- In the vault, before it grows.
+InventoryLayout.LOCKED_STASH_SLOTS = 6 -- What each time it grows adds: shown, locked, after the rest.
+InventoryLayout.MOST_VAULT_LEVEL = 5 -- How many times it can grow.
+-- What it takes to make it grow each time: that many Virions, or that many kills in all, for free.
+local VAULT_VIRIONS, VAULT_KILLS = 1500, 150
 
 -- What can be carried without trouble, in grams: that much in the Bag, and what fits in the
 -- pockets of each item, which is in ItemCatalog. More than that can be carried, but then it shows
@@ -65,6 +68,20 @@ for _, item in pairs(ItemCatalog.ITEMS) do
 		local upgrades = item.mounts and GearCatalog.MOST_UPGRADE_POCKETS[item.slot] or 0
 		InventoryLayout.SIZES[item.slot] = math.max(InventoryLayout.SIZES[item.slot], item.pockets + upgrades)
 	end
+end
+
+-- The slots of the vault, after growing that many times.
+function InventoryLayout.StashSize(level)
+	return InventoryLayout.STASH_SLOTS + InventoryLayout.LOCKED_STASH_SLOTS * math.clamp(level or 0, 0, InventoryLayout.MOST_VAULT_LEVEL)
+end
+
+-- What it takes to make the vault grow once more: { virions, kills }, or nil if it cannot.
+function InventoryLayout.VaultUpgrade(level)
+	level = level or 0
+	if level >= InventoryLayout.MOST_VAULT_LEVEL then
+		return nil
+	end
+	return { virions = VAULT_VIRIONS * (level + 1), kills = VAULT_KILLS * (level + 1) }
 end
 
 function InventoryLayout.IsStorage(container)

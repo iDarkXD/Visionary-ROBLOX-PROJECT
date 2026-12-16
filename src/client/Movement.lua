@@ -6,9 +6,10 @@
 		Crouch   and stand up again. While running, slide; again, to stop sliding
 		Dive     throw themself to the ground, and stand up again
 		Jumping also stands up
-	Whoever carries too much is slow, and cannot slide or dive; with even more, they cannot move
-	(see InventoryLayout). Skills and traits change some of it (see Perks and
-	TraitCatalog).
+	The more they carry, the faster running, sliding and diving tire them. Whoever carries too much
+	is slow, and cannot slide or dive; with even more, they cannot move (see InventoryLayout). Skills
+	and traits change some of it (see Perks and TraitCatalog). Hunger, thirst, cold, heat, infection,
+	radiation and fatigue make stamina come back slower (see SurvivalCatalog).
 
 	The player's own client moves the character. The server puts its stance (a name of STANCES,
 	or nothing when standing) in the attribute "Stance" of the character, and how high it looks in
@@ -35,6 +36,7 @@ local HeldItem = require(Shared:WaitForChild("HeldItem"))
 local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local Perks = require(Shared:WaitForChild("Perks"))
+local SurvivalCatalog = require(Shared:WaitForChild("SurvivalCatalog"))
 local TraitCatalog = require(Shared:WaitForChild("TraitCatalog"))
 local Inputs = require(script.Parent:WaitForChild("Inputs"))
 local InventoryClient = require(script.Parent:WaitForChild("InventoryClient"))
@@ -77,6 +79,7 @@ local SLIDE_COST, DIVE_COST = 6, 12
 local RECOVERY = 18 -- Per second...
 local RECOVERY_DELAY = 0.8 -- ...after these seconds without spending any.
 local RECOVERED = 20 -- After running out, what it takes to run again.
+local LOAD_COST = 0.6 -- With a full load, running, sliding and diving tire this much more.
 
 local LOOK_SECONDS, LOOK_STEP = 0.1, 3 -- How often the server is told how high it looks, and from how many degrees.
 
@@ -94,6 +97,7 @@ local running = false
 local aiming = false
 local leaning = false
 local burden -- See Movement.GetBurden.
+local load = 0 -- What they carry, as a share of what they can (see InventoryLayout.GetLoad).
 local runToggled = false -- Without a keyboard, the button does not have to be held.
 local sentLook, sentLookAt = 0, 0
 
@@ -120,6 +124,11 @@ local function recover(amount)
 	if stamina >= RECOVERED then
 		exhausted = false
 	end
+end
+
+-- How much more what they carry tires them.
+local function loadFactor()
+	return 1 + LOAD_COST * math.min(load, 1)
 end
 
 function Movement.GetStamina()
@@ -159,7 +168,7 @@ end
 
 -- Of sliding or diving.
 local function costOf(usual)
-	return usual * (1 - Perks.Share(player, "Acrobat"))
+	return usual * (1 - Perks.Share(player, "Acrobat")) * loadFactor()
 end
 
 local function slide()
@@ -319,7 +328,7 @@ local function isHealing()
 end
 
 local function watchBurden(state)
-	local load = InventoryLayout.GetLoad(state, player)
+	load = InventoryLayout.GetLoad(state, player)
 	burden = load >= InventoryLayout.STUCK and "Stuck" or load >= InventoryLayout.HEAVY and "Heavy" or nil
 end
 
@@ -365,6 +374,9 @@ local function speedOf(stance)
 	if Perks.Has(player, "On the Go") and isHealing() then
 		speed *= 1 + Perks.Share(player, "On the Go")
 	end
+	if SurvivalCatalog.IsLimping(player) then
+		speed *= SurvivalCatalog.LIMP
+	end
 	return speed
 end
 
@@ -381,10 +393,11 @@ local function updateOwn(deltaTime, blend)
 		runToggled = false
 	end
 	running = own.stance == STAND and not exhausted and not aiming and not leaning and burden ~= "Stuck" and isMoving() and wantsToRun()
+		and not SurvivalCatalog.IsLimping(player)
 	if running then
-		spend(RUN_COST * deltaTime)
+		spend(RUN_COST * loadFactor() * deltaTime)
 	elseif os.clock() - lastSpent > RECOVERY_DELAY then
-		recover(RECOVERY * (1 + Perks.Share(player, "Second Wind")) * deltaTime)
+		recover(RECOVERY * (1 + Perks.Share(player, "Second Wind")) * SurvivalCatalog.StaminaFactor(player) * deltaTime)
 	end
 
 	local stance = STANCES[own.stance]

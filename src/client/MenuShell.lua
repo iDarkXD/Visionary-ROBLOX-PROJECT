@@ -17,7 +17,8 @@
 		shell.isSmall                    -- It is on a small screen, such as a phone's.
 		shell.gui                        -- The ScreenGui of the canvas.
 		shell.back                       -- The one behind it, all over the screen.
-		shell:AddTab(name, icon, onPressed?, isRight?) -> the button, and light(isShown)
+		shell:AddTab(name, icon, onPressed?, isRight?, label?) -> the button, and light(isShown);
+			the label is the name, if none is given
 			-- icon: one of ICONS. isRight: beside the button to close.
 		shell:AddLine(isRight?)          -- Between one tab and the next.
 		shell:SetHelp(text)              -- At the bottom.
@@ -134,7 +135,7 @@ end
 
 ------------------------------------------------------------------------------- The bar
 
-function MenuShell:AddTab(name, icon, onPressed, isRight)
+function MenuShell:AddTab(name, icon, onPressed, isRight, labelText)
 	self.tabCount += 1
 	local tab = create("TextButton", isRight and self.right or self.tabs, {
 		Name = name,
@@ -180,7 +181,7 @@ function MenuShell:AddTab(name, icon, onPressed, isRight)
 		Visible = not isNarrow,
 	})
 	local paint = ICONS[icon](picture)
-	local text = label(content, string.upper(name), 11, Theme.FONT_TECH)
+	local text = label(content, string.upper(labelText or name), 11, Theme.FONT_TECH)
 	text.Name = "Title"
 	text.LayoutOrder = 2
 	text.AutomaticSize = Enum.AutomaticSize.X
