@@ -3,7 +3,8 @@
 
 	How a weapon looks with what it has on it (see WeaponBuild): its accessories, from
 	ReplicatedStorage.WeaponAccessories, where they go; without the pieces they take the place of;
-	and with its skin, from ReplicatedStorage.Skins.
+	and with its skin: from ReplicatedStorage.WeaponSkins[weapon][skin] if the model has textures of
+	its own (its attribute Weapon), and if not from ReplicatedStorage.Skins, whose looks repeat.
 
 		WeaponLook.Dress(model, itemId, build)  -- A copy of the weapon's model, at its own size and
 		                                        -- with its origin as its pivot.
@@ -30,7 +31,33 @@ local SKIN_LOOKS = {
 }
 local SKIN_LOOK_ELSE = "Polymer"
 
+-- The skins of a model with textures of its own are painted for it, one look for all its parts. They
+-- only go on the parts with a SkinZone (see WeaponSetup), and the rest stay as they were made. The
+-- skins that it does not have, like Fabrica, leave it as it was made.
+local function applyOwnSkin(model, weapon, skinName)
+	local folder = ReplicatedStorage:FindFirstChild("WeaponSkins")
+	local looks = folder and folder:FindFirstChild(weapon)
+	local look = looks and looks:FindFirstChild(skinName)
+	if not look then
+		return
+	end
+	for _, part in ipairs(model:GetDescendants()) do
+		if part:IsA("MeshPart") and part:GetAttribute("SkinZone") then
+			local old = part:FindFirstChildOfClass("SurfaceAppearance")
+			if old then
+				old:Destroy()
+			end
+			look:Clone().Parent = part
+		end
+	end
+end
+
 local function applySkin(model, folderName)
+	local weapon = model:GetAttribute("Weapon")
+	if weapon then
+		applyOwnSkin(model, weapon, folderName)
+		return
+	end
 	local folder = ReplicatedStorage:FindFirstChild("Skins")
 	local skin = folder and folder:FindFirstChild(folderName)
 	if not skin then
