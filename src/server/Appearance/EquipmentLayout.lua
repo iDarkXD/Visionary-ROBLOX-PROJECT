@@ -25,13 +25,17 @@ EquipmentLayout.Places = {
 }
 
 -- Backpacks of the kit have two sets of straps: "Fit" = "Body" without a vest, "Vest" with one.
--- Over a vest, the pack also goes VestOffset studs further back (+Z: the body looks to -Z).
-function EquipmentLayout.FitPack(model, withVest)
+-- Over a vest, the pack also goes VestOffset studs further back (+Z: the body looks to -Z). That is
+-- for a vest that ends at VEST_REAR; if it has more behind (rear: where it ends), as a plate or a
+-- pouch, the pack goes that much further, and only its straps stay.
+local VEST_REAR = 0.69
+function EquipmentLayout.FitPack(model, withVest, rear)
 	local offset = model:GetAttribute("VestOffset")
 	if not offset then
 		return
 	end
 	local was = model:GetAttribute("WithVest") == true
+	local extra = withVest and math.max(0, (rear or 0) - VEST_REAR) or 0
 	for _, part in ipairs(model:GetDescendants()) do
 		if part:IsA("BasePart") then
 			local fit = part:GetAttribute("Fit")
@@ -43,7 +47,7 @@ function EquipmentLayout.FitPack(model, withVest)
 				part.Transparency = 0
 			end
 			if was ~= withVest then
-				part.CFrame += Vector3.new(0, 0, withVest and offset or -offset)
+				part.CFrame += Vector3.new(0, 0, (withVest and offset or -offset) + (fit and 0 or extra))
 			end
 		end
 	end

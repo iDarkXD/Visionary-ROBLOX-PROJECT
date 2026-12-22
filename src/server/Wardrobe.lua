@@ -12,6 +12,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GearDress = require(Shared:WaitForChild("GearDress"))
 local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
 local WeaponBuild = require(Shared:WaitForChild("WeaponBuild"))
 local PlayerInventory = require(script.Parent.PlayerInventory)
@@ -26,7 +27,7 @@ local DEFAULTS = { Shirt = "MinimalTee", Pants = "MinimalTrousers", Boots = "Sne
 local STOWED = { "Back1", "Back2", "Thigh", "Hip" }
 local STOWED_WITH_PACK = { "Pack1", "Pack2", "Thigh", "Hip" }
 
--- What has to be seen: { [name] = { id, place?, build?, look } }.
+-- What has to be seen: { [name] = { id, place?, build?, fit?, look } }.
 local function listOf(player)
 	local list = {}
 	local equipment = PlayerInventory.GetEquipment(player)
@@ -34,12 +35,22 @@ local function listOf(player)
 		return list
 	end
 	for slot, kind in ipairs(InventoryLayout.EQUIPMENT) do
-		if equipment[slot] then
-			list[kind] = { id = equipment[slot].id }
+		local entry = equipment[slot]
+		if entry then
+			list[kind] = { id = entry.id, build = entry.build, look = WeaponBuild.LookKey(entry) }
 		end
 	end
 	for kind, itemId in pairs(DEFAULTS) do
 		list[kind] = list[kind] or { id = itemId, look = "Default" }
+	end
+	-- The vest goes over the shirt, and the pants under it: they change with it (see GearDress).
+	local fit = GearDress.FitOf({ list.Shirt.id })
+	for kind, room in pairs({ Vest = fit.bulk, Pants = fit.tuck }) do
+		local thing = list[kind]
+		if thing then
+			thing.fit = fit
+			thing.look = (thing.look or "") .. "|" .. room
+		end
 	end
 	if list.Backpack and list.Vest then
 		list.Backpack.look = "Vest" -- Its straps and how far back it goes change (see WornModels).
@@ -87,7 +98,7 @@ local function refresh(player)
 				model = WornModels.Stow(thing.id, thing.place, thing.build, rear, anchor)
 				if model then model:SetAttribute("MountAnchor", anchor) end
 			else
-				model = WornModels.Wear(thing.id, thing.look == "Vest")
+				model = WornModels.Wear(thing.id, thing.look == "Vest", thing.build, thing.fit, rear)
 			end
 			if not model then return rear end
 			model.Name = name

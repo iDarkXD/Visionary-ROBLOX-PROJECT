@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Body = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Body"))
+local GearDress = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GearDress"))
 local ItemCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemCatalog"))
 local WeaponBuild = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponBuild"))
 local WeaponLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponLook"))
@@ -38,12 +39,16 @@ local function fromItemModel(itemId, scale, limb, cframe, build)
 	return model
 end
 
-function WornModels.Wear(itemId, withVest)
+-- build: the upgrades on it (see WeaponBuild). fit: what is worn with it (see GearDress.FitOf).
+-- rear: how far back what is under it goes.
+function WornModels.Wear(itemId, withVest, build, fit, rear)
 	local folder = ReplicatedStorage:FindFirstChild("WornModels")
 	local own = folder and folder:FindFirstChild(itemId)
 	if own then
 		local model = own:Clone()
-		EquipmentLayout.FitPack(model, withVest == true)
+		GearDress.Upgrades(model, build)
+		GearDress.Fit(model, fit)
+		EquipmentLayout.FitPack(model, withVest == true, rear)
 		model:SetAttribute("SideAnchor", PackMounts.Anchor(model, itemId))
 		return model
 	end

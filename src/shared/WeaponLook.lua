@@ -7,12 +7,14 @@
 
 		WeaponLook.Dress(model, itemId, build)  -- A copy of the weapon's model, at its own size and
 		                                        -- with its origin as its pivot.
-		WeaponLook.New(itemId, entry?)          -- A copy of the model of any item, as that entry has it.
+		WeaponLook.New(itemId, entry?)          -- A copy of the model of any item, as that entry has it:
+		                                        -- gear too, with its upgrades (see GearDress).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GearDress = require(Shared:WaitForChild("GearDress"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local WeaponBuild = require(Shared:WaitForChild("WeaponBuild"))
 
@@ -98,6 +100,8 @@ function WeaponLook.New(itemId, entry)
 	end
 	if item.attack then
 		WeaponLook.Dress(model, itemId, WeaponBuild.Of(entry or { id = itemId }))
+	elseif item.slot then
+		GearDress.Upgrades(model, entry and entry.build)
 	end
 	return model
 end

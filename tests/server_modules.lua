@@ -41,4 +41,33 @@ for id, mission in pairs(catalog.BY_ID) do
 	end
 end
 assert(checked > 0)
-return "Inventory OK, event missions checked " .. checked
+
+-- What gear shows with and without something in its mounts (no models of the place are needed).
+local dress = require(game.ReplicatedStorage.Shared.GearDress)
+local function newVest()
+	local vest = Instance.new("Model")
+	for name, attributes in pairs({
+		Flat = { HideWith = "PlateFront" },
+		Plated = { ShowWith = "PlateFront" },
+		Pouch = { ShiftWith = "PlateFront", Shift = Vector3.new(0, 0, -0.5) },
+	}) do
+		local part = Instance.new("Part")
+		part.Name = name
+		part.CFrame = CFrame.new(0, 0, -1)
+		part.Size = Vector3.one
+		for key, value in pairs(attributes) do
+			part:SetAttribute(key, value)
+		end
+		part.Parent = vest
+	end
+	vest:SetAttribute("Slot", "Vest")
+	return vest
+end
+local empty, plated = newVest(), newVest()
+dress.Upgrades(empty)
+dress.Upgrades(plated, { parts = { PlateFront = "PlateSteel" } })
+assert(empty:FindFirstChild("Flat") and not empty:FindFirstChild("Plated") and empty.Pouch.Position.Z == -1)
+assert(plated:FindFirstChild("Plated") and not plated:FindFirstChild("Flat") and plated.Pouch.Position.Z == -1.5)
+dress.Fit(plated, { bulk = 0.5, tuck = 1 })
+assert(plated.Pouch.Position.Z == -2.25 and plated.Pouch.Size == Vector3.new(1, 1, 1.5))
+return "Inventory OK, gear OK, event missions checked " .. checked

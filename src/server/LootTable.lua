@@ -87,6 +87,13 @@ local BAGS = {
 
 local random = Random.new()
 
+-- Gear whose model is not in the place yet would not be seen, so it is not found.
+local function hasModel(item)
+	local where = item.model
+	local folder = where and ReplicatedStorage:FindFirstChild(where.folder)
+	return not folder or folder:FindFirstChild(where.name) ~= nil
+end
+
 -- Item ids: weapons, what is worn, and the supplies of each kind (see SUPPLY_SHARES).
 local weapons, worn, supplies = {}, {}, {}
 for kind in pairs(SUPPLY_SHARES) do
@@ -96,6 +103,8 @@ for id, item in pairs(ItemCatalog.ITEMS) do
 	local accessory = item.accessory
 	if id == SPIN or item.category == "Spins" or (accessory and (accessory.unused or accessory.skin)) then
 		continue -- Skins and spins come from elsewhere; some accessories do nothing yet.
+	elseif item.category == "Gear" and not hasModel(item) then
+		continue
 	elseif item.slot then
 		table.insert(item.category == "Weapons" and weapons or worn, id)
 	else
