@@ -82,7 +82,7 @@ local GEAR = {
 	TrackPants = { "Track Pants", "Pants", "Common", 400, "With stripes down the side.", { pockets = 2 } },
 	CorduroyPants = { "Corduroy Pants", "Pants", "Common", 600, "Soft, ribbed and a bit old.", { pockets = 2 } },
 	DenimShorts = { "Denim Shorts", "Pants", "Common", 350, "They used to be jeans.", { pockets = 2 } },
-	FirefighterPants = { "Firefighter Pants", "Pants", "Epic", 1900, "With braces, and made for fire.", { armor = 2, pockets = 2 } },
+	FirefighterPants = { "Firefighter Pants", "Pants", "Epic", 1900, "Heavy, padded at the knees.", { armor = 2, pockets = 2 } },
 	HazmatPants = { "Hazmat Pants", "Pants", "Rare", 900, "Nothing gets through them." },
 	LeatherPants = { "Leather Pants", "Pants", "Uncommon", 1100, "Tough, tight and noisy.", { pockets = 2 } },
 	Overalls = { "Denim Overalls", "Pants", "Common", 900, "Made for the farm, with room for tools.", { pockets = 5 } },

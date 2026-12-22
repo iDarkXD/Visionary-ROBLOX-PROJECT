@@ -68,6 +68,6 @@ dress.Upgrades(empty)
 dress.Upgrades(plated, { parts = { PlateFront = "PlateSteel" } })
 assert(empty:FindFirstChild("Flat") and not empty:FindFirstChild("Plated") and empty.Pouch.Position.Z == -1)
 assert(plated:FindFirstChild("Plated") and not plated:FindFirstChild("Flat") and plated.Pouch.Position.Z == -1.5)
-dress.Fit(plated, { bulk = 0.5, tuck = 1 })
+dress.Fit(plated, { bulk = 0.5, tuck = 1, over = 0, bib = true })
 assert(plated.Pouch.Position.Z == -2.25 and plated.Pouch.Size == Vector3.new(1, 1, 1.5))
 return "Inventory OK, gear OK, event missions checked " .. checked

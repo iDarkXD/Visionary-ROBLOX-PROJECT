@@ -43,13 +43,15 @@ local function listOf(player)
 	for kind, itemId in pairs(DEFAULTS) do
 		list[kind] = list[kind] or { id = itemId, look = "Default" }
 	end
-	-- The vest goes over the shirt, and the pants under it: they change with it (see GearDress).
-	local fit = GearDress.FitOf({ list.Shirt.id })
-	for kind, room in pairs({ Vest = fit.bulk, Pants = fit.tuck }) do
+	-- The vest goes over the shirt, and the pants under it or over it: they change with each other
+	-- (see GearDress).
+	local fit = GearDress.FitOf({ list.Shirt.id, list.Pants.id, list.Vest and list.Vest.id })
+	local room = ("|%g|%g|%g|%s"):format(fit.bulk, fit.tuck, fit.over, tostring(fit.bib))
+	for _, kind in ipairs({ "Shirt", "Vest", "Pants" }) do
 		local thing = list[kind]
 		if thing then
 			thing.fit = fit
-			thing.look = (thing.look or "") .. "|" .. room
+			thing.look = (thing.look or "") .. room
 		end
 	end
 	if list.Backpack and list.Vest then

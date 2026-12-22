@@ -6,7 +6,7 @@
 	space (see WornModels), and the upgrades those of ReplicatedStorage.GearUpgrades.
 
 		GearDress.Upgrades(model, build?)  -- Puts them on, and leaves only what goes with them.
-		GearDress.FitOf(itemIds)           -> { bulk, tuck }, of what is worn together
+		GearDress.FitOf(itemIds)           -> { bulk, tuck, over, bib }, of what is worn together
 		GearDress.Fit(model, fit)          -- Makes room for it: a vest over a thick jacket goes
 		                                   -- further out, and the waist of the pants under the shirt.
 		GearDress.Paint(model, variant)    -- In one of its colours. The model is still named as its item:
@@ -18,7 +18,8 @@
 		                                only with nothing (a plate carrier is flat without a plate)
 		of either: ShiftWith, Shift     moved that much with something in that mount
 		of a part: Color_<variant>      its colour in that variant
-		of a shirt: Bulk, Tuck          see Fit
+		of a shirt: Bulk, Tuck, Long    see Fit
+		of some overalls: Over          see Fit
 		of any gear: Slot, Variant
 		of an upgrade: Replaces         the names of the parts that it hides
 	Models without them are left as they are.
@@ -29,6 +30,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GearDress = {}
 
 local NOTHING = {}
+local OUTSIDE = Vector3.new(1.03, 1, 1.07) -- How much bigger the waist of some overalls is over a shirt.
 
 local function mountOf(model, name)
 	for _, thing in ipairs(model:GetDescendants()) do
@@ -122,13 +124,22 @@ end
 
 function GearDress.FitOf(itemIds)
 	local folder = ReplicatedStorage:FindFirstChild("WornModels")
-	local fit = { bulk = 0, tuck = 1 }
-	for _, id in ipairs(itemIds) do
+	local fit = { bulk = 0, tuck = 1, over = 0, bib = true }
+	local isLong = false
+	for _, id in pairs(itemIds) do
 		local template = folder and folder:FindFirstChild(id)
 		if template then
 			fit.bulk = math.max(fit.bulk, template:GetAttribute("Bulk") or 0)
 			fit.tuck = math.min(fit.tuck, template:GetAttribute("Tuck") or 1)
+			fit.over = math.max(fit.over, template:GetAttribute("Over") or 0)
+			isLong = isLong or template:GetAttribute("Long") == true
+			if isLong or template:GetAttribute("Slot") == "Vest" then
+				fit.bib = false
+			end
 		end
+	end
+	if isLong then
+		fit.over = 0 -- A long coat goes over everything.
 	end
 	return fit
 end
@@ -142,21 +153,44 @@ local function scaleAround(part, share)
 	part.CFrame = frame.Rotation + frame.Position * share
 end
 
+-- The share of each limb of the body for that piece of gear, or nil if it stays as it is.
+local function sharesOf(slot, fit)
+	if slot == "Vest" then
+		return { UpperTorso = Vector3.new(1, 1, 1 + fit.bulk) }
+	elseif slot == "Pants" and fit.over > 0 then
+		return { UpperTorso = Vector3.new(1, 1, fit.over * (1 + fit.bulk)), LowerTorso = OUTSIDE }
+	elseif slot == "Pants" then
+		return { LowerTorso = Vector3.new(fit.tuck, 1, fit.tuck) }
+	end
+	return nil
+end
+
 -- bulk: how much deeper a vest has to be to go over that shirt, 0.05 being 5 %.
 -- tuck: how many times as wide and deep the waist of the pants can be to stay under it.
+-- over: how many times as deep the bib of some overalls has to be to go over a thin shirt, which is
+-- then tucked in; 0 without them. bib: false when it is not seen, under a vest or a long coat.
 function GearDress.Fit(model, fit)
 	local slot = fit and model:GetAttribute("Slot")
-	local limb, share
-	if slot == "Vest" and fit.bulk > 0 then
-		share = Vector3.new(1, 1, 1 + fit.bulk)
-	elseif slot == "Pants" and fit.tuck < 1 then
-		limb, share = "LowerTorso", Vector3.new(fit.tuck, 1, fit.tuck)
-	else
+	if not slot then
 		return
 	end
+	local shares = sharesOf(slot, fit) or NOTHING
+	local hidden = nil
+	if slot == "Shirt" and fit.over > 0 then
+		hidden = "LowerTorso"
+	elseif slot == "Pants" and model:GetAttribute("Over") and not fit.bib then
+		hidden = "UpperTorso"
+	end
 	for _, part in ipairs(model:GetDescendants()) do
-		if part:IsA("BasePart") and (not limb or part:GetAttribute("Limb") == limb) then
-			scaleAround(part, share)
+		if part:IsA("BasePart") then
+			local limb = part:GetAttribute("Limb")
+			-- What a vest has on the arms or the waist goes with the rest of it.
+			local share = shares[limb] or (slot == "Vest" and shares.UpperTorso)
+			if hidden and limb == hidden then
+				part:Destroy()
+			elseif share and share ~= Vector3.one then
+				scaleAround(part, share)
+			end
 		end
 	end
 end
