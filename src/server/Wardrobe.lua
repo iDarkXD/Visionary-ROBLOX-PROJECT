@@ -46,7 +46,7 @@ local function listOf(player)
 	-- The vest goes over the shirt, and the pants under it or over it: they change with each other
 	-- (see GearDress).
 	local fit = GearDress.FitOf({ list.Shirt.id, list.Pants.id, list.Vest and list.Vest.id })
-	local room = ("|%g|%g|%g|%s"):format(fit.bulk, fit.tuck, fit.over, tostring(fit.bib))
+	local room = ("|%g|%g|%g|%s|%g|%g"):format(fit.bulk, fit.tuck, fit.over, tostring(fit.bib), fit.belt, fit.hip)
 	for _, kind in ipairs({ "Shirt", "Vest", "Pants" }) do
 		local thing = list[kind]
 		if thing then
@@ -62,6 +62,9 @@ local function listOf(player)
 		local entry = PlayerInventory.GetHotbar(player, slot)
 		if entry and slot ~= player:GetAttribute("HeldSlot") then
 			list[place] = { id = entry.id, place = place, build = entry.build, look = WeaponBuild.LookKey(entry) }
+			if place == "Thigh" or place == "Hip" then
+				list[place].look ..= "|" .. list.Pants.id .. list.Pants.look -- They may have a holster for it.
+			end
 		end
 	end
 	return list
@@ -97,7 +100,7 @@ local function refresh(player)
 		end
 		if not model then
 			if thing.place then
-				model = WornModels.Stow(thing.id, thing.place, thing.build, rear, anchor)
+				model = WornModels.Stow(thing.id, thing.place, thing.build, rear, anchor, worn:FindFirstChild("Pants"))
 				if model then model:SetAttribute("MountAnchor", anchor) end
 			else
 				model = WornModels.Wear(thing.id, thing.look == "Vest", thing.build, thing.fit, rear)
@@ -127,6 +130,7 @@ local function refresh(player)
 	local anchor = pack and pack:GetAttribute("SideAnchor")
 	rear = mount(slots[1], rear, anchor)
 	mount(slots[2], rear, anchor)
+	mount("Pants") -- Before what goes in their holsters.
 	for name, thing in pairs(list) do
 		if name ~= "Vest" and name ~= "Backpack" and name ~= slots[1] and name ~= slots[2] then
 			mount(name)

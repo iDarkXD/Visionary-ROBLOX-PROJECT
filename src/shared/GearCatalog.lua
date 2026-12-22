@@ -26,6 +26,10 @@ GearCatalog.GRAMS_PER_POCKET = GRAMS_PER_POCKET -- What each pocket that an upgr
 
 -- id = { name, slot, rarity, grams, description, extra? }. extra: armor, pockets, holds (grams;
 -- GRAMS_PER_POCKET a pocket if it does not say), mounts.
+-- Where upgrades go on pants with a belt, and on those made for work.
+local BELT_LOOPS = { "Belt", "Holster", "LeftLeg", "PouchRight" }
+local DUTY_BELT = { "Belt", "BeltBack", "Holster", "LeftLeg", "PouchLeft", "PouchRight" }
+
 local GEAR = {
 	-- Shirts
 	BohoShirt = { "Boho Blouse", "Shirt", "Common", 250, "Light, loose and colourful." },
@@ -65,31 +69,35 @@ local GEAR = {
 	TrenchCoat = { "Trench Coat", "Shirt", "Uncommon", 1400, "Long, belted and mysterious.", { pockets = 2 } },
 	VarsityJacket = { "Varsity Jacket", "Shirt", "Common", 900, "From a team that no longer plays.", { pockets = 2 } },
 	WorkShirt = { "Work Shirt", "Shirt", "Common", 350, "Sleeves up, ready to work.", { pockets = 2 } },
+	BlackOpsJacket = { "Black Ops Jacket", "Shirt", "Legendary", 1700, "Ripstop laced with carbon threads, padded where it counts.", { armor = 8,
+		pockets = 3 } },
 	-- Pants
 	AthleticShorts = { "Athletic Shorts", "Pants", "Common", 150, "Light, and nothing else." },
 	BohoPants = { "Boho Pants", "Pants", "Common", 300, "Loose, with a sash.", { pockets = 1 } },
-	CargoShorts = { "Cargo Shorts", "Pants", "Common", 400, "All the pockets, half the leg.", { pockets = 4 } },
-	Chinos = { "Chinos", "Pants", "Common", 450, "Neat and practical.", { pockets = 2 } },
-	CombatPants = { "Combat Pants", "Pants", "Rare", 700, "Reinforced and full of pockets.", { pockets = 4, holds = 5000 } },
-	DressPants = { "Dress Pants", "Pants", "Common", 400, "Pressed, once.", { pockets = 2 } },
-	JeansRipped = { "Ripped Jeans", "Pants", "Common", 600, "Fashion, or the end of the world.", { pockets = 2 } },
+	CargoShorts = { "Cargo Shorts", "Pants", "Common", 400, "All the pockets, half the leg.", { pockets = 4, mounts = DUTY_BELT } },
+	Chinos = { "Chinos", "Pants", "Common", 450, "Neat and practical.", { pockets = 2, mounts = BELT_LOOPS } },
+	CombatPants = { "Combat Pants", "Pants", "Rare", 700, "Reinforced and full of pockets.", { pockets = 4, holds = 5000, mounts = DUTY_BELT } },
+	DressPants = { "Dress Pants", "Pants", "Common", 400, "Pressed, once.", { pockets = 2, mounts = BELT_LOOPS } },
+	JeansRipped = { "Ripped Jeans", "Pants", "Common", 600, "Fashion, or the end of the world.", { pockets = 2, mounts = BELT_LOOPS } },
 	Joggers = { "Joggers", "Pants", "Common", 400, "Easy to run in.", { pockets = 2 } },
-	MinimalTrousers = { "Cropped Trousers", "Pants", "Common", 400, "Straight cut, above the ankle.", { pockets = 2 } },
-	RippedPants1 = { "Worn Jeans", "Pants", "Common", 600, "A little faded.", { pockets = 2 } },
-	RippedPants2 = { "Torn Jeans", "Pants", "Common", 580, "Torn at the knees.", { pockets = 2 } },
-	RippedPants3 = { "Shredded Jeans", "Pants", "Common", 550, "Hanging by threads.", { pockets = 1 } },
+	MinimalTrousers = { "Cropped Trousers", "Pants", "Common", 400, "Straight cut, above the ankle.", { pockets = 2, mounts = BELT_LOOPS } },
+	RippedPants1 = { "Worn Jeans", "Pants", "Common", 600, "A little faded.", { pockets = 2, mounts = BELT_LOOPS } },
+	RippedPants2 = { "Torn Jeans", "Pants", "Common", 580, "Torn at the knees.", { pockets = 2, mounts = BELT_LOOPS } },
+	RippedPants3 = { "Shredded Jeans", "Pants", "Common", 550, "Hanging by threads.", { pockets = 1, mounts = BELT_LOOPS } },
 	Sweatpants = { "Sweatpants", "Pants", "Common", 450, "Soft and warm." },
 	TrackPants = { "Track Pants", "Pants", "Common", 400, "With stripes down the side.", { pockets = 2 } },
-	CorduroyPants = { "Corduroy Pants", "Pants", "Common", 600, "Soft, ribbed and a bit old.", { pockets = 2 } },
-	DenimShorts = { "Denim Shorts", "Pants", "Common", 350, "They used to be jeans.", { pockets = 2 } },
-	FirefighterPants = { "Firefighter Pants", "Pants", "Epic", 1900, "Heavy, padded at the knees.", { armor = 2, pockets = 2 } },
+	CorduroyPants = { "Corduroy Pants", "Pants", "Common", 600, "Soft, ribbed and a bit old.", { pockets = 2, mounts = BELT_LOOPS } },
+	DenimShorts = { "Denim Shorts", "Pants", "Common", 350, "They used to be jeans.", { pockets = 2, mounts = BELT_LOOPS } },
+	FirefighterPants = { "Firefighter Pants", "Pants", "Epic", 1900, "Heavy, padded at the knees.", { armor = 2, pockets = 2, mounts = DUTY_BELT } },
 	HazmatPants = { "Hazmat Pants", "Pants", "Rare", 900, "Nothing gets through them." },
-	LeatherPants = { "Leather Pants", "Pants", "Uncommon", 1100, "Tough, tight and noisy.", { pockets = 2 } },
+	LeatherPants = { "Leather Pants", "Pants", "Uncommon", 1100, "Tough, tight and noisy.", { pockets = 2, mounts = BELT_LOOPS } },
 	Overalls = { "Denim Overalls", "Pants", "Common", 900, "Made for the farm, with room for tools.", { pockets = 5 } },
-	PlaidTrousers = { "Plaid Trousers", "Pants", "Common", 450, "Bold, in any light.", { pockets = 2 } },
-	SkinnyJeans = { "Skinny Jeans", "Pants", "Common", 550, "Not made for climbing.", { pockets = 2 } },
-	SnowPants = { "Snow Pants", "Pants", "Uncommon", 900, "Padded and waterproof.", { pockets = 2 } },
-	WorkPants = { "Work Pants", "Pants", "Uncommon", 800, "Double knees and a loop for the hammer.", { pockets = 5 } },
+	PlaidTrousers = { "Plaid Trousers", "Pants", "Common", 450, "Bold, in any light.", { pockets = 2, mounts = BELT_LOOPS } },
+	SkinnyJeans = { "Skinny Jeans", "Pants", "Common", 550, "Not made for climbing.", { pockets = 2, mounts = BELT_LOOPS } },
+	SnowPants = { "Snow Pants", "Pants", "Uncommon", 900, "Padded and waterproof.", { pockets = 2, mounts = DUTY_BELT } },
+	WorkPants = { "Work Pants", "Pants", "Uncommon", 800, "Double knees and a loop for the hammer.", { pockets = 5, mounts = DUTY_BELT } },
+	BlackOpsPants = { "Black Ops Pants", "Pants", "Legendary", 1300, "Carbon threads from the waist to the ankle.", { armor = 6,
+		pockets = 6, mounts = DUTY_BELT } },
 	-- Boots and gloves
 	DesertBoots = { "Desert Boots", "Boots", "Uncommon", 1300, "Light and breathable." },
 	Sneakers = { "Sneakers", "Boots", "Common", 700, "Quiet on any floor." },
@@ -104,6 +112,15 @@ local GEAR = {
 	WinterGloves = { "Winter Gloves", "Gloves", "Uncommon", 200, "Thick and warm." },
 	RubberGloves = { "Rubber Gloves", "Gloves", "Common", 120, "Up to the elbow. Keep it clean." },
 	WorkGloves = { "Work Gloves", "Gloves", "Common", 180, "Leather palms for rough jobs." },
+	BlackOpsBoots = { "Black Ops Boots", "Boots", "Legendary", 1500, "Tall, quiet, and armored at the ankle.", { armor = 3 } },
+	JungleBoots = { "Jungle Boots", "Boots", "Rare", 1300, "Canvas shafts and drains for the swamp." },
+	PatrolBoots = { "Patrol Boots", "Boots", "Uncommon", 1400, "Laced in front, zipped on the side." },
+	ChelseaBoots = { "Chelsea Boots", "Boots", "Common", 900, "Suede, with no laces to tie." },
+	CowboyBoots = { "Cowboy Boots", "Boots", "Uncommon", 1400, "Stitched by hand. Spurs not included." },
+	KnitGloves = { "Knit Gloves", "Gloves", "Common", 80, "Wool, and a little warmth." },
+	MechanicGloves = { "Mechanic Gloves", "Gloves", "Uncommon", 160, "Rubber where the tools slip." },
+	MilitaryGloves = { "Military Gloves", "Gloves", "Rare", 220, "Hard knuckles and a grippy palm.", { armor = 1 } },
+	BlackOpsGloves = { "Black Ops Gloves", "Gloves", "Legendary", 240, "Carbon over every knuckle.", { armor = 2 } },
 	-- Hats and masks. They go where the helmet does.
 	Balaclava = { "Balaclava", "Helmet", "Uncommon", 120, "Only the eyes show." },
 	Bandana = { "Bandana", "Helmet", "Common", 50, "Over the nose, against the dust." },
@@ -119,26 +136,36 @@ local GEAR = {
 	Ushanka = { "Ushanka", "Helmet", "Uncommon", 300, "Fur flaps for the coldest nights." },
 	-- Helmets
 	HelmetBump = { "Bump Helmet", "Helmet", "Uncommon", 700, "Light, with rails for upgrades.", { armor = 5,
-		mounts = { "Back", "Ears", "Face", "NVG", "RailLeft", "RailRight" } } },
+		mounts = { "Back", "Ears", "Eyes", "Face", "NVG", "RailLeft", "RailRight" } } },
 	HelmetFAST = { "FAST Ballistic Helmet", "Helmet", "Epic", 1400, "Stops rounds, and takes every upgrade.", { armor = 20,
-		mounts = { "Back", "Ears", "Face", "NVG", "RailLeft", "RailRight", "Top" } } },
+		mounts = { "Back", "Ears", "Eyes", "Face", "NVG", "RailLeft", "RailRight", "Top" } } },
 	HelmetHeavy = { "Heavy Helmet", "Helmet", "Legendary", 4500, "A steel helmet with an armored visor.", { armor = 40 } },
 	HelmetM1 = { "M1 Steel Helmet", "Helmet", "Common", 1300, "An old steel pot. Still works.", { armor = 12 } },
 	HelmetMICH = { "MICH Helmet", "Helmet", "Rare", 1500, "Ballistic, with rails for upgrades.", { armor = 22,
-		mounts = { "Back", "Ears", "Face", "NVG", "RailLeft", "RailRight", "Top" } } },
+		mounts = { "Back", "Ears", "Eyes", "Face", "NVG", "RailLeft", "RailRight", "Top" } } },
 	HelmetPASGT = { "PASGT Helmet", "Helmet", "Uncommon", 1600, "The classic ballistic helmet.", { armor = 18 } },
+	HelmetSkate = { "Skate Helmet", "Helmet", "Common", 450, "For falls, not for bullets.", { armor = 4,
+		mounts = { "Ears", "Eyes", "RailRight" } } },
+	HelmetWork = { "Hard Hat", "Helmet", "Uncommon", 420, "Safety first, even now.", { armor = 8,
+		mounts = { "Ears", "Eyes", "RailRight" } } },
+	BlackOpsHelmet = { "Black Ops Helmet", "Helmet", "Legendary", 1300, "A carbon shell that takes every upgrade.", { armor = 34,
+		mounts = { "Back", "Ears", "Eyes", "Face", "NVG", "RailLeft", "RailRight", "Top" } } },
 	-- Vests
 	ChestRig = { "Chest Rig", "Vest", "Uncommon", 900, "All pockets, no armor.", { pockets = 6, holds = 8000,
 		mounts = { "Chest", "SideLeft", "SideRight" } } },
 	HeavyArmorVest = { "Heavy Armor Vest", "Vest", "Legendary", 8000, "Covers everything. Weighs a ton.", { armor = 35,
 		pockets = 2, mounts = { "Back", "Chest", "Collar", "Front", "Groin", "PlateBack", "PlateFront", "ShoulderLeft",
-			"ShoulderRight", "SideLeft", "SideRight" } } },
+			"ShoulderRight", "SideLeft", "SideRight", "StrapLeft", "StrapRight" } } },
 	PlateCarrier = { "Plate Carrier", "Vest", "Rare", 1800, "Takes plates and pouches of every kind.", { armor = 15,
 		pockets = 2, mounts = { "Back", "Chest", "Collar", "Front", "Groin", "PlateBack", "PlateFront", "ShoulderLeft",
-			"ShoulderRight", "SideLeft", "SideRight" } } },
+			"ShoulderRight", "SideLeft", "SideRight", "StrapLeft", "StrapRight" } } },
+	BlackOpsVest = { "Black Ops Plate Carrier", "Vest", "Legendary", 1900, "Laser-cut, laced with carbon, and made to be filled.", {
+		armor = 25, pockets = 4, holds = 5000, mounts = { "Back", "Chest", "Collar", "Front", "Groin", "PlateBack", "PlateFront",
+			"ShoulderLeft", "ShoulderRight", "SideLeft", "SideRight", "StrapLeft", "StrapRight" } } },
 	-- Leg armor
 	ShinGuards = { "Shin Guards", "LegArmor", "Uncommon", 700, "Hard plastic over the shins.", { armor = 8 } },
 	ThighArmor = { "Ballistic Thigh Armor", "LegArmor", "Rare", 1500, "Soft armor for the legs.", { armor = 12 } },
+	BlackOpsLegArmor = { "Black Ops Leg Armor", "LegArmor", "Legendary", 1400, "Carbon shells over the knees, pouches on the calves.", { armor = 22 } },
 	-- Packs
 	AssaultPack = { "Assault Pack", "Backpack", "Rare", 1600, "Made to carry ammo into a fight.", { pockets = 12, holds = 25000 } },
 	Daypack = { "Daypack", "Backpack", "Common", 600, "Small, for a day out.", { pockets = 6, holds = 12000 } },
@@ -150,16 +177,23 @@ local GEAR = {
 
 -- Of the existing gear, what the kit adds: points of armor, and where upgrades go.
 GearCatalog.EXTRA = {
-	BulletproofVest = { armor = 25, mounts = { "Chest", "PlateFront" } },
-	TacticalVest = { armor = 8, mounts = { "Back", "Front", "PlateBack", "PlateFront", "SideLeft", "SideRight" } },
+	BulletproofVest = { armor = 25, mounts = { "Chest", "PlateFront", "StrapLeft", "StrapRight" } },
+	TacticalVest = { armor = 8, mounts = { "Back", "Front", "PlateBack", "PlateFront", "SideLeft", "SideRight",
+		"StrapLeft", "StrapRight" } },
+	Jeans = { mounts = BELT_LOOPS },
+	CamoPants = { mounts = DUTY_BELT },
+	CargoPants = { mounts = DUTY_BELT },
 	KneePads = { armor = 5 },
 	LegPlates = { armor = 20 },
 	CombatHelmet = { armor = 20 },
 }
 
 -- id = { name, rarity, grams, slot of the gear, mounts of it, extra? }. extra: armor, pockets.
-local HELMET, VEST = "Helmet", "Vest"
+local HELMET, VEST, PANTS = "Helmet", "Vest", "Pants"
 local SIDES = { "SideLeft", "SideRight" }
+local STRAPS = { "StrapLeft", "StrapRight" }
+local RAILS = { "RailLeft", "RailRight" }
+local POUCHES = { "PouchLeft", "PouchRight" }
 local UPGRADES = {
 	FaceShield = { "Ballistic Face Shield", "Epic", 900, HELMET, { "Face" }, { armor = 10 } },
 	Headset = { "Comms Headset", "Uncommon", 350, HELMET, { "Ears" } },
@@ -185,13 +219,44 @@ local UPGRADES = {
 	ShoulderPad = { "Shoulder Pad", "Common", 300, VEST, { "ShoulderLeft", "ShoulderRight" }, { armor = 4 } },
 	SidePlate = { "Side Plate", "Rare", 1000, VEST, SIDES, { armor = 8 } },
 	UtilityPouch = { "Utility Pouch", "Common", 180, VEST, { "Front" }, { pockets = 3 } },
+	-- Eyes, ears and light, from the hardware store to the Black Ops
+	SafetyGoggles = { "Safety Goggles", "Common", 90, HELMET, { "Eyes" } },
+	HelmetGoggles = { "Ballistic Goggles", "Rare", 180, HELMET, { "Eyes" }, { armor = 2 } },
+	BlackOpsGoggles = { "Black Ops Goggles", "Legendary", 210, HELMET, { "Eyes" }, { armor = 4 } },
+	MeshMask = { "Mesh Mask", "Uncommon", 220, HELMET, { "Face" }, { armor = 3 } },
+	BlackOpsMask = { "Black Ops Half Mask", "Legendary", 480, HELMET, { "Face" }, { armor = 10 } },
+	EarMuffs = { "Ear Muffs", "Common", 240, HELMET, { "Ears" } },
+	BlackOpsHeadset = { "Black Ops Headset", "Legendary", 330, HELMET, { "Ears" } },
+	HeadLamp = { "Head Lamp", "Common", 90, HELMET, RAILS },
+	BlackOpsLight = { "Black Ops Light and Camera", "Legendary", 160, HELMET, RAILS },
+	NVGDigital = { "Digital Night Vision", "Rare", 320, HELMET, { "NVG" } },
+	NVGQuad = { "Panoramic Night Vision", "Legendary", 780, HELMET, { "NVG" } },
+	-- On the straps and the front of a vest
+	StrapPouch = { "Strap Pouch", "Common", 90, VEST, STRAPS, { pockets = 1 } },
+	StrapRadio = { "Shoulder Radio", "Rare", 320, VEST, STRAPS },
+	BlackOpsMagPouch = { "Black Ops Magazine Pouch", "Legendary", 340, VEST, { "Front" }, { pockets = 5 } },
+	-- On the belt and the thighs. What is in the Secondary slot goes in the holster, and a knife in the sheath.
+	BattleBelt = { "Battle Belt", "Uncommon", 500, PANTS, { "Belt" }, { pockets = 1 } },
+	BlackOpsBelt = { "Black Ops Belt", "Legendary", 450, PANTS, { "Belt" }, { armor = 2, pockets = 2 } },
+	HolsterLeather = { "Leather Holster", "Common", 220, PANTS, { "Holster" } },
+	HolsterBelt = { "Hard Belt Holster", "Uncommon", 180, PANTS, { "Holster" } },
+	HolsterThigh = { "Thigh Holster", "Rare", 320, PANTS, { "Holster" } },
+	BlackOpsHolster = { "Black Ops Holster", "Legendary", 280, PANTS, { "Holster" } },
+	KnifeSheath = { "Knife Sheath", "Common", 140, PANTS, { "LeftLeg" } },
+	ThighRig = { "Thigh Rig", "Uncommon", 380, PANTS, { "LeftLeg" }, { pockets = 3 } },
+	BlackOpsThighRig = { "Black Ops Thigh Rig", "Legendary", 360, PANTS, { "LeftLeg" }, { pockets = 4 } },
+	BeltPouch = { "Belt Pouch", "Common", 110, PANTS, POUCHES, { pockets = 1 } },
+	BeltMagPouch = { "Pistol Magazine Pouch", "Uncommon", 120, PANTS, POUCHES, { pockets = 2 } },
+	BeltMedPouch = { "Belt First Aid Pouch", "Uncommon", 160, PANTS, POUCHES, { pockets = 1 } },
+	Handcuffs = { "Handcuffs", "Uncommon", 280, PANTS, POUCHES },
+	DumpPouch = { "Dump Pouch", "Common", 150, PANTS, { "BeltBack" }, { pockets = 2 } },
 }
 
 -- The most pockets that upgrades can add to one piece of gear of each slot.
-GearCatalog.MOST_UPGRADE_POCKETS = { Vest = 10 }
+GearCatalog.MOST_UPGRADE_POCKETS = { Vest = 13, Pants = 12 }
 
 local function describeUpgrade(slot, extra)
-	local effects = { ("Goes on a %s with room for it."):format(slot:lower()) }
+	local effects = { slot == PANTS and "Goes on pants with a belt." or ("Goes on a %s with room for it."):format(slot:lower()) }
 	if extra.armor then
 		table.insert(effects, ("+%d armor."):format(extra.armor))
 	end

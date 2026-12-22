@@ -63,9 +63,11 @@ function WornModels.Wear(itemId, withVest, build, fit, rear)
 	return nil
 end
 
-function WornModels.Stow(itemId, placeName, build, rear, anchor)
+-- pants: the model of those that are worn. If they have a holster for that weapon, it goes in it.
+function WornModels.Stow(itemId, placeName, build, rear, anchor, pants)
 	local place = EquipmentLayout.Places[placeName]
 	local item = ItemCatalog.ITEMS[itemId]
+	place = pants and item and GearDress.StowIn(pants, placeName, item.hold) or place
 	local model = fromItemModel(itemId, WEAPON_SCALE * (item and item.scale or 1), place.limb, place.at, build)
 	if model and place.limb == "UpperTorso" and not PackMounts.Place(model, placeName, anchor, item and item.class) then
 		EquipmentLayout.CenterOnBack(model, rear)

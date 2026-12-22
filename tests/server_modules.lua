@@ -68,6 +68,23 @@ dress.Upgrades(empty)
 dress.Upgrades(plated, { parts = { PlateFront = "PlateSteel" } })
 assert(empty:FindFirstChild("Flat") and not empty:FindFirstChild("Plated") and empty.Pouch.Position.Z == -1)
 assert(plated:FindFirstChild("Plated") and not plated:FindFirstChild("Flat") and plated.Pouch.Position.Z == -1.5)
-dress.Fit(plated, { bulk = 0.5, tuck = 1, over = 0, bib = true })
+dress.Fit(plated, { bulk = 0.5, tuck = 1, over = 0, bib = true, belt = 0, hip = 0 })
 assert(plated.Pouch.Position.Z == -2.25 and plated.Pouch.Size == Vector3.new(1, 1, 1.5))
+
+-- A pistol goes in the holster of the pants, which moves out with a loose shirt; nothing else does.
+local pants, holster, shell = Instance.new("Model"), Instance.new("Model"), Instance.new("Part")
+shell.CFrame = CFrame.new(1.13, -1.22, 0)
+shell.Parent = holster
+for key, value in pairs({ Mount = "Holster", Stows = "Thigh", Fits = "Pistol", Carry = Vector3.new(0, 0, -0.14),
+	MountFrame = CFrame.fromMatrix(Vector3.new(1.13, -1.22, 0), Vector3.zAxis, Vector3.yAxis), MountLimb = "RightUpperLeg" }) do
+	holster:SetAttribute(key, value)
+end
+holster.Parent = pants
+pants:SetAttribute("Slot", "Pants")
+dress.Fit(pants, { bulk = 0, tuck = 0.9, over = 0, bib = true, belt = 0.05, hip = 0.03 })
+assert((shell.Position - Vector3.new(1.16, -1.22, 0)).Magnitude < 1e-4)
+local stow = dress.StowIn(pants, "Thigh", "Pistol")
+assert(stow.limb == "RightUpperLeg" and (stow.at.Position - Vector3.new(1.3, -1.22, 0)).Magnitude < 1e-4)
+assert(stow.at.XVector.Y < -0.99 and stow.at.YVector.Z < -0.99) -- Muzzle down, sights to the front.
+assert(not dress.StowIn(pants, "Thigh", "Rifle") and not dress.StowIn(pants, "Hip", "Knife"))
 return "Inventory OK, gear OK, event missions checked " .. checked

@@ -6,9 +6,12 @@
 	space (see WornModels), and the upgrades those of ReplicatedStorage.GearUpgrades.
 
 		GearDress.Upgrades(model, build?)  -- Puts them on, and leaves only what goes with them.
-		GearDress.FitOf(itemIds)           -> { bulk, tuck, over, bib }, of what is worn together
+		GearDress.FitOf(itemIds)           -> { bulk, tuck, over, bib, belt, hip }, of what is worn together
 		GearDress.Fit(model, fit)          -- Makes room for it: a vest over a thick jacket goes
-		                                   -- further out, and the waist of the pants under the shirt.
+		                                   -- further out, the waist of the pants under the shirt, and
+		                                   -- what hangs from their belt over it.
+		GearDress.StowIn(model, place, hold) -> { at, limb } of the holster or sheath of those pants for
+		                                   -- what goes in that place (see EquipmentLayout.Places), or nil
 		GearDress.Paint(model, variant)    -- In one of its colours. The model is still named as its item:
 		                                   -- those with a pattern have it in ReplicatedStorage.GearSkinMaps.
 
@@ -18,10 +21,12 @@
 		                                only with nothing (a plate carrier is flat without a plate)
 		of either: ShiftWith, Shift     moved that much with something in that mount
 		of a part: Color_<variant>      its colour in that variant
-		of a shirt: Bulk, Tuck, Long    see Fit
+		of a shirt: Bulk, Tuck, Long, Belt, Hip    see Fit
 		of some overalls: Over          see Fit
-		of any gear: Slot, Variant
+		of any gear: Slot, Variant, ModColor (the colour of its upgrades, if it has no Variant)
 		of an upgrade: Replaces         the names of the parts that it hides
+		               Stows, Fits      the place whose weapon it holds, and which: its `hold`
+		               Carry            where in it the origin of that weapon goes
 	Models without them are left as they are.
 ]]
 
@@ -31,6 +36,8 @@ local GearDress = {}
 
 local NOTHING = {}
 local OUTSIDE = Vector3.new(1.03, 1, 1.07) -- How much bigger the waist of some overalls is over a shirt.
+local BELT_WIDTH, BELT_DEPTH = 1.124, 0.624 -- From the middle of the body to the inside of a belt.
+local MUZZLE_DOWN = CFrame.fromMatrix(Vector3.zero, -Vector3.yAxis, -Vector3.xAxis) -- The models point to +X.
 
 local function mountOf(model, name)
 	for _, thing in ipairs(model:GetDescendants()) do
@@ -105,8 +112,10 @@ function GearDress.Upgrades(model, build)
 	for _, place in ipairs(places) do
 		local upgrade = place.template:Clone()
 		upgrade:PivotTo(place.at)
-		GearDress.Paint(upgrade, model:GetAttribute("Variant"))
+		GearDress.Paint(upgrade, model:GetAttribute("Variant") or model:GetAttribute("ModColor"))
 		upgrade.Name = place.name
+		upgrade:SetAttribute("MountFrame", place.at)
+		upgrade:SetAttribute("MountLimb", place.limb)
 		for _, part in ipairs(upgrade:GetDescendants()) do
 			if part:IsA("BasePart") then
 				part:SetAttribute("Limb", place.limb)
@@ -124,7 +133,7 @@ end
 
 function GearDress.FitOf(itemIds)
 	local folder = ReplicatedStorage:FindFirstChild("WornModels")
-	local fit = { bulk = 0, tuck = 1, over = 0, bib = true }
+	local fit = { bulk = 0, tuck = 1, over = 0, bib = true, belt = 0, hip = 0 }
 	local isLong = false
 	for _, id in pairs(itemIds) do
 		local template = folder and folder:FindFirstChild(id)
@@ -132,6 +141,8 @@ function GearDress.FitOf(itemIds)
 			fit.bulk = math.max(fit.bulk, template:GetAttribute("Bulk") or 0)
 			fit.tuck = math.min(fit.tuck, template:GetAttribute("Tuck") or 1)
 			fit.over = math.max(fit.over, template:GetAttribute("Over") or 0)
+			fit.belt = math.max(fit.belt, template:GetAttribute("Belt") or 0)
+			fit.hip = math.max(fit.hip, template:GetAttribute("Hip") or 0)
 			isLong = isLong or template:GetAttribute("Long") == true
 			if isLong or template:GetAttribute("Slot") == "Vest" then
 				fit.bib = false
@@ -165,10 +176,31 @@ local function sharesOf(slot, fit)
 	return nil
 end
 
+-- What is on the belt or the thighs goes over the hem of the shirt: a belt grows around it, and the
+-- rest moves out, away from its mount.
+local function clearHem(upgrade, fit, done)
+	local at, limb = upgrade:GetAttribute("MountFrame"), upgrade:GetAttribute("MountLimb")
+	local isBelt = upgrade:GetAttribute("Mount") == "Belt"
+	local wider = Vector3.new(1 + fit.belt / BELT_WIDTH, 1, 1 + fit.belt / BELT_DEPTH)
+	local out = at.LookVector * (limb == "LowerTorso" and fit.belt or fit.hip)
+	for _, part in ipairs(upgrade:GetDescendants()) do
+		if part:IsA("BasePart") then
+			if isBelt then
+				scaleAround(part, wider)
+			else
+				part.CFrame += out
+			end
+			done[part] = true
+		end
+	end
+	upgrade:SetAttribute("MountFrame", at + out) -- For StowIn.
+end
+
 -- bulk: how much deeper a vest has to be to go over that shirt, 0.05 being 5 %.
 -- tuck: how many times as wide and deep the waist of the pants can be to stay under it.
 -- over: how many times as deep the bib of some overalls has to be to go over a thin shirt, which is
 -- then tucked in; 0 without them. bib: false when it is not seen, under a vest or a long coat.
+-- belt, hip: how many studs further out a belt, and what is on the thighs, have to go.
 function GearDress.Fit(model, fit)
 	local slot = fit and model:GetAttribute("Slot")
 	if not slot then
@@ -181,8 +213,16 @@ function GearDress.Fit(model, fit)
 	elseif slot == "Pants" and model:GetAttribute("Over") and not fit.bib then
 		hidden = "UpperTorso"
 	end
+	local done = {} -- [part] = true
+	if slot == "Pants" then
+		for _, child in ipairs(model:GetChildren()) do
+			if child:GetAttribute("MountFrame") then
+				clearHem(child, fit, done)
+			end
+		end
+	end
 	for _, part in ipairs(model:GetDescendants()) do
-		if part:IsA("BasePart") then
+		if part:IsA("BasePart") and not done[part] then
 			local limb = part:GetAttribute("Limb")
 			-- What a vest has on the arms or the waist goes with the rest of it.
 			local share = shares[limb] or (slot == "Vest" and shares.UpperTorso)
@@ -193,6 +233,18 @@ function GearDress.Fit(model, fit)
 			end
 		end
 	end
+end
+
+-- Of pants that are dressed and still in rest space, or worn: what it returns is always in rest space.
+function GearDress.StowIn(model, place, hold)
+	for _, upgrade in ipairs(model:GetChildren()) do
+		local at = upgrade:GetAttribute("MountFrame")
+		if at and upgrade:GetAttribute("Stows") == place and upgrade:GetAttribute("Fits") == hold then
+			local carry = upgrade:GetAttribute("Carry") or Vector3.zero
+			return { at = at * CFrame.new(carry) * MUZZLE_DOWN, limb = upgrade:GetAttribute("MountLimb") }
+		end
+	end
+	return nil
 end
 
 return GearDress
