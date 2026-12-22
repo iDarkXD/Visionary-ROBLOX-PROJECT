@@ -103,7 +103,7 @@ for id, item in pairs(ItemCatalog.ITEMS) do
 	local accessory = item.accessory
 	if id == SPIN or item.category == "Spins" or (accessory and (accessory.unused or accessory.skin)) then
 		continue -- Skins and spins come from elsewhere; some accessories do nothing yet.
-	elseif item.category == "Gear" and not hasModel(item) then
+	elseif item.slot and item.category == "Gear" and not hasModel(item) then
 		continue
 	elseif item.slot then
 		table.insert(item.category == "Weapons" and weapons or worn, id)
