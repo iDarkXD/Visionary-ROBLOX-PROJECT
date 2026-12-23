@@ -46,7 +46,8 @@ local function listOf(player)
 	-- The vest goes over the shirt, and the pants under it or over it: they change with each other
 	-- (see GearDress).
 	local fit = GearDress.FitOf({ list.Shirt.id, list.Pants.id, list.Vest and list.Vest.id })
-	local room = ("|%g|%g|%g|%s|%g|%g"):format(fit.bulk, fit.tuck, fit.over, tostring(fit.bib), fit.belt, fit.hip)
+	local room = ("|%g|%g|%g|%s|%g|%g|%g"):format(fit.bulk, fit.tuck, fit.over, tostring(fit.bib), fit.belt,
+		fit.hip, fit.back)
 	for _, kind in ipairs({ "Shirt", "Vest", "Pants" }) do
 		local thing = list[kind]
 		if thing then

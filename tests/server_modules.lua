@@ -76,6 +76,17 @@ assert(plated:FindFirstChild("Plated") and not plated:FindFirstChild("Flat") and
 dress.Fit(plated, { bulk = 0.5, tuck = 1, over = 0, bib = true, belt = 0, hip = 0 })
 assert(plated.Pouch.Position.Z == -2.25 and plated.Pouch.Size == Vector3.new(1, 1, 1.5))
 
+-- The cape of a ghillie suit goes behind the vest, and stays where it is without one.
+local coat, cape = Instance.new("Model"), Instance.new("Part")
+cape.CFrame = CFrame.new(0, 0, 0.65)
+cape:SetAttribute("OverVest", 0.6)
+cape.Parent = coat
+coat:SetAttribute("Slot", "Shirt")
+dress.Fit(coat, { bulk = 0.1, tuck = 1, over = 0, bib = true, belt = 0, hip = 0, back = 0 })
+assert(math.abs(cape.Position.Z - 0.65) < 1e-4)
+dress.Fit(coat, { bulk = 0.1, tuck = 1, over = 0, bib = true, belt = 0, hip = 0, back = 0.7 })
+assert(math.abs(cape.Position.Z - 0.82) < 1e-4)
+
 -- A pistol goes in the holster of the pants, which moves out with a loose shirt; nothing else does.
 local pants, holster, shell = Instance.new("Model"), Instance.new("Model"), Instance.new("Part")
 shell.CFrame = CFrame.new(1.13, -1.22, 0)
