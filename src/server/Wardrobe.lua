@@ -26,6 +26,8 @@ local DEFAULTS = { Shirt = "MinimalTee", Pants = "MinimalTrousers", Boots = "Sne
 -- Where the weapons of each slot of the hotbar go. With a backpack on, across its back.
 local STOWED = { "Back1", "Back2", "Thigh", "Hip" }
 local STOWED_WITH_PACK = { "Pack1", "Pack2", "Thigh", "Hip" }
+-- What may have a holster or a sheath on it for those of the last two. The first that has one, holds it.
+local HOLDERS = { "Pants", "Vest", "Shirt" }
 
 -- What has to be seen: { [name] = { id, place?, build?, color?, fit?, withVest?, look } }.
 local function listOf(player)
@@ -46,8 +48,8 @@ local function listOf(player)
 	-- The vest goes over the shirt, and the pants under it or over it: they change with each other
 	-- (see GearDress).
 	local fit = GearDress.FitOf({ list.Shirt.id, list.Pants.id, list.Vest and list.Vest.id })
-	local room = ("|%g|%g|%g|%s|%g|%g|%g"):format(fit.bulk, fit.tuck, fit.over, tostring(fit.bib), fit.belt,
-		fit.hip, fit.back)
+	local room = ("|%g|%g|%g|%s|%g|%g|%g|%s"):format(fit.bulk, fit.tuck, fit.over, tostring(fit.bib), fit.belt,
+		fit.hip, fit.back, tostring(fit.vest))
 	for _, kind in ipairs({ "Shirt", "Vest", "Pants" }) do
 		local thing = list[kind]
 		if thing then
@@ -65,7 +67,10 @@ local function listOf(player)
 		if entry and slot ~= player:GetAttribute("HeldSlot") then
 			list[place] = { id = entry.id, place = place, build = entry.build, look = WeaponBuild.LookKey(entry) }
 			if place == "Thigh" or place == "Hip" then
-				list[place].look ..= "|" .. list.Pants.id .. list.Pants.look -- They may have a holster for it.
+				for _, kind in ipairs(HOLDERS) do
+					local thing = list[kind]
+					list[place].look ..= "|" .. (thing and thing.id .. thing.look or "")
+				end
 			end
 		end
 	end
@@ -91,6 +96,16 @@ local function refresh(player)
 			model:Destroy()
 		end
 	end
+	local function holders()
+		local models = {}
+		for _, kind in ipairs(HOLDERS) do
+			local model = worn:FindFirstChild(kind)
+			if model then
+				table.insert(models, model)
+			end
+		end
+		return models
+	end
 	local function mount(name, rear, anchor)
 		local thing = list[name]
 		if not thing then return rear end
@@ -102,7 +117,7 @@ local function refresh(player)
 		end
 		if not model then
 			if thing.place then
-				model = WornModels.Stow(thing.id, thing.place, thing.build, rear, anchor, worn:FindFirstChild("Pants"))
+				model = WornModels.Stow(thing.id, thing.place, thing.build, rear, anchor, holders())
 				if model then model:SetAttribute("MountAnchor", anchor) end
 			else
 				model = WornModels.Wear(thing.id, thing.withVest, thing.build, thing.fit, rear, thing.color)
@@ -132,7 +147,8 @@ local function refresh(player)
 	local anchor = pack and pack:GetAttribute("SideAnchor")
 	rear = mount(slots[1], rear, anchor)
 	mount(slots[2], rear, anchor)
-	mount("Pants") -- Before what goes in their holsters.
+	mount("Pants") -- These, before what goes in their holsters.
+	mount("Shirt")
 	for name, thing in pairs(list) do
 		if name ~= "Vest" and name ~= "Backpack" and name ~= slots[1] and name ~= slots[2] then
 			mount(name)

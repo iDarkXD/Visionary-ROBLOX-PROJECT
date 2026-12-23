@@ -89,6 +89,7 @@ end
 local function factsOf(entry)
 	local item, loaded = ItemCatalog.ITEMS[entry.id], ItemCatalog.GetLoaded(entry)
 	local armor = item.slot and WeaponBuild.GetArmor(entry) or 0
+	local pockets = item.slot and WeaponBuild.GetPockets(entry) or 0
 	local facts = { UiKit.kilos(ItemCatalog.GetWeight(entry)) }
 	if entry.amount then
 		table.insert(facts, 1, "x" .. entry.amount)
@@ -96,8 +97,8 @@ local function factsOf(entry)
 	if loaded then
 		table.insert(facts, ("%d/%d"):format(loaded, Perks.Magazine(Players.LocalPlayer, ItemCatalog.GetAttack(entry))))
 	end
-	if item.pockets then
-		table.insert(facts, ("+%d slots, %s"):format(WeaponBuild.GetPockets(entry), UiKit.kilos(WeaponBuild.GetHolds(entry))))
+	if pockets > 0 then
+		table.insert(facts, ("+%d slots, %s"):format(pockets, UiKit.kilos(WeaponBuild.GetHolds(entry))))
 	end
 	if armor > 0 then
 		table.insert(facts, ("%d armor"):format(armor))

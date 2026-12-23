@@ -99,8 +99,88 @@ holster.Parent = pants
 pants:SetAttribute("Slot", "Pants")
 dress.Fit(pants, { bulk = 0, tuck = 0.9, over = 0, bib = true, belt = 0.05, hip = 0.03 })
 assert((shell.Position - Vector3.new(1.16, -1.22, 0)).Magnitude < 1e-4)
-local stow = dress.StowIn(pants, "Thigh", "Pistol")
+local stow = dress.StowIn({ Instance.new("Model"), pants }, "Thigh", "Pistol")
 assert(stow.limb == "RightUpperLeg" and (stow.at.Position - Vector3.new(1.3, -1.22, 0)).Magnitude < 1e-4)
 assert(stow.at.XVector.Y < -0.99 and stow.at.YVector.Z < -0.99) -- Muzzle down, sights to the front.
-assert(not dress.StowIn(pants, "Thigh", "Rifle") and not dress.StowIn(pants, "Hip", "Knife"))
+assert(not dress.StowIn({ pants }, "Thigh", "Rifle") and not dress.StowIn({ pants }, "Hip", "Knife"))
+
+-- Upgrades around an arm grow from the middle of it, and a harness from that of the body. A harness is
+-- not seen under a vest. What is over several things moves with each.
+local templates = game.ReplicatedStorage:FindFirstChild("GearUpgrades")
+local hadTemplates = templates ~= nil
+if not hadTemplates then
+	templates = Instance.new("Folder")
+	templates.Name = "GearUpgrades"
+	templates.Parent = game.ReplicatedStorage
+end
+local function newUpgrade(name, attributes, x, limb)
+	local upgrade, part = Instance.new("Model"), Instance.new("Part")
+	upgrade.Name = name
+	part.CFrame, part.Size = CFrame.new(x, 0, -0.1), Vector3.one
+	part:SetAttribute("Limb", limb)
+	part:SetAttribute("Color_Blue", Color3.new(0, 0, 1))
+	part.Parent = upgrade
+	for key, value in pairs(attributes) do
+		upgrade:SetAttribute(key, value)
+	end
+	upgrade.WorldPivot = CFrame.identity
+	upgrade.Parent = templates
+	return upgrade
+end
+local made = {
+	newUpgrade("TestPads", {}, 2, "RightUpperArm"),
+	newUpgrade("TestHarness", { UnderVest = true, Stows = "Thigh", Fits = "Pistol", Carry = Vector3.new(-0.5, 0, 0), Turn = 90 }, 0.5),
+	newUpgrade("TestHarness_TestShirt", { UnderVest = true, Stows = "Thigh", Fits = "Pistol", Carry = Vector3.new(-0.5, 0, 0), Turn = 90 }, 0.6),
+}
+local function newShirt(name, vest)
+	local shirt, anchor = Instance.new("Model"), Instance.new("Part")
+	shirt.Name, anchor.CFrame, anchor.Parent = name, CFrame.identity, shirt
+	for mount, attributes in pairs({
+		Elbows = { Type = "Elbows", Limb = "RightUpperArm", Room = Vector3.new(1.2, 1, 1.1) },
+		Harness = { Type = "Harness", Limb = "UpperTorso", Room = Vector3.new(1.1, 1, 1.2), ShiftWith = "Elbows,Neck",
+			Shift = Vector3.new(0, 0, -0.2), Shift_Neck = Vector3.new(0, 0.3, 0) },
+	}) do
+		local attachment = Instance.new("Attachment")
+		attachment.Name = mount
+		for key, value in pairs(attributes) do
+			attachment:SetAttribute(key, value)
+		end
+		attachment.Parent = anchor
+	end
+	shirt:SetAttribute("Slot", "Shirt")
+	dress.Upgrades(shirt, { parts = { Elbows = "TestPads", Harness = "TestHarness", Neck = "DogTags" } })
+	dress.Fit(shirt, { bulk = 0, tuck = 1, over = 0, bib = true, belt = 0, hip = 0, back = 0, vest = vest })
+	return shirt
+end
+local shirt = newShirt("Other", false)
+local pad, harness = shirt.Elbows:FindFirstChildOfClass("Part"), shirt.Harness:FindFirstChildOfClass("Part")
+assert((pad.Position - Vector3.new(2.1, 0, -0.11)).Magnitude < 1e-4 and (pad.Size - Vector3.new(1.2, 1, 1.1)).Magnitude < 1e-4)
+assert(pad:GetAttribute("Limb") == "RightUpperArm" and harness:GetAttribute("Limb") == "UpperTorso")
+assert((harness.Position - Vector3.new(0.55, 0.3, -0.32)).Magnitude < 1e-4)
+assert(math.abs(newShirt("TestShirt", false).Harness:FindFirstChildOfClass("Part").Position.X - 0.66) < 1e-4) -- Its own shape.
+stow = dress.StowIn({ shirt }, "Thigh", "Pistol")
+assert(stow.limb == "UpperTorso" and (stow.at.Position - Vector3.new(-0.55, 0.3, -0.2)).Magnitude < 1e-4)
+assert(stow.at.XVector.X > 0.99) -- Muzzle down, and leaning a quarter turn.
+local covered = newShirt("Other", true)
+assert(covered:FindFirstChild("Elbows") and not covered:FindFirstChild("Harness"))
+for _, upgrade in ipairs(made) do
+	upgrade:Destroy()
+end
+if not hadTemplates then
+	templates:Destroy()
+end
+
+-- An upgrade in a colour of its own keeps it on what it is put, in the same mount, and when it comes off.
+local build = require(game.ReplicatedStorage.Shared.WeaponBuild)
+local banded = build.Attach("TShirt", nil, "TeamArmband", "Blue")
+banded = build.Attach("TShirt", banded, "TeamArmband", "Pink") -- It does not come in it.
+assert(banded.parts.BandLeft == "TeamArmband" and banded.colors.BandLeft == "Blue")
+assert(banded.parts.BandRight == "TeamArmband" and not banded.colors.BandRight)
+local onlyRight, removed = build.Detach("TShirt", banded, "BandLeft")
+assert(#removed == 1 and removed[1].id == "TeamArmband" and removed[1].color == "Blue" and not onlyRight.colors.BandLeft)
+onlyRight.colors.BandRight = "Green"
+assert(build.LookKey({ id = "TShirt", build = onlyRight }) ~= build.LookKey({ id = "TShirt", build = { parts = onlyRight.parts } }))
+local worn = codec.fromSaved({ Bag = { { id = "TShirt", build = onlyRight } } })
+worn = codec.fromSaved(codec.toSave(worn)).Bag[1].build
+assert(worn.parts.BandRight == "TeamArmband" and worn.colors.BandRight == "Green" and not worn.parts.BandLeft)
 return "Inventory OK, gear OK, event missions checked " .. checked

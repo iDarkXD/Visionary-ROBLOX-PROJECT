@@ -3,7 +3,8 @@
 
 	The colours and patterns that each piece of gear comes in, besides its own. An item of an inventory
 	says which in its `color` (see PlayerInventory); without it, it is as it was made. How each one looks
-	is in its model (see GearDress.Paint), and what goes on it takes its colour too, if it comes in it.
+	is in its model (see GearDress.Paint). What goes on it takes its colour too, if it comes in it; but an
+	upgrade that is in this list has its own, which its `build` keeps (see WeaponBuild).
 
 		GearColors.LIST[id]            -- { color... }, or nil if it only comes in its own.
 		GearColors.Read(id, color)     -- That color, or nil if it does not come in it.
@@ -238,6 +239,38 @@ local COLORS = {
 	LegPlates = "Steel Blued Bronze Black",
 	ShinGuards = "Black Coyote Ranger Olive Wolf Multicam Desert Winter Forest Naval Shadow",
 	ThighArmor = "Black Coyote Ranger Olive Wolf Multicam Desert Winter Forest Naval Shadow",
+	-- Upgrades in colours of their own. The others take that of the gear they go on
+	BallisticShield = "White Olive Tan",
+	BeltLantern = "Red Blue Black Brass",
+	BootKnife = "Black Tan",
+	Crampons = "Orange Red Blue",
+	DogTags = "Black Brass",
+	EarMuffs = "Red Black Green",
+	GameBag = "Olive Black",
+	HeadLamp = "Red Black",
+	HelmetAntlers = "White Gold",
+	HelmetBunnyEars = "Brown Pink Grey Black",
+	HelmetCamera = "Orange White Coyote",
+	HelmetCatEars = "White Orange Pink Grey",
+	HelmetHorns = "Black Red Bone",
+	HolsterLeather = "Brown Black Tan",
+	KeyRing = "Red Blue Orange Black",
+	KnifeSheath = "Brown Black Tan",
+	PatchMedic = "Black Coyote",
+	PatchName = "Black Olive Navy",
+	PatchRank = "Black Olive Coyote",
+	PatchSkull = "Red Olive",
+	PatchUnit = "Red Olive",
+	ShellBandolier = "Black Olive",
+	ShellBelt = "Black Olive",
+	ShoulderHolster = "Brown Black Tan",
+	Stethoscope = "Red Blue Green",
+	StickerSkull = "Red Green",
+	StickerVision = "Red Yellow",
+	StrapTourniquet = "Orange Coyote Blue",
+	TeamArmband = "Blue Green Yellow Orange Purple White Black",
+	ToolPouch = "Black Tan",
+	WristWatch = "Coyote Olive Orange Blue",
 }
 
 GearColors.LIST = {}

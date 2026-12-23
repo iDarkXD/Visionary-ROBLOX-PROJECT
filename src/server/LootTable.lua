@@ -104,6 +104,8 @@ for id, item in pairs(ItemCatalog.ITEMS) do
 	local accessory = item.accessory
 	if id == SPIN or item.category == "Spins" or (accessory and (accessory.unused or accessory.skin)) then
 		continue -- Skins and spins come from elsewhere; some accessories do nothing yet.
+	elseif item.upgrade and item.upgrade.event then
+		continue
 	elseif (item.slot or item.upgrade) and item.category == "Gear" and not hasModel(item) then
 		continue
 	elseif item.slot then
@@ -156,7 +158,8 @@ local function rollSupplies(kind)
 	local id = pick(supplies[kind])
 	local item = ItemCatalog.ITEMS[id]
 	local range = item.found or AMOUNTS[item.category] or { 1, 1 }
-	return { id = id, amount = item.stack and math.min(item.stack, random:NextInteger(range[1], range[2])) or nil }
+	local amount = item.stack and math.min(item.stack, random:NextInteger(range[1], range[2])) or nil
+	return { id = id, amount = amount, color = GearColors.Roll(id, random) }
 end
 
 -- A better rarity than that one, if there is.

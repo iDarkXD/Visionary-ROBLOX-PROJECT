@@ -64,13 +64,14 @@ function WornModels.Wear(itemId, withVest, build, fit, rear, color)
 	return nil
 end
 
--- pants: the model of those that are worn. If they have a holster for that weapon, it goes in it.
-function WornModels.Stow(itemId, placeName, build, rear, anchor, pants)
-	local place = EquipmentLayout.Places[placeName]
+-- worn: the models of what is worn. If any has a holster or a sheath for that weapon, it goes in the first.
+function WornModels.Stow(itemId, placeName, build, rear, anchor, worn)
 	local item = ItemCatalog.ITEMS[itemId]
-	place = pants and item and GearDress.StowIn(pants, placeName, item.hold) or place
+	local holder = worn and item and GearDress.StowIn(worn, placeName, item.hold)
+	local place = holder or EquipmentLayout.Places[placeName]
 	local model = fromItemModel(itemId, WEAPON_SCALE * (item and item.scale or 1), place.limb, place.at, build)
-	if model and place.limb == "UpperTorso" and not PackMounts.Place(model, placeName, anchor, item and item.class) then
+	if model and not holder and place.limb == "UpperTorso"
+		and not PackMounts.Place(model, placeName, anchor, item and item.class) then
 		EquipmentLayout.CenterOnBack(model, rear)
 	end
 	return model
