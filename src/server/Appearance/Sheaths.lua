@@ -1,11 +1,11 @@
 --[[
 	Sheaths (ModuleScript, server only)
 
-	The melee weapons that have a sheath of their own (see SheathData) are carried in it: knives on
-	the left thigh, swords on the left hip, folded things and tools on the belt, and what is big on the back.
+	The melee weapons that have a sheath of their own (see SheathData) are carried in it: knives and
+	swords on the left hip, folded things and tools on the belt, and what is big on the back.
 	With a heavy pack on, what is big goes strapped to its side; swords too, if the player prefers it
 	(the attribute SwordOnPack of the player: see Settings). While the weapon is in the hands, its
-	sheath stays there, empty.
+	sheath stays there, empty. A knife goes in the sheath of the clothes instead, if they have one.
 
 		Sheaths.Take(player, list)                             -- For Wardrobe: takes the weapon out of its
 			-- list of what has to be seen, and puts there "Sheath" instead, if it has one.
@@ -42,15 +42,15 @@ local HEAVY_POCKETS = 12
 
 -- Where the anchor of the sheaths goes on the resting body, which looks to -Z, with the limb that they
 -- follow. inward: to the body; along it, they are flush with that place. The arms hang down to -1.15 at
--- both sides: what is on the hip is under them.
+-- both sides: what is on the hip is at belt height, with the handle in front of the arm, at hand.
 local SITES = {
-	Thigh = { limb = "LeftUpperLeg", inward = Vector3.xAxis, at = Vector3.new(-1.05, -1.65, 0) },
-	Hip = { limb = "LowerTorso", inward = Vector3.xAxis, at = Vector3.new(-1.04, -1.16, -0.46) },
+	Hip = { limb = "LowerTorso", inward = Vector3.xAxis, at = Vector3.new(-1.04, -0.97, -0.54) },
 	Loop = { limb = "LowerTorso", inward = Vector3.xAxis, at = Vector3.new(-1.04, -1.24, 0) },
 	Belt = { limb = "LowerTorso", inward = Vector3.zAxis, at = Vector3.new(-0.62, -0.97, -0.62) },
 	Back = { limb = "UpperTorso", inward = -Vector3.zAxis, at = Vector3.new(0, 0.15, BACK) },
 }
 local PACK_HEIGHT = 0.1
+local CLOTHES = { "Pants", "Vest", "Shirt" } -- What can have a sheath of its own.
 
 local function frameOf(inward, up)
 	return CFrame.fromMatrix(Vector3.zero, inward, up, inward:Cross(up))
@@ -70,10 +70,34 @@ local function goesOnPack(player, data, list)
 	return data.body.mount == "Back" or player:GetAttribute("SwordOnPack") == true
 end
 
+-- Whether what they wear has a sheath for that weapon (an upgrade with the attributes Stows and Fits):
+-- the clothes hold it then.
+local function clothesHold(list, itemId)
+	local folder = ReplicatedStorage:FindFirstChild("GearUpgrades")
+	for _, kind in ipairs(folder and CLOTHES or {}) do
+		local build = list[kind] and list[kind].build
+		for _, name in pairs(build and build.parts or {}) do
+			local upgrade = folder:FindFirstChild(name)
+			if upgrade and upgrade:GetAttribute("Stows") == "Hip"
+				and upgrade:GetAttribute("Fits") == ItemCatalog.ITEMS[itemId].hold then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- How much further out it goes over the hem of the shirt, if its model says so.
+local function hemOf(list)
+	local folder = ReplicatedStorage:FindFirstChild("WornModels")
+	local shirt = folder and list.Shirt and folder:FindFirstChild(list.Shirt.id)
+	return shirt and math.max(shirt:GetAttribute("Belt") or 0, shirt:GetAttribute("Hip") or 0) or 0
+end
+
 function Sheaths.Take(player, list)
 	local entry = PlayerInventory.GetHotbar(player, MELEE_SLOT)
 	local data = entry and SheathData[entry.id]
-	if not data then
+	if not data or (data.body.mount == "Hip" and clothesHold(list, entry.id)) then
 		return
 	end
 	local onPack = goesOnPack(player, data, list)
@@ -184,10 +208,11 @@ function Sheaths.Mount(worn, character, player, list, rear)
 		return rear
 	end
 	if not site then
-		site = SITES[sheath.mount]
+		site = table.clone(SITES[sheath.mount])
 		if sheath.mount == "Back" then
-			site = table.clone(site)
 			site.at = Vector3.new(site.at.X, site.at.Y, rear + GAP)
+		else
+			site.at -= site.inward * hemOf(list)
 		end
 	end
 

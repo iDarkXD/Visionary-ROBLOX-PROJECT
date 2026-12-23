@@ -15,16 +15,16 @@
 
 return {
 	CombatKnife = {
-		body = { model = "CombatKnifeSheath", mount = "Thigh", inward = Vector3.new(0, 0, -1), up = Vector3.new(-1, 0, 0), anchor = Vector3.new(0, 0, 0) },
+		body = { model = "CombatKnifeSheath", mount = "Hip", inward = Vector3.new(0, 0, -1), up = Vector3.new(-0.7071, 0.7071, 0), anchor = Vector3.new(0, 0, 0) },
 	},
 	SurvivalKnife = {
-		body = { model = "SurvivalKnifeSheath", mount = "Thigh", inward = Vector3.new(0, 0, -1), up = Vector3.new(-1, 0, 0), anchor = Vector3.new(0, 0, 0) },
+		body = { model = "SurvivalKnifeSheath", mount = "Hip", inward = Vector3.new(0, 0, -1), up = Vector3.new(-0.7071, 0.7071, 0), anchor = Vector3.new(0, 0, 0) },
 	},
 	Karambit = {
-		body = { model = "KarambitSheath", mount = "Thigh", inward = Vector3.new(0, 0, -1), up = Vector3.new(-1, 0, 0), anchor = Vector3.new(0, 0, 0) },
+		body = { model = "KarambitSheath", mount = "Hip", inward = Vector3.new(0, 0, -1), up = Vector3.new(-0.7071, 0.7071, 0), anchor = Vector3.new(0, 0, 0) },
 	},
 	Dagger = {
-		body = { model = "DaggerSheath", mount = "Thigh", inward = Vector3.new(0, 0, -1), up = Vector3.new(-1, 0, 0), anchor = Vector3.new(0, 0, 0) },
+		body = { model = "DaggerSheath", mount = "Hip", inward = Vector3.new(0, 0, -1), up = Vector3.new(-0.7071, 0.7071, 0), anchor = Vector3.new(0, 0, 0) },
 	},
 	Switchblade = {
 		body = { model = "SwitchbladeSheath", mount = "Belt", inward = Vector3.new(0, 0, -1), up = Vector3.new(-1, 0, 0), anchor = Vector3.new(-0.5011, 0, 0), folded = true },
@@ -33,19 +33,19 @@ return {
 		body = { model = "ButterflyKnifeSheath", mount = "Belt", inward = Vector3.new(0, 0, -1), up = Vector3.new(-1, 0, 0), anchor = Vector3.new(-0.4862, 0, 0), folded = true },
 	},
 	KitchenKnife = {
-		body = { model = "KitchenKnifeSheath", mount = "Thigh", inward = Vector3.new(0, 0, -1), up = Vector3.new(-1, 0, 0), anchor = Vector3.new(0, 0, 0) },
+		body = { model = "KitchenKnifeSheath", mount = "Hip", inward = Vector3.new(0, 0, -1), up = Vector3.new(-0.7071, 0.7071, 0), anchor = Vector3.new(0, 0, 0) },
 	},
 	Cleaver = {
-		body = { model = "CleaverSheath", mount = "Thigh", inward = Vector3.new(0, 0, -1), up = Vector3.new(-1, 0, 0), anchor = Vector3.new(0, 0, 0) },
+		body = { model = "CleaverSheath", mount = "Hip", inward = Vector3.new(0, 0, -1), up = Vector3.new(-0.7071, 0.7071, 0), anchor = Vector3.new(0, 0, 0) },
 	},
 	HandBayonet = {
-		body = { model = "HandBayonetSheath", mount = "Thigh", inward = Vector3.new(0, 0, -1), up = Vector3.new(-1, 0, 0), anchor = Vector3.new(0, 0, 0) },
+		body = { model = "HandBayonetSheath", mount = "Hip", inward = Vector3.new(0, 0, -1), up = Vector3.new(-0.7071, 0.7071, 0), anchor = Vector3.new(0, 0, 0) },
 	},
 	TrenchKnife = {
-		body = { model = "TrenchKnifeSheath", mount = "Thigh", inward = Vector3.new(0, 0, -1), up = Vector3.new(-1, 0, 0), anchor = Vector3.new(0, 0, 0) },
+		body = { model = "TrenchKnifeSheath", mount = "Hip", inward = Vector3.new(0, 0, -1), up = Vector3.new(-0.7071, 0.7071, 0), anchor = Vector3.new(0, 0, 0) },
 	},
 	GlassShiv = {
-		body = { model = "GlassShivSheath", mount = "Thigh", inward = Vector3.new(0, 0, -1), up = Vector3.new(-1, 0, 0), anchor = Vector3.new(0, 0, 0) },
+		body = { model = "GlassShivSheath", mount = "Hip", inward = Vector3.new(0, 0, -1), up = Vector3.new(-0.7071, 0.7071, 0), anchor = Vector3.new(0, 0, 0) },
 	},
 	Katana = {
 		body = { model = "KatanaSheath", mount = "Hip", inward = Vector3.new(0, 0, 1), up = Vector3.new(-0.5592, -0.829, 0), anchor = Vector3.new(0, 0, 0) },
@@ -154,7 +154,7 @@ return {
 		body = { model = "PickaxeSheath", mount = "Back", inward = Vector3.new(0, 0, -1), up = Vector3.new(0.9135, 0.4067, 0), anchor = Vector3.new(3.51, 0, 0) },
 	},
 	Sickle = {
-		body = { model = "SickleSheath", mount = "Thigh", inward = Vector3.new(0, 0, -1), up = Vector3.new(-1, 0, 0), anchor = Vector3.new(0, 0, 0) },
+		body = { model = "SickleSheath", mount = "Hip", inward = Vector3.new(0, 0, -1), up = Vector3.new(-0.7071, 0.7071, 0), anchor = Vector3.new(0, 0, 0) },
 	},
 	Scythe = {
 		body = { model = "ScytheSheath", mount = "Back", inward = Vector3.new(0, 0, -1), up = Vector3.new(0.9781, 0.2079, 0), anchor = Vector3.new(5.33, 0, 0) },
