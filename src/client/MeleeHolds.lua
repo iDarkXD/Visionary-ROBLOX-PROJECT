@@ -64,7 +64,7 @@ do
 end
 
 do
-	local rest, view = at(0.62, -0.42, -0.78, 104, -20, -4), at(0.5, -0.6, -1.1, 88, -8, -14)
+	local rest, view = at(0.62, -0.42, -0.78, 104, -20, -4), at(0.54, -0.64, -1.2, 66, 6, -14)
 	MeleeHolds.TwoHand = {
 		twoHands = true,
 		twist = -18,
