@@ -70,6 +70,7 @@ local GUARD = { Knife = "Jugador_Cuchillo_Guardia", Melee = "Jugador_Cuchillo_Gu
 BodyChoices.USES = {
 	Bandage = "Jugador_Vendaje",
 	FirstAidKit = "Jugador_Botiquin",
+	TraumaKit = "Jugador_Botiquin_Pesado",
 	CannedFood = "Jugador_Comer",
 	WaterBottle = "Jugador_Beber",
 }
