@@ -13,6 +13,9 @@
 		length       of rail that it takes
 		points       sight, muzzle, laser...: what it adds, where
 		mounts       the ones it brings, as those of WeaponData
+		reticle      what is seen in it, for sights (see Kit.ReticleData); reticleRadius, of the glass
+		             where it always is, for red dots; scopeReticle, the one of the scope of a sight
+		             that has both
 		And what each kind has: zoom, capacity, raise, cant...
 ]]
 
@@ -21,6 +24,17 @@ local function v(x, y, z)
 end
 
 return {
+	AKBayonet = {
+		mount = "Muzzle",
+		platform = "AK",
+		points = { muzzle = v(0, 0, 0) },
+	},
+	AKTangentSight = {
+		mount = "Origin",
+		platform = "AK",
+		replaces = { "RearSight" },
+		points = { sight = v(1.599, 0.221, 0) },
+	},
 	AmmoBelt = {
 		mount = "Origin",
 		platform = "M249",
@@ -41,6 +55,10 @@ return {
 		mount = "RailBottom",
 		length = 0.52,
 	},
+	AngledGripStop = {
+		mount = "RailBottom",
+		length = 0.598,
+	},
 	AntiWalkPins = {
 		mount = "Origin",
 		platform = "AR15",
@@ -49,6 +67,11 @@ return {
 		mount = "Origin",
 		platform = "AR15",
 		attachTo = "BoltCatch",
+	},
+	BakeliteMagAK = {
+		mount = "Magazine",
+		platform = "AK",
+		capacity = 30,
 	},
 	BallisticSensor = {
 		mount = "RailTop",
@@ -72,6 +95,10 @@ return {
 			Muzzle = { at = v(3.185, 0, 0) },
 		},
 	},
+	BarrelShield = {
+		mount = "RailTop",
+		length = 0.26,
+	},
 	BaseExtension5 = {
 		mount = "Magazine",
 		platform = "AR15",
@@ -82,8 +109,17 @@ return {
 		mount = "RailTop",
 		length = 0.312,
 	},
+	BatteryGrip = {
+		mount = "RailBottom",
+		length = 0.325,
+	},
 	Bayonet = {
 		mount = "Muzzle",
+	},
+	BeltBox100 = {
+		mount = "Magazine",
+		platform = "M249",
+		capacity = 100,
 	},
 	BipodAtlas = {
 		mount = "RailBottom",
@@ -118,10 +154,30 @@ return {
 			Muzzle = { at = v(0.065, 0, 0) },
 		},
 	},
+	BottleSuppressor = {
+		mount = "Muzzle",
+		length = 1.365,
+		points = { muzzle = v(1.235, 0, 0) },
+	},
+	BoxShotgunMag = {
+		mount = "Magazine",
+		platform = "Saiga12",
+		capacity = 10,
+	},
+	BrakeAK74 = {
+		mount = "Muzzle",
+		length = 0.689,
+		points = { muzzle = v(0.39, 0, 0) },
+	},
 	BrassDeflector = {
 		mount = "Origin",
 		platform = "AR15",
 		attachTo = "UpperReceiver",
+	},
+	BreacherBrake = {
+		mount = "Muzzle",
+		length = 0.546,
+		points = { muzzle = v(0.247, 0, 0) },
 	},
 	BufferTubeAR = {
 		mount = "Origin",
@@ -131,6 +187,10 @@ return {
 	CableClips = {
 		mount = "RailTop",
 		length = 0.598,
+	},
+	CamoWrap = {
+		mount = "Origin",
+		platform = "AR15",
 	},
 	CantedIronsFront = {
 		mount = "RailTop",
@@ -144,6 +204,15 @@ return {
 		cant = 45,
 		points = { sight = v(0, 0.1363, 0.1753) },
 	},
+	CarbonBarrel = {
+		mount = "Origin",
+		platform = "AR15",
+		replaces = { "Barrel" },
+	},
+	ChainsawBayonet = {
+		mount = "RailBottom",
+		length = 0.455,
+	},
 	ChargingHandleAmbi = {
 		mount = "Origin",
 		platform = "AR15",
@@ -154,6 +223,18 @@ return {
 		platform = "AR15",
 		attachTo = "Stock",
 	},
+	ClearMagAR = {
+		mount = "Magazine",
+		platform = "AR15",
+		capacity = 30,
+	},
+	CompactHolo = {
+		mount = "RailTop",
+		length = 0.312,
+		reticle = "SplitRing",
+		reticleRadius = 0.091,
+		points = { lens = v(0.0975, 0.2145, 0), sight = v(-0.221, 0.2145, 0) },
+	},
 	Compensator = {
 		mount = "Muzzle",
 		replaces = { "FlashHider" },
@@ -162,10 +243,28 @@ return {
 			Muzzle = { at = v(0.078, 0, 0) },
 		},
 	},
+	ConicalFlashHider = {
+		mount = "Muzzle",
+		length = 0.585,
+		points = { muzzle = v(0.286, 0, 0) },
+	},
 	DBALA2 = {
 		mount = "RailRight",
 		length = 0.312,
 		points = { laser = v(0.2405, -0.0455, 0.182) },
+	},
+	DigitalScope = {
+		mount = "RailTop",
+		length = 0.65,
+		zoom = 5,
+		reticle = "Digital",
+		points = { sight = v(-0.624, 0.273, 0) },
+	},
+	DiopterSight = {
+		mount = "RailTop",
+		length = 0.312,
+		reticle = "Dioptra",
+		points = { sight = v(-0.13, 0.221, 0) },
 	},
 	DrumAK = {
 		mount = "Magazine",
@@ -182,10 +281,29 @@ return {
 		platform = "AR15",
 		capacity = 50,
 	},
+	DrumGlock = {
+		mount = "Magazine",
+		platform = "Glock",
+		capacity = 50,
+	},
+	DrumShotgun = {
+		mount = "Magazine",
+		platform = "Saiga12",
+		capacity = 20,
+	},
+	DualFlashlight = {
+		mount = "RailRight",
+		length = 0.325,
+	},
 	DualMagAR = {
 		mount = "Magazine",
 		platform = "AR15",
 		capacity = 60,
+	},
+	DuckbillChoke = {
+		mount = "Muzzle",
+		length = 0.637,
+		points = { muzzle = v(0.481, 0, 0) },
 	},
 	DustCoverCustom = {
 		mount = "Origin",
@@ -212,6 +330,19 @@ return {
 		platform = "Glock",
 		capacity = 33,
 	},
+	FiberSights = {
+		mount = "Origin",
+		platform = "Glock",
+		replaces = { "Sights", "SightDots" },
+		points = { sight = v(0.013, 0.1625, 0) },
+	},
+	Fixed10x = {
+		mount = "RailTop",
+		length = 0.78,
+		zoom = 10,
+		reticle = "MilDot",
+		points = { sight = v(-0.975, 0.26, 0) },
+	},
 	FlaredMagwell = {
 		mount = "Origin",
 		platform = "AR15",
@@ -223,6 +354,11 @@ return {
 		mounts = {
 			Muzzle = { at = v(0.065, 0, 0) },
 		},
+	},
+	FlashHider4Prong = {
+		mount = "Muzzle",
+		length = 0.429,
+		points = { muzzle = v(0.13, 0, 0) },
 	},
 	Flashlight = {
 		mount = "RailRight",
@@ -239,9 +375,38 @@ return {
 		attachTo = "ScopeSniper",
 		attachPoint = "Mount",
 	},
+	FlutedBarrel = {
+		mount = "Origin",
+		platform = "AR15",
+		replaces = { "Barrel" },
+	},
+	FoldingGrip = {
+		mount = "RailBottom",
+		length = 0.299,
+	},
+	ForegripAKWood = {
+		mount = "RailBottom",
+		length = 0.286,
+	},
 	ForwardAssistCustom = {
 		mount = "Origin",
 		platform = "AR15",
+	},
+	GhostRingSights = {
+		mount = "Origin",
+		platform = "R870",
+		points = { sight = v(0.13, 0.221, 0) },
+	},
+	GP25 = {
+		mount = "RailBottom",
+		length = 0.52,
+		ammo = "VOG25",
+		points = { grip = v(-0.26, -0.52, 0), launcher = v(1.17, -0.273, 0) },
+	},
+	GrenadeLeafSight = {
+		mount = "RailTop",
+		length = 0.195,
+		points = { sight = v(0, 0.39, 0) },
 	},
 	GripAKPolymer = {
 		mount = "Origin",
@@ -253,12 +418,42 @@ return {
 		platform = "AR15",
 		replaces = { "PistolGrip" },
 	},
+	GripLaserPistol = {
+		mount = "Origin",
+		platform = "Glock",
+		attachTo = "PistolGrip",
+	},
 	GripPod = {
 		mount = "RailBottom",
 		length = 0.286,
 		points = { grip = v(0, -0.39, 0) },
 	},
+	GripPrecisionAR = {
+		mount = "Origin",
+		platform = "AR15",
+		replaces = { "PistolGrip" },
+	},
+	GripRubberAR = {
+		mount = "Origin",
+		platform = "AR15",
+		replaces = { "PistolGrip" },
+	},
+	GripSkeletonAR = {
+		mount = "Origin",
+		platform = "AR15",
+		replaces = { "PistolGrip" },
+	},
+	GripSleeve = {
+		mount = "Origin",
+		platform = "Glock",
+		attachTo = "PistolGrip",
+	},
 	GripVerticalAR = {
+		mount = "Origin",
+		platform = "AR15",
+		replaces = { "PistolGrip" },
+	},
+	GripWoodAR = {
 		mount = "Origin",
 		platform = "AR15",
 		replaces = { "PistolGrip" },
@@ -267,6 +462,11 @@ return {
 		mount = "RailTop",
 		length = 0.26,
 		points = { camera = v(0.26, 0.143, 0) },
+	},
+	HandguardA2 = {
+		mount = "Origin",
+		platform = "AR15",
+		replaces = { "Handguard", "DeltaRing" },
 	},
 	HandguardAKRail = {
 		mount = "Origin",
@@ -279,6 +479,34 @@ return {
 			RailTop = { { from = v(1.677, 0.2535, 0), to = v(2.769, 0.2535, 0) } },
 		},
 	},
+	HandguardAKWood = {
+		mount = "Origin",
+		platform = "AK",
+		replaces = { "UpperHandguard", "LowerHandguard" },
+	},
+	HandguardCarbon = {
+		mount = "Origin",
+		platform = "AR15",
+		replaces = { "Handguard", "DeltaRing", "FrontSight" },
+		mounts = {
+			RailBottom = { { from = v(2.522, -0.1885, 0), to = v(2.821, -0.1885, 0) } },
+			RailTop = { { from = v(1.222, 0.182, 0), to = v(1.625, 0.182, 0) } },
+		},
+	},
+	HandguardCompetition = {
+		mount = "Origin",
+		platform = "AR15",
+		replaces = { "Handguard", "DeltaRing", "FrontSight" },
+		mounts = {
+			RailBottom = { { from = v(2.73, -0.208, 0), to = v(3.328, -0.208, 0) } },
+			RailTop = { { from = v(1.209, 0.156, 0), to = v(3.354, 0.156, 0) } },
+		},
+	},
+	HandguardM16A1 = {
+		mount = "Origin",
+		platform = "AR15",
+		replaces = { "Handguard", "DeltaRing" },
+	},
 	HandguardMLOK = {
 		mount = "Origin",
 		platform = "AR15",
@@ -287,6 +515,11 @@ return {
 			RailBottom = { { from = v(2.47, -0.234, 0), to = v(2.834, -0.234, 0) } },
 			RailTop = { { from = v(1.196, 0.156, 0), to = v(2.847, 0.156, 0) } },
 		},
+	},
+	HandguardMP5Light = {
+		mount = "Origin",
+		platform = "MP5",
+		replaces = { "Handguard" },
 	},
 	HandguardQuadShort = {
 		mount = "Origin",
@@ -299,6 +532,14 @@ return {
 			RailTop = { { from = v(1.235, 0.1527, 0), to = v(2.223, 0.1527, 0) } },
 		},
 	},
+	HandguardShotgunRail = {
+		mount = "Origin",
+		platform = "R870",
+		replaces = { "Pump" },
+		mounts = {
+			RailBottom = { { from = v(2.028, -0.364, 0), to = v(3.068, -0.364, 0) } },
+		},
+	},
 	HandStop = {
 		mount = "RailBottom",
 		length = 0.208,
@@ -308,10 +549,30 @@ return {
 		platform = "AR15",
 		replaces = { "Barrel" },
 	},
+	HeavyBarrelMG = {
+		mount = "Origin",
+		platform = "M249",
+		replaces = { "Barrel", "FlashHider" },
+		points = { muzzle = v(5.85, 0, 0) },
+	},
+	HelicalMag = {
+		mount = "Magazine",
+		platform = "Bizon",
+		capacity = 84,
+	},
 	Holographic = {
 		mount = "RailTop",
 		length = 0.39,
-		points = { sight = v(-0.299, 0.234, 0) },
+		reticle = "RingDot",
+		reticleRadius = 0.1007,
+		points = { lens = v(0.13, 0.2405, 0), sight = v(-0.299, 0.234, 0) },
+	},
+	Hunter3to9x = {
+		mount = "RailTop",
+		length = 0.715,
+		zoom = 9,
+		reticle = "Duplex",
+		points = { sight = v(-0.975, 0.2535, 0) },
 	},
 	IRFilter = {
 		mount = "Accessory",
@@ -393,6 +654,29 @@ return {
 			Muzzle = { at = v(0.273, 0, 0) },
 		},
 	},
+	LongBarrel = {
+		mount = "Origin",
+		platform = "AR15",
+		replaces = { "Barrel", "FlashHider" },
+		points = { muzzle = v(5.2, 0, 0) },
+		mounts = {
+			Muzzle = { at = v(5.2, 0, 0) },
+		},
+	},
+	LongRange5to25x = {
+		mount = "RailTop",
+		length = 0.975,
+		zoom = 25,
+		reticle = "Longshot",
+		points = { sight = v(-1.144, 0.312, 0) },
+	},
+	LongTubeDot = {
+		mount = "RailTop",
+		length = 0.39,
+		reticle = "TripleDot",
+		reticleRadius = 0.1007,
+		points = { lens = v(0.351, 0.2275, 0), sight = v(-0.403, 0.2275, 0) },
+	},
 	LowGasBlock = {
 		mount = "Origin",
 		platform = "AR15",
@@ -404,6 +688,16 @@ return {
 		ammo = "40mm",
 		points = { grip = v(-0.325, -0.585, 0), launcher = v(1.521, -0.286, 0) },
 	},
+	Mag10AR = {
+		mount = "Magazine",
+		platform = "AR15",
+		capacity = 10,
+	},
+	Mag40AR = {
+		mount = "Magazine",
+		platform = "AR15",
+		capacity = 40,
+	},
 	MagLoop = {
 		mount = "Magazine",
 		platform = "AR15",
@@ -414,6 +708,12 @@ return {
 		length = 0.286,
 		zoom = 3,
 		points = { sight = v(-0.3575, 0.234, 0) },
+	},
+	Magnifier6x = {
+		mount = "RailTop",
+		length = 0.312,
+		zoom = 6,
+		points = { sight = v(-0.468, 0.234, 0) },
 	},
 	Masterkey = {
 		mount = "RailBottom",
@@ -434,10 +734,16 @@ return {
 		pair = "MBUSFront",
 		points = { sight = v(-0.026, 0.182, 0) },
 	},
+	MiniIRLaser = {
+		mount = "RailRight",
+		length = 0.195,
+	},
 	MiniReflex = {
 		mount = "RailTop",
 		length = 0.26,
-		points = { sight = v(-0.143, 0.13, 0) },
+		reticle = "Chevron",
+		reticleRadius = 0.0682,
+		points = { lens = v(0.065, 0.2405, 0), sight = v(-0.143, 0.2405, 0) },
 	},
 	MLOKPanels = {
 		mount = "Origin",
@@ -452,7 +758,9 @@ return {
 	MRO = {
 		mount = "RailTop",
 		length = 0.286,
-		points = { sight = v(-0.195, 0.221, 0) },
+		reticle = "DotTicks",
+		reticleRadius = 0.1072,
+		points = { lens = v(0.091, 0.221, 0), sight = v(-0.195, 0.221, 0) },
 	},
 	MuzzleBrake = {
 		mount = "Muzzle",
@@ -470,16 +778,47 @@ return {
 			Muzzle = { at = v(0.221, 0, 0) },
 		},
 	},
+	NightClipOn = {
+		mount = "RailTop",
+		length = 0.416,
+		zoom = 2,
+		reticle = "NightVision",
+		points = { sight = v(-0.351, 0.247, 0) },
+	},
 	OffsetMount45 = {
 		mount = "RailTop",
 		length = 0.208,
 		cant = 45,
 		points = { microOptic = v(0, 0.1309, 0.1699) },
 	},
+	OilFilterSuppressor = {
+		mount = "Muzzle",
+		length = 1.027,
+		points = { muzzle = v(0.832, 0, 0) },
+	},
+	OpenReflex = {
+		mount = "RailTop",
+		length = 0.338,
+		reticle = "CrossCircle",
+		reticleRadius = 0.104,
+		points = { lens = v(0.117, 0.208, 0), sight = v(-0.195, 0.208, 0) },
+	},
 	ParacordWrap = {
 		mount = "Origin",
 		platform = "AR15",
 		attachTo = "BufferTube",
+	},
+	Patrol1to4x = {
+		mount = "RailTop",
+		length = 0.65,
+		zoom = 4,
+		reticle = "German4",
+		points = { sight = v(-0.728, 0.2405, 0) },
+	},
+	PearlPistolGrips = {
+		mount = "Origin",
+		platform = "M1911",
+		replaces = { "GripPanels" },
 	},
 	PEQ15 = {
 		mount = "RailTop",
@@ -491,12 +830,24 @@ return {
 		length = 0.39,
 		points = { laser = v(0.364, 0.169, -0.0715), light = v(0.364, 0.169, 0.0715) },
 	},
+	PistolBrace = {
+		mount = "Origin",
+		platform = "AR15",
+		replaces = { "Stock" },
+	},
 	PistolComp = {
 		mount = "Muzzle",
 		points = { muzzle = v(0.221, 0, 0) },
 		mounts = {
 			Muzzle = { at = v(0.221, 0, 0) },
 		},
+	},
+	PistolEnclosedDot = {
+		mount = "RailTop",
+		length = 0.221,
+		reticle = "BigDot",
+		reticleRadius = 0.0689,
+		points = { lens = v(0.078, 0.234, 0), sight = v(-0.143, 0.234, 0) },
 	},
 	PistolLight = {
 		mount = "RailBottom",
@@ -508,15 +859,43 @@ return {
 		platform = "AR15",
 		capacity = 30,
 	},
+	PortedCompensator = {
+		mount = "Muzzle",
+		length = 0.598,
+		points = { muzzle = v(0.299, 0, 0) },
+	},
+	PrecisionChassis = {
+		mount = "Origin",
+		platform = "M24",
+		replaces = { "Stock", "ButtPad", "TriggerGuard", "PistolGrip", "Handguard", "Magazine" },
+		mounts = {
+			RailBottom = { { from = v(2.73, -0.325, 0), to = v(3.64, -0.325, 0) } },
+		},
+	},
 	PressurePad = {
 		mount = "RailRight",
 		length = 0.26,
+	},
+	Prism1x = {
+		mount = "RailTop",
+		length = 0.299,
+		reticle = "Tee",
+		reticleRadius = 0.0845,
+		points = { lens = v(0.143, 0.221, 0), sight = v(-0.286, 0.221, 0) },
 	},
 	Prism4x = {
 		mount = "RailTop",
 		length = 0.455,
 		zoom = 4,
+		reticle = "PrismChevron",
 		points = { sight = v(-0.455, 0.221, 0) },
+	},
+	Prism5x = {
+		mount = "RailTop",
+		length = 0.455,
+		zoom = 5,
+		reticle = "Prism5Post",
+		points = { sight = v(-0.442, 0.2275, 0) },
 	},
 	QDSwivel = {
 		mount = "RailRight",
@@ -541,7 +920,16 @@ return {
 	RedDot = {
 		mount = "RailTop",
 		length = 0.286,
-		points = { sight = v(-0.156, 0.234, 0) },
+		reticle = "Dot",
+		reticleRadius = 0.0897,
+		points = { lens = v(0.1235, 0.234, 0), sight = v(-0.156, 0.234, 0) },
+	},
+	RetroCarryScope = {
+		mount = "RailTop",
+		length = 0.325,
+		zoom = 3,
+		reticle = "Retro",
+		points = { sight = v(-0.507, 0.234, 0) },
 	},
 	RiserMount = {
 		mount = "RailTop",
@@ -551,10 +939,20 @@ return {
 			RailTop = { { from = v(-0.234, 0.2405, 0), to = v(0.234, 0.2405, 0) } },
 		},
 	},
+	SawedOffBarrel = {
+		mount = "Origin",
+		platform = "R870",
+		replaces = { "Barrel", "MagazineTube" },
+		points = { muzzle = v(3.185, 0, 0) },
+		mounts = {
+			Muzzle = { at = v(3.185, 0, 0) },
+		},
+	},
 	ScopeLPVO = {
 		mount = "RailTop",
 		length = 0.78,
 		zoom = 6,
+		reticle = "Horseshoe",
 		points = { sight = v(-0.845, 0.26, 0) },
 	},
 	ScopeRings = {
@@ -566,28 +964,84 @@ return {
 		mount = "RailTop",
 		length = 0.91,
 		zoom = 25,
+		reticle = "MilTree",
 		points = { sight = v(-1.105, 0.299, 0) },
 	},
 	ScopeSunshade = {
 		mount = "RailTop",
 		length = 0.91,
 		zoom = 20,
+		reticle = "FineHash",
 		points = { sight = v(-1.105, 0.312, 0) },
+	},
+	ScopeWithReflex = {
+		mount = "RailTop",
+		length = 0.78,
+		zoom = 6,
+		reticle = "Delta",
+		reticleRadius = 0.0617,
+		scopeReticle = "Duplex",
+		points = { lens = v(0.104, 0.533, 0), sight = v(-0.91, 0.26, 0) },
 	},
 	SelectorAmbi45 = {
 		mount = "Origin",
 		platform = "AR15",
 		replaces = { "Selector" },
 	},
+	ShotgunChoke = {
+		mount = "Muzzle",
+		length = 0.442,
+		points = { muzzle = v(0.286, 0, 0) },
+	},
+	ShroudedBarrel = {
+		mount = "Origin",
+		platform = "R870",
+		replaces = { "Barrel" },
+		points = { muzzle = v(4.355, 0, 0) },
+	},
 	SideSaddle = {
 		mount = "Origin",
 		platform = "R870",
 		extraShells = 6,
 	},
+	SlantBrakeAKM = {
+		mount = "Muzzle",
+		length = 0.286,
+		points = { muzzle = v(0.091, 0, 0) },
+	},
+	Sling1Point = {
+		mount = "Origin",
+		platform = "AR15",
+		attachTo = "BufferTube",
+		points = { rear = v(-0.039, -0.052, -0.143) },
+	},
 	Sling2Point = {
 		mount = "Origin",
 		platform = "AR15",
 		points = { front = v(2.34, -0.143, -0.065), rear = v(-1.209, -0.455, -0.117) },
+	},
+	SmartScope = {
+		mount = "RailTop",
+		length = 0.715,
+		zoom = 6,
+		reticle = "Smart",
+		points = { sight = v(-0.767, 0.273, 0) },
+	},
+	SoftBelt200 = {
+		mount = "Magazine",
+		platform = "M249",
+		capacity = 200,
+	},
+	SovietSideScope = {
+		mount = "RailTop",
+		length = 0.39,
+		zoom = 4,
+		reticle = "Pso",
+		points = { sight = v(-0.728, 0.273, -0.052) },
+	},
+	Speedloader = {
+		mount = "Free",
+		platform = "Revolver",
 	},
 	STANAG = {
 		mount = "Magazine",
@@ -604,7 +1058,17 @@ return {
 		platform = "AK",
 		replaces = { "Stock", "ButtPlate" },
 	},
+	StockAKSTriangle = {
+		mount = "Origin",
+		platform = "AK",
+		replaces = { "Stock", "ButtPlate" },
+	},
 	StockAKUnderfolder = {
+		mount = "Origin",
+		platform = "AK",
+		replaces = { "Stock", "ButtPlate" },
+	},
+	StockAKWood = {
 		mount = "Origin",
 		platform = "AK",
 		replaces = { "Stock", "ButtPlate" },
@@ -619,12 +1083,47 @@ return {
 		platform = "AR15",
 		replaces = { "Stock" },
 	},
+	StockMP5Retract = {
+		mount = "Origin",
+		platform = "MP5",
+		replaces = { "Stock" },
+	},
+	StockPistol = {
+		mount = "Origin",
+		platform = "Glock",
+		attachTo = "PistolGrip",
+	},
 	StockPRS = {
 		mount = "Origin",
 		platform = "AR15",
 		replaces = { "Stock", "BufferTube" },
 	},
+	StockShotgunShells = {
+		mount = "Origin",
+		platform = "R870",
+		replaces = { "Stock", "Buttpad" },
+	},
 	StockSkeletonFolder = {
+		mount = "Origin",
+		platform = "AR15",
+		replaces = { "Stock", "BufferTube" },
+	},
+	StockStorage = {
+		mount = "Origin",
+		platform = "AR15",
+		replaces = { "Stock" },
+	},
+	StockThumbhole = {
+		mount = "Origin",
+		platform = "M24",
+		replaces = { "Stock", "ButtPad", "PistolGrip", "Handguard", "TriggerGuard", "Magazine" },
+	},
+	StockWire = {
+		mount = "Origin",
+		platform = "AR15",
+		replaces = { "Stock", "BufferTube" },
+	},
+	StockWithMonopod = {
 		mount = "Origin",
 		platform = "AR15",
 		replaces = { "Stock", "BufferTube" },
@@ -632,6 +1131,11 @@ return {
 	StubbyGrip = {
 		mount = "RailBottom",
 		length = 0.26,
+	},
+	Suppressor50 = {
+		mount = "Muzzle",
+		length = 2.665,
+		points = { muzzle = v(2.145, 0, 0) },
 	},
 	SuppressorCover = {
 		mount = "Accessory",
@@ -645,6 +1149,11 @@ return {
 		mounts = {
 			Muzzle = { at = v(1.209, 0, 0) },
 		},
+	},
+	SuppressorIntegral = {
+		mount = "Muzzle",
+		length = 2.015,
+		points = { muzzle = v(0.39, 0, 0) },
 	},
 	SuppressorK = {
 		mount = "Muzzle",
@@ -669,6 +1178,22 @@ return {
 			Muzzle = { at = v(1.04, 0, 0) },
 		},
 	},
+	SuppressorShotgun = {
+		mount = "Muzzle",
+		length = 1.885,
+		points = { muzzle = v(1.625, 0, 0) },
+	},
+	SuppressorSights = {
+		mount = "Origin",
+		platform = "Glock",
+		replaces = { "Sights", "SightDots" },
+		points = { sight = v(0.013, 0.2145, 0) },
+	},
+	SuppressorSMG = {
+		mount = "Muzzle",
+		length = 1.274,
+		points = { muzzle = v(1.144, 0, 0) },
+	},
 	SuppressorSniper = {
 		mount = "Muzzle",
 		replaces = { "FlashHider", "MuzzleBrake" },
@@ -685,12 +1210,48 @@ return {
 			Muzzle = { at = v(1.235, 0, 0) },
 		},
 	},
+	TankBrake50 = {
+		mount = "Muzzle",
+		length = 0.923,
+		points = { muzzle = v(0.624, 0, 0) },
+	},
+	TapedFlashlight = {
+		mount = "RailRight",
+		length = 0.286,
+	},
+	TapedMagsAR = {
+		mount = "Magazine",
+		platform = "AR15",
+		capacity = 60,
+	},
+	TBrakeSniper = {
+		mount = "Muzzle",
+		length = 0.78,
+		points = { muzzle = v(0.481, 0, 0) },
+	},
+	ThermalClipMini = {
+		mount = "RailTop",
+		length = 0.299,
+		zoom = 2,
+		reticle = "ThermalMini",
+		points = { sight = v(-0.299, 0.2145, 0) },
+	},
 	ThermalScope = {
 		mount = "RailTop",
 		length = 0.585,
 		zoom = 4,
 		vision = "Thermal",
+		reticle = "Thermal",
 		points = { sight = v(-0.715, 0.234, 0) },
+	},
+	ThreadedPistolBarrel = {
+		mount = "Origin",
+		platform = "Glock",
+		replaces = { "Barrel" },
+		points = { muzzle = v(1.313, 0, 0) },
+		mounts = {
+			Muzzle = { at = v(1.313, 0, 0) },
+		},
 	},
 	ThreadProtector = {
 		mount = "Muzzle",
@@ -713,6 +1274,16 @@ return {
 		mount = "RailBottom",
 		length = 0.26,
 	},
+	TritiumSights = {
+		mount = "Origin",
+		platform = "Glock",
+		replaces = { "Sights", "SightDots" },
+		points = { sight = v(0.013, 0.1625, 0) },
+	},
+	UVFlashlight = {
+		mount = "RailRight",
+		length = 0.286,
+	},
 	VerticalGrip = {
 		mount = "RailBottom",
 		length = 0.312,
@@ -725,5 +1296,10 @@ return {
 	WinterTriggerGuard = {
 		mount = "Origin",
 		platform = "AR15",
+	},
+	WoodPistolGrips = {
+		mount = "Origin",
+		platform = "M1911",
+		replaces = { "GripPanels" },
 	},
 }

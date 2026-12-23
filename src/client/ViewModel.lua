@@ -30,6 +30,7 @@ local HoldPoses = require(script.Parent:WaitForChild("HoldPoses"))
 local Keyframes = require(script.Parent:WaitForChild("Keyframes"))
 local Movement = require(script.Parent:WaitForChild("Movement"))
 local Spring = require(script.Parent:WaitForChild("Spring"))
+local Reticle = require(Shared:WaitForChild("Reticle"))
 local WeaponParts = require(script.Parent:WaitForChild("WeaponParts"))
 
 local ViewModel = {}
@@ -51,6 +52,8 @@ local WALL_DISTANCE = 2.6 -- Nearer than this to a wall, it is held closer.
 local AT_WALL = CFrame.new(0.05, -0.12, 0.45) * CFrame.Angles(math.rad(18), math.rad(16), 0)
 local SWAY, MAX_SWAY = 0.022, 0.09 -- How much it is left behind when turning.
 local AIM_HAND = 0.2 -- How much lower the right hand is while aiming, so that it does not cover the sight.
+local WINDOW_SHARE = 0.34 -- Of the height of the screen: the glass of a red dot while aiming through it.
+local NEAREST_SIGHT = 0.12 -- No part of the sight gets nearer to the eye than about this.
 local AIM_STEADY = 0.8 -- Share of all that movement that goes away while aiming.
 local RESPONSE = 28 -- How fast it goes from one position to another.
 local RUN_FADE = 0.32 -- Seconds from rest to full sprint, reversible mid-transition.
@@ -409,7 +412,16 @@ local function heldFrame(hold, move, seconds, deltaTime)
 		local sight = hold.sightAt and view.held:GetAttribute("Sight")
 		if sight then
 			-- With the sight in the middle of the view.
-			pose = pose:Lerp(CFrame.new(-sight.X, -sight.Y, -hold.sightAt - sight.Z), aim)
+			local middle, distance = sight, hold.sightAt
+			local window = view.held:GetAttribute("Window")
+			if window then
+				-- As near as it takes for the glass to be that big, so that its frame hides little.
+				local half = math.tan(math.rad(workspace.CurrentCamera.FieldOfView) / 2)
+				local wanted = view.held:GetAttribute("WindowRadius") / (half * WINDOW_SHARE)
+				local nearest = sight.Z - window.Z + NEAREST_SIGHT
+				middle, distance = window, math.clamp(wanted, nearest, math.max(nearest, hold.sightAt))
+			end
+			pose = pose:Lerp(CFrame.new(-middle.X, -middle.Y, -distance - middle.Z), aim)
 		end
 	end
 	local isSudden = move ~= nil and not move.soft
@@ -433,6 +445,23 @@ local function armFrames(side, hand)
 	local upper, lower = Body.Bend(shoulder, UPPER, LOWER, 1, hand, pole, 1)
 	upper = CFrame.new(shoulder) * upper
 	return upper, upper * CFrame.new(0, -UPPER, 0) * lower
+end
+
+-- The reticle of a red dot shows where the shots go however the weapon moves: it is where the
+-- middle of the view crosses its glass.
+local function placeReticle(part, place, camera, aim)
+	local gui = part:FindFirstChildOfClass("SurfaceGui")
+	local frame = gui and gui:FindFirstChild(Reticle.NAME)
+	if not frame then
+		return
+	end
+	local eye, look = place:PointToObjectSpace(camera.Position), place:VectorToObjectSpace(camera.LookVector)
+	local x, y = 0, 0
+	if aim > 0 and look.X > 0.5 and eye.X < 0 then
+		local hit = eye - look * (eye.X / look.X)
+		x, y = hit.Z / part.Size.Z * aim, -hit.Y / part.Size.Y * aim
+	end
+	frame.Position = UDim2.fromScale(0.5 + x, 0.5 + y)
 end
 
 -- With nothing in them, hands are only seen running.
@@ -541,6 +570,9 @@ local function update(deltaTime)
 			else
 				piece.grab = nil
 			end
+		end
+		if name == Reticle.NAME then
+			placeReticle(piece.part, place, camera, Aiming.GetAmount())
 		end
 		table.insert(moved, piece.part)
 		table.insert(places, place)

@@ -363,6 +363,7 @@ return {
 		},
 	},
 	Bizon = {
+		platform = "Bizon",
 		points = { grip = v(0.26, -0.52, 0), support = v(2.21, -0.169, 0), muzzle = v(3.055, 0, 0), feed = v(2.47, -0.26, 0), sight = v(1.573, 0.1495, 0) },
 		mounts = {
 			Magazine = { at = v(3.51, -0.234, 0) },
@@ -415,6 +416,7 @@ return {
 		},
 	},
 	ColtPython = {
+		platform = "Revolver",
 		points = { grip = v(-0.247, -0.533, 0), support = v(-0.247, -0.624, 0), muzzle = v(1.378, 0, 0), feed = v(0, -0.0611, -0.078), sight = v(0.013, 0.156, 0) },
 		mounts = {
 			Muzzle = { at = v(1.378, 0, 0) },
@@ -894,6 +896,7 @@ return {
 		},
 	},
 	M1911A1 = {
+		platform = "M1911",
 		points = { grip = v(0.1248, -0.4713, 0), support = v(0.1079, -0.5493, 0), muzzle = v(1.4072, 0, 0), feed = v(0.0785, -0.819, 0), sight = v(0.104, 0.143, 0) },
 		mounts = {
 			Magazine = { at = v(0.26, -0.0975, 0) },
@@ -930,6 +933,7 @@ return {
 		},
 	},
 	M24 = {
+		platform = "M24",
 		points = { grip = v(-0.195, -0.52, 0), support = v(2.535, -0.234, 0), muzzle = v(5.525, 0, 0), feed = v(0.845, -0.416, 0), sight = v(-0.195, 0.1594, 0) },
 		mounts = {
 			Magazine = { at = v(1.04, -0.26, 0) },
@@ -1173,6 +1177,7 @@ return {
 		},
 	},
 	MP5 = {
+		platform = "MP5",
 		points = { grip = v(0.234, -0.507, 0), support = v(1.6575, -0.195, 0), muzzle = v(2.6, 0, 0), feed = v(0.9425, -0.364, 0), sight = v(0.208, 0.234, 0) },
 		mounts = {
 			Magazine = { at = v(0.9425, -0.091, 0) },
@@ -1190,6 +1195,7 @@ return {
 		},
 	},
 	MP5A3 = {
+		platform = "MP5",
 		points = { grip = v(0.234, -0.507, 0), support = v(1.6575, -0.195, 0), muzzle = v(2.6, 0, 0), feed = v(0.9425, -0.364, 0), sight = v(0.208, 0.234, 0) },
 		mounts = {
 			Magazine = { at = v(0.9425, -0.091, 0) },
@@ -1502,6 +1508,7 @@ return {
 		},
 	},
 	Saiga12 = {
+		platform = "Saiga12",
 		points = { grip = v(0.26, -0.52, 0), support = v(2.21, -0.169, 0), muzzle = v(4.68, 0, 0), feed = v(1.261, -0.26, 0), sight = v(1.573, 0.1495, 0) },
 		mounts = {
 			Magazine = { at = v(1.261, -0.156, 0) },

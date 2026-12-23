@@ -14,6 +14,7 @@
 		Look               what it has on it (see WeaponBuild.LookKey)
 		Hold               how it is held: a name of HoldPoses, on the client
 		Support, Muzzle, Feed, Sight    points of it, seen from the handle (see `weapon` in ItemCatalog)
+		Window, WindowRadius    the middle of the glass of its red dot, if it has one, and how big it is
 		Scale, Grip        times its model was made bigger, and where the hand holds it in the model
 		                   (at that size): to move its parts (see WeaponParts, on the client)
 
@@ -57,11 +58,12 @@ function HeldItem.New(itemId, build)
 	-- `scale` of the item: for the models that would be too big in the hands at the usual one.
 	local scale = (item.grip and WEAPON_SCALE or ITEM_SCALE) * (item.scale or 1)
 	local model = template:Clone()
-	local points = item
+	local points, window = item, nil
 	if item.attack and WeaponBuild.IsBuildable(itemId) then
 		build = build or WeaponBuild.Of({ id = itemId })
 		WeaponLook.Dress(model, itemId, build)
-		points = WeaponBuild.Layout(itemId, build).points
+		local layout = WeaponBuild.Layout(itemId, build)
+		points, window = layout.points, layout.window
 	end
 	local grip = (points.grip or Vector3.zero) * scale
 
@@ -77,6 +79,11 @@ function HeldItem.New(itemId, build)
 		if point then
 			held:SetAttribute(attribute, AIM * (point * scale - grip))
 		end
+	end
+
+	if window then
+		held:SetAttribute("Window", AIM * (window.at * scale - grip))
+		held:SetAttribute("WindowRadius", window.radius * scale)
 	end
 
 	local handle = Instance.new("Part")

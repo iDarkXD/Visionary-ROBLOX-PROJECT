@@ -3,7 +3,8 @@
 
 	How a weapon looks with what it has on it (see WeaponBuild): its accessories, from
 	ReplicatedStorage.WeaponAccessories, where they go; without the pieces they take the place of;
-	and with its skin, from ReplicatedStorage.Skins.
+	with the reticle on the glass of its sight (see Reticle); and with its skin, from
+	ReplicatedStorage.Skins.
 
 		WeaponLook.Dress(model, itemId, build)  -- A copy of the weapon's model, at its own size and
 		                                        -- with its origin as its pivot.
@@ -14,6 +15,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
+local AccessoryData = require(Shared:WaitForChild("Kit"):WaitForChild("AccessoryData"))
+local Reticle = require(Shared:WaitForChild("Reticle"))
 local WeaponBuild = require(Shared:WaitForChild("WeaponBuild"))
 
 local WeaponLook = {}
@@ -72,6 +75,9 @@ function WeaponLook.Dress(model, itemId, build)
 		if template then
 			local copy = template:Clone()
 			copy:PivotTo(origin * cframe)
+			if slot == "Optic" then
+				Reticle.OnGlass(copy, AccessoryData[accessory.id])
+			end
 			for _, part in ipairs(copy:GetDescendants()) do
 				if part:IsA("BasePart") and slot == "Magazine" then
 					part.Name = MAGAZINE
