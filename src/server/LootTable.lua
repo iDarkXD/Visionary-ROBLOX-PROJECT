@@ -88,8 +88,8 @@ local BAGS = {
 
 local random = Random.new()
 
--- Item ids: guns (and what is thrown), melee weapons, what is worn, and the supplies of each kind (see SUPPLY_SHARES).
-local guns, blades, worn, supplies = {}, {}, {}, {}
+-- Item ids: weapons, what is worn, and the supplies of each kind (see SUPPLY_SHARES).
+local weapons, worn, supplies = {}, {}, {}
 for kind in pairs(SUPPLY_SHARES) do
 	supplies[kind] = {}
 end
@@ -98,14 +98,21 @@ for id, item in pairs(ItemCatalog.ITEMS) do
 	if id == SPIN or item.category == "Spins" or (accessory and (accessory.unused or accessory.skin)) then
 		continue -- Skins and spins come from elsewhere; some accessories do nothing yet.
 	elseif item.slot then
-		table.insert(item.category ~= "Weapons" and worn or item.slot == "Melee" and blades or guns, id)
+		table.insert(item.category == "Weapons" and weapons or worn, id)
 	else
 		local kind = item.upgrade and "Upgrades" or item.category
 		table.insert(supplies[kind] or supplies.Supplies, id)
 	end
 end
-for _, list in { guns, blades, worn } do
+for _, list in { weapons, worn } do
 	table.sort(list) -- So that the same seed gives the same loot.
+end
+-- The melee weapons, apart: there are about half as many as of the others (see pick).
+local blades = {}
+for index = #weapons, 1, -1 do
+	if ItemCatalog.ITEMS[weapons[index]].slot == "Melee" then
+		table.insert(blades, table.remove(weapons, index))
+	end
 end
 for _, list in pairs(supplies) do
 	table.sort(list)
@@ -117,11 +124,10 @@ for name, rarity in pairs(ItemCatalog.RARITIES) do
 end
 
 local function pick(list)
+	if list == weapons and random:NextNumber() < MELEE_CHANCE then
+		list = blades
+	end
 	return list[random:NextInteger(1, #list)]
-end
-
-local function pickWeapon()
-	return pick(random:NextNumber() < MELEE_CHANCE and blades or guns)
 end
 
 local function rollRarity(best)
@@ -161,15 +167,15 @@ end
 
 -- Gear of that rarity; or better, with that chance.
 local function newGear(rarity, luck)
-	local id = random:NextNumber() < WEAPON_CHANCE and pickWeapon() or pick(worn)
-	return { id = id, rarity = random:NextNumber() < luck and better(rarity) or rarity }
+	local list = random:NextNumber() < WEAPON_CHANCE and weapons or worn
+	return { id = pick(list), rarity = random:NextNumber() < luck and better(rarity) or rarity }
 end
 
 -- player: who opens it. Returns a list of { id, rarity?, amount? }.
 function LootTable.Roll(crateRarity, player, boxKind)
 	local range = COUNTS[crateRarity]
 	if boxKind == "WeaponLocker" then
-		local loot = { { id = pickWeapon(), rarity = crateRarity } }
+		local loot = { { id = pick(weapons), rarity = crateRarity } }
 		for i = 2, random:NextInteger(range[1], range[2]) + Perks.Of(player, "Thorough") do
 			table.insert(loot, rollSupplies(i == 2 and "Ammo" or "Attachments"))
 		end
