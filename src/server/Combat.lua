@@ -41,6 +41,7 @@ local Ballistics = require(Shared:WaitForChild("Ballistics"))
 local Perks = require(Shared:WaitForChild("Perks"))
 local Damage = require(script.Parent.Damage)
 local Fights = require(script.Parent.Fights)
+local HitMarks = require(script.Parent.HitMarks)
 local Hitboxes = require(script.Parent.Hitboxes)
 local ItemUse = require(script.Parent.ItemUse)
 local Magazines = require(script.Parent.Magazines)
@@ -120,10 +121,12 @@ end
 
 -- Returns whether it was in the head, and whether that was the end of it.
 local function hurt(player, zombie, humanoid, attack, hit, direction, isUnaware)
-	local isHead, isMelee = Hitboxes.PartOf(hit.part).Name == "Head", attack.ammo == nil
+	local part = Hitboxes.PartOf(hit.part)
+	local isHead, isMelee = part.Name == "Head", attack.ammo == nil
 	local damage = Damage.Of(player, zombie, attack, { isHead = isHead, isUnaware = isUnaware })
 	Zombies.Alert(zombie, player)
 	local hunters = Zombies.GetHunters(zombie)
+	HitMarks.Mark(zombie, direction, isMelee and "Blow" or attack.isSplash and "Blast" or "Shot", damage, part)
 	humanoid:TakeDamage(damage)
 	Fights.Join(player)
 	local isDead = humanoid.Health <= 0
@@ -346,6 +349,7 @@ local function onLand(player, root, shot, hits)
 				local share = 1 - (1 - BLAST_EDGE) * distance / attack.blast
 				local splash = table.clone(attack)
 				splash.damage *= share
+				splash.isSplash = true
 				local isHead, isDead = hurt(player, zombie, humanoid, splash, { part = torso, position = torso.Position },
 					torso.Position - blastAt, not Zombies.IsAfter(zombie, player))
 				anyHit, anyHead, anyDead = true, anyHead or isHead, anyDead or isDead

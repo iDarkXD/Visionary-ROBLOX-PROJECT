@@ -6,7 +6,8 @@
 
 	They play the animations made for first person (FirstPerson, with the names of AnimationCatalog:
 	see BodyChoices for which) and what the parts of the weapon do with them (WeaponParts). Where
-	there is none, and while aiming, they are moved here.
+	there is none, and while aiming, they are moved here. How each weapon is reloaded and brought to
+	the eye is its own (see WeaponHandling), and so is where the left hand holds it.
 
 		ViewModel.Start(CameraController)
 		ViewModel.Attack()     -- The player just shot, or struck, with what they hold.
@@ -31,6 +32,7 @@ local Keyframes = require(script.Parent:WaitForChild("Keyframes"))
 local Movement = require(script.Parent:WaitForChild("Movement"))
 local Spring = require(script.Parent:WaitForChild("Spring"))
 local WeaponParts = require(script.Parent:WaitForChild("WeaponParts"))
+local WeaponHandling = require(script.Parent:WaitForChild("Handling"):WaitForChild("WeaponHandling"))
 
 local ViewModel = {}
 
@@ -42,6 +44,7 @@ local THIN = Vector3.new(0.27, 0.9, 0.27) -- Times as they are, so that the arms
 local UPPER, LOWER = Body.LIMBS.RightArm.upper * THIN.Y, Body.LIMBS.RightArm.lower * THIN.Y
 local SHOULDERS = { Right = Vector3.new(0.72, -1.1, 0.1), Left = Vector3.new(-0.62, -1.1, 0.1) }
 local ELBOWS = Vector3.new(0.7, -1, 0.2) -- Where they point, the right one.
+local STRETCH = 1.5 -- How far out of their shoulders the arms go, for the hands to reach.
 local OUT_OF_SIGHT = { Right = Vector3.new(0.6, -2.6, -0.3), Left = Vector3.new(-0.5, -2.6, -0.3) }
 local BARE_RUN = Vector3.new(0.5, -0.72, -1.15) -- The right hand running with nothing in it.
 
@@ -74,6 +77,7 @@ local muzzle
 local running, sliding, blocked = 0, 0, 0
 local clips = {} -- [name] = the module's table, or false
 local clipWeight = 0
+local steadied = 0 -- How much the left hand is where this weapon is held, and not where the animation has it.
 local clipFrames = {} -- [joint] = where the animations had it, seen from the camera
 local usingSince -- os.clock() since the player uses up what they hold
 local draw = Spring.New(0, 90, 15)
@@ -86,7 +90,7 @@ local function hide()
 	if view then
 		view.model:Destroy()
 		table.clear(clipFrames)
-		clipWeight = 0
+		clipWeight, steadied = 0, 0
 		kick.value, kick.speed = 0, 0
 		view = nil
 	end
@@ -168,7 +172,8 @@ local function show(character, itemId, look)
 	local held = itemId and HeldItem.New(itemId, buildOf(itemId))
 	if held then
 		view.held = held
-		view.hold = HoldPoses[held:GetAttribute("Hold")]
+		view.hold = HoldPoses.Of(held)
+		view.handling = WeaponHandling.New()
 		for _, part in ipairs(held:GetDescendants()) do
 			if part:IsA("BasePart") then
 				local owner = part.Name == HeldItem.MAGAZINE and "Magazine" or "Held"
@@ -231,7 +236,7 @@ local function clipNow(character, hold, now, action, since, duration)
 		return action, duration and elapsed * clip.length / duration or elapsed
 	end
 	-- Using up food, drinks or medicine.
-	local use = itemId and BodyChoices.USES[itemId]
+	local use = BodyChoices.UseOf(itemId)
 	if player:GetAttribute("UsingSlot") and use then
 		usingSince = usingSince or now
 		local seconds = player:GetAttribute("UseSeconds") or ANIMATIONS[use].length
@@ -420,9 +425,9 @@ local function heldFrame(hold, move, seconds, deltaTime)
 end
 
 -- Where the left hand is in it.
-local function leftHand(move, seconds, deltaTime)
-	local hand = HoldPoses.LeftHand(view.held, move, seconds)
-	view.left = (view.left or hand):Lerp(hand, 1 - math.exp(-RESPONSE * deltaTime))
+local function leftHand(move, seconds, handled, deltaTime)
+	local hand = handled.left or HoldPoses.LeftHand(view.held, move, seconds)
+	view.left = (view.left or hand):Lerp(hand, handled.left and handled.sure or 1 - math.exp(-RESPONSE * deltaTime))
 	return view.left
 end
 
@@ -430,7 +435,7 @@ end
 local function armFrames(side, hand)
 	local shoulder = SHOULDERS[side]
 	local pole = ELBOWS * Vector3.new(SIDES[side], 1, 1)
-	local upper, lower = Body.Bend(shoulder, UPPER, LOWER, 1, hand, pole, 1)
+	local upper, lower = Body.Bend(shoulder, UPPER, LOWER, 1, hand, pole, STRETCH)
 	upper = CFrame.new(shoulder) * upper
 	return upper, upper * CFrame.new(0, -UPPER, 0) * lower
 end
@@ -483,10 +488,20 @@ local function update(deltaTime)
 	sliding = ease(sliding, (stance == "Slide" or stance == "Dive") and 1 or 0, 10, deltaTime)
 	blocked = ease(blocked, wallAhead(camera), 12, deltaTime)
 
-	local space = camera * motion(camera, root, deltaTime):Lerp(CFrame.identity, AIM_STEADY * Aiming.GetAmount())
+	local space = camera * CameraFeel.GetJolt() * motion(camera, root, deltaTime):Lerp(CFrame.identity, AIM_STEADY * Aiming.GetAmount())
 	local now = os.clock()
 	local clipName, clipSeconds = clipNow(character, hold, now, interaction, since, duration)
+	local handled = view.held and WeaponHandling.Step(view.handling, view.held, not interaction and move or nil, seconds, deltaTime)
+	if handled and handled.left then
+		clipName = nil -- Its own way to do it, instead.
+	end
 	local parts = playClip(clipName, clipSeconds or 0, deltaTime)
+	if handled and (handled.left or not parts and next(handled.moved)) then
+		parts = handled
+	end
+	-- The animations were made with other weapons: the hand goes to where this one is held.
+	local label = handled and WeaponHandling.Has(itemId) and clipName and WeaponParts.LeftHand(clipName, clipSeconds or 0)
+	steadied = ease(steadied, (label == "Support" or label == "Pump") and 1 or 0, 18, deltaTime)
 	-- While aiming, the sight is where it has to be: that is done here.
 	local animated = clipWeight * (1 - Aiming.GetAmount())
 	local hands = { Right = bareHand("Right"), Left = bareHand("Left") }
@@ -496,13 +511,15 @@ local function update(deltaTime)
 		if clipFrames.Held and animated > 0.01 then
 			inHand = inHand:Lerp(clipFrames.Held, animated)
 		end
+		inHand *= WeaponHandling.Raise(view.handling, view.held, move and 0 or Aiming.GetAmount(), deltaTime)
 		frames.Held = space * inHand
 		frames.Magazine = frames.Held
-		hands.Right = inHand * Vector3.new(0, -AIM_HAND * Aiming.GetAmount(), 0)
+		hands.Right = inHand * (handled.right or Vector3.new(0, -AIM_HAND * Aiming.GetAmount(), 0))
 		hands.Left = OUT_OF_SIGHT.Left
 		if hold.twoHands then
-			local left = leftHand(move, seconds, deltaTime)
-			hands.Left = inHand * left
+			local left = leftHand(move, seconds, handled, deltaTime)
+			local pump = label == "Pump" and parts and parts.moved.Pump or CFrame.identity
+			hands.Left = inHand * pump * left
 			if HoldPoses.IsMagazineOut(move, seconds) then
 				frames.Magazine *= CFrame.new(left - view.held:GetAttribute("Feed"))
 			end
@@ -515,8 +532,9 @@ local function update(deltaTime)
 	for side in pairs(SIDES) do
 		local upper, lower = armFrames(side, hands[side])
 		local shoulder, elbow = clipFrames[side .. "Shoulder"], clipFrames[side .. "Elbow"]
-		if shoulder and elbow and animated > 0.01 then
-			upper, lower = upper:Lerp(shoulder, animated), lower:Lerp(elbow, animated)
+		local amount = side == "Left" and animated * (1 - steadied) or animated
+		if shoulder and elbow and amount > 0.01 then
+			upper, lower = upper:Lerp(shoulder, amount), lower:Lerp(elbow, amount)
 		end
 		frames[side .. "Shoulder"], frames[side .. "Elbow"] = space * upper, space * lower
 	end
@@ -530,6 +548,10 @@ local function update(deltaTime)
 		local place = frames[piece.owner] * piece.offset
 		local name = piece.part.Name
 		if not parts then piece.grab = nil end
+		if handled and (piece.owner == "Held" or piece.owner == "Magazine") then
+			local isGone = handled.gone[name]
+			piece.part.LocalTransparencyModifier = isGone and 1 or WeaponHandling.Fade(view.held, name, Aiming.GetAmount())
+		end
 		if parts and (piece.owner == "Held" or piece.owner == "Magazine") then
 			-- What the parts of the weapon do in the animation, instead.
 			place = frames.Held * (parts.moved[name] or CFrame.identity) * piece.offset

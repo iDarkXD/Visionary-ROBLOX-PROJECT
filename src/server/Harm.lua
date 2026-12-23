@@ -4,7 +4,8 @@
 	What hurts the players, given their skills and traits (see Perks and TraitCatalog) and the
 	armor they wear: each point of it stops a little less than the one before (see ARMOR).
 
-		Harm.Hurt(character, damage) -> whether it did
+		Harm.Hurt(character, damage, direction, kind) -> whether it did
+			-- direction, kind: where it pushes them, and what it is (see HitMarks)
 ]]
 
 local Players = game:GetService("Players")
@@ -14,6 +15,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Perks = require(Shared:WaitForChild("Perks"))
 local TraitCatalog = require(Shared:WaitForChild("TraitCatalog"))
 local WeaponBuild = require(Shared:WaitForChild("WeaponBuild"))
+local HitMarks = require(script.Parent.HitMarks)
 local PlayerInventory = require(script.Parent.PlayerInventory)
 
 local Harm = {}
@@ -42,9 +44,10 @@ local function isDiving(player)
 	return player.Character:GetAttribute("Stance") == "Dive" and os.clock() - (dives[player] or 0) < DIVE_SECONDS
 end
 
-function Harm.Hurt(character, damage)
+function Harm.Hurt(character, damage, direction, kind)
 	local player, humanoid = Players:GetPlayerFromCharacter(character), character:FindFirstChildOfClass("Humanoid")
 	if not player then
+		HitMarks.Mark(character, direction, kind, damage)
 		humanoid:TakeDamage(damage)
 		return true
 	end
@@ -54,6 +57,7 @@ function Harm.Hurt(character, damage)
 		return false
 	end
 	damage *= (1 - Perks.Share(player, "Thick Skin")) * (1 - TraitCatalog.Share(player, "Resistance")) * (1 - armorShare(player))
+	HitMarks.Mark(character, direction, kind, damage)
 	local minutes = Perks.Of(player, "Last Breath")
 	if damage >= humanoid.Health and minutes > 0 and sinceSpared > minutes * 60 then
 		spared[player] = now

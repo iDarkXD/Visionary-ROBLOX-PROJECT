@@ -34,38 +34,6 @@ local FEET_IN = {
 }
 local STANCES = { "Crouch", "Slide", "Dive", "Prone" }
 
--- The zombies' way to strike, on top of their arms.
-local ZOMBIE_ATTACK = {
-	{ 0, turn(0) },
-	{ 0.4, turn(75, 0, 0) },
-	{ 0.55, turn(-45, 0, 0), Keyframes.HARD },
-	{ 0.95, turn(0) },
-}
-local ZOMBIE_ELBOW = {
-	{ 0, turn(0) },
-	{ 0.4, turn(60) },
-	{ 0.55, turn(-10), Keyframes.HARD },
-	{ 0.95, turn(0) },
-}
-
--- And the Juggernaut's: both fists from over its head.
-local JUGGERNAUT_ATTACK = {
-	{ 0, turn(0) },
-	{ 0.65, turn(150, 0, 0) },
-	{ 0.75, turn(150, 0, 0) },
-	{ 0.9, turn(20, 0, 0), Keyframes.HARD },
-	{ 1.1, turn(20, 0, 0) },
-	{ 1.7, turn(0) },
-}
-local JUGGERNAUT_ELBOW = {
-	{ 0, turn(0) },
-	{ 0.65, turn(40, 0, 0) },
-	{ 0.75, turn(46, 0, 0) },
-	{ 0.9, turn(-30, 0, 0), Keyframes.HARD },
-	{ 1.1, turn(-30, 0, 0) },
-	{ 1.7, turn(0) },
-}
-
 local function lerp(a, b, amount)
 	return a + (b - a) * amount
 end
@@ -237,21 +205,11 @@ local function poseZombieArm(body, side, now)
 		local swing = -side * math.cos(body.phase * TURN) * body.weights.move
 		local shoulder = turn(16 + math.sin(now * 1.4 + seed) * 4 + swing * lerp(16, 46, body.weights.run), side * 4, side * 16)
 		local elbow = turn(34 + swing * 10)
-		local strike = now - body.attackedAt
-		if strike < Keyframes.Length(JUGGERNAUT_ATTACK) then
-			shoulder *= Keyframes.At(JUGGERNAUT_ATTACK, strike)
-			elbow *= Keyframes.At(JUGGERNAUT_ELBOW, strike)
-		end
 		return { shoulder, elbow, CFrame.identity }
 	end
 	local pitch = (side > 0 and 78 or 62) + math.sin(now * 1.9 + seed) * 6 + math.cos(body.phase * TURN) * side * 7
 	local shoulder = turn(pitch, side * (4 + math.sin(now * 1.3 + seed) * 4), 0)
 	local elbow = turn((side > 0 and 14 or 34) + math.sin(now * 2.3 + seed) * 8)
-	local strike = now - body.attackedAt - (side > 0 and 0 or 0.06)
-	if strike < Keyframes.Length(ZOMBIE_ATTACK) then
-		shoulder *= Keyframes.At(ZOMBIE_ATTACK, strike)
-		elbow *= Keyframes.At(ZOMBIE_ELBOW, strike)
-	end
 	return { shoulder, elbow, turn(-18) }
 end
 

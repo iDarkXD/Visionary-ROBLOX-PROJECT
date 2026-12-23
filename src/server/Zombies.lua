@@ -66,7 +66,7 @@ local JUGGERNAUT_DISTANCE = NumberRange.new(70, 110)
 local JUGGERNAUT_NEWS = "A Juggernaut is out there tonight"
 local CORPSE_SECONDS = 8
 -- Where its arms are when it falls, if it was going after somebody: up to the front, as the
--- clients show them (see poseZombieArm in BodyAnimator). If not, they hang as at rest.
+-- clients show them (see poseZombieArm in BodyPoses, and ZombieAttacks). If not, they hang as at rest.
 local REACHING = {
 	{ "RightShoulder", CFrame.Angles(math.rad(78), 0, 0) },
 	{ "RightElbow", CFrame.Angles(math.rad(14), 0, 0) },
@@ -342,7 +342,7 @@ end
 
 local function hit(data, character, root)
 	local kind = data.kind
-	local isHurt = Harm.Hurt(character, kind.damage)
+	local isHurt = Harm.Hurt(character, kind.damage, flat(root.Position - data.root.Position), "Blow")
 	local player = Players:GetPlayerFromCharacter(character)
 	Fights.Join(player)
 	if isHurt and player and kind.push then

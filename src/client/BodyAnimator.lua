@@ -6,6 +6,7 @@
 		- the legs of the walks under the animations of weapons, which move the whole body (LegPoses)
 		- the chest and the head, to where it looks
 		- the hands on what it holds, if no animation holds it
+		- the attacks of the zombies (ZombieAttacks), and what it does when it is hit (HitReactions)
 	If no animation plays on it, it is all done here: the feet on the ground, the hands on what it
 	holds and the weight where it goes.
 
@@ -21,6 +22,7 @@
 		Lean        it leans out to a side: -1 to the left, 1 to the right (see Peek)
 		Attacks     of a zombie, how many times it has attacked (see Zombies)
 		Kind        of a zombie, a name of ZombieKinds
+		HitAt...    the last time that it was hit, and how (see HitMarks)
 		GoneAt      of a dead zombie, when its body disappears: it fades away before
 
 	The people of the town, with the tag "Person", are moved too (see Townsfolk).
@@ -49,13 +51,17 @@ local LegPoses = require(script.Parent:WaitForChild("LegPoses"))
 local Movement = require(script.Parent:WaitForChild("Movement"))
 local Spring = require(script.Parent:WaitForChild("Spring"))
 local WeaponParts = require(script.Parent:WaitForChild("WeaponParts"))
+local WeaponHandling = require(script.Parent:WaitForChild("Handling"):WaitForChild("WeaponHandling"))
 
 local BodyAnimator = {}
 
 local ANIMATIONS = AnimationCatalog.ANIMATIONS
 local ZOMBIE_TAG, PERSON_TAG = "Zombie", "Person"
 local RANGE = 250 -- Studs from the camera; farther bodies stay still.
+local BodyMoves = require(script.Parent:WaitForChild("Animation"):WaitForChild("BodyMoves"))
+local HitReactions = require(script.Parent:WaitForChild("Animation"):WaitForChild("HitReactions"))
 local Poses = require(script.Parent:WaitForChild("Animation"):WaitForChild("BodyPoses"))
+local ZombieAttacks = require(script.Parent:WaitForChild("Animation"):WaitForChild("ZombieAttacks"))
 local TURN = Poses.TURN
 local HIPS = Poses.HIPS
 local WAIST = Poses.WAIST
@@ -172,11 +178,12 @@ local function updateHeld(body, now, deltaTime)
 		body.motionName, body.motionSeconds = nil, nil
 		body.held, body.grip, body.heldSince = model, nil, now
 		body.leftHand, body.magazineOut = nil, nil
+		body.handling, body.takenOver, body.steady = WeaponHandling.New(), 0, 0
 	end
 	if model and not body.grip then
 		body.grip = model:FindFirstChild(HeldItem.JOINT)
 	end
-	local hold = body.grip and HoldPoses[model:GetAttribute("Hold")] or nil
+	local hold = body.grip and HoldPoses.Of(model) or nil
 	body.hold = hold or body.hold
 	ease(body.weights, "held", hold and 1 or 0, HELD_RESPONSE, deltaTime)
 	ease(body, "twist", hold and hold.twist * Poses.lerp(1, 0.4, body.weights.run) or 0, 10, deltaTime)
@@ -365,6 +372,83 @@ local function moveParts(body, motion, name, seconds)
 	local firstPerson = character == Players.LocalPlayer.Character and camera and camera:FindFirstChild("ViewModel")
 	WeaponParts.Exchange(held, pose, held.PrimaryPart and held.PrimaryPart.CFrame, hands.Left and hands.Left.Position, not firstPerson)
 	WeaponParts.Apply(held, pose, hands)
+	return pose.moved
+end
+
+-- The head goes with what they eat or drink (see SupplyUses).
+local function tiltHead(body, move, seconds)
+	if move and move.head then
+		local neck = body.joints.Neck
+		neck.Transform = Keyframes.At(move.head, seconds) * neck.Transform
+	end
+end
+
+-- What its pieces do in its own way to reload (see WeaponHandling). -> where that has the hands.
+local function handle(body, move, seconds, deltaTime)
+	local pose = WeaponHandling.Step(body.handling, body.held, move, seconds, deltaTime)
+	if move and move.wide then
+		local moved = {}
+		for name, frame in pairs(pose.moved) do
+			moved[name] = frame.Rotation + frame.Position * move.wide
+		end
+		pose.moved = moved
+		pose.left, pose.right = pose.left and pose.left * move.wide, pose.right and pose.right * move.wide
+	end
+	if pose.left or pose.right or next(pose.moved) then
+		body.isHandled = true
+		WeaponParts.Apply(body.held, pose, {})
+		for _, part in ipairs(body.held:GetDescendants()) do
+			if part:IsA("BasePart") and part ~= body.held.PrimaryPart then
+				part.LocalTransparencyModifier = pose.gone[part.Name] and 1 or 0
+			end
+		end
+	elseif body.isHandled then
+		body.isHandled = false
+		WeaponParts.Rest(body.held)
+	end
+	return pose
+end
+
+-- Over the animation that holds a weapon: the left hand goes to where this one is held, and the whole
+-- weapon to where its own way to reload it or to aim with it has it. label: what the animation has
+-- the left hand on (see WeaponParts.LeftHand).
+local function holdItsWay(body, hold, move, seconds, label, moved, deltaTime)
+	local pose = handle(body, move, seconds, deltaTime)
+	local chest = chestOf(body)
+	local grip = body.grip
+	local transform = grip.Transform
+	local place = chest * HOLDER * grip.C0 * (transform.Rotation + transform.Position / body.scale)
+	ease(body, "takenOver", pose.left and 1 or body.weights.aiming, 14, deltaTime)
+	local under = Vector3.new(0, -(hold.under or 0), 0)
+	if body.takenOver > 0.01 then
+		local goal = withinReach(chest, poseHeld(body, hold, chest, move, seconds))
+		body.heldPose = (body.heldPose or place):Lerp(goal, 1 - math.exp(-HELD_RESPONSE * deltaTime))
+		place = place:Lerp(body.heldPose, body.takenOver)
+			* WeaponHandling.Raise(body.handling, body.held, move and 0 or body.weights.aiming, deltaTime)
+		grip.Transform = grip.C0:Inverse() * HOLDER:Inverse() * chest:Inverse() * place
+		local right = Poses.reach(chest, 1, place * ((pose.right or Vector3.zero) + under))
+		for i, joint in ipairs(Body.LIMBS.RightArm.joints) do
+			local motor = body.joints[joint]
+			motor.Transform = motor.Transform:Lerp(right[i], body.takenOver)
+		end
+	else
+		body.heldPose = nil
+	end
+	local isSteady = pose.left ~= nil or label == "Support" or label == "Pump"
+	ease(body, "steady", isSteady and 1 or 0, 16, deltaTime)
+	if not hold.twoHands or body.steady < 0.01 then
+		return
+	end
+	local hand = pose.left or WeaponHandling.Support(body.held)
+	if label == "Pump" and moved and moved.Pump then
+		hand = moved.Pump * hand
+	end
+	body.leftHand = (body.leftHand or hand):Lerp(hand, pose.left and pose.sure or 1 - math.exp(-HELD_RESPONSE * deltaTime))
+	local left = Poses.reach(chest, -1, place * (body.leftHand + under))
+	for i, joint in ipairs(Body.LIMBS.LeftArm.joints) do
+		local motor = body.joints[joint]
+		motor.Transform = motor.Transform:Lerp(left[i], body.steady)
+	end
 end
 
 local function afterTracks(body, playing, hold, move, seconds, deltaTime)
@@ -373,6 +457,7 @@ local function afterTracks(body, playing, hold, move, seconds, deltaTime)
 	end
 	local walks, weapon, holding = {}, 0, false
 	local motion, motionName, motionSeconds
+	local label, strongest = nil, 0
 	for _, track in ipairs(playing) do
 		local name = BodyTracks.NameOf(track)
 		local info = name and ANIMATIONS[name]
@@ -380,6 +465,9 @@ local function afterTracks(body, playing, hold, move, seconds, deltaTime)
 		if info and weight > 0.01 then
 			if info.held and weight > 0.5 then
 				holding = true
+			end
+			if info.held and weight > 0.5 and track.Priority.Value > strongest then
+				label, strongest = WeaponParts.LeftHand(name, track.TimePosition / info.rate), track.Priority.Value
 			end
 			local parts = weight > 0.5 and track.Priority == Enum.AnimationPriority.Action2 and WeaponParts.Of(name)
 			if parts then
@@ -413,23 +501,38 @@ local function afterTracks(body, playing, hold, move, seconds, deltaTime)
 		return
 	end
 	showMagazine(body, nil, 0)
-	moveParts(body, motion, motionName, motionSeconds)
-	if holding or not hold then
+	local moved = moveParts(body, motion, motionName, motionSeconds)
+	if holding and hold and WeaponHandling.Has(body.held:GetAttribute("ItemId")) then
+		holdItsWay(body, hold, move, seconds, label, moved, deltaTime)
+		return
+	elseif holding or not hold then
 		body.heldPose = nil
 		return
 	end
 	-- Nothing holds it: the hands go to it, as when there are no animations.
+	tiltHead(body, move, seconds)
 	local chest = chestOf(body)
+	local pose = handle(body, move, seconds, deltaTime)
 	local goal = withinReach(chest, poseHeld(body, hold, chest, move, seconds))
 	local amount = 1 - math.exp(-HELD_RESPONSE * deltaTime)
 	body.heldPose = (body.heldPose or goal):Lerp(goal, move and not move.soft and 1 or amount)
 	body.grip.Transform = body.grip.C0:Inverse() * HOLDER:Inverse() * chest:Inverse() * body.heldPose
 	local under = Vector3.new(0, -(hold.under or 0), 0)
-	applyLimb(body, "RightArm", Poses.reach(chest, 1, body.heldPose * under))
+	applyLimb(body, "RightArm", Poses.reach(chest, 1, body.heldPose * ((pose.right or Vector3.zero) + under)))
 	if hold.twoHands then
-		local leftHand = HoldPoses.LeftHand(body.held, move, seconds)
-		body.leftHand = (body.leftHand or leftHand):Lerp(leftHand, amount)
+		local leftHand = pose.left or HoldPoses.LeftHand(body.held, move, seconds)
+		body.leftHand = (body.leftHand or leftHand):Lerp(leftHand, pose.left and pose.sure or amount)
 		applyLimb(body, "LeftArm", Poses.reach(chest, -1, body.heldPose * (body.leftHand + under)))
+	end
+end
+
+-- What a zombie does to attack, over the rest (see ZombieAttacks).
+local function strike(body, now)
+	local move, seconds = body.strike, now - body.attackedAt
+	if move and seconds < BodyMoves.Length(move) then
+		BodyMoves.Apply(body, move, seconds)
+	else
+		body.strike = nil
 	end
 end
 
@@ -459,6 +562,8 @@ local function animate(body, now, deltaTime)
 		local playing = animator:GetPlayingAnimationTracks()
 		if #playing > 0 then
 			afterTracks(body, playing, hold, move, seconds, deltaTime)
+			strike(body, now)
+			HitReactions.Apply(body.reaction, body, deltaTime)
 			return
 		end
 	end
@@ -473,22 +578,28 @@ local function animate(body, now, deltaTime)
 	if body.zombie then
 		applyLimb(body, "RightArm", Poses.poseZombieArm(body, 1, now))
 		applyLimb(body, "LeftArm", Poses.poseZombieArm(body, -1, now))
+		strike(body, now)
+		HitReactions.Apply(body.reaction, body, deltaTime)
 		return
 	end
 	local right, left = Poses.poseFreeArm(body, chest, 1, now), Poses.poseFreeArm(body, chest, -1, now)
+	local rightHand = Vector3.zero
 	if hold then
+		tiltHead(body, move, seconds)
+		local pose = handle(body, move, seconds, deltaTime)
+		rightHand = pose.right or rightHand
 		local goal = withinReach(chest, poseHeld(body, hold, chest, move, seconds))
 		local amount = 1 - math.exp(-HELD_RESPONSE * deltaTime)
 		body.heldPose = (body.heldPose or goal):Lerp(goal, move and not move.soft and 1 or amount)
 		body.grip.Transform = body.grip.C0:Inverse() * HOLDER:Inverse() * chest:Inverse() * body.heldPose
-		local leftHand = HoldPoses.LeftHand(body.held, move, seconds)
-		body.leftHand = (body.leftHand or leftHand):Lerp(leftHand, amount)
+		local leftHand = pose.left or HoldPoses.LeftHand(body.held, move, seconds)
+		body.leftHand = (body.leftHand or leftHand):Lerp(leftHand, pose.left and pose.sure or amount)
 		showMagazine(body, move, seconds)
 	end
 	local held = body.weights.held
 	if held > 0.01 and body.heldPose then
 		local under = Vector3.new(0, -(body.hold.under or 0), 0)
-		Poses.blend(right, Poses.reach(chest, 1, body.heldPose * under), held)
+		Poses.blend(right, Poses.reach(chest, 1, body.heldPose * (rightHand + under)), held)
 		if body.hold.twoHands and body.leftHand then
 			Poses.blend(left, Poses.reach(chest, -1, body.heldPose * (body.leftHand + under)), held)
 		end
@@ -497,6 +608,7 @@ local function animate(body, now, deltaTime)
 	end
 	applyLimb(body, "RightArm", right)
 	applyLimb(body, "LeftArm", left)
+	HitReactions.Apply(body.reaction, body, deltaTime)
 end
 
 ------------------------------------------------------------------------------- Whose bodies
@@ -566,6 +678,7 @@ local function add(character, isZombie)
 		landing = Spring.New(0, 130, 15),
 		kick = Spring.New(0, 260, 22),
 		flinch = Spring.New(Vector3.zero, 160, 13),
+		reaction = HitReactions.New(),
 	}
 	bodies[character] = body
 	humanoid.Died:Once(function()
@@ -576,13 +689,18 @@ local function add(character, isZombie)
 
 	local health = humanoid.Health
 	humanoid.HealthChanged:Connect(function(newHealth)
-		if newHealth < health then
+		if newHealth < health and not BodyChoices.IsHit(body) then
 			body.flinch.speed += Vector3.new(-160, 0, (math.random() - 0.5) * 260)
 		end
 		health = newHealth
 	end)
+	character:GetAttributeChangedSignal("HitAt"):Connect(function()
+		body.hitAt = os.clock()
+		HitReactions.Hit(body.reaction, body)
+	end)
 	character:GetAttributeChangedSignal("Attacks"):Connect(function()
 		body.attackedAt = os.clock()
+		body.strike = isZombie and ZombieAttacks.Pick(body) or nil
 	end)
 	if isZombie then
 		character:GetAttributeChangedSignal("GoneAt"):Connect(function()
