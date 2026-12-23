@@ -2,13 +2,17 @@
 local Layout = require(script.Parent.EquipmentLayout)
 local PackMounts = {}
 local pockets = { AssaultPack = "PackSidePocketR", MulePack = "MuleSidePocketR" }
+local EDGE_HEIGHT = 0.1
 local heavy = { Lmg = true, AntiMateriel = true, Launcher = true }
 local sides = { Pack1 = -1, Pack2 = 1 }
 local webbing = Color3.fromRGB(45, 47, 42)
 local buckle = Color3.fromRGB(29, 31, 32)
 
--- Capture the fitted pocket before the pack is welded to a moving character.
+-- Capture the fitted pocket before the pack is welded to a moving character. Its attribute Edges is how far
+-- it goes to each side (X: left, Y: right) at the height where blades are strapped to it (see Sheaths).
 function PackMounts.Anchor(pack, id)
+	local low, high = Layout.VisibleBounds(pack, EDGE_HEIGHT)
+	pack:SetAttribute("Edges", low and Vector2.new(low.X, high.X))
 	local name = pockets[id]
 	local pocket = name and pack:FindFirstChild(name, true)
 	if not pocket or not pocket:IsA("BasePart") then return nil end
@@ -45,6 +49,11 @@ local function band(model, anchor, side, y, low, high)
 	trim(model, "Clasp", CFrame.new(base), Vector3.new(0.075, 0.15, 0.18), buckle)
 	trim(model, "Tab", CFrame.new(base + Vector3.new(side * 0.04, 0, 0)),
 		Vector3.new(0.02, 0.075, 0.095), Color3.fromRGB(99, 101, 91))
+end
+
+-- Whether the guns of that class go on the side of the pack.
+function PackMounts.IsHeavy(class)
+	return heavy[class] == true
 end
 
 function PackMounts.Place(model, slot, anchor, class)

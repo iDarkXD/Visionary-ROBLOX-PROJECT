@@ -12,7 +12,11 @@ local PlayerInventory = require(script.Parent.PlayerInventory)
 
 local Settings = {}
 
-local TYPES = { LowGraphics = "boolean", LookSensitivity = "number", AimSensitivity = "number" } -- What can be chosen...
+-- What can be chosen...
+local TYPES = {
+	LowGraphics = "boolean", SwordOnPack = "boolean",
+	LookSensitivity = "number", AimSensitivity = "number",
+}
 local LEAST, MOST = 0.1, 3 -- ...and, of numbers, between what (see Sensitivity, on the client).
 
 local function isValid(name, value)
