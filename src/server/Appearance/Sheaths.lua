@@ -51,6 +51,7 @@ local SITES = {
 local PACK_HEIGHT = 0.1
 -- How much further out a belt on the pants goes than the places at the sides (X) and in front (Z).
 local BELT_ROOM = Vector3.new(0.14, 0, 0.07)
+local SHEATH_ROOM = 0.2 -- And the sheath for a knife that the clothes may have on the left hip.
 local CLOTHES = { "Pants", "Vest", "Shirt" } -- What can have a sheath of its own.
 
 local function frameOf(inward, up)
@@ -71,21 +72,20 @@ local function goesOnPack(player, data, list)
 	return data.body.mount == "Back" or player:GetAttribute("SwordOnPack") == true
 end
 
--- Whether what they wear has a sheath for that weapon (an upgrade with the attributes Stows and Fits):
--- the clothes hold it then.
-local function clothesHold(list, itemId)
+-- What the sheath that the clothes have on the left hip is for: a `hold` of the weapons. nil without one.
+-- It is an upgrade with the attributes Stows and Fits.
+local function clothesFit(list)
 	local folder = ReplicatedStorage:FindFirstChild("GearUpgrades")
 	for _, kind in ipairs(folder and CLOTHES or {}) do
 		local build = list[kind] and list[kind].build
 		for _, name in pairs(build and build.parts or {}) do
 			local upgrade = folder:FindFirstChild(name)
-			if upgrade and upgrade:GetAttribute("Stows") == "Hip"
-				and upgrade:GetAttribute("Fits") == ItemCatalog.ITEMS[itemId].hold then
-				return true
+			if upgrade and upgrade:GetAttribute("Stows") == "Hip" then
+				return upgrade:GetAttribute("Fits")
 			end
 		end
 	end
-	return false
+	return nil
 end
 
 -- How much further out it goes over the hem of the shirt, if its model says so.
@@ -96,7 +96,8 @@ local function hemOf(list)
 end
 
 -- The place on the hip or the belt, clear of the shirt and of what the pants have there: over their
--- belt, and on the hip if the left of the belt is taken by a pouch, maybe one of the belt itself.
+-- belt and their sheath, and on the hip if the left of the belt is taken by a pouch, maybe one of the
+-- belt itself.
 local function waistSite(mount, list)
 	local folder = ReplicatedStorage:FindFirstChild("GearUpgrades")
 	local build = list.Pants and list.Pants.build
@@ -106,16 +107,25 @@ local function waistSite(mount, list)
 	for _, part in ipairs(belt and belt:GetDescendants() or {}) do
 		isTaken = isTaken or part:GetAttribute("HideWith") == "PouchLeft"
 	end
-	local site = table.clone(SITES[mount == "Belt" and isTaken and "Hip" or mount])
-	site.at -= site.inward * (hemOf(list) + (belt and site.inward:Dot(BELT_ROOM) or 0))
+	mount = mount == "Belt" and isTaken and "Hip" or mount
+	local site = table.clone(SITES[mount])
+	local room = hemOf(list) + (belt and site.inward:Dot(BELT_ROOM) or 0)
+	if mount == "Hip" and clothesFit(list) then
+		room += SHEATH_ROOM
+	end
+	site.at -= site.inward * room
 	return site
 end
 
 function Sheaths.Take(player, list)
 	local entry = PlayerInventory.GetHotbar(player, MELEE_SLOT)
 	local data = entry and SheathData[entry.id]
-	if not data or (data.body.mount == "Hip" and clothesHold(list, entry.id)) then
+	if not data then
 		return
+	end
+	local isKnife = data.body.mount == "Hip" and not data.body.curved
+	if isKnife and clothesFit(list) == ItemCatalog.ITEMS[entry.id].hold then
+		return -- The clothes hold it.
 	end
 	local onPack = goesOnPack(player, data, list)
 	local sheath = onPack and data.pack or data.body

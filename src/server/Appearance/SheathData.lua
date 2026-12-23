@@ -11,6 +11,7 @@
 		up        of the model: what looks up
 		anchor    of the model, in studs: what goes in that place of the body
 		folded    the weapon is not seen in it as it is in the hands: the sheath has it, folded
+		curved    it does not fit in the sheath for a knife that the clothes may have
 ]]
 
 return {
@@ -21,7 +22,7 @@ return {
 		body = { model = "SurvivalKnifeSheath", mount = "Hip", inward = Vector3.new(0, 0, -1), up = Vector3.new(-0.7071, 0.7071, 0), anchor = Vector3.new(0, 0, 0) },
 	},
 	Karambit = {
-		body = { model = "KarambitSheath", mount = "Hip", inward = Vector3.new(0, 0, -1), up = Vector3.new(-0.7071, 0.7071, 0), anchor = Vector3.new(0, 0, 0) },
+		body = { model = "KarambitSheath", mount = "Hip", inward = Vector3.new(0, 0, -1), up = Vector3.new(-0.7071, 0.7071, 0), anchor = Vector3.new(0, 0, 0), curved = true },
 	},
 	Dagger = {
 		body = { model = "DaggerSheath", mount = "Hip", inward = Vector3.new(0, 0, -1), up = Vector3.new(-0.7071, 0.7071, 0), anchor = Vector3.new(0, 0, 0) },
