@@ -15,7 +15,7 @@
 		mounts       the ones it brings, as those of WeaponData
 		reticle      what is seen in it, for sights (see Kit.ReticleData); reticleRadius, of the glass
 		             where it always is, for red dots; scopeReticle, the one of the scope of a sight
-		             that has both
+		             that has both; tube, if its glass is at the end of a tube that starts at `sight`
 		And what each kind has: zoom, capacity, raise, cant...
 ]]
 
@@ -675,6 +675,7 @@ return {
 		length = 0.39,
 		reticle = "TripleDot",
 		reticleRadius = 0.1007,
+		tube = true,
 		points = { lens = v(0.351, 0.2275, 0), sight = v(-0.403, 0.2275, 0) },
 	},
 	LowGasBlock = {
@@ -760,6 +761,7 @@ return {
 		length = 0.286,
 		reticle = "DotTicks",
 		reticleRadius = 0.1072,
+		tube = true,
 		points = { lens = v(0.091, 0.221, 0), sight = v(-0.195, 0.221, 0) },
 	},
 	MuzzleBrake = {
@@ -847,6 +849,7 @@ return {
 		length = 0.221,
 		reticle = "BigDot",
 		reticleRadius = 0.0689,
+		tube = true,
 		points = { lens = v(0.078, 0.234, 0), sight = v(-0.143, 0.234, 0) },
 	},
 	PistolLight = {
@@ -881,6 +884,7 @@ return {
 		length = 0.299,
 		reticle = "Tee",
 		reticleRadius = 0.0845,
+		tube = true,
 		points = { lens = v(0.143, 0.221, 0), sight = v(-0.286, 0.221, 0) },
 	},
 	Prism4x = {
@@ -922,6 +926,7 @@ return {
 		length = 0.286,
 		reticle = "Dot",
 		reticleRadius = 0.0897,
+		tube = true,
 		points = { lens = v(0.1235, 0.234, 0), sight = v(-0.156, 0.234, 0) },
 	},
 	RetroCarryScope = {

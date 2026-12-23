@@ -194,8 +194,9 @@ end
 		places = { [slot] = CFrame from the weapon's origin, of the accessory's },
 		hidden = { [name of a piece of the weapon] = true },  -- Others take their place.
 		points = { grip, support, muzzle, feed, sight },      -- As in WeaponData, with what it has.
-		window = { at, radius },                              -- The glass of its sight, if one aims
+		window = { at, radius, depth },                              -- The glass of its sight, if one aims
 		                                                      -- through it with both eyes (red dots).
+		                                                      -- depth: of the tube behind it.
 		missing = { [slot] = true },                          -- What there was no room for.
 	}
 ]]
@@ -289,7 +290,8 @@ function WeaponBuild.Layout(itemId, build)
 		points.sight = (layout.places.Optic * CFrame.new(opticData.points.sight)).Position
 	end
 	if opticData and opticData.reticleRadius and not opticData.scopeReticle then
-		layout.window = { at = (layout.places.Optic * CFrame.new(opticData.points.lens)).Position, radius = opticData.reticleRadius }
+		layout.window = { at = (layout.places.Optic * CFrame.new(opticData.points.lens)).Position, radius = opticData.reticleRadius,
+			depth = opticData.tube and opticData.points.lens.X - opticData.points.sight.X or 0 }
 	end
 	local under = layout.places.Underbarrel and accessoryOf(parts.Underbarrel)
 	if under and under.kind == "Grip" then

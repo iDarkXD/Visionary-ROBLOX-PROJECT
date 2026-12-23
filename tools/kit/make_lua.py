@@ -112,7 +112,7 @@ ACCESSORY_FIELDS = [
     ("ExtraShells", "extraShells"), ("Vision", "vision"), ("Mode", "mode"), ("Ammo", "ammo"), ("Pair", "pair"),
     ("Cant", "cant"), ("Raise", "raise"), ("ShiftBack", "shiftBack"), ("Blank", "blank"), ("Tracer", "tracer"),
     ("LaserColor", "laserColor"), ("Reticle", "reticle"), ("ReticleRadius", "reticleRadius"),
-    ("ScopeReticle", "scopeReticle"),
+    ("ScopeReticle", "scopeReticle"), ("Tube", "tube"),
 ]
 
 
@@ -173,7 +173,7 @@ ACCESSORY_ABOUT = """	How each model of ReplicatedStorage.WeaponAccessories goes
 		mounts       the ones it brings, as those of WeaponData
 		reticle      what is seen in it, for sights (see Kit.ReticleData); reticleRadius, of the glass
 		             where it always is, for red dots; scopeReticle, the one of the scope of a sight
-		             that has both
+		             that has both; tube, if its glass is at the end of a tube that starts at `sight`
 		And what each kind has: zoom, capacity, raise, cant..."""
 
 

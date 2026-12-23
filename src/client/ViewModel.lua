@@ -53,6 +53,7 @@ local AT_WALL = CFrame.new(0.05, -0.12, 0.45) * CFrame.Angles(math.rad(18), math
 local SWAY, MAX_SWAY = 0.022, 0.09 -- How much it is left behind when turning.
 local AIM_HAND = 0.2 -- How much lower the right hand is while aiming, so that it does not cover the sight.
 local WINDOW_SHARE = 0.34 -- Of the height of the screen: the glass of a red dot while aiming through it.
+local TUBE_LENGTHS = 3 -- ...but no nearer than this times the length of its tube: from too near, only its walls are seen.
 local NEAREST_SIGHT = 0.12 -- No part of the sight gets nearer to the eye than about this.
 local AIM_STEADY = 0.8 -- Share of all that movement that goes away while aiming.
 local RESPONSE = 28 -- How fast it goes from one position to another.
@@ -417,7 +418,7 @@ local function heldFrame(hold, move, seconds, deltaTime)
 			if window then
 				-- As near as it takes for the glass to be that big, so that its frame hides little.
 				local half = math.tan(math.rad(workspace.CurrentCamera.FieldOfView) / 2)
-				local wanted = view.held:GetAttribute("WindowRadius") / (half * WINDOW_SHARE)
+				local wanted = math.max(view.held:GetAttribute("WindowRadius") / (half * WINDOW_SHARE), view.held:GetAttribute("WindowDepth") * TUBE_LENGTHS)
 				local nearest = sight.Z - window.Z + NEAREST_SIGHT
 				middle, distance = window, math.clamp(wanted, nearest, math.max(nearest, hold.sightAt))
 			end

@@ -14,7 +14,8 @@
 		Look               what it has on it (see WeaponBuild.LookKey)
 		Hold               how it is held: a name of HoldPoses, on the client
 		Support, Muzzle, Feed, Sight    points of it, seen from the handle (see `weapon` in ItemCatalog)
-		Window, WindowRadius    the middle of the glass of its red dot, if it has one, and how big it is
+		Window, WindowRadius, WindowDepth    the middle of the glass of its red dot, if it has one, how
+		                   big it is and how long the tube behind it
 		Scale, Grip        times its model was made bigger, and where the hand holds it in the model
 		                   (at that size): to move its parts (see WeaponParts, on the client)
 
@@ -84,6 +85,7 @@ function HeldItem.New(itemId, build)
 	if window then
 		held:SetAttribute("Window", AIM * (window.at * scale - grip))
 		held:SetAttribute("WindowRadius", window.radius * scale)
+		held:SetAttribute("WindowDepth", window.depth * scale)
 	end
 
 	local handle = Instance.new("Part")
