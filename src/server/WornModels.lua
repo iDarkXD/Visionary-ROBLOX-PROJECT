@@ -64,12 +64,25 @@ function WornModels.Wear(itemId, withVest, build, fit, rear, color)
 	return nil
 end
 
+-- How much further out what is on the hips has to go, to be over the hem of the shirt.
+local function hemOf(worn)
+	local hem = 0
+	for _, model in ipairs(worn) do
+		hem = math.max(hem, model:GetAttribute("Hip") or 0)
+	end
+	return hem
+end
+
 -- worn: the models of what is worn. If any has a holster or a sheath for that weapon, it goes in the first.
 function WornModels.Stow(itemId, placeName, build, rear, anchor, worn)
 	local item = ItemCatalog.ITEMS[itemId]
 	local holder = worn and item and GearDress.StowIn(worn, placeName, item.hold)
 	local place = holder or EquipmentLayout.Places[placeName]
-	local model = fromItemModel(itemId, WEAPON_SCALE * (item and item.scale or 1), place.limb, place.at, build)
+	local at = place.at
+	if place.out and worn then
+		at += place.out * hemOf(worn)
+	end
+	local model = fromItemModel(itemId, WEAPON_SCALE * (item and item.scale or 1), place.limb, at, build)
 	if model and not holder and place.limb == "UpperTorso"
 		and not PackMounts.Place(model, placeName, anchor, item and item.class) then
 		EquipmentLayout.CenterOnBack(model, rear)

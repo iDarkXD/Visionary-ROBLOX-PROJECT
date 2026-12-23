@@ -87,22 +87,46 @@ assert(math.abs(cape.Position.Z - 0.65) < 1e-4)
 dress.Fit(coat, { bulk = 0.1, tuck = 1, over = 0, bib = true, belt = 0, hip = 0, back = 0.7 })
 assert(math.abs(cape.Position.Z - 0.82) < 1e-4)
 
--- A pistol goes in the holster of the pants, which moves out with a loose shirt; nothing else does.
-local pants, holster, shell = Instance.new("Model"), Instance.new("Model"), Instance.new("Part")
-shell.CFrame = CFrame.new(1.13, -1.22, 0)
-shell.Parent = holster
-for key, value in pairs({ Mount = "Holster", Stows = "Thigh", Fits = "Pistol", Carry = Vector3.new(0, 0, -0.14),
-	MountFrame = CFrame.fromMatrix(Vector3.new(1.13, -1.22, 0), Vector3.zAxis, Vector3.yAxis), MountLimb = "RightUpperLeg" }) do
-	holster:SetAttribute(key, value)
+-- A pistol goes in the holster of the pants, which moves out with a loose shirt; nothing else does. A knife,
+-- in a sheath that hangs from the hips though its mount is on the thigh.
+local pants = Instance.new("Model")
+local function newHolder(attributes, at, limb)
+	local holder, shell = Instance.new("Model"), Instance.new("Part")
+	shell.CFrame = CFrame.new(at.Position)
+	shell:SetAttribute("Limb", limb)
+	shell.Parent = holder
+	for key, value in pairs(attributes) do
+		holder:SetAttribute(key, value)
+	end
+	holder:SetAttribute("MountFrame", at)
+	holder.Parent = pants
+	return shell
 end
-holster.Parent = pants
+local shell = newHolder({ Mount = "Holster", Stows = "RightHip", Fits = "Pistol", Carry = Vector3.new(0, 0, -0.14), Turn = 15, MountLimb = "LowerTorso" },
+	CFrame.fromMatrix(Vector3.new(1.13, -0.84, 0.28), Vector3.zAxis, Vector3.yAxis))
+local sheath = newHolder({ Mount = "LeftLeg", Stows = "Hip", Fits = "Knife", Carry = Vector3.new(0.54, 0.25, -0.09), Turn = -45, MountLimb = "LeftUpperLeg" },
+	CFrame.fromMatrix(Vector3.new(-1.13, -1.22, 0), -Vector3.zAxis, Vector3.yAxis), "LowerTorso")
 pants:SetAttribute("Slot", "Pants")
 dress.Fit(pants, { bulk = 0, tuck = 0.9, over = 0, bib = true, belt = 0.05, hip = 0.03 })
-assert((shell.Position - Vector3.new(1.16, -1.22, 0)).Magnitude < 1e-4)
-local stow = dress.StowIn({ Instance.new("Model"), pants }, "Thigh", "Pistol")
-assert(stow.limb == "RightUpperLeg" and (stow.at.Position - Vector3.new(1.3, -1.22, 0)).Magnitude < 1e-4)
-assert(stow.at.XVector.Y < -0.99 and stow.at.YVector.Z < -0.99) -- Muzzle down, sights to the front.
-assert(not dress.StowIn({ pants }, "Thigh", "Rifle") and not dress.StowIn({ pants }, "Hip", "Knife"))
+assert((shell.Position - Vector3.new(1.16, -0.84, 0.28)).Magnitude < 1e-4)
+assert((sheath.Position - Vector3.new(-1.16, -1.22, 0)).Magnitude < 1e-4)
+local stow = dress.StowIn({ Instance.new("Model"), pants }, "RightHip", "Pistol")
+assert(stow.limb == "LowerTorso" and (stow.at.Position - Vector3.new(1.3, -0.84, 0.28)).Magnitude < 1e-4)
+-- Muzzle down and somewhat back, sights to the front: the grip is up and behind, at hand.
+assert((stow.at.XVector - Vector3.new(0, -0.9659, 0.2588)).Magnitude < 1e-3 and (stow.at.YVector - Vector3.new(0, -0.2588, -0.9659)).Magnitude < 1e-3)
+local knife = dress.StowIn({ pants }, "Hip", "Knife")
+assert(knife.limb == "LowerTorso" and (knife.at.Position - Vector3.new(-1.25, -0.97, -0.54)).Magnitude < 1e-4)
+assert((knife.at.XVector - Vector3.new(0, -0.7071, 0.7071)).Magnitude < 1e-3) -- With its handle to the front.
+assert(not dress.StowIn({ pants }, "RightHip", "Rifle") and not dress.StowIn({ pants }, "Hip", "Machete"))
+
+-- Without a holster or a sheath, they hang at the same height and lean the same way.
+local layout = require(server.Appearance.EquipmentLayout)
+for place, held in pairs({ RightHip = stow, Hip = knife }) do
+	local bare = layout.Places[place]
+	assert(bare.limb == held.limb and bare.at.XVector:Dot(held.at.XVector) > 0.999 and bare.at.YVector:Dot(held.at.YVector) > 0.999)
+	assert(math.abs(bare.at.Position.Y - held.at.Position.Y) < 0.05 and math.abs(bare.at.Position.Z - held.at.Position.Z) < 0.05)
+	assert(bare.out:Dot(held.at.Position) > 1)
+end
 
 -- Upgrades around an arm grow from the middle of it, and a harness from that of the body. A harness is
 -- not seen under a vest. What is over several things moves with each.
@@ -129,8 +153,8 @@ local function newUpgrade(name, attributes, x, limb)
 end
 local made = {
 	newUpgrade("TestPads", {}, 2, "RightUpperArm"),
-	newUpgrade("TestHarness", { UnderVest = true, Stows = "Thigh", Fits = "Pistol", Carry = Vector3.new(-0.5, 0, 0), Turn = 90 }, 0.5),
-	newUpgrade("TestHarness_TestShirt", { UnderVest = true, Stows = "Thigh", Fits = "Pistol", Carry = Vector3.new(-0.5, 0, 0), Turn = 90 }, 0.6),
+	newUpgrade("TestHarness", { UnderVest = true, Stows = "RightHip", Fits = "Pistol", Carry = Vector3.new(-0.5, 0, 0), Turn = 90 }, 0.5),
+	newUpgrade("TestHarness_TestShirt", { UnderVest = true, Stows = "RightHip", Fits = "Pistol", Carry = Vector3.new(-0.5, 0, 0), Turn = 90 }, 0.6),
 }
 local function newShirt(name, vest)
 	local shirt, anchor = Instance.new("Model"), Instance.new("Part")
@@ -158,7 +182,7 @@ assert((pad.Position - Vector3.new(2.1, 0, -0.11)).Magnitude < 1e-4 and (pad.Siz
 assert(pad:GetAttribute("Limb") == "RightUpperArm" and harness:GetAttribute("Limb") == "UpperTorso")
 assert((harness.Position - Vector3.new(0.55, 0.3, -0.32)).Magnitude < 1e-4)
 assert(math.abs(newShirt("TestShirt", false).Harness:FindFirstChildOfClass("Part").Position.X - 0.66) < 1e-4) -- Its own shape.
-stow = dress.StowIn({ shirt }, "Thigh", "Pistol")
+stow = dress.StowIn({ shirt }, "RightHip", "Pistol")
 assert(stow.limb == "UpperTorso" and (stow.at.Position - Vector3.new(-0.55, 0.3, -0.2)).Magnitude < 1e-4)
 assert(stow.at.XVector.X > 0.99) -- Muzzle down, and leaning a quarter turn.
 local covered = newShirt("Other", true)

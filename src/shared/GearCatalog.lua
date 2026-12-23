@@ -370,12 +370,13 @@ local UPGRADES = {
 	StrapPouch = { "Strap Pouch", "Common", 90, VEST, STRAPS, { pockets = 1 } },
 	StrapRadio = { "Shoulder Radio", "Rare", 320, VEST, STRAPS },
 	BlackOpsMagPouch = { "Black Ops Magazine Pouch", "Legendary", 340, VEST, { "Front" }, { pockets = 5 } },
-	-- On the belt and the thighs. What is in the Secondary slot goes in the holster, and a knife in the sheath.
+	-- On the belt, on the right hip and on the left thigh. What is in the Secondary slot goes in the holster, and
+	-- a knife in the sheath, which hangs from the left hip.
 	BattleBelt = { "Battle Belt", "Uncommon", 500, PANTS, { "Belt" }, { pockets = 1 } },
 	BlackOpsBelt = { "Black Ops Belt", "Legendary", 450, PANTS, { "Belt" }, { armor = 2, pockets = 2 } },
 	HolsterLeather = { "Leather Holster", "Common", 220, PANTS, { "Holster" } },
 	HolsterBelt = { "Hard Belt Holster", "Uncommon", 180, PANTS, { "Holster" } },
-	HolsterThigh = { "Thigh Holster", "Rare", 320, PANTS, { "Holster" } },
+	HolsterThigh = { "Tactical Holster", "Rare", 320, PANTS, { "Holster" } },
 	BlackOpsHolster = { "Black Ops Holster", "Legendary", 280, PANTS, { "Holster" } },
 	KnifeSheath = { "Knife Sheath", "Common", 140, PANTS, { "LeftLeg" } },
 	ThighRig = { "Thigh Rig", "Uncommon", 380, PANTS, { "LeftLeg" }, { pockets = 3 } },

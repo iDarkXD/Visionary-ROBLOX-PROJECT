@@ -24,8 +24,8 @@ local MODEL_NAME = "Worn"
 -- What is seen where nothing is worn: the body under it is bare. Only a look, not items.
 local DEFAULTS = { Shirt = "MinimalTee", Pants = "MinimalTrousers", Boots = "Sneakers" }
 -- Where the weapons of each slot of the hotbar go. With a backpack on, across its back.
-local STOWED = { "Back1", "Back2", "Thigh", "Hip" }
-local STOWED_WITH_PACK = { "Pack1", "Pack2", "Thigh", "Hip" }
+local STOWED = { "Back1", "Back2", "RightHip", "Hip" }
+local STOWED_WITH_PACK = { "Pack1", "Pack2", "RightHip", "Hip" }
 -- What may have a holster or a sheath on it for those of the last two. The first that has one, holds it.
 local HOLDERS = { "Pants", "Vest", "Shirt" }
 
@@ -66,7 +66,7 @@ local function listOf(player)
 		local entry = PlayerInventory.GetHotbar(player, slot)
 		if entry and slot ~= player:GetAttribute("HeldSlot") then
 			list[place] = { id = entry.id, place = place, build = entry.build, look = WeaponBuild.LookKey(entry) }
-			if place == "Thigh" or place == "Hip" then
+			if place == "RightHip" or place == "Hip" then
 				for _, kind in ipairs(HOLDERS) do
 					local thing = list[kind]
 					list[place].look ..= "|" .. (thing and thing.id .. thing.look or "")

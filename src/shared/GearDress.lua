@@ -38,7 +38,8 @@
 		               Carry, Turn      where in it the origin of that weapon goes, and how many degrees
 		                                it leans
 		of a part of an upgrade: Limb   the one it goes with, if it is not that of the mount: an upgrade
-		                                for both arms has parts on each
+		                                for both arms has parts on each, and the sheath of a knife hangs
+		                                from the belt, though it takes the place of what is on the thigh
 	Models without them are left as they are.
 
 	An upgrade may have another model for some gear, named <upgrade>_<gear>: the cover of each helmet.
@@ -254,10 +255,11 @@ end
 -- What is on the belt or the thighs goes over the hem of the shirt: a belt grows around it, and the
 -- rest moves out, away from its mount.
 local function clearHem(upgrade, fit, done)
-	local at, limb = upgrade:GetAttribute("MountFrame"), upgrade:GetAttribute("MountLimb")
+	local at = upgrade:GetAttribute("MountFrame")
 	local isBelt = upgrade:GetAttribute("Mount") == "Belt"
+	local isAside = math.abs(at.LookVector.X) > 0.5 -- At one side of the body, and not in front or behind.
 	local wider = Vector3.new(1 + fit.belt / BELT_WIDTH, 1, 1 + fit.belt / BELT_DEPTH)
-	local out = at.LookVector * (limb == "LowerTorso" and fit.belt or fit.hip)
+	local out = at.LookVector * (isAside and fit.hip or fit.belt)
 	for _, part in ipairs(upgrade:GetDescendants()) do
 		if part:IsA("BasePart") then
 			if isBelt then
@@ -275,7 +277,7 @@ end
 -- tuck: how many times as wide and deep the waist of the pants can be to stay under it.
 -- over: how many times as deep the bib of some overalls has to be to go over a thin shirt, which is
 -- then tucked in; 0 without them. bib: false when it is not seen, under a vest or a long coat.
--- belt, hip: how many studs further out a belt, and what is on the thighs, have to go.
+-- belt, hip: how many studs further out a belt, and what is on the sides of the hips, have to go.
 -- back: how far back the vest goes, for what goes over it. cape: how far back that goes, or 0.
 -- vest: whether one is worn: what goes over the shirt is not seen under it.
 function GearDress.Fit(model, fit)
@@ -328,9 +330,10 @@ function GearDress.StowIn(models, place, hold)
 			if at and upgrade:GetAttribute("Stows") == place and upgrade:GetAttribute("Fits") == hold then
 				local carry = at:VectorToWorldSpace(upgrade:GetAttribute("Carry") or Vector3.zero)
 				local lean = CFrame.Angles(0, 0, math.rad(upgrade:GetAttribute("Turn") or 0))
+				local part = upgrade:FindFirstChildWhichIsA("BasePart", true)
 				return {
 					at = (at + carry * (upgrade:GetAttribute("MountRoom") or Vector3.one)) * lean * MUZZLE_DOWN,
-					limb = upgrade:GetAttribute("MountLimb"),
+					limb = part and part:GetAttribute("Limb") or upgrade:GetAttribute("MountLimb"),
 				}
 			end
 		end

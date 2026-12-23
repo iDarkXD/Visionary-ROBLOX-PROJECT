@@ -20,8 +20,11 @@ local right = { limb = "UpperTorso", at = turn(0, 0, 50) }
 EquipmentLayout.Places = {
 	Back1 = left, Back2 = right,
 	Pack1 = left, Pack2 = right,
-	Thigh = { limb = "RightUpperLeg", at = CFrame.new(1.12, -1.5, -0.05) * turn(0, 90, 0) * turn(0, 0, -90) },
-	Hip = { limb = "LowerTorso", at = CFrame.new(-1.08, -1.2, 0.25) * turn(0, -90, 0) * turn(0, 0, -55) },
+	-- At belt height, to be at hand. The arms hang down to the hips at both sides, and hide what is there: a
+	-- pistol, on the right, has its grip behind the hand; what is long, on the left, its handle in front of it.
+	-- out: to where it moves to go over the hem of the shirt.
+	RightHip = { limb = "LowerTorso", out = Vector3.xAxis, at = CFrame.new(1.17, -0.84, 0.28) * turn(0, 90, 0) * turn(0, 0, -105) },
+	Hip = { limb = "LowerTorso", out = -Vector3.xAxis, at = CFrame.new(-1.1, -0.97, -0.54) * turn(0, -90, 0) * turn(0, 0, -45) },
 }
 
 -- That much deeper, with its front where it is.
