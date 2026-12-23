@@ -7,6 +7,8 @@
 		eye     how far from the sight the eye has to be at least, in studs of the hands, for the rear
 		        of the weapon not to cover the view
 		stock   how far from the sight its stock begins, if it is so high that the eye would be inside
+		over    how much higher than the sight the eye goes, in the same studs, for the weapon not to cover
+		        what it aims at
 		mag     its magazine: the way it comes out, where it is grabbed, its top, the upper corner of its
 		        front, and its size
 		parts   what moves: where it is grabbed, how far it slides back, and what it turns around
@@ -49,6 +51,7 @@ return {
 		butt = v(-1.531, -0.299, 0),
 		eye = 1.30,
 		stock = 1.23,
+		over = 0.060,
 		mag = {
 			axis = v(0.151, -0.989, 0),
 			grab = v(1.517, -1.491, 0),
@@ -63,6 +66,7 @@ return {
 	AK47 = {
 		butt = v(-1.672, -0.504, 0),
 		eye = 1.30,
+		over = 0.036,
 		mag = {
 			axis = v(0.183, -0.983, 0),
 			grab = v(1.553, -1.479, 0),
@@ -77,6 +81,7 @@ return {
 	AK74M = {
 		butt = v(-1.667, -0.472, 0),
 		eye = 1.30,
+		over = 0.036,
 		mag = {
 			axis = v(0.151, -0.989, 0),
 			grab = v(1.517, -1.491, 0),
@@ -91,6 +96,7 @@ return {
 	AKM = {
 		butt = v(-1.663, -0.481, 0),
 		eye = 1.30,
+		over = 0.044,
 		mag = {
 			axis = v(0.174, -0.985, 0),
 			grab = v(1.558, -1.484, 0),
@@ -105,6 +111,7 @@ return {
 	AKS74U = {
 		butt = v(-1.54, -0.415, 0),
 		eye = 1.30,
+		over = 0.036,
 		mag = {
 			axis = v(0.151, -0.989, 0),
 			grab = v(1.517, -1.491, 0),
@@ -148,6 +155,7 @@ return {
 	ASVal = {
 		butt = v(-1.534, -0.408, 0),
 		eye = 1.31,
+		over = 0.028,
 		mag = {
 			axis = v(0.031, -1, 0),
 			grab = v(1.314, -1.136, 0),
@@ -162,6 +170,7 @@ return {
 	AT4 = {
 		butt = v(-0.058, 0, 0),
 		eye = 2.56,
+		over = 0.056,
 		mag = {
 			axis = v(0, -1, 0),
 			grab = v(5.629, -0.188, 0),
@@ -259,6 +268,7 @@ return {
 	BerettaM9 = {
 		butt = v(-0.06, -0.336, 0),
 		eye = 0.43,
+		over = 0.004,
 		mag = {
 			axis = v(-0.276, -0.961, 0),
 			grab = v(0.033, -0.724, -0),
@@ -275,6 +285,7 @@ return {
 	Bizon = {
 		butt = v(-1.54, -0.415, 0),
 		eye = 1.30,
+		over = 0.004,
 		mag = {
 			axis = v(0, -1, 0),
 			grab = v(2.475, -0.382, 0),
@@ -330,6 +341,7 @@ return {
 	ColtPython = {
 		butt = v(-0.332, -0.551, 0),
 		eye = 0.49,
+		over = 0.008,
 		parts = {
 			Rounds = { at = v(0.099, -0.061, 0), stroke = 0.5, pivot = v(0, -0.061, 0) },
 			Cylinder = { at = v(0.135, -0.061, 0), stroke = 0.5, pivot = v(0, -0.061, 0) },
@@ -340,6 +352,7 @@ return {
 	DDM4V7 = {
 		butt = v(-1.203, -0.25, 0),
 		eye = 1.13,
+		over = 0.016,
 		mag = {
 			axis = v(0.059, -0.998, 0),
 			grab = v(0.924, -1.23, 0),
@@ -356,6 +369,7 @@ return {
 	DesertEagle = {
 		butt = v(-0.073, -0.361, 0),
 		eye = 0.49,
+		over = 0.020,
 		mag = {
 			axis = v(-0.292, -0.956, 0),
 			grab = v(0.038, -0.803, 0),
@@ -387,6 +401,7 @@ return {
 	FAL = {
 		butt = v(-1.887, -0.425, 0),
 		eye = 0.49,
+		over = 0.104,
 		mag = {
 			axis = v(0.008, -1, 0),
 			grab = v(1.229, -1.115, 0),
@@ -417,6 +432,7 @@ return {
 	FNMAG = {
 		butt = v(-2.042, -0.44, 0),
 		eye = 0.76,
+		over = 0.132,
 		mag = {
 			axis = v(0, -1, 0),
 			grab = v(1.242, -1.004, -0.423),
@@ -496,6 +512,7 @@ return {
 	G3A3 = {
 		butt = v(-1.951, -0.336, 0),
 		eye = 0.64,
+		over = 0.048,
 		mag = {
 			axis = v(0, -1, 0),
 			grab = v(1.229, -1.002, 0),
@@ -512,6 +529,7 @@ return {
 		butt = v(-1.562, -0.386, 0),
 		eye = 1.30,
 		stock = 1.22,
+		over = 0.060,
 		mag = {
 			axis = v(0.064, -0.998, 0),
 			grab = v(1.374, -1.348, 0),
@@ -575,6 +593,7 @@ return {
 		butt = v(-1.225, -0.238, 0),
 		eye = 1.13,
 		stock = 0.70,
+		over = 0.016,
 		mag = {
 			axis = v(0.059, -0.998, 0),
 			grab = v(0.924, -1.23, 0),
@@ -683,6 +702,7 @@ return {
 	M16A4 = {
 		butt = v(-1.68, -0.265, 0),
 		eye = 0.85,
+		over = 0.032,
 		mag = {
 			axis = v(0.059, -0.998, 0),
 			grab = v(0.924, -1.23, 0),
@@ -743,6 +763,7 @@ return {
 	M249 = {
 		butt = v(-2.049, -0.435, 0),
 		eye = 0.80,
+		over = 0.132,
 		mag = {
 			axis = v(0, -1, 0),
 			grab = v(1.202, -1.004, -0.423),
@@ -760,6 +781,7 @@ return {
 	M4A1 = {
 		butt = v(-1.197, -0.25, 0),
 		eye = 1.13,
+		over = 0.028,
 		mag = {
 			axis = v(0.06, -0.998, 0),
 			grab = v(0.924, -1.23, 0),
@@ -776,6 +798,7 @@ return {
 	M60E4 = {
 		butt = v(-2.042, -0.44, -0),
 		eye = 0.76,
+		over = 0.136,
 		mag = {
 			axis = v(0, -1, 0),
 			grab = v(1.131, -0.858, -0.375),
@@ -822,6 +845,7 @@ return {
 	MCXSpear = {
 		butt = v(-1.626, -0.308, 0),
 		eye = 0.73,
+		over = 0.016,
 		mag = {
 			axis = v(0.001, -1, 0),
 			grab = v(0.837, -1.002, -0),
@@ -839,6 +863,7 @@ return {
 	MG4 = {
 		butt = v(-1.821, -0.366, 0),
 		eye = 0.76,
+		over = 0.136,
 		mag = {
 			axis = v(0, -1, 0),
 			grab = v(1.129, -0.858, -0.376),
@@ -871,6 +896,7 @@ return {
 	MP5 = {
 		butt = v(-1.537, -0.299, 0),
 		eye = 0.57,
+		over = 0.044,
 		mag = {
 			axis = v(0.141, -0.99, 0),
 			grab = v(1.149, -1.254, 0),
@@ -886,6 +912,7 @@ return {
 	MP5A3 = {
 		butt = v(-1.508, -0.252, 0),
 		eye = 0.57,
+		over = 0.044,
 		mag = {
 			axis = v(0.141, -0.99, 0),
 			grab = v(1.149, -1.254, 0),
@@ -901,6 +928,7 @@ return {
 	MP5SD6 = {
 		butt = v(-1.508, -0.252, 0),
 		eye = 0.57,
+		over = 0.044,
 		mag = {
 			axis = v(0.141, -0.99, 0),
 			grab = v(1.149, -1.254, 0),
@@ -956,6 +984,7 @@ return {
 	Mossberg500 = {
 		butt = v(-2.211, -0.563, 0),
 		eye = 1.93,
+		over = 0.012,
 		parts = {
 			Bolt = { at = v(0.877, -0.013, 0), stroke = 0.5, pivot = v(0, 0, 0) },
 			Pump = { at = v(2.232, -0.319, 0), stroke = 0.617, pivot = v(2.632, -0.163, 0) },
@@ -966,6 +995,7 @@ return {
 		butt = v(-1.998, -0.45, 0),
 		eye = 0.82,
 		stock = 0.97,
+		over = 0.040,
 		mag = {
 			axis = v(0, -1, 0),
 			grab = v(1.625, -0.103, -0.78),
@@ -980,6 +1010,7 @@ return {
 	NegevNG7 = {
 		butt = v(-1.821, -0.366, 0),
 		eye = 0.76,
+		over = 0.136,
 		mag = {
 			axis = v(0, -1, 0),
 			grab = v(1.132, -0.858, -0.376),
@@ -997,6 +1028,7 @@ return {
 	P90 = {
 		butt = v(0.053, -0.284, 0),
 		eye = 0.69,
+		over = 0.048,
 		mag = {
 			axis = v(0, -1, 0),
 			grab = v(2.058, 0.105, 0),
@@ -1011,6 +1043,7 @@ return {
 	PKM = {
 		butt = v(-2.153, -0.471, 0),
 		eye = 1.62,
+		over = 0.168,
 		mag = {
 			axis = v(0, -1, 0),
 			grab = v(1.202, -1.174, 0.423),
@@ -1028,6 +1061,7 @@ return {
 	PKP = {
 		butt = v(-2.153, -0.471, 0),
 		eye = 1.62,
+		over = 0.172,
 		mag = {
 			axis = v(0, -1, 0),
 			grab = v(1.202, -1.174, 0.423),
@@ -1061,6 +1095,7 @@ return {
 		butt = v(-2.211, -0.368, 0),
 		eye = 0.66,
 		stock = 0.61,
+		over = 0.040,
 		mag = {
 			axis = v(0, -1, 0),
 			grab = v(1.229, -0.773, 0),
@@ -1077,6 +1112,7 @@ return {
 		butt = v(-3.046, -0.195, 0),
 		eye = 2.48,
 		stock = 1.23,
+		over = 0.124,
 		parts = {
 			Bolt = { at = v(0.975, 0, 0.618), stroke = 1.17, pivot = v(0, 0, 0) },
 			Round = { at = v(0.962, 0.039, 0.195), stroke = 0.5, pivot = v(0.91, 0.039, 0.195) },
@@ -1100,6 +1136,7 @@ return {
 	RPD = {
 		butt = v(-1.991, -0.487, 0),
 		eye = 1.50,
+		over = 0.036,
 		mag = {
 			axis = v(0, -1, 0),
 			grab = v(1.04, -1.196, 0),
@@ -1128,6 +1165,7 @@ return {
 	RPK = {
 		butt = v(-1.672, -0.498, 0),
 		eye = 1.30,
+		over = 0.036,
 		mag = {
 			axis = v(0.206, -0.979, 0),
 			grab = v(1.714, -1.91, 0),
@@ -1152,6 +1190,7 @@ return {
 		butt = v(-1.151, -0.25, 0),
 		eye = 1.08,
 		stock = 0.76,
+		over = 0.024,
 		parts = {
 			Bolt = { at = v(0.877, -0.013, 0), stroke = 0.5, pivot = v(0, 0, 0) },
 			Pump = { at = v(2.1, -0.338, 0), stroke = 0.617, pivot = v(2.405, -0.163, 0) },
@@ -1161,6 +1200,7 @@ return {
 	SCAR_H = {
 		butt = v(-1.465, -0.319, 0),
 		eye = 0.50,
+		over = 0.016,
 		mag = {
 			axis = v(0.013, -1, 0),
 			grab = v(1.17, -1.065, -0),
@@ -1177,6 +1217,7 @@ return {
 	SCAR_L = {
 		butt = v(-1.465, -0.319, 0),
 		eye = 0.50,
+		over = 0.016,
 		mag = {
 			axis = v(0.061, -0.998, 0),
 			grab = v(1.256, -1.238, 0),
@@ -1209,6 +1250,7 @@ return {
 	SIGMPX = {
 		butt = v(-1.408, -0.315, 0),
 		eye = 0.85,
+		over = 0.016,
 		mag = {
 			axis = v(0, -1, 0),
 			grab = v(0.84, -1.228, -0),
@@ -1241,6 +1283,7 @@ return {
 	SPAS12 = {
 		butt = v(-1.651, -0.306, 0),
 		eye = 0.55,
+		over = 0.020,
 		parts = {
 			Bolt = { at = v(0.916, -0.013, 0), stroke = 0.5, pivot = v(0, 0, 0) },
 			Pump = { at = v(2.697, -0.351, 0), stroke = 0.617, pivot = v(2.697, -0.208, 0) },
@@ -1250,6 +1293,7 @@ return {
 	SW44Magnum = {
 		butt = v(-0.332, -0.551, 0),
 		eye = 0.54,
+		over = 0.008,
 		parts = {
 			Rounds = { at = v(0.122, -0.068, 0), stroke = 0.5, pivot = v(0, -0.068, 0) },
 			Cylinder = { at = v(0.138, -0.068, 0), stroke = 0.5, pivot = v(0, -0.068, 0) },
@@ -1260,6 +1304,7 @@ return {
 	Saiga12 = {
 		butt = v(-1.667, -0.472, 0),
 		eye = 1.30,
+		over = 0.036,
 		mag = {
 			axis = v(0.046, -0.999, 0),
 			grab = v(1.367, -1.38, 0),
@@ -1407,6 +1452,7 @@ return {
 	VSS = {
 		butt = v(-2.011, -0.391, 0),
 		eye = 0.71,
+		over = 0.004,
 		mag = {
 			axis = v(0.016, -1, 0),
 			grab = v(1.306, -0.908, 0),
@@ -1421,6 +1467,7 @@ return {
 	Vepr12 = {
 		butt = v(-1.667, -0.472, 0),
 		eye = 1.30,
+		over = 0.060,
 		mag = {
 			axis = v(0, -1, 0),
 			grab = v(1.391, -1.386, 0),
@@ -1435,6 +1482,7 @@ return {
 	Vityaz = {
 		butt = v(-1.535, -0.415, 0),
 		eye = 1.30,
+		over = 0.036,
 		mag = {
 			axis = v(0.011, -1, 0),
 			grab = v(1.302, -1.349, 0),
@@ -1481,6 +1529,7 @@ return {
 	Win1897 = {
 		butt = v(-2.211, -0.564, 0),
 		eye = 1.97,
+		over = 0.008,
 		parts = {
 			Bolt = { at = v(0.87, 0.039, 0), stroke = 0.5, pivot = v(0, 0, 0) },
 			Pump = { at = v(2.133, -0.299, 0), stroke = 0.617, pivot = v(2.502, -0.163, 0) },

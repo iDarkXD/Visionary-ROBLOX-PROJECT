@@ -1,6 +1,6 @@
 """Measures the weapon models for src/client/Handling: where each magazine is grabbed and which way it
 comes out, where the bolt, the charging handle, the pump or the slide is pulled from and how far it
-goes, where the stock ends and how near to the sights the eye can be.
+goes, where the stock ends, and how near to the sights and how high over them the eye has to be.
 
     python tools/animations/measure_weapons.py <folder of the weapon models>
 
@@ -20,6 +20,11 @@ OUT = os.path.join(ROOT, "src/client/Handling/WeaponShapes.lua")
 WEAPON_SCALE = 0.62  # As in HeldItem.
 STOCKS = ("Stock", "CheekRest", "CheekPiece", "ButtP")
 CHEEK = 0.05  # Studs from the eye down to the stock, at least.
+EYE_ROOM, FARTHEST = 0.16, 1.9  # As in WeaponHandling.
+# Where it has to be clear, in degrees from the middle of the view: the upper half of a small circle.
+# Something as thin as the post of a front sight may be in it.
+CLEAR = [(x, y) for y in (0.08, 0.2, 0.32, 0.44) for x in (-0.44, -0.3, -0.15, 0, 0.15, 0.3, 0.44) if x * x + y * y < 0.27]
+COVERED, HIGHEST, STEP = 0.25, 0.2, 0.004
 # What is pulled, pushed or opened, and where it is grabbed (see handle).
 MOVING = {
     "ChargingHandle": "side", "SideCharger": "side", "BoltCarrier": "side", "OpRod": "side", "Bolt": "knob",
@@ -36,6 +41,8 @@ HEADER = """--[[
 		eye     how far from the sight the eye has to be at least, in studs of the hands, for the rear
 		        of the weapon not to cover the view
 		stock   how far from the sight its stock begins, if it is so high that the eye would be inside
+		over    how much higher than the sight the eye goes, in the same studs, for the weapon not to cover
+		        what it aims at
 		mag     its magazine: the way it comes out, where it is grabbed, its top, the upper corner of its
 		        front, and its size
 		parts   what moves: where it is grabbed, how far it slides back, and what it turns around
@@ -156,6 +163,32 @@ def stock_distance(parts, sight, scale):
     return nearest
 
 
+# How much of what has to be clear is covered by those triangles, seen from the origin: X ahead, Y up.
+def covered(triangles):
+    ahead = triangles[(triangles[:, :, 0] > 0.05).all(1)]
+    seen = np.degrees(np.arctan(ahead[:, :, [2, 1]] / ahead[:, :, :1]))
+    seen = seen[(seen.min(1) < 0.6).all(1) & (seen.max(1) > -0.6).all(1)]
+    count = 0
+    for point in np.array(CLEAR):
+        sides = []
+        for i in range(3):
+            a, b = seen[:, i], seen[:, (i + 1) % 3]
+            sides.append((b[:, 0] - a[:, 0]) * (point[1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (point[0] - a[:, 0]))
+        sides = np.array(sides)
+        count += bool(((sides >= 0).all(0) | (sides <= 0).all(0)).any())
+    return count / len(CLEAR)
+
+
+# How much higher than the sight the eye has to be, in studs of the game, to see what it aims at.
+def over_sight(file, parts, sight, scale, distances):
+    triangles = np.concatenate([v[file[n + "/t"].astype(int)] for n, v in parts.items() if not n.startswith(STOCKS)])
+    triangles = (triangles - np.array(sight)) * scale
+    over = 0
+    while over < HIGHEST and any(covered(triangles + np.array([d, -over, 0])) > COVERED for d in distances):
+        over += STEP
+    return over
+
+
 # Where the part is grabbed, how far it slides and what it turns around.
 def moving(v, kind, how, pivot):
     low, high = v.min(0), v.max(0)
@@ -195,10 +228,14 @@ def main(folder):
         points, moves, pivots = read_data(os.path.join(folder, name + "_Data.lua"))
         everything = np.concatenate([v for n, v in parts.items() if "Bipod" not in n and "Monopod" not in n])
         rear = everything[everything[:, 0] < everything[:, 0].min() + 0.15]
-        shape = [f"\t\tbutt = {lua(r((rear.min(0) + rear.max(0)) / 2))}", f"\t\teye = {eye_distance(parts, points['sight'], scale):.2f}"]
+        eye = eye_distance(parts, points["sight"], scale)
+        shape = [f"\t\tbutt = {lua(r((rear.min(0) + rear.max(0)) / 2))}", f"\t\teye = {eye:.2f}"]
         stock = stock_distance(parts, points["sight"], scale)
         if stock < 9:
             shape.append(f"\t\tstock = {stock:.2f}")
+        over = over_sight(file, parts, points["sight"], scale, (max(1, eye + EYE_ROOM), FARTHEST))
+        if over > 0:
+            shape.append(f"\t\tover = {over:.3f}")
         if "Magazine" in parts:
             shape.append("\t\tmag = " + lua(magazine(parts["Magazine"], file["Magazine/t"].astype(int), moves["Magazine"])))
         found = [f"\t\t\t{part} = {lua(moving(parts[part], kind, moves[part], pivots[part]))},\n"

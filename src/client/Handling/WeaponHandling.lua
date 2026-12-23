@@ -78,7 +78,7 @@ local function weaponOf(itemId)
 	weapon.support = pointOf(weapon, habit.support or item.support or item.grip)
 	weapon.sight = pointOf(weapon, item.sight)
 	weapon.butt = pointOf(weapon, shape.butt)
-	weapon.eye, weapon.stock = shape.eye, shape.stock or math.huge
+	weapon.eye, weapon.stock, weapon.over = shape.eye, shape.stock or math.huge, shape.over or 0
 	weapon.parts = {}
 	for name, part in pairs(shape.parts or {}) do
 		weapon.parts[name] = partOf(weapon, part)
@@ -263,7 +263,9 @@ function WeaponHandling.Raise(state, held, aim, deltaTime)
 		local swing = math.exp(-SETTLE_RATE * state.settled) * math.sin(SETTLE_SPEED * state.settled)
 		frame *= CFrame.Angles(math.rad(-habit.settle * swing), 0, math.rad(habit.settle * 0.6 * swing))
 	end
-	return frame
+	-- Its own sights would cover what it aims at; the glass of an accessory does not.
+	local over = held:GetAttribute("Window") and 0 or weapon.over
+	return CFrame.new(0, -over * math.clamp(aim, 0, 1), 0) * frame
 end
 
 return WeaponHandling
