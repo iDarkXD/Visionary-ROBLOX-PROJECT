@@ -194,6 +194,9 @@ end
 		places = { [slot] = CFrame from the weapon's origin, of the accessory's },
 		hidden = { [name of a piece of the weapon] = true },  -- Others take their place.
 		points = { grip, support, muzzle, feed, sight },      -- As in WeaponData, with what it has.
+		window = { at, radius, depth },                              -- The glass of its sight, if one aims
+		                                                      -- through it with both eyes (red dots).
+		                                                      -- depth: of the tube behind it.
 		missing = { [slot] = true },                          -- What there was no room for.
 	}
 ]]
@@ -286,6 +289,10 @@ function WeaponBuild.Layout(itemId, build)
 	if opticData and opticData.points and opticData.points.sight then
 		points.sight = (layout.places.Optic * CFrame.new(opticData.points.sight)).Position
 	end
+	if opticData and opticData.reticleRadius and not opticData.scopeReticle then
+		layout.window = { at = (layout.places.Optic * CFrame.new(opticData.points.lens)).Position, radius = opticData.reticleRadius,
+			depth = opticData.tube and opticData.points.lens.X - opticData.points.sight.X or 0 }
+	end
 	local under = layout.places.Underbarrel and accessoryOf(parts.Underbarrel)
 	if under and under.kind == "Grip" then
 		points.support = layout.places.Underbarrel.Position + SUPPORT_BELOW
@@ -301,6 +308,8 @@ local function fitsWeapon(itemId, accessory, accessoryData)
 	if accessory.unused then
 		return false, "It cannot be used yet"
 	elseif accessory.fits == "Pistol" and item.hold ~= "Pistol" or accessory.fits == "Long" and item.hold == "Pistol" then
+		return false, "It does not fit this kind of weapon"
+	elseif accessory.class and accessory.class ~= item.class then
 		return false, "It does not fit this kind of weapon"
 	elseif accessoryData and accessoryData.platform and accessoryData.platform ~= data.platform then
 		return false, "It is made for another weapon"
@@ -518,14 +527,21 @@ function WeaponBuild.GetAttack(entry)
 		for field, value in pairs(accessory.sets or {}) do
 			attack[field] = value
 		end
-		if accessory.addZoom then
-			attack.zoom = math.max(attack.zoom or 1, accessory.addZoom)
+		if accessory.slot == "Optic" then
+			attack.reticle = accessory.reticle
 		end
 		attack.magazine = accessory.capacity or attack.magazine
 		bonus += accessory.capacityBonus or 0
 	end
 	if attack.magazine then
 		attack.magazine += bonus
+	end
+	-- A magnifier is looked through, with the reticle of the sight in front of it.
+	for _, id in pairs(build.parts) do
+		local addZoom = accessoryOf(id).addZoom
+		if addZoom and addZoom > (attack.zoom or 1) then
+			attack.zoom, attack.scope = addZoom, true
+		end
 	end
 	for part, level in pairs(build.levels) do
 		for field, times in pairs(WeaponBuild.PART_EFFECTS[part] or {}) do

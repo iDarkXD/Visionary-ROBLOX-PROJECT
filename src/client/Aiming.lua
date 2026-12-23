@@ -3,7 +3,8 @@
 
 	Aiming down the sights of the weapon in the hand, while its key is down (see Inputs); on touch
 	screens, its button starts and stops. It takes the `aimTime` of the weapon (see WeaponCatalog). Things are seen nearer, the mouse turns slower, the player
-	walks slower and the shots spread less. Weapons with a scope cover the rest of the screen.
+	walks slower and the shots spread less. Weapons with a scope cover the rest of the screen, and
+	each scope has its own reticle (see Reticle).
 	How fast the mouse turns is what the player chose (see Sensitivity), over the zoom.
 
 		Aiming.Start(CameraController, isInControl)
@@ -21,6 +22,8 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local HeldItem = require(Shared:WaitForChild("HeldItem"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
+local Reticle = require(Shared:WaitForChild("Reticle"))
+local ReticleData = require(Shared:WaitForChild("Kit"):WaitForChild("ReticleData"))
 local CameraFeel = require(script.Parent:WaitForChild("CameraFeel"))
 local Inputs = require(script.Parent:WaitForChild("Inputs"))
 local InventoryClient = require(script.Parent:WaitForChild("InventoryClient"))
@@ -36,13 +39,15 @@ local RESPONSE = 16 -- How fast it goes from one to the other, with what has no 
 local AIMED_SHARE = 0.95 -- ...which is the time it takes to get this far.
 local SCOPED = 0.9 -- From how much of it the scope is in front of the eye.
 local SCOPE_SIZE = 0.92 -- Share of the height of the screen.
+local BUILT_IN = "Duplex" -- The reticle of the weapons that come with a scope of their own.
+local REFLEX_SHARE = 0.4 -- How big those of the red dots are through a magnifier.
 local BLACK = Color3.new()
 
 local player = Players.LocalPlayer
 local controller -- CameraController
 local isInControl
 local setAiming
-local scope -- The ScreenGui.
+local scope -- { gui, tint, holder, name (of the reticle that is drawn) }
 
 local amount = 0
 local weapon -- The `attack` of what it aims with, until it has stopped aiming.
@@ -74,7 +79,7 @@ local function wants()
 	return Inputs.IsDown("Aim")
 end
 
--- A black screen with a round hole, and the cross in it.
+-- A black screen with a round hole, and room for a reticle in it.
 local function newScope()
 	local gui = create("ScreenGui", player:WaitForChild("PlayerGui"), {
 		Name = "VisionaryScope",
@@ -97,16 +102,32 @@ local function newScope()
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(cover)
 	cover()
-	for _, size in ipairs({ UDim2.new(1, 0, 0, 1), UDim2.new(0, 1, 1, 0) }) do
-		create("Frame", hole, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = size,
-			BackgroundColor3 = BLACK,
-			BorderSizePixel = 0,
-		})
+	local tint = create("Frame", hole, {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+	})
+	create("UICorner", tint, { CornerRadius = UDim.new(0.5, 0) })
+	local shade = create("UIStroke", tint, { Color = BLACK, Transparency = 0.45 }) -- The rim of the lens.
+	hole:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		shade.Thickness = math.max(1, hole.AbsoluteSize.Y * 0.012)
+	end)
+	local holder = create("Frame", hole, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+	return { gui = gui, tint = tint, holder = holder }
+end
+
+local function showScope(isShown)
+	scope.gui.Enabled = isShown
+	local name = isShown and (weapon.reticle or BUILT_IN) or scope.name
+	if name == scope.name then
+		return
 	end
-	return gui
+	scope.name = name
+	scope.holder:ClearAllChildren()
+	local data = ReticleData[name]
+	scope.tint.BackgroundColor3 = data.tint and data.tint[1] or BLACK
+	scope.tint.BackgroundTransparency = data.tint and data.tint[2] or 1
+	Reticle.Draw(name, scope.holder, data.kind == "Reflex" and REFLEX_SHARE or 1)
 end
 
 local function setSensitivity(zoom)
@@ -133,7 +154,7 @@ local function update(deltaTime)
 	local zoom = weapon and 1 + (weapon.zoom - 1) * amount or 1
 	CameraFeel.SetZoom(zoom)
 	setSensitivity(zoom)
-	scope.Enabled = Aiming.IsScoped()
+	showScope(Aiming.IsScoped())
 	if isAiming ~= wasAiming then
 		wasAiming = isAiming
 		Movement.SetAiming(isAiming)

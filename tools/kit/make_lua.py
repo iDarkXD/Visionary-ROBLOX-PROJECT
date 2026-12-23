@@ -34,6 +34,9 @@ PART_NAMES = {
     "Miras": "Sights",
     "Bipode": "Bipod",
 }
+# The family of the weapons whose data does not say it.
+PLATFORMS = {"MP5": "MP5", "MP5A3": "MP5", "M24": "M24", "Saiga12": "Saiga12", "M1911A1": "M1911", "Bizon": "Bizon", "ColtPython": "Revolver"}
+
 RAIL_NORMALS = {"RailTop": (0, 1, 0), "RailBottom": (0, -1, 0), "RailLeft": (0, 0, -1), "RailRight": (0, 0, 1)}
 
 
@@ -86,8 +89,9 @@ def mounts_of(data, name):
 
 def weapon_lines(name, data):
     lines = ["\t%s = {" % name]
-    if data.get("Platform"):
-        lines.append('\t\tplatform = "%s",' % data["Platform"])
+    platform = data.get("Platform") or PLATFORMS.get(name)
+    if platform:
+        lines.append('\t\tplatform = "%s",' % platform)
     points = data["Points"]
     lines.append("\t\tpoints = { %s }," % ", ".join(
         "%s = %s" % (key.lower(), vector(points[key])) for key in ("Grip", "Support", "Muzzle", "Feed", "Sight") if key in points))
@@ -107,7 +111,8 @@ ACCESSORY_FIELDS = [
     ("Length", "length"), ("Zoom", "zoom"), ("Capacity", "capacity"), ("CapacityBonus", "capacityBonus"),
     ("ExtraShells", "extraShells"), ("Vision", "vision"), ("Mode", "mode"), ("Ammo", "ammo"), ("Pair", "pair"),
     ("Cant", "cant"), ("Raise", "raise"), ("ShiftBack", "shiftBack"), ("Blank", "blank"), ("Tracer", "tracer"),
-    ("LaserColor", "laserColor"),
+    ("LaserColor", "laserColor"), ("Reticle", "reticle"), ("ReticleRadius", "reticleRadius"),
+    ("ScopeReticle", "scopeReticle"), ("Tube", "tube"),
 ]
 
 
@@ -166,6 +171,9 @@ ACCESSORY_ABOUT = """	How each model of ReplicatedStorage.WeaponAccessories goes
 		length       of rail that it takes
 		points       sight, muzzle, laser...: what it adds, where
 		mounts       the ones it brings, as those of WeaponData
+		reticle      what is seen in it, for sights (see Kit.ReticleData); reticleRadius, of the glass
+		             where it always is, for red dots; scopeReticle, the one of the scope of a sight
+		             that has both; tube, if its glass is at the end of a tube that starts at `sight`
 		And what each kind has: zoom, capacity, raise, cant..."""
 
 

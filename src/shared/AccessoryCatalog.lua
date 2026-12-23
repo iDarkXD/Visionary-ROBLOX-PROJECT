@@ -13,10 +13,12 @@
 		id        the name of its model, and of its data in Kit.AccessoryData
 		slot      where it goes on the weapon (see WeaponBuild.SLOTS); nil if it has a slot of its own
 		fits      "Pistol" or "Long": the only weapons it goes on, by how they are held. Any if nil
+		class     the only class of weapons it goes on (see WeaponCatalog). Any if nil
 		mods      { [field of the attack] = times }: what it changes
 		sets      { [field of the attack] = value }: what it gives (zoom, sound, quiet, scope)
 		addZoom   zoom that it gives if the weapon has less (magnifiers)
 		capacity  shots of the magazine, for magazines; capacityBonus, shots more
+		reticle   what is seen in it while aiming, for sights (see Reticle)
 		skin      for skins (slot "Skin"): the folder of ReplicatedStorage.Skins with its look
 		unused    what it does is not in the game yet: it is not found nor made
 
@@ -50,7 +52,7 @@ local KINDS = {
 	Charm = { slot = "Charm" },
 }
 
--- id = { name, kind, rarity, grams, extra? }. extra: slot, fits, mods, sets, addZoom, unused,
+-- id = { name, kind, rarity, grams, extra? }. extra: slot, fits, class, mods, sets, addZoom, unused,
 -- description; what it has of its own over the kind.
 local ACCESSORIES = {
 	-- At the muzzle
@@ -76,11 +78,31 @@ local ACCESSORIES = {
 	MRO = { "MRO Red Dot", "Optic", "Uncommon", 130, { sets = { zoom = 1.6 } } },
 	MiniReflex = { "Mini Reflex Sight", "Optic", "Uncommon", 60, { sets = { zoom = 1.5 } } },
 	RedDot = { "Red Dot Sight", "Optic", "Common", 150, { sets = { zoom = 1.6 } } },
-	Prism4x = { "4x Prism Scope", "Optic", "Rare", 450, { sets = { zoom = 3 } } },
-	ScopeLPVO = { "LPVO Scope", "Optic", "Epic", 650, { sets = { zoom = 3.5 } } },
+	Prism4x = { "4x Prism Scope", "Optic", "Rare", 450, { sets = { zoom = 3, scope = true } } },
+	ScopeLPVO = { "LPVO Scope", "Optic", "Epic", 650, { sets = { zoom = 3.5, scope = true } } },
 	ScopeSniper = { "Sniper Scope", "Optic", "Epic", 900, { sets = { zoom = 6, scope = true } } },
 	ScopeSunshade = { "Long-Range Scope", "Optic", "Legendary", 1100, { sets = { zoom = 5, scope = true } } },
 	ThermalScope = { "Thermal Scope", "Optic", "Legendary", 800, { sets = { zoom = 3, scope = true } } },
+	OpenReflex = { "Open Reflex Sight", "Optic", "Uncommon", 110, { sets = { zoom = 1.5 } } },
+	CompactHolo = { "Compact Holographic Sight", "Optic", "Rare", 210, { sets = { zoom = 1.6 } } },
+	LongTubeDot = { "Long-Tube Red Dot", "Optic", "Uncommon", 230, { sets = { zoom = 1.7 } } },
+	PistolEnclosedDot = { "Enclosed Micro Dot", "Optic", "Rare", 70, { sets = { zoom = 1.5 } } },
+	Prism1x = { "1x Prism Sight", "Optic", "Uncommon", 260, { sets = { zoom = 1.6 } } },
+	Prism5x = { "5x Prism Scope", "Optic", "Epic", 560, { sets = { zoom = 4, scope = true } } },
+	Patrol1to4x = { "1-4x Patrol Scope", "Optic", "Rare", 520, { sets = { zoom = 3, scope = true } } },
+	Hunter3to9x = { "3-9x Hunting Scope", "Optic", "Rare", 480, { sets = { zoom = 4.5, scope = true } } },
+	LongRange5to25x = { "5-25x Long-Range Scope", "Optic", "Legendary", 1150, { sets = { zoom = 7, scope = true } } },
+	Fixed10x = { "Fixed 10x Scope", "Optic", "Epic", 700, { sets = { zoom = 6, scope = true } } },
+	SovietSideScope = { "Soviet Side-Mount Scope", "Optic", "Rare", 620, { sets = { zoom = 3, scope = true } } },
+	RetroCarryScope = { "Retro Carry-Handle Scope", "Optic", "Uncommon", 340, { sets = { zoom = 2.5, scope = true } } },
+	NightClipOn = { "Night Vision Sight", "Optic", "Legendary", 720, { sets = { zoom = 2, scope = true } } },
+	ThermalClipMini = { "Compact Thermal Sight", "Optic", "Legendary", 420, { sets = { zoom = 2, scope = true } } },
+	DigitalScope = { "Digital Scope", "Optic", "Epic", 640, { sets = { zoom = 4, scope = true } } },
+	SmartScope = { "Smart Scope", "Optic", "Legendary", 900, { sets = { zoom = 5, scope = true } } },
+	ScopeWithReflex = { "Scope with Reflex", "Optic", "Epic", 820, { sets = { zoom = 5, scope = true } } },
+	DiopterSight = { "Diopter Sight", "Optic", "Uncommon", 160, { sets = { zoom = 1.8, scope = true } } },
+	GrenadeLeafSight = { "Grenade Leaf Sight", "TopRail", "Common", 50 },
+	Magnifier6x = { "6x Magnifier", "TopRail", "Epic", 380, { addZoom = 4 } },
 	-- On the top rail, besides the sight
 	AmmoCounter = { "Ammo Counter", "TopRail", "Uncommon", 60 },
 	BallisticSensor = { "Ballistic Sensor", "TopRail", "Rare", 90 },
@@ -186,6 +208,95 @@ local ACCESSORIES = {
 	IRFilter = { "IR Light Filter", "Part", "Uncommon", 20 },
 	LightDiffuser = { "Light Diffuser", "Part", "Common", 20 },
 	SuppressorCover = { "Suppressor Cover", "Part", "Uncommon", 80 },
+	-- More for the muzzle
+	AKBayonet = { "AK Bayonet", "MuzzleLook", "Uncommon", 450 },
+	BottleSuppressor = { "Bottle Suppressor", "Suppressor", "Common", 90, { mods = { damage = 0.88, reach = 0.8, spread = 1.1 } } },
+	BrakeAK74 = { "AK-74 Brake", "Brake", "Uncommon", 130 },
+	BreacherBrake = { "Breacher Brake", "Brake", "Uncommon", 160, { mods = { recoil = 0.8 } } },
+	ConicalFlashHider = { "Conical Flash Hider", "FlashHider", "Common", 90 },
+	DuckbillChoke = { "Duckbill Choke", "MuzzleLook", "Rare", 180, { class = "Shotgun", mods = { spread = 1.15, damage = 1.06 } } },
+	FlashHider4Prong = { "Four-Prong Flash Hider", "FlashHider", "Common", 80 },
+	OilFilterSuppressor = { "Oil Filter Suppressor", "Suppressor", "Common", 380, { mods = { damage = 0.92, reach = 0.85, spread = 1.05 } } },
+	PortedCompensator = { "Ported Compensator", "Compensator", "Rare", 120, { mods = { recoil = 0.78, spread = 0.93 } } },
+	ShotgunChoke = { "Shotgun Choke", "MuzzleLook", "Uncommon", 70, { class = "Shotgun", mods = { spread = 0.8 } } },
+	SlantBrakeAKM = { "AKM Slant Brake", "Brake", "Common", 50, { mods = { recoil = 0.85 } } },
+	Suppressor50 = { ".50 Caliber Suppressor", "Suppressor", "Legendary", 1900, { mods = { damage = 0.97, reach = 0.96, recoil = 0.78, aimTime = 1.1 } } },
+	SuppressorIntegral = { "Integral Suppressor", "Suppressor", "Epic", 700, { mods = { damage = 0.96, reach = 0.92, recoil = 0.82 } } },
+	SuppressorSMG = { "SMG Suppressor", "Suppressor", "Uncommon", 340, { mods = { damage = 0.95, reach = 0.9, recoil = 0.88 } } },
+	SuppressorShotgun = { "Shotgun Suppressor", "Suppressor", "Epic", 950, { class = "Shotgun", mods = { damage = 0.96, reach = 0.92, recoil = 0.82, aimTime = 1.06 } } },
+	TBrakeSniper = { "Sniper T-Brake", "Brake", "Rare", 260, { mods = { recoil = 0.68 } } },
+	TankBrake50 = { ".50 Caliber Tank Brake", "Brake", "Epic", 900, { mods = { recoil = 0.6, aimTime = 1.05 } } },
+	-- Iron sights
+	AKTangentSight = { "AK Tangent Sight", "Part", "Common", 90, { mods = { spread = 0.98 } } },
+	FiberSights = { "Fiber-Optic Pistol Sights", "Part", "Uncommon", 20, { mods = { aimTime = 0.92 } } },
+	GhostRingSights = { "Ghost Ring Sights", "Part", "Uncommon", 90, { mods = { aimTime = 0.94 } } },
+	SuppressorSights = { "Suppressor-Height Sights", "Part", "Uncommon", 30, { mods = { aimTime = 0.96 } } },
+	TritiumSights = { "Tritium Pistol Sights", "Part", "Rare", 25, { mods = { aimTime = 0.9 } } },
+	-- Barrels
+	CarbonBarrel = { "Carbon-Wrapped Barrel", "Part", "Epic", 620, { mods = { spread = 0.92, aimTime = 0.94, mobility = 1.02 } } },
+	FlutedBarrel = { "Fluted Barrel", "Part", "Rare", 780, { mods = { spread = 0.92, recoil = 0.96 } } },
+	HeavyBarrelMG = { "Heavy Machine Gun Barrel", "Part", "Epic", 2600, { mods = { spread = 0.85, recoil = 0.88, mobility = 0.97 } } },
+	LongBarrel = { "Marksman Barrel", "Part", "Epic", 1300, { mods = { damage = 1.1, reach = 1.3, velocity = 1.12, penetration = 1.12, aimTime = 1.15, mobility = 0.97 } } },
+	SawedOffBarrel = { "Sawed-Off Barrel", "Part", "Common", 700, { mods = { damage = 1.05, reach = 0.65, spread = 1.35, recoil = 1.2, aimTime = 0.8, mobility = 1.04 } } },
+	ShroudedBarrel = { "Heat-Shield Barrel", "Part", "Uncommon", 1050, { mods = { recoil = 0.95 } } },
+	ThreadedPistolBarrel = { "Threaded Pistol Barrel", "Part", "Uncommon", 110, { mods = { spread = 0.95, reach = 1.05 } } },
+	-- Handguards and chassis
+	HandguardA2 = { "A2 Round Handguard", "Part", "Common", 260 },
+	HandguardAKWood = { "AK Wooden Handguard", "Part", "Common", 320 },
+	HandguardCarbon = { "Carbon Handguard", "Part", "Epic", 210, { mods = { spread = 0.97, aimTime = 0.95 } } },
+	HandguardCompetition = { "Competition Handguard", "Part", "Epic", 390, { mods = { spread = 0.95, recoil = 0.96 } } },
+	HandguardM16A1 = { "M16 Triangular Handguard", "Part", "Common", 250 },
+	HandguardMP5Light = { "MP5 Handguard with Light", "Part", "Rare", 300, { mods = { spread = 0.95 } } },
+	HandguardShotgunRail = { "Shotgun Rail Forend", "Part", "Rare", 380, { mods = { spread = 0.97 } } },
+	PrecisionChassis = { "Precision Chassis", "Part", "Legendary", 2400, { mods = { recoil = 0.75, spread = 0.9, aimTime = 1.05 } } },
+	-- Grips
+	AngledGripStop = { "Angled Grip with Stop", "Grip", "Uncommon", 90, { mods = { recoil = 0.89, spread = 0.93 } } },
+	BatteryGrip = { "Battery Grip", "Grip", "Rare", 210, { mods = { recoil = 0.89 } } },
+	FoldingGrip = { "Folding Grip", "Grip", "Uncommon", 130, { mods = { recoil = 0.9, aimTime = 0.97 } } },
+	ForegripAKWood = { "AK Wooden Foregrip", "Grip", "Common", 180, { mods = { recoil = 0.9 } } },
+	GripPrecisionAR = { "Precision AR Grip", "Part", "Rare", 150, { mods = { recoil = 0.91, spread = 0.97 } } },
+	GripRubberAR = { "Rubber AR Grip", "Part", "Common", 95, { mods = { recoil = 0.94 } } },
+	GripSkeletonAR = { "Skeleton AR Grip", "Part", "Rare", 60, { mods = { aimTime = 0.95 } } },
+	GripSleeve = { "Rubber Grip Sleeve", "Part", "Common", 25, { mods = { recoil = 0.95 } } },
+	GripWoodAR = { "Wooden AR Grip", "Part", "Uncommon", 110, { mods = { recoil = 0.96 } } },
+	PearlPistolGrips = { "Pearl Pistol Grips", "Part", "Epic", 60 },
+	WoodPistolGrips = { "Wooden Pistol Grips", "Part", "Uncommon", 55, { mods = { recoil = 0.97 } } },
+	-- Stocks
+	PistolBrace = { "Stabilizing Brace", "Part", "Uncommon", 210, { mods = { recoil = 0.93, aimTime = 0.94 } } },
+	StockAKSTriangle = { "AKS Triangle Folding Stock", "Part", "Uncommon", 380, { mods = { recoil = 0.95 } } },
+	StockAKWood = { "AK Wooden Stock", "Part", "Common", 520, { mods = { recoil = 0.89 } } },
+	StockMP5Retract = { "MP5 Retractable Stock", "Part", "Uncommon", 420, { mods = { recoil = 0.95, aimTime = 0.95 } } },
+	StockPistol = { "Pistol Stock", "Part", "Rare", 260, { mods = { recoil = 0.75, spread = 0.9, aimTime = 1.08 } } },
+	StockShotgunShells = { "Shotgun Stock with Shells", "Part", "Uncommon", 800, { mods = { recoil = 0.92, reload = 0.85 } } },
+	StockStorage = { "Storage Stock", "Part", "Uncommon", 360, { mods = { recoil = 0.89 } } },
+	StockThumbhole = { "Thumbhole Hunting Stock", "Part", "Rare", 1300, { mods = { recoil = 0.84, spread = 0.95 } } },
+	StockWire = { "Wire Retractable Stock", "Part", "Common", 220, { mods = { recoil = 0.97, aimTime = 0.93 } } },
+	StockWithMonopod = { "Stock with Monopod", "Part", "Epic", 780, { mods = { recoil = 0.8 } } },
+	-- More magazines
+	BakeliteMagAK = { "Bakelite AK Magazine", "Magazine", "Common", 230 },
+	BeltBox100 = { "100-Round Belt Box", "Magazine", "Uncommon", 420, { mods = { reload = 0.85 } } },
+	BoxShotgunMag = { "Shotgun Box Magazine", "Magazine", "Uncommon", 300 },
+	ClearMagAR = { "Clear AR Magazine", "Magazine", "Uncommon", 130, { mods = { reload = 0.95 } } },
+	DrumGlock = { "Pistol Drum", "Magazine", "Epic", 420, { mods = { reload = 1.25, mobility = 0.98 } } },
+	DrumShotgun = { "Shotgun Drum", "Magazine", "Epic", 900, { mods = { reload = 1.35, mobility = 0.97 } } },
+	HelicalMag = { "Helical Magazine", "Magazine", "Rare", 540, { mods = { reload = 1.15 } } },
+	Mag10AR = { "10-Round AR Magazine", "Magazine", "Common", 80, { mods = { reload = 0.85, aimTime = 0.96 } } },
+	Mag40AR = { "40-Round AR Magazine", "Magazine", "Uncommon", 170, { mods = { reload = 1.05 } } },
+	SoftBelt200 = { "200-Round Soft Pouch", "Magazine", "Rare", 380, { mods = { mobility = 0.98 } } },
+	Speedloader = { "Speedloader", "Charm", "Uncommon", 40, { mods = { reload = 0.65 } } },
+	TapedMagsAR = { "Taped AR Magazines", "Magazine", "Common", 260, { mods = { reload = 0.85, mobility = 0.99 } } },
+	-- Lights and lasers
+	DualFlashlight = { "Dual Flashlight", "Light", "Rare", 220, { mods = { spread = 0.93 } } },
+	GripLaserPistol = { "Pistol Grip Laser", "Part", "Rare", 40, { mods = { spread = 0.86 } } },
+	MiniIRLaser = { "Compact IR Laser", "Laser", "Rare", 70 },
+	TapedFlashlight = { "Taped Flashlight", "Light", "Common", 240, { mods = { spread = 0.97 } } },
+	UVFlashlight = { "UV Flashlight", "Light", "Rare", 180 },
+	-- The rest
+	BarrelShield = { "Ballistic Barrel Shield", "TopRail", "Epic", 3200, { mods = { recoil = 0.85, mobility = 0.88, aimTime = 1.25 } } },
+	CamoWrap = { "Camouflage Weapon Wrap", "Part", "Uncommon", 160 },
+	ChainsawBayonet = { "Chainsaw Bayonet", "Grip", "Legendary", 3800, { mods = {}, unused = true } },
+	GP25 = { "GP-25 Grenade Launcher", "Grip", "Legendary", 1500, { mods = {}, unused = true } },
+	Sling1Point = { "One-Point Sling", "Part", "Common", 120, { mods = { aimTime = 0.97 } } },
 	-- Anywhere
 	WeaponCharm = { "Weapon Charm", "Charm", "Rare", 20 },
 }
@@ -206,7 +317,9 @@ local PLACES = {
 	Magazine = "A magazine",
 	Charm = "Hangs from any weapon",
 }
-local PLATFORMS = { AR15 = "AR-15 rifles", AK = "AK rifles", Glock = "Glock pistols", M249 = "the M249", R870 = "the Remington 870" }
+local PLATFORMS = { AR15 = "AR-15 rifles", AK = "AK rifles", Glock = "Glock pistols", M249 = "the M249", R870 = "the Remington 870",
+	MP5 = "MP5 submachine guns", M24 = "the M24", Saiga12 = "the Saiga-12", M1911 = "the M1911A1", Bizon = "the PP-19 Bizon",
+	Revolver = "the Colt Python" }
 local CHANGES = { -- In the order they are told.
 	{ "damage", "Damage" }, { "reach", "Range" }, { "seconds", "Time between shots" }, { "recoil", "Recoil" },
 	{ "spread", "Hip-fire spread" }, { "reload", "Reload time" }, { "velocity", "Bullet speed" },
@@ -216,7 +329,7 @@ local CHANGES = { -- In the order they are told.
 local function describe(id, data, accessory)
 	local lines = {}
 	if accessory.slot then
-		table.insert(lines, PLACES[accessory.slot] .. (data.platform and " of " .. PLATFORMS[data.platform] or "") .. ".")
+		table.insert(lines, PLACES[accessory.slot] .. (data.platform and " of " .. PLATFORMS[data.platform] or accessory.class and " of a " .. accessory.class:lower() or "") .. ".")
 	elseif data.mount == "Accessory" then
 		table.insert(lines, "Goes on a " .. (ACCESSORIES[data.attachTo] and ACCESSORIES[data.attachTo][1] or data.attachTo) .. ".")
 	else
@@ -258,11 +371,13 @@ local function newAccessory(id, row)
 		kind = kindName,
 		slot = extra.slot or kind.slot,
 		fits = extra.fits or kind.fits,
+		class = extra.class,
 		mods = extra.mods or kind.mods,
 		sets = extra.sets or kind.sets,
 		addZoom = extra.addZoom,
 		capacity = data.capacity,
 		capacityBonus = data.capacityBonus,
+		reticle = data.scopeReticle or data.reticle,
 		unused = extra.unused,
 	}
 	if id == "AmmoBelt" then
