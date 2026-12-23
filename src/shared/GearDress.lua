@@ -6,7 +6,7 @@
 	space (see WornModels), and the upgrades those of ReplicatedStorage.GearUpgrades.
 
 		GearDress.Upgrades(model, build?)  -- Puts them on, and leaves only what goes with them.
-		GearDress.FitOf(itemIds)           -> { bulk, tuck, over, bib, belt, hip, back }, of what is worn together
+		GearDress.FitOf(itemIds)           -> { bulk, tuck, over, bib, belt, hip, back, cape }, of what is worn
 		GearDress.Fit(model, fit)          -- Makes room for it: a vest over a thick jacket goes
 		                                   -- further out, the waist of the pants under the shirt, and
 		                                   -- what hangs from their belt over it.
@@ -140,24 +140,24 @@ function GearDress.Upgrades(model, build)
 	end
 end
 
--- How far back a vest goes with a plate in.
-local function backOf(vest)
-	local back = 0
-	for _, part in ipairs(vest:GetDescendants()) do
-		if part:IsA("BasePart") and part:GetAttribute("Limb") == "UpperTorso" then
-			local frame = part.CFrame
-			local half = Vector3.new(frame.XVector.Z, frame.YVector.Z, frame.ZVector.Z):Abs():Dot(part.Size) / 2
-			local shift = part:GetAttribute("Shift") or Vector3.zero
-			back = math.max(back, frame.Position.Z + half + math.max(shift.Z, 0))
-		end
-	end
-	return back
+-- How far back a part goes, in studs from the middle of the body. A part of a vest, with a plate in.
+local function rearOf(part)
+	local frame = part.CFrame
+	local half = Vector3.new(frame.XVector.Z, frame.YVector.Z, frame.ZVector.Z):Abs():Dot(part.Size) / 2
+	local shift = part:GetAttribute("Shift") or Vector3.zero
+	return frame.Position.Z + half + math.max(shift.Z, 0)
+end
+
+-- How much further back something that starts there has to go, to be over the vest.
+local function overVest(fit, start)
+	return math.max(0, fit.back * (1 + fit.bulk) - start)
 end
 
 function GearDress.FitOf(itemIds)
 	local folder = ReplicatedStorage:FindFirstChild("WornModels")
-	local fit = { bulk = 0, tuck = 1, over = 0, bib = true, belt = 0, hip = 0, back = 0 }
+	local fit = { bulk = 0, tuck = 1, over = 0, bib = true, belt = 0, hip = 0, back = 0, cape = 0 }
 	local isLong = false
+	local capeStart = nil
 	for _, id in pairs(itemIds) do
 		local template = folder and folder:FindFirstChild(id)
 		if template then
@@ -170,10 +170,20 @@ function GearDress.FitOf(itemIds)
 			if isLong or template:GetAttribute("Slot") == "Vest" then
 				fit.bib = false
 			end
-			if template:GetAttribute("Slot") == "Vest" then
-				fit.back = backOf(template)
+			for _, part in ipairs(template:GetDescendants()) do
+				if part:IsA("BasePart") then
+					if part:GetAttribute("OverVest") then
+						capeStart = part:GetAttribute("OverVest")
+						fit.cape = math.max(fit.cape, rearOf(part))
+					elseif template:GetAttribute("Slot") == "Vest" and part:GetAttribute("Limb") == "UpperTorso" then
+						fit.back = math.max(fit.back, rearOf(part))
+					end
+				end
 			end
 		end
+	end
+	if capeStart then
+		fit.cape += overVest(fit, capeStart)
 	end
 	if isLong then
 		fit.over = 0 -- A long coat goes over everything.
@@ -227,7 +237,7 @@ end
 -- over: how many times as deep the bib of some overalls has to be to go over a thin shirt, which is
 -- then tucked in; 0 without them. bib: false when it is not seen, under a vest or a long coat.
 -- belt, hip: how many studs further out a belt, and what is on the thighs, have to go.
--- back: how far back the vest goes, for what goes over it.
+-- back: how far back the vest goes, for what goes over it. cape: how far back that goes, or 0.
 function GearDress.Fit(model, fit)
 	local slot = fit and model:GetAttribute("Slot")
 	if not slot then
@@ -253,9 +263,9 @@ function GearDress.Fit(model, fit)
 			local limb = part:GetAttribute("Limb")
 			-- What a vest has on the arms or the waist goes with the rest of it.
 			local share = shares[limb] or (slot == "Vest" and shares.UpperTorso)
-			local overVest = slot == "Shirt" and part:GetAttribute("OverVest")
-			if overVest and fit.back > 0 then
-				part.CFrame += Vector3.new(0, 0, math.max(0, fit.back * (1 + fit.bulk) - overVest))
+			local capeStart = part:GetAttribute("OverVest")
+			if capeStart then
+				part.CFrame += Vector3.new(0, 0, overVest(fit, capeStart))
 			end
 			if hidden and limb == hidden then
 				part:Destroy()

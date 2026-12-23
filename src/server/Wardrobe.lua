@@ -125,7 +125,7 @@ local function refresh(player)
 
 	-- Cache depths in rest space before welding. Removing the inner layer
 	-- moves the remaining model back against the torso, even in mid-animation.
-	local rear = mount("Vest", 0.55)
+	local rear = math.max(mount("Vest", 0.55), list.Shirt.fit.cape) -- The straw of a ghillie suit goes over the vest.
 	rear = mount("Backpack", rear)
 	local slots = list.Backpack and STOWED_WITH_PACK or STOWED
 	local pack = worn:FindFirstChild("Backpack")
