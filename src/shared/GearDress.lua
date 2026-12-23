@@ -6,7 +6,7 @@
 	space (see WornModels), and the upgrades those of ReplicatedStorage.GearUpgrades.
 
 		GearDress.Upgrades(model, build?)  -- Puts them on, and leaves only what goes with them.
-		GearDress.FitOf(itemIds)           -> { bulk, tuck, over, bib, belt, hip, back, cape }, of what is worn
+		GearDress.FitOf(itemIds)           -> { bulk, side, tuck, over, bib, belt, hip, back, cape }, of what is worn
 		GearDress.Fit(model, fit)          -- Makes room for it: a vest over a thick jacket goes
 		                                   -- further out, the waist of the pants under the shirt, and
 		                                   -- what hangs from their belt over it.
@@ -56,6 +56,7 @@ local NOTHING = {}
 local OUTSIDE = Vector3.new(1.03, 1, 1.07) -- How much bigger the waist of some overalls is over a shirt.
 local BELT_WIDTH, BELT_DEPTH = 1.124, 0.624 -- From the middle of the body to the inside of a belt.
 local ARM = 1.5 -- From the middle of the body to that of an arm.
+local MOST_WIDTH = 1.1 -- How many times as wide a vest can be to go over a shirt: its front stays between the arms.
 local MUZZLE_DOWN = CFrame.fromMatrix(Vector3.zero, -Vector3.yAxis, -Vector3.xAxis) -- The models point to +X.
 
 local function mountOf(model, name)
@@ -196,6 +197,13 @@ local function rearOf(part)
 	return frame.Position.Z + half + math.max(shift.Z, 0)
 end
 
+-- How far to the side a part goes, in studs from the middle of the body.
+local function sideOf(part)
+	local frame = part.CFrame
+	local half = Vector3.new(frame.XVector.X, frame.YVector.X, frame.ZVector.X):Abs():Dot(part.Size) / 2
+	return math.abs(frame.Position.X) + half
+end
+
 -- How much further back something that starts there has to go, to be over the vest.
 local function overVest(fit, start)
 	return math.max(0, fit.back * (1 + fit.bulk) - start)
@@ -203,7 +211,7 @@ end
 
 function GearDress.FitOf(itemIds)
 	local folder = ReplicatedStorage:FindFirstChild("WornModels")
-	local fit = { bulk = 0, tuck = 1, over = 0, bib = true, belt = 0, hip = 0, back = 0, cape = 0, vest = false }
+	local fit = { bulk = 0, side = 0, tuck = 1, over = 0, bib = true, belt = 0, hip = 0, back = 0, cape = 0, vest = false }
 	local isLong = false
 	local capeStart = nil
 	for _, id in pairs(itemIds) do
@@ -224,8 +232,12 @@ function GearDress.FitOf(itemIds)
 					if part:GetAttribute("OverVest") then
 						capeStart = part:GetAttribute("OverVest")
 						fit.cape = math.max(fit.cape, rearOf(part))
-					elseif template:GetAttribute("Slot") == "Vest" and part:GetAttribute("Limb") == "UpperTorso" then
-						fit.back = math.max(fit.back, rearOf(part))
+					elseif part:GetAttribute("Limb") == "UpperTorso" then
+						if template:GetAttribute("Slot") == "Vest" then
+							fit.back = math.max(fit.back, rearOf(part))
+						elseif template:GetAttribute("Slot") == "Shirt" then
+							fit.side = math.max(fit.side, sideOf(part))
+						end
 					end
 				end
 			end
@@ -240,10 +252,22 @@ function GearDress.FitOf(itemIds)
 	return fit
 end
 
+-- How many times as wide a vest has to be to go over the sides of the shirt, which are under the arms.
+local function widthOver(vest, fit)
+	local side = 0
+	for _, part in ipairs(vest:GetChildren()) do
+		if part:IsA("BasePart") and part:GetAttribute("Limb") == "UpperTorso" then
+			side = math.max(side, sideOf(part))
+		end
+	end
+	return side > 0 and math.clamp(fit.side / side, 1, MOST_WIDTH) or 1
+end
+
 -- The share of each limb of the body for that piece of gear, or nil if it stays as it is.
-local function sharesOf(slot, fit)
+local function sharesOf(model, slot, fit)
 	if slot == "Vest" then
-		return { UpperTorso = Vector3.new(1, 1, 1 + fit.bulk) }
+		local share = Vector3.new(widthOver(model, fit), 1, 1 + fit.bulk)
+		return { UpperTorso = share, LowerTorso = share }
 	elseif slot == "Pants" and fit.over > 0 then
 		return { UpperTorso = Vector3.new(1, 1, fit.over * (1 + fit.bulk)), LowerTorso = OUTSIDE }
 	elseif slot == "Pants" then
@@ -274,6 +298,7 @@ local function clearHem(upgrade, fit, done)
 end
 
 -- bulk: how much deeper a vest has to be to go over that shirt, 0.05 being 5 %.
+-- side: how far to the sides that shirt goes, in studs from the middle of the body.
 -- tuck: how many times as wide and deep the waist of the pants can be to stay under it.
 -- over: how many times as deep the bib of some overalls has to be to go over a thin shirt, which is
 -- then tucked in; 0 without them. bib: false when it is not seen, under a vest or a long coat.
@@ -285,7 +310,7 @@ function GearDress.Fit(model, fit)
 	if not slot then
 		return
 	end
-	local shares = sharesOf(slot, fit) or NOTHING
+	local shares = sharesOf(model, slot, fit) or NOTHING
 	local hidden = nil
 	if slot == "Shirt" and fit.over > 0 then
 		hidden = "LowerTorso"
@@ -307,8 +332,8 @@ function GearDress.Fit(model, fit)
 	for _, part in ipairs(model:GetDescendants()) do
 		if part:IsA("BasePart") and not done[part] then
 			local limb = part:GetAttribute("Limb")
-			-- What a vest has on the arms or the waist goes with the rest of it.
-			local share = shares[limb] or (slot == "Vest" and shares.UpperTorso)
+			-- What a vest has on the arms goes as far forward or back as the rest of it.
+			local share = shares[limb] or (slot == "Vest" and Vector3.new(1, 1, 1 + fit.bulk))
 			local capeStart = part:GetAttribute("OverVest")
 			if capeStart then
 				part.CFrame += Vector3.new(0, 0, overVest(fit, capeStart))

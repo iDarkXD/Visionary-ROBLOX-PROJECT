@@ -76,6 +76,18 @@ assert(plated:FindFirstChild("Plated") and not plated:FindFirstChild("Flat") and
 dress.Fit(plated, { bulk = 0.5, tuck = 1, over = 0, bib = true, belt = 0, hip = 0 })
 assert(plated.Pouch.Position.Z == -2.25 and plated.Pouch.Size == Vector3.new(1, 1, 1.5))
 
+-- A vest goes over the sides of the shirt as well. What it has on the arms stays around them.
+local wide, sides, sleeve = Instance.new("Model"), Instance.new("Part"), Instance.new("Part")
+sides.Size, sleeve.Size = Vector3.new(2.16, 1, 1.2), Vector3.one
+sleeve.CFrame = CFrame.new(1.5, 0, 0)
+sides:SetAttribute("Limb", "UpperTorso")
+sleeve:SetAttribute("Limb", "RightUpperArm")
+sides.Parent, sleeve.Parent = wide, wide
+wide:SetAttribute("Slot", "Vest")
+dress.Fit(wide, { bulk = 0.1, side = 1.134, tuck = 1, over = 0, bib = true, belt = 0, hip = 0 })
+assert((sides.Size - Vector3.new(2.268, 1, 1.32)).Magnitude < 1e-4)
+assert((sleeve.Size - Vector3.new(1, 1, 1.1)).Magnitude < 1e-4 and sleeve.CFrame.X == 1.5)
+
 -- The cape of a ghillie suit goes behind the vest, and stays where it is without one.
 local coat, cape = Instance.new("Model"), Instance.new("Part")
 cape.CFrame = CFrame.new(0, 0, 0.65)
