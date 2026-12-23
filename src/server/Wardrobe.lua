@@ -27,7 +27,7 @@ local DEFAULTS = { Shirt = "MinimalTee", Pants = "MinimalTrousers", Boots = "Sne
 local STOWED = { "Back1", "Back2", "Thigh", "Hip" }
 local STOWED_WITH_PACK = { "Pack1", "Pack2", "Thigh", "Hip" }
 
--- What has to be seen: { [name] = { id, place?, build?, fit?, look } }.
+-- What has to be seen: { [name] = { id, place?, build?, color?, fit?, withVest?, look } }.
 local function listOf(player)
 	local list = {}
 	local equipment = PlayerInventory.GetEquipment(player)
@@ -37,7 +37,7 @@ local function listOf(player)
 	for slot, kind in ipairs(InventoryLayout.EQUIPMENT) do
 		local entry = equipment[slot]
 		if entry then
-			list[kind] = { id = entry.id, build = entry.build, look = WeaponBuild.LookKey(entry) }
+			list[kind] = { id = entry.id, build = entry.build, color = entry.color, look = WeaponBuild.LookKey(entry) }
 		end
 	end
 	for kind, itemId in pairs(DEFAULTS) do
@@ -55,7 +55,8 @@ local function listOf(player)
 		end
 	end
 	if list.Backpack and list.Vest then
-		list.Backpack.look = "Vest" -- Its straps and how far back it goes change (see WornModels).
+		list.Backpack.withVest = true -- Its straps and how far back it goes change (see WornModels).
+		list.Backpack.look ..= "|Vest"
 	end
 	local places = list.Backpack and STOWED_WITH_PACK or STOWED
 	for slot, place in ipairs(places) do
@@ -103,7 +104,7 @@ local function refresh(player)
 				model = WornModels.Stow(thing.id, thing.place, thing.build, rear, anchor, worn:FindFirstChild("Pants"))
 				if model then model:SetAttribute("MountAnchor", anchor) end
 			else
-				model = WornModels.Wear(thing.id, thing.look == "Vest", thing.build, thing.fit, rear)
+				model = WornModels.Wear(thing.id, thing.withVest, thing.build, thing.fit, rear, thing.color)
 			end
 			if not model then return rear end
 			model.Name = name

@@ -231,7 +231,7 @@ function WorkshopAssemble:_listFits(piece)
 end
 
 function WorkshopAssemble:_choosePiece(piece)
-	self.name.Text = piece and ItemCatalog.ITEMS[piece.entry.id].name or ""
+	self.name.Text = piece and ItemCatalog.NameOf(piece.entry) or ""
 	self.stats.Text = piece and WorkshopInfo.Stats(piece.entry) or ""
 	self:_showPicture(piece and piece.entry)
 	self:_showList(piece)

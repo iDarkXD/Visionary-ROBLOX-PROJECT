@@ -19,6 +19,8 @@
 		of a mount (an Attachment named as the slot of the build): Type, Limb
 		of a part: ShowWith, HideWith   a mount: the part is seen only with something there, or
 		                                only with nothing (a plate carrier is flat without a plate)
+		                                In an upgrade, HideWith is a mount of the gear it is on: the
+		                                pouches of a belt give way to those put in their place
 		of either: ShiftWith, Shift     moved that much with something in that mount
 		of a part: Color_<variant>      its colour in that variant
 		of a shirt: Bulk, Tuck, Long, Belt, Hip    see Fit
@@ -118,7 +120,12 @@ function GearDress.Upgrades(model, build)
 		upgrade:SetAttribute("MountLimb", place.limb)
 		for _, part in ipairs(upgrade:GetDescendants()) do
 			if part:IsA("BasePart") then
-				part:SetAttribute("Limb", place.limb)
+				local without = part:GetAttribute("HideWith")
+				if without and parts[without] then
+					part:Destroy() -- A pouch that comes with a belt gives its place to another.
+				else
+					part:SetAttribute("Limb", place.limb)
+				end
 			end
 		end
 		for name in string.gmatch(upgrade:GetAttribute("Replaces") or "", "[^,%s]+") do

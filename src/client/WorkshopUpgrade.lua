@@ -146,7 +146,7 @@ function WorkshopUpgrade:_show(thing)
 		row:Destroy()
 	end
 	self.rows = {}
-	self.name.Text = thing and ItemCatalog.ITEMS[thing.entry.id].name or ""
+	self.name.Text = thing and ItemCatalog.NameOf(thing.entry) or ""
 	self.stats.Text = thing and WorkshopInfo.Stats(thing.entry) or ""
 	if not thing then
 		return

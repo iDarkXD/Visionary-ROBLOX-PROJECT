@@ -40,12 +40,13 @@ local function fromItemModel(itemId, scale, limb, cframe, build)
 end
 
 -- build: the upgrades on it (see WeaponBuild). fit: what is worn with it (see GearDress.FitOf).
--- rear: how far back what is under it goes.
-function WornModels.Wear(itemId, withVest, build, fit, rear)
+-- rear: how far back what is under it goes. color: the one it is in, if not its own (see GearColors).
+function WornModels.Wear(itemId, withVest, build, fit, rear, color)
 	local folder = ReplicatedStorage:FindFirstChild("WornModels")
 	local own = folder and folder:FindFirstChild(itemId)
 	if own then
 		local model = own:Clone()
+		GearDress.Paint(model, color)
 		GearDress.Upgrades(model, build)
 		GearDress.Fit(model, fit)
 		EquipmentLayout.FitPack(model, withVest == true, rear)

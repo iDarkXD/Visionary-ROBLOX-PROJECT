@@ -474,7 +474,8 @@ local function keyOf(build, withLevels)
 end
 
 function WeaponBuild.LookKey(entry)
-	return keyOf(WeaponBuild.Of(entry), false)
+	local key = keyOf(WeaponBuild.Of(entry), false)
+	return entry.color and key .. "|" .. entry.color or key
 end
 
 -- Below its last tier, a weapon hurts less, and its shots spread and kick more (see

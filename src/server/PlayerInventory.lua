@@ -5,7 +5,8 @@
 	changes, through the RemoteEvent InventoryAction; everything is checked here and the result
 	is sent back through InventoryState. An item in a slot is { id, rarity?, amount? (if it
 	stacks), loaded? (the shots in a weapon: see ItemCatalog.GetLoaded), build? (what a weapon or
-	a piece of gear has on it: see WeaponBuild) }; an empty slot is false. The containers are explained in InventoryLayout.
+	a piece of gear has on it: see WeaponBuild), color? (of a piece of gear, if it is not its own: see
+	GearColors) }; an empty slot is false. The containers are explained in InventoryLayout.
 
 	It is all saved from one visit to the next (see PlayerData). Whoever dies loses what they
 	carry, but not their stash (see DeathLoot), nor their money (see Currencies).

@@ -116,7 +116,7 @@ function ItemCard:Show(entry, actionText, canDrop)
 		ItemIcon.New(self.picture, entry.id, entry)
 	end
 	self.picture.BackgroundColor3 = color
-	self.name.Text = item.name
+	self.name.Text = ItemCatalog.NameOf(entry)
 	self.kind.Text = ItemCatalog.TierName(entry) .. "  ·  " .. item.category
 	self.kind.TextColor3 = color
 	self.facts.Text = factsOf(entry)

@@ -1,7 +1,7 @@
 --[[
 	GearCatalog (ModuleScript, shared)
 
-	The clothes, armor and packs of the kit, and the upgrades that go on helmets and vests, for
+	The clothes, armor and packs of the kit, and the upgrades that go on them, for
 	ItemCatalog. How they look worn is in ReplicatedStorage.WornModels, and the upgrades in
 	ReplicatedStorage.GearUpgrades, with the same id. Upgrades are put on at the gear bench (see
 	WeaponBuild and Workshop).
@@ -71,6 +71,38 @@ local GEAR = {
 	WorkShirt = { "Work Shirt", "Shirt", "Common", 350, "Sleeves up, ready to work.", { pockets = 2 } },
 	BlackOpsJacket = { "Black Ops Jacket", "Shirt", "Legendary", 1700, "Ripstop laced with carbon threads, padded where it counts.", { armor = 8,
 		pockets = 3 } },
+	-- For the shift at the hospital, for the woods, and for the army of each place
+	JuggernautJacket = { "Juggernaut Jacket", "Shirt", "Legendary", 4200, "Padded to the wrists. Takes arm guards and a shield.", { armor = 10,
+		pockets = 1, mounts = { "ArmLeft", "ArmRight", "Shield" } } },
+	DesertTunic = { "Desert Tunic", "Shirt", "Uncommon", 420, "Rolled sleeves, for the sun and the sand.", { pockets = 3 } },
+	ArcticParka = { "Arctic Parka", "Shirt", "Epic", 2100, "Fur around the hood. Made for a white hell.", { armor = 2, pockets = 5 } },
+	ForestSmock = { "Forest Smock", "Shirt", "Rare", 900, "Loops everywhere, to fill with leaves.", { pockets = 4 } },
+	NavalBlouse = { "Naval Blouse", "Shirt", "Uncommon", 450, "Fresh from the last ship to leave.", { pockets = 3 } },
+	GhillieJacket = { "Ghillie Jacket", "Shirt", "Epic", 1900, "A bush, until it moves.", { pockets = 2 } },
+	ScrubTop = { "Scrub Top", "Shirt", "Common", 200, "Clean, for now.", { pockets = 2, mounts = { "Neck" } } },
+	LabCoat = { "Lab Coat", "Shirt", "Uncommon", 500, "Trust them, they are a doctor.", { pockets = 3, mounts = { "Neck" } } },
+	SurgicalGown = { "Surgical Gown", "Shirt", "Common", 250, "Tied at the back, for the operating room.", { mounts = { "Neck" } } },
+	ParamedicJacket = { "Paramedic Jacket", "Shirt", "Rare", 1300, "Seen from far away, day and night.", { pockets = 4, mounts = { "Neck" } } },
+	HunterJacket = { "Hunting Jacket", "Shirt", "Rare", 1300, "Quiet cloth, and a leather shoulder for the rifle.", { pockets = 5 } },
+	-- What everyone wore
+	PrintTee = { "Printed Tee", "Shirt", "Common", 180, "Printed from the collar to the hem." },
+	StripedTee = { "Striped Tee", "Shirt", "Common", 180, "Wide stripes and a pocket.", { pockets = 1 } },
+	VNeckTee = { "V-Neck Tee", "Shirt", "Common", 170, "Plain, and a little open." },
+	LongSleeveTee = { "Long Sleeve Tee", "Shirt", "Common", 230, "For the evenings." },
+	RaglanTee = { "Raglan Tee", "Shirt", "Common", 210, "Three quarters of a sleeve, all of the game." },
+	OversizedTee = { "Oversized Tee", "Shirt", "Common", 260, "Two sizes up, with a print on the back." },
+	HenleyShirt = { "Henley Shirt", "Shirt", "Common", 280, "Three buttons and no collar." },
+	RugbyShirt = { "Rugby Shirt", "Shirt", "Common", 380, "Thick cotton that stands a tackle." },
+	PlaidShortShirt = { "Short Sleeve Plaid Shirt", "Shirt", "Common", 260, "Open over a tee.", { pockets = 1 } },
+	ZipHoodie = { "Zip Hoodie", "Shirt", "Common", 600, "Open, with the hood down.", { pockets = 2 } },
+	Cardigan = { "Cardigan", "Shirt", "Common", 550, "Knitted, with wooden buttons.", { pockets = 2 } },
+	SweaterVest = { "Sweater Vest", "Shirt", "Common", 450, "Over a shirt, like a teacher." },
+	Overshirt = { "Corduroy Overshirt", "Shirt", "Uncommon", 750, "Half shirt, half jacket.", { pockets = 4 } },
+	QuiltedJacket = { "Quilted Jacket", "Shirt", "Uncommon", 700, "Stitched in diamonds, light and warm.", { pockets = 2 } },
+	Windbreaker = { "Windbreaker", "Shirt", "Common", 350, "Three colours, and no wind.", { pockets = 2 } },
+	DenimVest = { "Denim Vest", "Shirt", "Uncommon", 900, "Cut off at the sleeves, over a hoodie.", { pockets = 2 } },
+	Waistcoat = { "Waistcoat", "Shirt", "Uncommon", 500, "Buttoned over a white shirt.", { pockets = 2 } },
+	BasketballJersey = { "Basketball Jersey", "Shirt", "Common", 160, "No sleeves to slow you down." },
 	-- Pants
 	AthleticShorts = { "Athletic Shorts", "Pants", "Common", 150, "Light, and nothing else." },
 	BohoPants = { "Boho Pants", "Pants", "Common", 300, "Loose, with a sash.", { pockets = 1 } },
@@ -98,6 +130,21 @@ local GEAR = {
 	WorkPants = { "Work Pants", "Pants", "Uncommon", 800, "Double knees and a loop for the hammer.", { pockets = 5, mounts = DUTY_BELT } },
 	BlackOpsPants = { "Black Ops Pants", "Pants", "Legendary", 1300, "Carbon threads from the waist to the ankle.", { armor = 6,
 		pockets = 6, mounts = DUTY_BELT } },
+	JuggernautPants = { "Juggernaut Pants", "Pants", "Legendary", 3200, "Padded legs that do not hurry.", { armor = 8, pockets = 4, mounts = DUTY_BELT } },
+	ArcticPants = { "Arctic Pants", "Pants", "Rare", 1300, "Quilted, for deep snow.", { armor = 1, pockets = 4, mounts = DUTY_BELT } },
+	NavalPants = { "Naval Pants", "Pants", "Uncommon", 700, "Two pockets on each thigh.", { pockets = 5, mounts = DUTY_BELT } },
+	GhilliePants = { "Ghillie Pants", "Pants", "Epic", 1500, "The lower half of the bush.", { pockets = 2, mounts = DUTY_BELT } },
+	ScrubPants = { "Scrub Pants", "Pants", "Common", 250, "Tied at the waist.", { pockets = 3 } },
+	ParamedicPants = { "Paramedic Pants", "Pants", "Uncommon", 800, "Everything at hand, and reflective below the knee.", { pockets = 6, mounts = DUTY_BELT } },
+	HunterPants = { "Hunting Pants", "Pants", "Rare", 900, "Leather where the thorns are.", { pockets = 6, mounts = DUTY_BELT } },
+	ChinoShorts = { "Chino Shorts", "Pants", "Common", 280, "Neat, down to the knee.", { pockets = 2, mounts = BELT_LOOPS } },
+	BoardShorts = { "Board Shorts", "Pants", "Common", 220, "The beach is still there.", { pockets = 1 } },
+	BasketballShorts = { "Basketball Shorts", "Pants", "Common", 180, "Long, loose and light." },
+	RunningShorts = { "Running Shorts", "Pants", "Common", 120, "Someone is always behind you." },
+	SweatShorts = { "Sweat Shorts", "Pants", "Common", 260, "Soft, and good for nothing else.", { pockets = 2 } },
+	PajamaPants = { "Pajama Pants", "Pants", "Common", 250, "It started while they slept." },
+	Leggings = { "Leggings", "Pants", "Common", 180, "They stretch as far as you do." },
+	BaggyPants = { "Parachute Pants", "Pants", "Common", 650, "Wide, with a pocket on every side.", { pockets = 6, mounts = DUTY_BELT } },
 	-- Boots and gloves
 	DesertBoots = { "Desert Boots", "Boots", "Uncommon", 1300, "Light and breathable." },
 	Sneakers = { "Sneakers", "Boots", "Common", 700, "Quiet on any floor." },
@@ -121,6 +168,24 @@ local GEAR = {
 	MechanicGloves = { "Mechanic Gloves", "Gloves", "Uncommon", 160, "Rubber where the tools slip." },
 	MilitaryGloves = { "Military Gloves", "Gloves", "Rare", 220, "Hard knuckles and a grippy palm.", { armor = 1 } },
 	BlackOpsGloves = { "Black Ops Gloves", "Gloves", "Legendary", 240, "Carbon over every knuckle.", { armor = 2 } },
+	JuggernautBoots = { "Juggernaut Boots", "Boots", "Legendary", 2600, "Each step is heard.", { armor = 5 } },
+	ArcticBoots = { "Arctic Boots", "Boots", "Rare", 1900, "Dry and warm up to the knee." },
+	GhillieBoots = { "Ghillie Boot Covers", "Boots", "Rare", 900, "They leave no shape in the grass." },
+	HunterBoots = { "Hunting Boots", "Boots", "Uncommon", 1600, "Tall, waxed and laced." },
+	Clogs = { "Medical Clogs", "Boots", "Common", 350, "For very long shifts." },
+	RunningShoes = { "Running Shoes", "Boots", "Common", 500, "Made for this, in a way." },
+	SlipOns = { "Slip-Ons", "Boots", "Common", 550, "On in a second." },
+	SkateShoes = { "Skate Shoes", "Boots", "Common", 800, "Wide laces, flat soles." },
+	BasketballShoes = { "Basketball Shoes", "Boots", "Uncommon", 950, "They hold the ankle when you jump." },
+	Loafers = { "Loafers", "Boots", "Common", 750, "Leather, with a penny in them." },
+	BoatShoes = { "Boat Shoes", "Boots", "Common", 650, "They have never seen a boat." },
+	Slides = { "Slides", "Boots", "Common", 300, "Not for running." },
+	Sandals = { "Hiking Sandals", "Boots", "Common", 450, "Three straps and fresh air." },
+	JuggernautGloves = { "Juggernaut Gloves", "Gloves", "Legendary", 420, "Padded, and heavy enough to be a weapon.", { armor = 3 } },
+	ArcticMittens = { "Arctic Mittens", "Gloves", "Rare", 260, "One finger free, for the trigger." },
+	GhillieGloves = { "Ghillie Gloves", "Gloves", "Rare", 180, "Even your hands are a bush." },
+	NitrileGloves = { "Nitrile Gloves", "Gloves", "Common", 20, "Thin, clean, and gone in an hour." },
+	HunterGloves = { "Hunting Gloves", "Gloves", "Uncommon", 150, "Warm, with a grip on the palm." },
 	-- Hats and masks. They go where the helmet does.
 	Balaclava = { "Balaclava", "Helmet", "Uncommon", 120, "Only the eyes show." },
 	Bandana = { "Bandana", "Helmet", "Common", 50, "Over the nose, against the dust." },
@@ -134,6 +199,36 @@ local GEAR = {
 	Sunglasses = { "Sunglasses", "Helmet", "Common", 40, "The future is still bright." },
 	TacticalGoggles = { "Tactical Goggles", "Helmet", "Uncommon", 180, "Stops dust and splinters." },
 	Ushanka = { "Ushanka", "Helmet", "Uncommon", 300, "Fur flaps for the coldest nights." },
+	PatrolCap = { "Patrol Cap", "Helmet", "Uncommon", 110, "Flat on top, in the colours of the unit." },
+	NavalCap = { "Naval Cap", "Helmet", "Uncommon", 110, "Eight points, and no ship." },
+	GhillieHood = { "Ghillie Hood", "Helmet", "Epic", 600, "A veil of leaves. Hard to tell which side is the face." },
+	SurgicalCap = { "Surgical Cap", "Helmet", "Common", 40, "Tied behind the head." },
+	SurgicalMask = { "Surgical Mask", "Helmet", "Common", 10, "Three layers, two loops." },
+	MedicalVisor = { "Medical Face Shield", "Helmet", "Common", 90, "For what splashes." },
+	HunterCap = { "Hunting Cap", "Helmet", "Uncommon", 200, "Flaps for the ears." },
+	HunterHat = { "Feathered Hunting Hat", "Helmet", "Uncommon", 180, "Felt, with a trophy in the band." },
+	TruckerCap = { "Trucker Cap", "Helmet", "Common", 90, "Foam in front, mesh behind." },
+	SnapbackCap = { "Snapback Cap", "Helmet", "Common", 110, "A flat brim, and the sticker long gone." },
+	BucketHat = { "Bucket Hat", "Helmet", "Common", 100, "For fishing, or for looking like it." },
+	FlatCap = { "Flat Cap", "Helmet", "Common", 130, "Wool, like the ones of old." },
+	SunVisor = { "Sun Visor", "Helmet", "Common", 60, "A brim, and nothing else." },
+	PomBeanie = { "Pom-Pom Beanie", "Helmet", "Common", 120, "The ball on top is the best part." },
+	Fedora = { "Fedora", "Helmet", "Uncommon", 140, "For whoever has a mystery to solve." },
+	CowboyHat = { "Cowboy Hat", "Helmet", "Uncommon", 200, "This town is big enough." },
+	StrawHat = { "Straw Hat", "Helmet", "Common", 90, "Shade for a day in the fields." },
+	BandanaHead = { "Head Bandana", "Helmet", "Common", 50, "Knotted at the back." },
+	Headband = { "Headband", "Helmet", "Common", 30, "Keeps the sweat out of your eyes." },
+	OverEarHeadphones = { "Headphones", "Helmet", "Uncommon", 260, "There is no music left, but they are warm." },
+	StripedScarf = { "Striped Scarf", "Helmet", "Common", 200, "For a team, or for the cold." },
+	InfinityScarf = { "Infinity Scarf", "Helmet", "Common", 180, "It has no end." },
+	PlaidScarf = { "Plaid Scarf", "Helmet", "Common", 220, "Long, with fringes." },
+	SilkScarf = { "Silk Scarf", "Helmet", "Uncommon", 60, "Soft, printed, and out of place." },
+	NeckGaiter = { "Neck Gaiter", "Helmet", "Common", 60, "Pulled up over the nose." },
+	AviatorGlasses = { "Aviator Glasses", "Helmet", "Common", 35, "Dark lenses and a thin frame." },
+	RoundGlasses = { "Round Glasses", "Helmet", "Common", 30, "For a poet." },
+	ReadingGlasses = { "Reading Glasses", "Helmet", "Common", 30, "At last, time enough to read." },
+	SportGlasses = { "Sport Glasses", "Helmet", "Common", 35, "They wrap around, and stay on." },
+	SkiGoggles = { "Ski Goggles", "Helmet", "Uncommon", 160, "A mirror for the snow." },
 	-- Helmets
 	HelmetBump = { "Bump Helmet", "Helmet", "Uncommon", 700, "Light, with rails for upgrades.", { armor = 5,
 		mounts = { "Back", "Ears", "Eyes", "Face", "NVG", "RailLeft", "RailRight" } } },
@@ -150,6 +245,8 @@ local GEAR = {
 		mounts = { "Ears", "Eyes", "RailRight" } } },
 	BlackOpsHelmet = { "Black Ops Helmet", "Helmet", "Legendary", 1300, "A carbon shell that takes every upgrade.", { armor = 34,
 		mounts = { "Back", "Ears", "Eyes", "Face", "NVG", "RailLeft", "RailRight", "Top" } } },
+	JuggernautHelmet = { "Juggernaut Helmet", "Helmet", "Legendary", 4200, "Steel all around. Add the mask and nothing gets in.", { armor = 42,
+		mounts = { "Back", "Ears", "Eyes", "Face", "NVG", "RailLeft", "RailRight", "Top" } } },
 	-- Vests
 	ChestRig = { "Chest Rig", "Vest", "Uncommon", 900, "All pockets, no armor.", { pockets = 6, holds = 8000,
 		mounts = { "Chest", "SideLeft", "SideRight" } } },
@@ -162,10 +259,19 @@ local GEAR = {
 	BlackOpsVest = { "Black Ops Plate Carrier", "Vest", "Legendary", 1900, "Laser-cut, laced with carbon, and made to be filled.", {
 		armor = 25, pockets = 4, holds = 5000, mounts = { "Back", "Chest", "Collar", "Front", "Groin", "PlateBack", "PlateFront",
 			"ShoulderLeft", "ShoulderRight", "SideLeft", "SideRight", "StrapLeft", "StrapRight" } } },
+	JuggernautVest = { "Juggernaut Vest", "Vest", "Legendary", 9500, "A wall with straps. Takes every plate, pouch and guard.", {
+		armor = 42, pockets = 3, holds = 5000, mounts = { "Ammo", "Back", "Chest", "Collar", "Front", "Groin", "PlateBack", "PlateFront",
+			"ShoulderLeft", "ShoulderRight", "SideLeft", "SideRight", "StrapLeft", "StrapRight" } } },
+	MedicVest = { "Medic Vest", "Vest", "Rare", 1300, "Everything to keep someone alive.", { armor = 8, pockets = 6, holds = 7000,
+		mounts = { "Back", "Collar", "PlateBack", "PlateFront", "ShoulderLeft", "ShoulderRight", "SideLeft", "SideRight" } } },
+	HunterVest = { "Hunting Vest", "Vest", "Uncommon", 700, "Bright enough for the other hunters. Shells in front, game behind.", { pockets = 6, holds = 7000 } },
+	LifeVest = { "Naval Life Vest", "Vest", "Uncommon", 900, "It floats. So far, so do you.", { armor = 3, pockets = 2,
+		mounts = { "SideLeft", "SideRight" } } },
 	-- Leg armor
 	ShinGuards = { "Shin Guards", "LegArmor", "Uncommon", 700, "Hard plastic over the shins.", { armor = 8 } },
 	ThighArmor = { "Ballistic Thigh Armor", "LegArmor", "Rare", 1500, "Soft armor for the legs.", { armor = 12 } },
 	BlackOpsLegArmor = { "Black Ops Leg Armor", "LegArmor", "Legendary", 1400, "Carbon shells over the knees, pouches on the calves.", { armor = 22 } },
+	JuggernautLegArmor = { "Juggernaut Leg Armor", "LegArmor", "Legendary", 4800, "Plates from the hip to the ankle.", { armor = 28 } },
 	-- Packs
 	AssaultPack = { "Assault Pack", "Backpack", "Rare", 1600, "Made to carry ammo into a fight.", { pockets = 12, holds = 25000 } },
 	Daypack = { "Daypack", "Backpack", "Common", 600, "Small, for a day out.", { pockets = 6, holds = 12000 } },
@@ -189,7 +295,7 @@ GearCatalog.EXTRA = {
 }
 
 -- id = { name, rarity, grams, slot of the gear, mounts of it, extra? }. extra: armor, pockets.
-local HELMET, VEST, PANTS = "Helmet", "Vest", "Pants"
+local HELMET, VEST, PANTS, SHIRT = "Helmet", "Vest", "Pants", "Shirt"
 local SIDES = { "SideLeft", "SideRight" }
 local STRAPS = { "StrapLeft", "StrapRight" }
 local RAILS = { "RailLeft", "RailRight" }
@@ -250,6 +356,22 @@ local UPGRADES = {
 	BeltMedPouch = { "Belt First Aid Pouch", "Uncommon", 160, PANTS, POUCHES, { pockets = 1 } },
 	Handcuffs = { "Handcuffs", "Uncommon", 280, PANTS, POUCHES },
 	DumpPouch = { "Dump Pouch", "Common", 150, PANTS, { "BeltBack" }, { pockets = 2 } },
+	-- For the Juggernaut
+	JuggernautMask = { "Juggernaut Mask", "Legendary", 1300, HELMET, { "Face" }, { armor = 16 } },
+	JuggernautCollar = { "Juggernaut Collar", "Epic", 900, VEST, { "Collar" }, { armor = 9 } },
+	JuggernautShoulder = { "Juggernaut Shoulder Guard", "Epic", 900, VEST, { "ShoulderLeft", "ShoulderRight" }, { armor = 7 } },
+	JuggernautApron = { "Ballistic Apron", "Epic", 1400, VEST, { "Groin" }, { armor = 9 } },
+	JuggernautChestPanel = { "Chest Admin Panel", "Rare", 260, VEST, { "Chest" }, { pockets = 1 } },
+	JuggernautMagPouch = { "Heavy Magazine Pouch", "Epic", 380, VEST, { "Front" }, { pockets = 4 } },
+	AmmoBelt762 = { "Belt of 7.62 Rounds", "Epic", 2400, VEST, { "Ammo" }, { armor = 3 } },
+	AmmoBox762 = { "Soft Ammo Box", "Rare", 300, VEST, SIDES, { pockets = 2 } },
+	GrenadeRow40 = { "40 mm Grenade Row", "Rare", 260, PANTS, POUCHES, { pockets = 2 } },
+	JuggernautArmGuard = { "Hard Arm Guard", "Epic", 700, SHIRT, { "ArmLeft", "ArmRight" }, { armor = 5 } },
+	BallisticShield = { "Ballistic Shield", "Legendary", 7000, SHIRT, { "Shield" }, { armor = 25 } },
+	-- For a doctor and for a hunter
+	Stethoscope = { "Stethoscope", "Uncommon", 170, SHIRT, { "Neck" } },
+	ShellBelt = { "Shell Belt", "Uncommon", 450, PANTS, { "Belt" }, { pockets = 1 } },
+	GameBag = { "Game Bag", "Uncommon", 420, PANTS, POUCHES, { pockets = 2 } },
 }
 
 -- The most pockets that upgrades can add to one piece of gear of each slot.

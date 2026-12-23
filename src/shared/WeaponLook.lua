@@ -101,6 +101,7 @@ function WeaponLook.New(itemId, entry)
 	if item.attack then
 		WeaponLook.Dress(model, itemId, WeaponBuild.Of(entry or { id = itemId }))
 	elseif item.slot then
+		GearDress.Paint(model, entry and entry.color)
 		GearDress.Upgrades(model, entry and entry.build)
 	end
 	return model

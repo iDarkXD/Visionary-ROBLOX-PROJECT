@@ -13,6 +13,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GearColors = require(Shared:WaitForChild("GearColors"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local Perks = require(Shared:WaitForChild("Perks"))
 
@@ -163,13 +164,14 @@ local function better(rarity)
 	return rarities[ItemCatalog.RARITIES[rarity].order + 1] or rarity
 end
 
--- Gear of that rarity; or better, with that chance.
+-- Gear of that rarity; or better, with that chance. In any of its colours.
 local function newGear(rarity, luck)
 	local list = random:NextNumber() < WEAPON_CHANCE and weapons or worn
-	return { id = pick(list), rarity = random:NextNumber() < luck and better(rarity) or rarity }
+	local id = pick(list)
+	return { id = id, rarity = random:NextNumber() < luck and better(rarity) or rarity, color = GearColors.Roll(id, random) }
 end
 
--- player: who opens it. Returns a list of { id, rarity?, amount? }.
+-- player: who opens it. Returns a list of { id, rarity?, amount?, color? }.
 function LootTable.Roll(crateRarity, player, boxKind)
 	local range = COUNTS[crateRarity]
 	if boxKind == "WeaponLocker" then
@@ -239,7 +241,7 @@ local function newEntry(thing, luck)
 	return { id = thing.id, amount = thing.amount and random:NextInteger(thing.amount[1], thing.amount[2]) or nil }
 end
 
--- What a zombie of that kind leaves: a list of { id, rarity?, amount? } and some Virions; or nil.
+-- What a zombie of that kind leaves: a list of { id, rarity?, amount?, color? } and some Virions; or nil.
 -- hunters: the players who have hurt it.
 function LootTable.RollBag(kind, hunters)
 	local bag = BAGS[kind]

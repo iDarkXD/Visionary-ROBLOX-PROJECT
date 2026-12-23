@@ -9,12 +9,15 @@
 
 		ItemCatalog.ITEMS[id]
 		ItemCatalog.RENAMED[oldId]       -- The id that an item of old saves has now.
+		ItemCatalog.NameOf(entry)        -- With its colour, if it is not its own (see GearColors).
 		ItemCatalog.GetWeight(entry)
 		ItemCatalog.GetLoaded(entry)     -- Shots in a weapon (see WeaponBuild).
 		ItemCatalog.GetAttack(entry)     -- Its attack with its accessories (see WeaponBuild).
 
 	TODO: decision pending. The item list is a first proposal for the team to confirm.
 ]]
+
+local GearColors = require(script.Parent:WaitForChild("GearColors"))
 
 local ItemCatalog = {}
 
@@ -273,6 +276,11 @@ ItemCatalog.RENAMED = {
 	ShotgunShells = "Ammo_12ga",
 	ChestPlate = "PlateSteel", -- From when there was a Chest slot: a plate for the vest now.
 }
+
+function ItemCatalog.NameOf(entry)
+	local name = ItemCatalog.ITEMS[entry.id].name
+	return entry.color and ("%s (%s)"):format(name, GearColors.Name(entry.color)) or name
+end
 
 -- What an entry of an inventory (see PlayerInventory) weighs, in grams.
 function ItemCatalog.GetWeight(entry)

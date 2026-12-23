@@ -23,6 +23,11 @@ assert(transfers.sort(state))
 local copy = codec.fromSaved(codec.toSave(state))
 assert(copy.Bag[1].id == "Hoodie" and copy.Stash[1].id == "Jeans" and copy.money.Virions == 73)
 
+-- Gear keeps its colour, if it comes in it.
+local colored = codec.fromSaved({ Bag = { { id = "CombatShirt", color = "Desert" }, { id = "CombatShirt", color = "None" }, { id = "M4A1", color = "Desert" } } })
+colored = codec.fromSaved(codec.toSave(colored))
+assert(colored.Bag[1].color == "Desert" and not colored.Bag[2].color and not colored.Bag[3].color)
+
 local missions = progress.read({ missions = { obsolete = 2 } })
 assert(next(missions) == nil)
 local checked = 0
