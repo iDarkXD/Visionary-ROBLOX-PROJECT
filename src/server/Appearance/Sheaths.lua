@@ -1,8 +1,8 @@
 --[[
 	Sheaths (ModuleScript, server only)
 
-	The melee weapons that have a sheath of their own (see SheathData) are carried in it: knives and
-	swords on the left hip, folded things and tools on the belt, and what is big on the back.
+	The melee weapons that have a sheath of their own (see SheathData) are carried in it: knives,
+	swords and tools on the left hip, folded things on the belt, and what is big on the back.
 	With a heavy pack on, what is big goes strapped to its side; swords too, if the player prefers it
 	(the attribute SwordOnPack of the player: see Settings). While the weapon is in the hands, its
 	sheath stays there, empty. A knife goes in the sheath of the clothes instead, if they have one.
@@ -45,7 +45,6 @@ local HEAVY_POCKETS = 12
 -- both sides: what is on the hip is at belt height, with the handle in front of the arm, at hand.
 local SITES = {
 	Hip = { limb = "LowerTorso", inward = Vector3.xAxis, at = Vector3.new(-1.04, -0.97, -0.54) },
-	Loop = { limb = "LowerTorso", inward = Vector3.xAxis, at = Vector3.new(-1.04, -1.24, 0) },
 	Belt = { limb = "LowerTorso", inward = Vector3.zAxis, at = Vector3.new(-0.62, -0.97, -0.62) },
 	Back = { limb = "UpperTorso", inward = -Vector3.zAxis, at = Vector3.new(0, 0.15, BACK) },
 }

@@ -124,10 +124,10 @@ return {
 		body = { model = "SteelPipeSheath", mount = "Back", inward = Vector3.new(0, 0, -1), up = Vector3.new(0.866, 0.5, 0), anchor = Vector3.new(2.145, 0, 0) },
 	},
 	BigWrench = {
-		body = { model = "BigWrenchSheath", mount = "Loop", inward = Vector3.new(0, 0, -1), up = Vector3.new(1, 0, 0), anchor = Vector3.new(1.8525, 0, 0) },
+		body = { model = "BigWrenchSheath", mount = "Hip", inward = Vector3.new(0, 0, -1), up = Vector3.new(0.7071, -0.7071, 0), anchor = Vector3.new(1.8525, 0, 0) },
 	},
 	ClawHammer = {
-		body = { model = "ClawHammerSheath", mount = "Loop", inward = Vector3.new(0, 0, -1), up = Vector3.new(1, 0, 0), anchor = Vector3.new(1.534, 0, 0) },
+		body = { model = "ClawHammerSheath", mount = "Hip", inward = Vector3.new(0, 0, -1), up = Vector3.new(0.7071, -0.7071, 0), anchor = Vector3.new(1.534, 0, 0) },
 	},
 	Sledgehammer = {
 		body = { model = "SledgehammerSheath", mount = "Back", inward = Vector3.new(0, 0, -1), up = Vector3.new(0.8829, 0.4695, 0), anchor = Vector3.new(3.64, 0, 0) },
