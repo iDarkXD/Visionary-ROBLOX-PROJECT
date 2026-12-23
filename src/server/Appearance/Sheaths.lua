@@ -49,6 +49,8 @@ local SITES = {
 	Back = { limb = "UpperTorso", inward = -Vector3.zAxis, at = Vector3.new(0, 0.15, BACK) },
 }
 local PACK_HEIGHT = 0.1
+-- How much further out a belt on the pants goes than the places at the sides (X) and in front (Z).
+local BELT_ROOM = Vector3.new(0.14, 0, 0.07)
 local CLOTHES = { "Pants", "Vest", "Shirt" } -- What can have a sheath of its own.
 
 local function frameOf(inward, up)
@@ -91,6 +93,22 @@ local function hemOf(list)
 	local folder = ReplicatedStorage:FindFirstChild("WornModels")
 	local shirt = folder and list.Shirt and folder:FindFirstChild(list.Shirt.id)
 	return shirt and math.max(shirt:GetAttribute("Belt") or 0, shirt:GetAttribute("Hip") or 0) or 0
+end
+
+-- The place on the hip or the belt, clear of the shirt and of what the pants have there: over their
+-- belt, and on the hip if the left of the belt is taken by a pouch, maybe one of the belt itself.
+local function waistSite(mount, list)
+	local folder = ReplicatedStorage:FindFirstChild("GearUpgrades")
+	local build = list.Pants and list.Pants.build
+	local parts = build and build.parts or {}
+	local belt = folder and parts.Belt and folder:FindFirstChild(parts.Belt)
+	local isTaken = folder and parts.PouchLeft ~= nil
+	for _, part in ipairs(belt and belt:GetDescendants() or {}) do
+		isTaken = isTaken or part:GetAttribute("HideWith") == "PouchLeft"
+	end
+	local site = table.clone(SITES[mount == "Belt" and isTaken and "Hip" or mount])
+	site.at -= site.inward * (hemOf(list) + (belt and site.inward:Dot(BELT_ROOM) or 0))
+	return site
 end
 
 function Sheaths.Take(player, list)
@@ -207,11 +225,11 @@ function Sheaths.Mount(worn, character, player, list, rear)
 		return rear
 	end
 	if not site then
-		site = table.clone(SITES[sheath.mount])
 		if sheath.mount == "Back" then
+			site = table.clone(SITES.Back)
 			site.at = Vector3.new(site.at.X, site.at.Y, rear + GAP)
 		else
-			site.at -= site.inward * hemOf(list)
+			site = waistSite(sheath.mount, list)
 		end
 	end
 
