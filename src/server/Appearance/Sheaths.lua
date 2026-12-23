@@ -180,6 +180,9 @@ function Sheaths.Mount(worn, character, player, list, rear)
 	local side = thing.onPack and pack and freeSide(player, pack:GetAttribute("SideAnchor"))
 	local site = side and besidePack(pack, side)
 	local sheath = site and thing.sheath or SheathData[thing.id].body
+	if not templateOf(sheath.model) then
+		return rear
+	end
 	if not site then
 		site = SITES[sheath.mount]
 		if sheath.mount == "Back" then
