@@ -164,7 +164,7 @@ def floor_one(k):
     loot(k2, "WeaponCabinet", 12, 49, 0.06, -90)
     loot(k2, "AmmoBox", 11.8, 55, 0.06, -90)
     loot(k2, "AmmoBox", 11.8, 58.2, 0.06, -84)
-    r.put("ArmoryCounter", 2, 60.8, 0.06, 0)
+    r.put("ArmoryCounter", -2, 62.8, 0.06, 0)  # Against the wall, under the screen.
     for y in (13.2, 21.4):  # Seats against the back wall, where one waits for a booth.
         r.put("Bench", 11.6, y, 0.06, -90)
     big_screen(r, "screen_status", -2, N, 10.5, 9, 5.2, 0)
@@ -394,7 +394,7 @@ def floor_two(k):
         r.put("Lathe" if i != 1 else "DrillPress", x, -60.6, 0.06, 180)
     r.put("DrillPress", -66, -60.6, 0.06, 180)
     r.put("Lathe", -57, -60.6, 0.06, 180)
-    r.put("ArmoryCounter", -27, -60, 0.06, 180)
+    r.put("ArmoryCounter", -27, -62.8, 0.06, 180)
     r.put("GunRack", -8, -44, 0.06, 90)
     r.put("GunRack", -8, -30, 0.06, 90)
     loot(r, "ToolCart", -76, -36, 0.06, 20)
