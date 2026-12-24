@@ -176,6 +176,33 @@ def build(store):
         p.light(0, -0.8, 5, (0.6, 0.9, 1), 0.25, 9)
         p.collide(-4, -1.9, 0, 4, 1.7, 4)
 
+    # The console that fires a system, on the wall and under its screen: 16 wide, with two posts. Like the desks of the room.
+    for name, pic in (("FireControlCiws", "screen_ciws"), ("FireControlPatriot", "screen_patriot"), ("FireControlRheinmetall", "screen_rheinmetall")):
+        p, g = new(name)
+        side = [(-2.3, 0), (-2.3, 0.4), (-2.0, 2.3), (-3.0, 2.5), (-3.0, 2.8), (-1.3, 3.2), (-0.7, 4.3), (0, 4.3), (0, 0)]
+        g.prism("steel", side, "x", -7.8, 7.8)
+        for x in (-8, 7.8):
+            g.prism("steel_dark", [(-2.4, 0), (-2.4, 0.4), (-2.1, 2.2), (-3.1, 2.4), (-3.1, 2.9), (-1.35, 3.32), (-0.75, 4.42), (0, 4.42), (0, 0)], "x", x, x + 0.2)
+        top = lambda y: 2.8 + (y + 3.0) * 0.4 / 1.7
+        for x0, x1 in ((-7.4, -2.6), (-2.2, 2.2), (2.6, 7.4)):
+            g.hexa("control", [(x0, -2.8, top(-2.8) - 0.02), (x1, -2.8, top(-2.8) - 0.02), (x1, -1.5, top(-1.5) - 0.02), (x0, -1.5, top(-1.5) - 0.02)], [(x0, -2.8, top(-2.8) + 0.07), (x1, -2.8, top(-2.8) + 0.07), (x1, -1.5, top(-1.5) + 0.07), (x0, -1.5, top(-1.5) + 0.07)])
+        tilt = -math.degrees(math.atan2(0.6, 1.1))
+        for x, w, what in ((-5, 2.0, pic), (0, 2.0, "screen_radar"), (5, 2.0, pic)):
+            screen(g, what, w, 1.0, x, -1.06, 3.76, 0, tilt, "steel_dark", 0.08)
+        for s in (-1, 1):
+            for i in range(5):
+                x = s * 5 - 2.1 + i * 0.4
+                g.box(("glow_green", "glow_amber", "steel_light", "glow_green", "glow_red")[i], x, -1.95, top(-1.95) + 0.04, x + 0.22, -1.73, top(-1.73) + 0.12)
+            g.box("plastic_dark", s * 5 - 2.1, -2.7, top(-2.7) + 0.05, s * 5 - 0.1, -2.15, top(-2.15) + 0.1)
+            x = s * 5 + 1.3  # The lever, in its slot.
+            g.box("steel_dark", x - 0.42, -2.7, top(-2.7) + 0.02, x + 0.42, -1.6, top(-1.6) + 0.12)
+            g.beam("steel_light", (x, -2.05, top(-2.05)), (x, -2.35, top(-2.05) + 0.85), 0.13)
+            g.ball("plastic_red", x, -2.38, top(-2.05) + 0.95, 0.2, 8, 6)
+            g.box("vent", s * 5 - 1.8, -2.34, 0.7, s * 5 + 1.8, -2.05, 1.9)
+        g.box("glow_blue", -7.6, -2.92, 2.4, 7.6, -2.8, 2.5)
+        p.light(0, -2.6, 5, (0.6, 0.9, 1), 0.25, 10)
+        p.collide(-8, -2.9, 0, 8, 0, 4.2)
+
     p, g = new("ServerRack")  # On a wall: 3 x 3.2 x 9.
     g.box("steel_dark", -1.5, -3.2, 0, 1.5, 0, 9, 0.06)
     g.box("servers", -1.3, -3.26, 0.4, 1.3, -3.18, 8.6)

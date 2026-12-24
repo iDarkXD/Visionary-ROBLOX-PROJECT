@@ -537,21 +537,18 @@ def floor_four(k):
     # ---------------------------------------------------------------- The three systems
     for x0, x1, station, picture, title, opens in ((-110, -36, "StationCiws", "screen_ciws", "PHALANX CIWS", "Phalanx"), (-36, 36, "StationPatriot", "screen_patriot", "PATRIOT", "Patriot"), (36, 110, "StationRheinmetall", "screen_rheinmetall", "RHEINMETALL 35 MM", "Rheinmetall")):
         m = (x0 + x1) / 2
-        big_screen(r, picture, m, N - 0.1, 9.6, 15.4, 9.6, 0)
+        big_screen(r, picture, m, N - 0.1, 9.35, 14.2, 8.8, 0)
         big_screen(r, "screen_radar", m - 16.5, N - 0.1, 10.4, 11, 6.9, 0)
         big_screen(r, "screen_map", m + 16.5, N - 0.1, 10.4, 11, 6.9, 0)
         parts.sign(r, title, m, N, CLEAR - 0.75 + 0.05, 16, 1.1, 0, "steel_navy")
-        for j, y in enumerate((51, 39)):
+        for j, y in enumerate((47, 33.5)):
             for i in range(4 if j else 3):
                 x = m + (i - (1.5 if j else 1)) * 12.4
                 r.put(station if (i + j) % 2 == 0 else "Workstation", x, y, 0.06, 0)
                 r.put("Armchair", x, y - 3.4, 0.06, 180)
-        r.box("steel_dark", m - 9, 22, 0.06, m + 9, 30, 0.9)
-        g.box("tech_floor", m - 8.8, 22.2, 0.9, m + 8.8, 29.8, 0.96)
-        r.put("GateConsole", m - 5, 26, 0.96, 0)
-        r.put("GateConsole", m + 5, 26, 0.96, 0)
-        r.mark("Control", m - 5, 26, 0.96, 0, opens=opens, title=title)
-        r.mark("Control", m + 5, 26, 0.96, 0, opens=opens, title=title)
+        r.put(station.replace("Station", "FireControl"), m, N, 0.06, 0)
+        for s in (-1, 1):
+            r.mark("Control", m + s * 5, N - 1.6, 0.06, 0, opens=opens, title=title)
         for i in range(5):
             r.put("ServerRack", x0 + 0.5, 22 + i * 3.3, 0.06, 90)
             r.put("ServerRack", x1 - 0.5, 22 + i * 3.3, 0.06, -90)
