@@ -183,7 +183,7 @@ def screens():
     # Gates
     im, d = screen(w, h, "BASE ACCESS CONTROL")
     P = layout(d, 14, 52, 0.27, G, (18, 50, 40))
-    for q, c, t in (((0, -440), G, "VEHICLE GATE"), ((-590, 340), G, "AIRCRAFT GATE"), ((0, -90), R, "BUNKER HATCH")):
+    for q, c, t in (((0, -440), G, "VEHICLE GATE"), ((-590, 340), G, "AIRCRAFT GATE"), ((97, -65), R, "BUNKER HATCH")):
         x, y = P(*q)
         d.ellipse((x - 7, y - 7, x + 7, y + 7), fill=c)
     for i, (t, s, c) in enumerate((("VEHICLE GATE", "OPEN", G), ("AIRCRAFT GATE", "OPEN", G), ("BUNKER HATCH", "LOCKED", R), ("HANGARS", "OPEN", G), ("HQ DOORS", "OPEN", G))):

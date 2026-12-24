@@ -91,6 +91,7 @@ def floating(store):
 
 def reach(store):
     """Fills each level with a walker of 2 x 2 x 5 from its door or stairs."""
+    store.props["VaultLeaf"]["colliders"].clear()  # As when the command room has opened it.
     solid = [(c, t, s) for _, c, t, s in emit.every_collider(store)]
     centre = np.array([s[0] for s in solid])
     half = np.array([np.abs(s[1]) @ (s[2] / 2) for s in solid])

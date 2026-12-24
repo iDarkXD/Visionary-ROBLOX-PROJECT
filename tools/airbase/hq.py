@@ -18,7 +18,8 @@ A, B = 110, 65  # Half of its size.
 FLOOR = 17
 CLEAR = 15.2  # From a floor to its ceiling.
 LOW = -21
-HATCH = (-8, -36, 8, -14)  # The hole in the floor of the lobby.
+WELL = 97  # Middle of the stairs of the basement: under a closed room at the east end, far from the lobby.
+HATCH = (WELL - 8, 14, WELL + 8, 36)  # The hole in the floor of that room.
 CORE = 86  # The stairs are from here to the end, as wide as the corridor.
 
 
@@ -30,7 +31,9 @@ def level(n):
 ROOMS = [
     (1, "Lobby", -40, -65, 40, -8, "plaster_cream", "terrazzo", "ceiling", (4, 3), True),
     (1, "Shooting range", -110, 8, 14, 65, "bunker", "smooth", "ceiling_dark", (0, 0), False),
-    (1, "Locker room", 14, 8, 110, 65, "tile", "epoxy", "ceiling", (5, 3), False),
+    (1, "Locker room", 14, 8, 70, 65, "tile", "epoxy", "ceiling", (3, 3), False),
+    (1, "Security checkpoint", 70, 8, 84, 65, "two_tone", "epoxy_dark", "ceiling_dark", (1, 4), False),
+    (1, "Hatch chamber", 84, 8, 110, 65, "blast", "smooth", "bunker_dark", (2, 3), False),
     (1, "Vestibule west", -110, -65, -40, -8, "two_tone", "epoxy", "ceiling", (4, 3), True),
     (1, "Vestibule east", 40, -65, 110, -8, "two_tone", "epoxy", "ceiling", (4, 3), True),
     (1, "Corridor 1", -86, -8, 86, 8, "two_tone", "epoxy_dark", "ceiling", (9, 1), False),
@@ -56,10 +59,11 @@ ROOMS = [
     (0, "Vehicle parts", -110, 8, -50, 65, "bunker", "smooth", "bunker_dark", (3, 3), False),
     (0, "Weapon parts", -50, 8, 0, 65, "bunker", "tech_floor", "bunker_dark", (3, 3), False),
     (0, "Ammunition", 0, 8, 50, 65, "blast", "smooth", "bunker_dark", (3, 3), False),
-    (0, "Military gear", 50, 8, 110, 65, "bunker", "epoxy", "bunker_dark", (3, 3), False),
+    (0, "Military gear", 50, 8, 89, 65, "bunker", "epoxy", "bunker_dark", (2, 3), False),
     (0, "Medicines", -110, -65, -60, -8, "tile", "epoxy_white", "ceiling", (3, 3), False),
     (0, "Operating room 1", -60, -65, -34, -8, "tile_mint", "epoxy_white", "ceiling", (1, 3), False),
     (0, "Operating room 2", -34, -65, -8, -8, "tile_mint", "epoxy_white", "ceiling", (1, 3), False),
+    (0, "Body armor", -8, -65, 8, -8, "bunker", "epoxy", "bunker_dark", (1, 3), False),
     (0, "Weapon accessories", 8, -65, 60, -8, "panel", "tech_floor", "bunker_dark", (3, 3), False),
     (0, "Main storage", 60, -65, 110, -8, "bunker", "smooth", "bunker_dark", (3, 3), False),
 ]
@@ -73,7 +77,9 @@ DOORS = [
     (1, "y", -40, -50, 10, 9, None, False, 0, None),
     (1, "y", 40, -50, 10, 9, None, False, 0, None),
     (1, "x", 8, -4, 10, 9, "DoorGrey", True, 80, "SHOOTING RANGE"),
-    (1, "x", 8, 62, 10, 9, "Door", True, 80, "LOCKER ROOM"),
+    (1, "x", 8, 40, 10, 9, "Door", True, 80, "LOCKER ROOM"),
+    (1, "x", 8, 77, 10, 9, "DoorGrey", True, 80, "RESTRICTED AREA"),
+    (1, "y", 84, 48, 10, 9.6, None, False, 0, "BUNKER ACCESS"),
     (2, "x", 8, -55, 10, 9.6, "DoorGrey", True, 75, "MAIN ARMORY"),
     (2, "x", 8, 55, 10, 9.6, "DoorWhite", True, 75, "INFIRMARY"),
     (2, "x", -8, -55, 10, 9.6, "Door", True, 75, "WEAPONS WORKSHOP"),
@@ -89,11 +95,12 @@ DOORS = [
     (4, "x", 8, 61, 10, 9.6, "DoorGrey", True, 75, "RHEINMETALL"),
     (4, "x", -8, -55, 10, 9.6, "DoorGrey", True, 75, "GATE CONTROL"),
     (4, "x", -8, 55, 10, 9.6, "DoorGrey", True, 75, "RADAR AND SERVERS"),
-    (0, "x", -8, 0, 14, 13, None, False, 0, None),
+    (0, "x", 8, WELL, 14, 13, None, False, 0, None),
+    (0, "x", -8, 0, 10, 9.6, "DoorGrey", True, 80, "BODY ARMOR"),
     (0, "x", 8, -80, 12, 11, "DoorGrey", True, 80, "VEHICLE PARTS"),
     (0, "x", 8, -25, 10, 9.6, "DoorGrey", True, 80, "WEAPON PARTS"),
     (0, "x", 8, 25, 10, 9.6, "DoorGrey", True, 80, "AMMUNITION"),
-    (0, "x", 8, 80, 10, 9.6, "DoorGrey", True, 80, "MILITARY GEAR"),
+    (0, "x", 8, 72, 10, 9.6, "DoorGrey", True, 80, "MILITARY GEAR"),
     (0, "x", -8, -85, 10, 9.6, "DoorWhite", True, 80, "MEDICINES"),
     (0, "x", -8, -47, 10, 9.6, "DoorWhite", True, 80, "SURGERY 1"),
     (0, "x", -8, -21, 10, 9.6, "DoorWhite", True, 80, "SURGERY 2"),
@@ -220,6 +227,25 @@ def small_props(store):
             g.rod("steel_light", (x, -9.8 + i * 2.8, 0), (x, -9.8 + i * 2.8, 0.12), 0.18, sides=6)
     p.collide(0.1, -y1, -0.9, x1, y1, 0.1)
 
+    p = kit.prop(store, "VaultLeaf")  # The sliding door of the room of the hatch: 11 x 10.2, in the middle of its base.
+    g = p.ghost()
+    g.box("armor", -5.5, -0.35, 0.25, 5.5, 0.35, 10.2, 0.1)
+    for x in (-5.1, -1.9, 1.9, 5.1):
+        for t in (-1, 1):
+            g.box("steel", x - 0.3, t * 0.35, 0.5, x + 0.3, t * 0.5, 10)
+    for z in (0.7, 5.1, 9.6):
+        for t in (-1, 1):
+            g.box("steel_dark", -5.3, t * 0.35, z - 0.25, 5.3, t * 0.46, z + 0.25)
+    for t in (-1, 1):
+        g.rod("steel_grey", (0, t * 0.35, 5.1), (0, t * 0.7, 5.1), 1.5, sides=20)
+        g.rod("steel_yellow", (0, t * 0.7, 5.1), (0, t * 0.76, 5.1), 1.0, sides=20)
+        for x in (-3.5, 3.5):
+            g.box("steel_yellow", x - 1.1, t * 0.35, 1.3, x + 1.1, t * 0.42, 1.8)
+    for x in (-4, 4):
+        g.rod("steel_light", (x, -0.2, 0.3), (x, 0.2, 0.3), 0.28, sides=12)
+        g.box("steel_dark", x - 0.25, -0.2, 10.2, x + 0.25, 0.2, 10.75)
+    p.collide(-5.5, -0.4, 0.05, 5.5, 0.4, 10.2)
+
     p = kit.prop(store, "CeilingDuct").ghost()  # 20 long, under a ceiling at z = 0.
     p.box("duct", -10, -1.1, -2.4, 10, 1.1, -0.6)
     for x in (-9.9, -3.3, 3.3, 9.9):
@@ -250,7 +276,7 @@ def structure(k):
     for r in ROOMS:
         n, name, x0, y0, x1, y1, wall, floor, ceiling, lamps, _ = r
         q = k.of("HQ " + ("subsuelo" if n == 0 else f"piso {n}"))
-        room(q, n, x0, y0, x1, y1, wall, floor, ceiling, lamps, [HATCH] if name == "Lobby" else (), base="steel_dark" if n in (0, 1, 2) else "wood_dark" if n == 3 else "steel_dark")
+        room(q, n, x0, y0, x1, y1, wall, floor, ceiling, lamps, [HATCH] if name == "Hatch chamber" else (), base="steel_dark" if n in (0, 1, 2) else "wood_dark" if n == 3 else "steel_dark")
     for d in DOORS:
         n, axis, line, c, w, h, leaf, both, swing, title = d
         q = k.of("HQ " + ("subsuelo" if n == 0 else f"piso {n}"))
@@ -408,8 +434,10 @@ def basement_shell(k):
     # What holds the ground, seen by nobody but closing it all.
     for a, b in (((-A - 0.75, -B), (-A - 0.75, B)), ((A + 0.75, -B), (A + 0.75, B)), ((-A - 1.5, -B - 0.75), (A + 1.5, -B - 0.75)), ((-A - 1.5, B + 0.75), (A + 1.5, B + 0.75))):
         q.wall("bunker_dark", a, b, LOW, LOW + CLEAR + 0.4, 1.5)
-    # The well of the stairs, from the lobby.
-    x0, y0, x1, y1 = HATCH
+    # The well of the stairs, from the room of the hatch. Seen from it: the hatch is at -y and the corridor at y = -8.
+    q = q.to(WELL, 0, 0, 180)
+    g = q.ghost()
+    x0, y0, x1, y1 = -8, -36, 8, -14
     for s in (-1, 1):
         q.wall("blast", (s * 7.75, y0), (s * 7.75, -8), LOW, LOW + CLEAR + 0.2, 0.5)
         q.box("blast", s * 7.5, y0, LOW + CLEAR + 0.2, s * 8, y1, 0.2, solid=False)
@@ -431,11 +459,11 @@ def basement_shell(k):
 
 
 def hatch(k):
-    """The armored hatch on the floor of the lobby, that is opened from the command room."""
-    q = k.of("HQ compuerta")
+    """The armored hatch, on the floor of its own room, that is opened from the command room together with the door of that room."""
+    q = k.of("HQ compuerta").to(WELL, 0, 0, 180)
     g = q.ghost()
     z = level(1)
-    x0, y0, x1, y1 = HATCH
+    x0, y0, x1, y1 = -8, -36, 8, -14
     f = 0.9
     for a, b, c, d in ((x0 - f, y0 - f, x1 + f, y0), (x0 - f, y1, x1 + f, y1 + f), (x0 - f, y0, x0, y1), (x1, y0, x1 + f, y1)):
         g.box("steel_yellow", a, b, z, c, d, z + 0.14)
@@ -456,7 +484,16 @@ def hatch(k):
         g.rod("steel_yellow", (x, y0 - 0.2, z + 1.7), (x, y1 + 0.2, z + 1.7), 0.09, sides=8)
         q.collide(x - 0.2, y0, z, x + 0.2, y1, z + 3.1)
     q.light(0, m, z + 4.5, (1, 0.25, 0.15), 0.5, 18)
-    g.text("paint_red", "B1  -  AUTHORIZED PERSONNEL ONLY", 0, y0 - 5.4, z + 0.05, 1.25, flat=True)
+    g.text("paint_red", "B1  -  AUTHORIZED PERSONNEL ONLY", 0, y0 - 5.4, z + 0.05, 0.95, flat=True)
+    # The door of the room slides to the north behind its wall, along a track.
+    d = k.of("HQ compuerta").to(85.35, 48, z, 90)
+    d.put("VaultLeaf", 0, 0, 0.06, 0, tag="vault door")
+    d.mark("SlidingGate", 0, 0, 0.06, 0, gate="Hatch", closed=0, leaf="VaultLeaf", w=11, h=10.2)
+    g = d.ghost()
+    g.box("steel_light", -5.6, -0.12, 0.06, 16.4, 0.12, 0.14)
+    d.box("steel", -5.8, -0.45, 10.75, 16.4, 0.45, 11.4)
+    for x in (-5, 5.6, 16):
+        g.box("steel", x - 0.3, 0.3, 10.9, x + 0.3, 1.0, 11.3)
 
 
 def roof(k):

@@ -96,6 +96,10 @@ def movers(store):
             turn = np.eye(4)
             turn[:3, :3] = [[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]]
             out[i] = ("Hatch", m @ turn, "closed")
+        elif tag == "vault door":  # Opens with the hatch, to its side.
+            to = m.copy()
+            to[:3, 3] += m[:3, 0] * 10.9
+            out[i] = ("Hatch", to, "closed")
         elif tag in ("vehicle gate", "aircraft gate", "hangar door"):
             near = min(marks, key=lambda q: np.linalg.norm(q[0][:3, 3] - m[:3, 3]))
             assert np.linalg.norm(near[0][:3, 3] - m[:3, 3]) < 0.1, (tag, name)
