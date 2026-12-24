@@ -49,7 +49,7 @@ local CLIMATES = {
 
 -- What is in the air, around the camera. rate: how many a second, at most.
 local FALLING = {
-	Rain = { color = rgb(183, 207, 230), size = 0.29, rate = 390, seconds = { 0.4, 0.54 }, speed = { 72, 84 }, wind = Vector3.zero },
+	Rain = { color = rgb(183, 207, 230), size = 0.32, rate = 390, seconds = { 0.4, 0.54 }, speed = { 72, 84 }, wind = Vector3.zero },
 	Snow = { color = rgb(240, 244, 250), size = 0.2, rate = 110, seconds = { 4, 6 }, speed = { 5, 9 }, wind = Vector3.new(1.2, -0.4, 0.6) },
 	Sand = { color = rgb(214, 176, 124), size = 0.1, rate = 60, seconds = { 2, 3 }, speed = { 1, 3 }, wind = Vector3.new(9, 0.2, 3) },
 	Ash = { color = rgb(96, 92, 90), size = 0.16, rate = 46, seconds = { 5, 8 }, speed = { 2, 4 }, wind = Vector3.new(0.8, 0, 0.4) },
@@ -103,7 +103,9 @@ local function newEmitter(name, info)
 	if name == "Rain" then
 		emitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
 		emitter.Orientation = Enum.ParticleOrientation.VelocityParallel
-		emitter.Squash = NumberSequence.new(3)
+		emitter.Squash = NumberSequence.new(-3)
+		emitter.LightEmission = 0.24
+		emitter.Transparency = NumberSequence.new(0.36)
 		emitter.SpreadAngle = Vector2.new(1, 1)
 		emitter.LightInfluence = 0.45
 		emitter.Parent = rainCloud
@@ -180,7 +182,7 @@ function Climate.Start(isPaused)
 	cloud.Size = CLOUD
 	rainCloud = cloud:Clone()
 	rainCloud.Name = "LocalRain"
-	rainCloud.Size = Vector3.new(44, 2, 44)
+	rainCloud.Size = Vector3.new(32, 2, 32)
 	rainCloud.Parent = workspace
 	cloud.Parent = workspace
 	Lightning.Start(function()
@@ -193,7 +195,8 @@ function Climate.Start(isPaused)
 	local goal, sinceCheck = USUAL, CHECK_SECONDS
 	RunService.RenderStepped:Connect(function(deltaTime)
 		cloud.CFrame = CFrame.new(workspace.CurrentCamera.CFrame.Position + Vector3.yAxis * 8)
-		rainCloud.CFrame = CFrame.new(workspace.CurrentCamera.CFrame.Position + Vector3.yAxis * 24)
+		local view = workspace.CurrentCamera.CFrame
+		rainCloud.CFrame = CFrame.new(view.Position + Vector3.yAxis * 24 + view.LookVector * Vector3.new(8, 0, 8))
 		sinceCheck += deltaTime
 		if sinceCheck >= CHECK_SECONDS then
 			sinceCheck = 0

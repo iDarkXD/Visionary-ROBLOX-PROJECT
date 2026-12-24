@@ -18,8 +18,9 @@ function Service.Set(region, name, duration, age)
 	local def = Weather.Events[name]
 	duration = duration or random:NextInteger(def.min, def.max)
 	local start = workspace:GetServerTimeNow() - (age or 0)
-	fronts[region] = { name = name, ends = start + duration }
-	workspace:SetAttribute("Weather" .. region, table.concat({name, start, duration}, "|"))
+	local encoded = table.concat({ name, start, duration }, "|")
+	fronts[region] = { name = name, ends = start + duration, encoded = encoded }
+	workspace:SetAttribute("Weather" .. region, encoded)
 	if region == "Temperate" then nextBolt = start + 15 end
 end
 
@@ -35,15 +36,21 @@ local function exposed(root)
 end
 
 local function bolt(front)
-	local candidates = {}
+	local candidates, distant = {}, {}
 	for _, p in ipairs(Players:GetPlayers()) do
 		local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
-		if root and exposed(root) then table.insert(candidates, root) end
+		if root and Weather.Region(Lands.At(root.Position)) == "Temperate" then
+			table.insert(distant, root)
+			if exposed(root) then table.insert(candidates, root) end
+		end
 	end
-	if #candidates == 0 then return end
+	if #distant == 0 then return end
+	local far = #candidates == 0 or random:NextNumber() < 0.35
+	if far then candidates = distant end
 	local root = candidates[random:NextInteger(1, #candidates)]
 	local angle = random:NextNumber(0, 2 * math.pi)
-	local offset = Vector3.new(math.cos(angle), 0, math.sin(angle)) * random:NextNumber(6, 95)
+	local distance = far and random:NextNumber(380, 540) or random:NextNumber(6, 95)
+	local offset = Vector3.new(math.cos(angle), 0, math.sin(angle)) * distance
 	local params = RaycastParams.new()
 	params.FilterDescendantsInstances = { root.Parent }
 	params.RespectCanCollide = true
@@ -56,7 +63,7 @@ local function bolt(front)
 			Inventory.Notify(p, "Lightning incoming! Move away from the sparks")
 		end
 	end
-	workspace:SetAttribute("WeatherStrike", Vector3.new(pos.X, pos.Y, pos.Z))
+	workspace:SetAttribute("WeatherStrike", pos)
 	workspace:SetAttribute("WeatherStrikeTime", workspace:GetServerTimeNow() + 2.5)
 	task.delay(2.5, function()
 		if fronts.Temperate ~= front then return end
@@ -79,7 +86,16 @@ function Service.Start()
 		while true do
 			local now = workspace:GetServerTimeNow()
 			for region, front in pairs(fronts) do
-				if now >= front.ends then
+				-- Studio server commands can use a different module cache.
+				local state = workspace:GetAttribute("Weather" .. region)
+				if state and state ~= front.encoded then
+					local fields = string.split(state, "|")
+					local start, duration = tonumber(fields[2]), tonumber(fields[3])
+					if start and duration and Weather.Events[fields[1]] then
+						fronts[region] = { name = fields[1], ends = start + duration, encoded = state }
+						if region == "Temperate" then nextBolt = start + 15 end
+					end
+				elseif now >= front.ends then
 					local choices = Weather.Regions[region]
 					Service.Set(region, front.name == "Clear" and choices[random:NextInteger(1, #choices)] or "Clear")
 				elseif front.name == "Thunderstorm" and now >= nextBolt then
