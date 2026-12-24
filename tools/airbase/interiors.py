@@ -254,24 +254,30 @@ def floor_one(k):
         crates(v, s)
 
 
+UP = 2.81  # Height of a military crate: where the one on top goes.
+
+
+def pile(r, *items):
+    """Crates against a wall, some on top of others: (prop, x, y, z, yaw). Those with something on top cannot be opened."""
+    lib.load(r.store, "MilitaryCrate", "WoodenCrate", "AmmoBox")
+    for name in ("MilitaryCrate", "WoodenCrate"):
+        r.store.props[name + "Shut"] = {a: b for a, b in r.store.props[name].items() if a != "interactive"}
+    for name, x, y, z, yaw in items:
+        if name.endswith("Shut"):
+            r.put(name, x, y, 0.06 + z, yaw)
+        else:
+            loot(r, name, x, y, 0.06 + z, yaw)
+
+
 def crates(v, s):
     """The pile of the corner between the lobby and the front of the building. Low under the window, and off the door."""
-    lib.load(v.store, "MilitaryCrate", "WoodenCrate")
-    for name in ("MilitaryCrate", "WoodenCrate"):  # Those that have another on top cannot be opened.
-        v.store.props[name + "Shut"] = {a: b for a, b in v.store.props[name].items() if a != "interactive"}
-    base, up = 0.06, 2.87
-    for name, u, y, z, yaw in (
-        ("MilitaryCrateShut", 3.3, -62.5, base, 180), ("MilitaryCrateShut", 8.8, -62.5, base, 180),
-        ("MilitaryCrate", 14.4, -62.5, base, 180), ("MilitaryCrate", 20.0, -62.4, base, 183),
-        ("MilitaryCrate", 3.4, -62.5, up, 180), ("MilitaryCrate", 8.9, -62.4, up, 177),
-        ("WoodenCrateShut", 2.9, -58.9, base, 180), ("WoodenCrate", 7.6, -58.8, base, 176),
-        ("AmmoBox", 1.9, -58.9, 3.0, 180), ("AmmoBox", 4.3, -58.8, 3.0, 188),
-    ):
-        x = s * (40 + u)
-        if name.endswith("Shut"):
-            v.put(name, x, y, z, yaw)
-        else:
-            loot(v, name, x, y, z, yaw)
+    pile(v, *((name, s * (40 + u), y, z, yaw) for name, u, y, z, yaw in (
+        ("MilitaryCrateShut", 3.3, -62.5, 0, 180), ("MilitaryCrateShut", 8.8, -62.5, 0, 180),
+        ("MilitaryCrate", 14.4, -62.5, 0, 180), ("MilitaryCrate", 20.0, -62.4, 0, 183),
+        ("MilitaryCrate", 3.4, -62.5, UP, 180), ("MilitaryCrate", 8.9, -62.4, UP, 177),
+        ("WoodenCrateShut", 2.9, -58.9, 0, 180), ("WoodenCrate", 7.6, -58.8, 0, 176),
+        ("AmmoBox", 1.9, -58.9, 2.94, 180), ("AmmoBox", 4.3, -58.8, 2.94, 188),
+    )))
 
 
 def release(r, x, y, yaw):
@@ -318,8 +324,8 @@ def floor_two(k):
         loot(r, "WeaponCabinet", -106.8 + i * 5.6, 11, 0.06, 180)
         loot(r, "WeaponCabinet", -40 + i * 5.6, 11, 0.06, 180)
     for i in range(3):
-        loot(r, "MilitaryCrate", -14 + i * 0.0 - 0, 12 + i * 0, 0.06, 0) if i == 0 else None
-        loot(r, "AmmoBox", -9 + i * 2.8, 11, 0.06, 180)
+        loot(r, "AmmoBox", -9 + i * 2.8, 9.6, 0.06, 180)
+    pile(r, ("MilitaryCrate", -14, 10.5, 0, 180))
     parts.hatch(r, "paint_yellow", -61.5, 13, -48.5, 34, 0.07, 5, 1.2, 0.6)
     # ---------------------------------------------------------------- Infirmary: x 0..110, y 8..65
     for i in range(7):  # A bed under each window; monitors and curtains in front of the pillars.
@@ -386,14 +392,12 @@ def floor_two(k):
     for y in (-18, -29.5, -41):
         r.put("SupplyRack", 109.5, y, 0.06, -90)
         r.put("AmmoShelf", 0.5, y, 0.06, 90)
-    for i, (x, y) in enumerate(((12, -57), (19, -57), (28, -58), (78, -57), (86, -58), (94, -57), (55, -57))):
-        r.put("CratePile", x, y, 0.06, i * 7 - 15)
-    for x, y in ((40, -58), (45, -58), (65, -58)):
-        loot(r, "WoodenCrate", x, y, 0.06, (x * 7) % 30)
-    for x, y in ((103, -58.4), (103, -52.4)):
-        loot(r, "MilitaryCrate", x, y, 0.06, 90)
+    for x, a in ((3.2, 180), (8.5, 182), (13.8, 179), (28.5, 180), (33.8, 183), (78, 178), (83.3, 180)):  # Along the front, lower than the windows.
+        r.put("CratePile", x, -62.2, 0.06, a)
+    pile(r, ("WoodenCrate", 40.2, -62.6, 0, 180), ("WoodenCrate", 45, -62.6, 0, 178), ("WoodenCrate", 60, -62.6, 0, 180),
+         ("MilitaryCrate", 106.6, -62.5, 0, 180), ("MilitaryCrate", 101, -62.5, 0, 180))
     for i in range(4):
-        r.put("Barrel", 30 + (i % 2) * 2.7, -13 - (i // 2) * 2.7, 0.06)
+        r.put("Barrel", 30 + (i % 2) * 2.7, -9.9 - (i // 2) * 2.7, 0.06)
     parts.hatch(r, "paint_yellow", 40, -52, 60, -18, 0.07, 6, 1.4, 0.6)
 
 
@@ -639,9 +643,8 @@ def basement(k):
     lib.load(k.store, "JetEngine_0", "WeaponCart_0")
     r.put("JetEngine_0", -60, 47, 0.06, 0)
     loot(r, "ToolCart", -100, 28, 0.06, 90)
-    loot(r, "WoodenCrate", -98, 12, 0.06, 0)
-    loot(r, "WoodenCrate", -104, 12, 0.06, 8)
-    loot(r, "MilitaryCrate", -58, 12, 0.06, 0)
+    pile(r, ("WoodenCrateShut", -107, 10.4, 0, 180), ("WoodenCrate", -102.2, 10.4, 0, 178), ("WoodenCrate", -106.9, 10.4, 2.94, 183), ("MilitaryCrate", -97, 10.5, 0, 180))
+    pile(r, ("MilitaryCrateShut", -53.3, 10.5, 0, 180), ("MilitaryCrate", -58.9, 10.5, 0, 180), ("MilitaryCrate", -53.4, 10.5, UP, 180))
     parts.hatch(r, "paint_yellow", -88, 12, -72, 30, 0.07, 5, 1.2, 0.5)
     # ---------------------------------------------------------------- Weapon parts: x -50..0
     for i in range(4):
@@ -656,7 +659,8 @@ def basement(k):
     loot(r, "WeaponCabinet", -40, 11, 0.06, 180)
     loot(r, "WeaponCabinet", -10, 11, 0.06, 180)
     loot(r, "ToolCart", -13, 34, 0.06, 80)
-    loot(r, "MilitaryCrate", -38, 34, 0.06, 90)
+    pile(r, ("MilitaryCrateShut", -46.6, 10.5, 0, 180), ("MilitaryCrate", -46.6, 10.5, UP, 180))
+    pile(r, ("WoodenCrateShut", -3, 10.4, 0, 180), ("AmmoBox", -4.2, 10.4, 2.94, 180), ("AmmoBox", -1.8, 10.4, 2.94, 176))
     # ---------------------------------------------------------------- Ammunition: x 0..50
     for i in range(4):
         r.put("AmmoShelf", 6.5 + i * 11.4, N, 0.06, 0)
@@ -667,10 +671,9 @@ def basement(k):
         r.put("ShellPallet", 15 + i * 9.5, 46, 0.06)
     r.put("MissileCradle", 25, 36, 0.06, 0)
     r.put("MissileCradle", 25, 29, 0.06, 0)
-    for i in range(4):
-        loot(r, "AmmoBox", 8 + i * 2.7, 11, 0.06, 180)
-    loot(r, "MilitaryCrate", 38, 11.4, 0.06, 180)
-    loot(r, "MilitaryCrate", 44.4, 11.4, 0.06, 180)
+    pile(r, ("MilitaryCrateShut", 3.4, 10.5, 0, 180), ("MilitaryCrateShut", 9, 10.5, 0, 180), ("WoodenCrate", 14.2, 10.4, 0, 180),
+         *(("AmmoBox", x, 10.4, UP, a) for x, a in ((2.1, 180), (4.7, 184), (7.7, 180), (10.3, 177))))
+    pile(r, ("MilitaryCrateShut", 46.5, 10.5, 0, 180), ("MilitaryCrate", 40.9, 10.5, 0, 180), ("MilitaryCrate", 46.4, 10.5, UP, 180))
     parts.sign(r, "DANGER  -  EXPLOSIVES", 25, N - 2.9 + 2.9, 11.6, 18, 1.8, 0, "steel_red")
     # ---------------------------------------------------------------- Gear: x 50..89
     for i in range(3):
@@ -727,8 +730,7 @@ def basement(k):
         r.put("GearShelf", -7.5, y, 0.06, 90)
     for i in range(7):
         r.put("VestStand", 4.6, -19 - i * 5.6, 0.06, -90)
-    loot(r, "MilitaryCrate", -3.4, -62.4, 0.06, 180)
-    loot(r, "MilitaryCrate", 3.4, -62.4, 0.06, 180)
+    pile(r, ("MilitaryCrate", -3.4, -62.5, 0, 180), ("MilitaryCrate", 3.4, -62.5, 0, 180))
     # ---------------------------------------------------------------- Accessories of weapons: x 8..60
     for y in (-26, -38):
         for x in (22, 34, 46):
@@ -741,8 +743,7 @@ def basement(k):
     r.put("ArmoryCounter", 34, -51, 0.06, 180)
     loot(r, "WeaponCabinet", 14, -11, 0.06, 0)
     loot(r, "WeaponCabinet", 20, -11, 0.06, 0)
-    loot(r, "AmmoBox", 47, -10, 0.06, 0)
-    loot(r, "AmmoBox", 50, -10, 0.06, 0)
+    pile(r, ("MilitaryCrateShut", 56.6, -10.5, 0, 0), ("AmmoBox", 55.4, -10.4, UP, 0), ("AmmoBox", 57.9, -10.4, UP, -5), ("WoodenCrate", 51.6, -10.4, 0, 0))
     # ---------------------------------------------------------------- Main storage: x 60..110
     for j, y in enumerate((-28, -42)):
         for x in (74, 86.5):
@@ -752,11 +753,10 @@ def basement(k):
         r.put("SupplyRack", 67 + i * 11.6, S, 0.06, 180) if i < 4 else None
     for y in (-20, -32, -44):
         r.put("SupplyRack", 109.5, y, 0.06, -90)
-    r.put("CratePile", 65, -14, 0.06, 5)
-    r.put("CratePile", 71.6, -14, 0.06, -8)
-    for x, y in ((98, -11), (103, -11)):
-        loot(r, "WoodenCrate", x, y, 0.06, 0)
-    loot(r, "MilitaryCrate", 65, -52, 0.06, 90)
+    r.put("CratePile", 63.2, -10.8, 0.06, 0)
+    r.put("CratePile", 68.6, -10.9, 0.06, 3)
+    pile(r, ("WoodenCrateShut", 107.1, -10.4, 0, 0), ("WoodenCrate", 102.3, -10.4, 0, 2), ("WoodenCrate", 107, -10.4, 2.94, -3))
+    pile(r, ("MilitaryCrateShut", 62.5, -40, 0, 90), ("MilitaryCrate", 62.5, -45.6, 0, 90), ("MilitaryCrate", 62.5, -40.1, UP, 90))
 
 
 def build(k):
