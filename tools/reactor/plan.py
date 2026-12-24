@@ -2,6 +2,8 @@
 x to the east, y to the north, as in the kit of tools/airbase. The pass that everybody comes from is at the south.
 """
 
+import math
+
 GROUND = -0.5  # Height of the place in map space.
 FENCE = (-850, -420, 800, 770)  # The double fence around everything: x0, y0, x1, y1.
 EXCLUSION = (-780, -290, -90, 690)  # The fence of the liquidators around what reactor 2 left.
@@ -50,6 +52,35 @@ ROADS = [
     [(-330, -200), (-330, -190)],
     [(470, -200), (470, 30)],
 ]
+LANE = 12  # What every convoy leaves free of the road, for people and cars to go by.
+# The army came as soon as it happened. (vehicle, x, y, yaw, state): yaw 0 looks to the south, 180 to the north and -90
+# to the west. state: ok, left (askew), burnt, or how many degrees it was rolled, for those that burnt.
+CONVOY_GATE = [  # The big one, that never got in: it stands in the avenue, in the lane of who arrives.
+    ("Mrap_0", 347.5, -232, 180, "ok"),
+    ("Carrier_0", 347.5, -268, 180, "ok"),
+    ("Truck_0", 347.5, -304, 180, "ok"),
+    ("Truck_3", 348.0, -340, 176, "left"),
+    ("Van_1", 347.0, -376, 180, "ok"),
+    ("Truck_1", 347.5, -448, 180, "ok"),
+    ("ArmoredCar_0", 347.5, -479, 180, "ok"),
+    ("Truck_4", 348.0, -512, 183, "left"),
+]
+CONVOY_FIRST = [  # And the one that came first, on its way to reactor 2: the nearer, the worse.
+    ("Truck_2", 60, -193, -90, "ok"),
+    ("Mrap_1", 18, -193, -90, "ok"),
+    ("Truck_5", -26, -193, -86, "left"),
+    ("Truck_0", -136, -192.5, -94, "left"),
+    ("Carrier_1", -176, -192, -80, "burnt"),
+    ("Truck_1", -214, -190, -112, "burnt"),
+    ("ArmoredCar_1", -250, -188, -70, 90),
+    ("Mrap_0", -292, -186.5, -100, 180),
+]
+# What else the army left, as (x0, y0, x1, y1).
+MILITARY = {
+    "command": (-66, -300, 56, -226),  # Field command post, next to the radiation control.
+    "triage": (494, -176, 584, -30),  # Of the evacuation, next to the medical building.
+    "helicopter": (-196, 350, -110, 440),  # It fell while it was putting out the fire.
+}
 CANAL = [(-160, -360), (-160, -560), (-70, -650)]
 LAKE = (70, -720, 230)  # ToxicLake, which stays as it is.
 
@@ -80,6 +111,30 @@ def check():
                 r = ROAD / 2
                 if over(b, (min(x0, x1) - r, min(y0, y1) - r, max(x0, x1) + r, max(y0, y1) + r)):
                     wrong.append((key, "road", (x0, y0), (x1, y1)))
+    keep = {k: b for k, b in boxes.items() if k not in ("gatehouse",)}
+    for key, b in MILITARY.items():
+        for other, c in keep.items():
+            if over(b, c, 4):
+                wrong.append((key, other))
+        if any(over(b, (min(p[0], q[0]) - ROAD / 2, min(p[1], q[1]) - ROAD / 2, max(p[0], q[0]) + ROAD / 2, max(p[1], q[1]) + ROAD / 2)) for road in ROADS for p, q in zip(road, road[1:])):
+            wrong.append((key, "road"))
+    for name, x, y, yaw, state in CONVOY_GATE + CONVOY_FIRST:
+        wide, long = (13, 28) if name[:4] in ("Truc", "Mrap", "Carr") else (12, 24)
+        a = math.radians(yaw)
+        hx, hy = (abs(math.cos(a)) * wide + abs(math.sin(a)) * long) / 2, (abs(math.sin(a)) * wide + abs(math.cos(a)) * long) / 2
+        b = (x - hx, y - hy, x + hx, y + hy)
+        for other, c in keep.items():
+            if over(b, c, 2) and other != "arena":
+                wrong.append((name, x, y, other))
+        if over(b, boxes["arena"], -20):
+            wrong.append((name, x, y, "arena"))
+        # The other lane has to be free, and the gates too.
+        free = b[0] - (340 - ROAD / 2) if x > 300 else b[1] - (-200 - ROAD / 2)
+        if free < LANE - 1.5:
+            wrong.append((name, x, y, "lane", round(free, 1)))
+        for g in [*GATES.values(), CHECKPOINT]:
+            if b[0] - 6 < g[0] < b[2] + 6 and b[1] - 6 < g[1] < b[3] + 6:
+                wrong.append((name, x, y, "gate"))
     return wrong
 
 
