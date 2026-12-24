@@ -15,6 +15,7 @@ local Settings = {}
 -- What can be chosen...
 local TYPES = {
 	LowGraphics = "boolean",
+	FineSurfaces = "boolean",
 	LookSensitivity = "number",
 	AimSensitivity = "number",
 	ReticleStyle = "number",

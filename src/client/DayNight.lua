@@ -247,6 +247,7 @@ local function update(dt)
 end
 
 function DayNight.Start(isPaused)
+	require(script.Parent:WaitForChild("TownAtmosphere")).Start(isPaused)
 	correction = Lighting:FindFirstChild("VisionaryDayNight") or Instance.new("ColorCorrectionEffect")
 	correction.Name = "VisionaryDayNight"
 	correction.Parent = Lighting

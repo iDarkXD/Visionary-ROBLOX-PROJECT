@@ -1,0 +1,21 @@
+-- ID, material, tile (studs), tint, label, albedo, normal, roughness, metalness, source model, source variant
+return {
+	{"CrackedRoad","Asphalt",13,"A39D91","Asfalto agrietado",10443901433,10443901839,10443900151,10443898952,13547867466,"Cracked Painted Asphalt"},
+	{"WetRoad","Asphalt",12,"6F7472","Asfalto húmedo",11883261769,11883262262,11883262319,11883261980,13547867466,"Asphalt 1"},
+	{"MossSlab","Concrete",9,"989B7A","Concreto con musgo",8444079627,8444080711,8444081086,false,13547867466,"GrassyConcreteTile"},
+	{"ErodedBrick","Brick",7,"C3957E","Ladrillo erosionado",8444028502,8444029393,8444029861,false,13547867466,"DirtyOldBrick"},
+	{"PeelingPaint","Plaster",7,"C6BDA9","Pintura desconchada",11286257910,11286258595,11286258760,false,13547867466,"Flaking Plaster Wall"},
+	{"DampPlaster","Plaster",8,"A09B7C","Yeso húmedo",11286391230,11286392144,11286392871,false,13547867466,"Rough Plaster"},
+	{"ExposedRebar","Concrete",9,"827A70","Hormigón fracturado",10443863883,10443863688,10443860373,10443859443,13547867466,"Broken Down Concrete"},
+	{"Precast","Concrete",12,"A5A39A","Hormigón prefabricado",10443922845,10443920907,10443918633,10443917185,13547867466,"Lined Cement"},
+	{"Patched","Concrete",8,"969185","Cemento parcheado",10443938843,10443939759,10443936610,10443935964,13547867466,"Patchy Cement"},
+	{"Pavers","Cobblestone",8,"A8A08A","Adoquín erosionado",11257279006,11257279654,11257279472,false,13547867466,"Dusty Cobble"},
+	{"BurntBrick","Brick",6,"78594C","Ladrillo quemado",11286308112,11286308543,11286308618,false,13547867466,"Grime Alley Bricks"},
+	{"WhiteBrick","Brick",6,"E2DFD0","Ladrillo blanco",11286351172,11286352219,11286352900,false,13547867466,"Painted Brick"},
+	{"Stucco","Plaster",7,"CBB299","Estuco desgastado",11286296032,11286297162,11286296785,false,13547867466,"Grainy Stucco"},
+	{"Limestone","Limestone",8,"C5B499","Caliza erosionada",11256860317,11256861651,11256861932,false,13547867466,"Flaking Limestone"},
+	{"ScorchedRoad","Asphalt",11,"625A52","Asfalto quemado",10443946973,10443947640,10443945728,10443943667,13547867466,"Pebbled Asphalt"},
+	{"IndustrialTile","Concrete",7,"A9AAA2","Baldosa industrial",11286621092,11286621695,11286622116,false,13547867466,"Industrial Tiles"},
+	{"Terrazzo","Concrete",5,"D7CDBD","Terrazo moteado",10443914291,10443915090,10443913647,10443911896,13547867466,"Fine Particles Concrete"},
+	{"Seepage","Concrete",10,"898B7F","Filtraciones",10443925841,10443927109,10443925827,10443924366,13547867466,"Lumpy Wet Concrete"},
+}

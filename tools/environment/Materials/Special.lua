@@ -1,0 +1,21 @@
+-- ID, material, tile (studs), tint, label, albedo, normal, roughness, metalness, source model, source variant
+return {
+	{"FogGlass","Plastic",5,"B2C6C4","Cristal empañado",7547304577,7547304785,7547304892,false,13547867466,"Glass_Pre2022"},
+	{"BrokenGlass","Plastic",6,"B7C6CB","Cristal fracturado",14035758899,14035759149,14035758869,14035758681,15221806045,"Glass - fractalized"},
+	{"WiredGlass","Plastic",6,"A4B9BB","Cristal enrejado",12483935451,12483936922,12483937400,12483936327,13547867466,"Metal Grid V2"},
+	{"SmokedGlass","Plastic",5,"586D78","Cristal tintado",8311264287,8322600180,8311253663,8311257940,13547867466,"Ice 1"},
+	{"IvoryMarble","Marble",9,"E3DCCA","Mármol blanco",12879026925,12879026924,12879026915,false,13547867466,"PolishedMarble"},
+	{"Onyx","Marble",9,"3E4047","Mármol negro",11257068609,11257068991,11257069244,false,13547867466,"Streaked Marble"},
+	{"Granite","Granite",6,"AFA79B","Granito pulido",10966556296,10016452426,10016452191,10016452615,13547867466,"Countertops Granite MV"},
+	{"Porcelain","CeramicTiles",5,"D8CDBD","Porcelana deteriorada",11286218810,11286219056,11286219350,false,13547867466,"Dirty Tile"},
+	{"Sanitary","CeramicTiles",5,"CADFD9","Cerámica sanitaria",11286604477,11286604773,11286605267,false,13547867466,"Green Ceramic Tiles"},
+	{"YellowPlastic","SmoothPlastic",3,"D7C18F","Plástico amarillento",10443754381,10443755705,10443755817,10443754283,13547867466,"Red Plastic"},
+	{"Polymer","SmoothPlastic",4,"393A3B","Plástico industrial",12912938476,12912941076,12912941395,false,13547867466,"Orbed Plastic"},
+	{"Rubber","Rubber",3,"3C3B39","Caucho gastado",10443833518,10443833115,10443832471,10443829797,13547867466,"Synthetic Rubber"},
+	{"Carbon","SmoothPlastic",2,"41474A","Fibra de carbono",5324314653,5324315242,5324315546,5324314822,13547867466,"Metal Weave 2"},
+	{"Carton","Cardboard",3,"B58B5E","Cartón corrugado",14035787317,14035787508,14035787179,14035787110,15221806045,"Cardboard RoughRecyclableLightweightMaterial"},
+	{"Paper","Cardboard",2,"D7C59E","Papel envejecido",11257352232,11257352792,11257352895,false,13547867466,"Wrinkled Paper"},
+	{"Insulation","Fabric",4,"C7B282","Aislante térmico",10443805991,10443807445,10443806363,10443805435,13547867466,"Rigid Foam"},
+	{"Fiberglass","SmoothPlastic",3,"B5B7A6","Fibra de vidrio",4544954463,4544953387,4544953003,4544953655,13547867466,"Metal Weave 1"},
+	{"Tech","Metal",6,"637A85","Panel técnico",10438713053,10438712973,10438713065,10438712406,13547867466,"Sci-fi Panel"},
+}

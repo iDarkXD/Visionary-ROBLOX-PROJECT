@@ -1,0 +1,251 @@
+{
+  "regions": {
+    "Wilds": {
+      "surfaces": 0,
+      "materials": {
+        "Grass": 10305,
+        "Slate": 1386,
+        "Wood": 7177
+      },
+      "parts": 18868
+    },
+    "Airfield": {
+      "surfaces": 0,
+      "materials": {
+        "Wood": 162,
+        "WoodPlanks": 7,
+        "SmoothPlastic": 41,
+        "Rubber": 15,
+        "CorrodedMetal": 21,
+        "Concrete": 174,
+        "Slate": 12,
+        "Asphalt": 2,
+        "Metal": 30
+      },
+      "parts": 464
+    },
+    "City": {
+      "surfaces": 0,
+      "materials": {
+        "Rubber": 6,
+        "WoodPlanks": 1,
+        "CorrodedMetal": 300,
+        "Concrete": 377,
+        "Wood": 3,
+        "SmoothPlastic": 454,
+        "Metal": 3
+      },
+      "parts": 1144
+    },
+    "Quarry": {
+      "surfaces": 0,
+      "materials": {
+        "Wood": 3,
+        "WoodPlanks": 1,
+        "Concrete": 1,
+        "CorrodedMetal": 30,
+        "SmoothPlastic": 3,
+        "Metal": 4
+      },
+      "parts": 42
+    },
+    "Bunker": {
+      "surfaces": 0,
+      "materials": {
+        "Wood": 190,
+        "Neon": 30,
+        "WoodPlanks": 28,
+        "SmoothPlastic": 155,
+        "Rubber": 4,
+        "DiamondPlate": 2,
+        "Slate": 8,
+        "CorrodedMetal": 66,
+        "Concrete": 92,
+        "Metal": 103,
+        "Fabric": 106,
+        "Cardboard": 80
+      },
+      "parts": 864
+    },
+    "Coliseum": {
+      "surfaces": 0,
+      "materials": {
+        "Wood": 3,
+        "CorrodedMetal": 48,
+        "WoodPlanks": 1,
+        "Slate": 120,
+        "Sand": 1
+      },
+      "parts": 173
+    },
+    "Cave": {
+      "surfaces": 0,
+      "materials": {
+        "Wood": 9,
+        "Metal": 1,
+        "CorrodedMetal": 5,
+        "WoodPlanks": 2
+      },
+      "parts": 17
+    },
+    "Pyramid": {
+      "surfaces": 0,
+      "materials": {
+        "Wood": 3,
+        "WoodPlanks": 1,
+        "SmoothPlastic": 4,
+        "Sandstone": 94
+      },
+      "parts": 102
+    },
+    "RadioTower": {
+      "surfaces": 0,
+      "materials": {
+        "Wood": 3,
+        "CorrodedMetal": 91,
+        "WoodPlanks": 1,
+        "SmoothPlastic": 2,
+        "Metal": 7
+      },
+      "parts": 104
+    },
+    "Camp": {
+      "surfaces": 0,
+      "materials": {
+        "Rubber": 4,
+        "Neon": 1,
+        "WoodPlanks": 91,
+        "SmoothPlastic": 17,
+        "CorrodedMetal": 30,
+        "Wood": 305,
+        "Fabric": 18,
+        "Slate": 16,
+        "Metal": 2
+      },
+      "parts": 484
+    },
+    "Junkyard": {
+      "surfaces": 0,
+      "materials": {
+        "Rubber": 34,
+        "CorrodedMetal": 425,
+        "WoodPlanks": 1,
+        "Wood": 3,
+        "SmoothPlastic": 161,
+        "Metal": 61
+      },
+      "parts": 685
+    },
+    "ToxicLake": {
+      "surfaces": 0,
+      "materials": {
+        "CorrodedMetal": 50,
+        "Neon": 1,
+        "Metal": 10
+      },
+      "parts": 61
+    },
+    "PowerPlant": {
+      "surfaces": 0,
+      "materials": {
+        "Wood": 3,
+        "Brick": 1,
+        "WoodPlanks": 1,
+        "Concrete": 161,
+        "CorrodedMetal": 12
+      },
+      "parts": 178
+    },
+    "Outpost": {
+      "surfaces": 0,
+      "materials": {
+        "Wood": 92,
+        "Rubber": 4,
+        "Neon": 1,
+        "WoodPlanks": 39,
+        "Slate": 4,
+        "CorrodedMetal": 28,
+        "SmoothPlastic": 9,
+        "Metal": 2
+      },
+      "parts": 179
+    },
+    "Town": {
+      "surfaces": 600,
+      "materials": {
+        "Rubber": 44,
+        "Glass": 399,
+        "Neon": 148,
+        "Sand": 1,
+        "Town_Asphalt": 7,
+        "DiamondPlate": 166,
+        "Marble": 26,
+        "CorrodedMetal": 1008,
+        "Mud": 244,
+        "Plaster": 66,
+        "Slate": 497,
+        "Limestone": 79,
+        "Metal": 2462,
+        "Town_Plaster": 267,
+        "Ground": 141,
+        "WoodPlanks": 615,
+        "Town_Concrete": 437,
+        "Plastic": 247,
+        "SmoothPlastic": 2434,
+        "Brick": 179,
+        "RoofShingles": 125,
+        "Wood": 3147,
+        "Town_Brick": 355,
+        "Grass": 2451,
+        "Concrete": 893,
+        "Pebble": 6,
+        "Fabric": 957,
+        "Cardboard": 389
+      },
+      "parts": 17790
+    },
+    "Ruins": {
+      "surfaces": 0,
+      "materials": {
+        "Wood": 3,
+        "WoodPlanks": 1,
+        "Cobblestone": 117
+      },
+      "parts": 121
+    }
+  },
+  "variants": {
+    "Town_Concrete": {
+      "normal": "rbxassetid://11382038989",
+      "tile": 13,
+      "color": "rbxassetid://11382037904",
+      "metal": "",
+      "base": "Concrete",
+      "roughness": "rbxassetid://11382039882"
+    },
+    "Town_Asphalt": {
+      "normal": "rbxassetid://11135010084",
+      "tile": 24,
+      "color": "rbxassetid://11135004620",
+      "metal": "",
+      "base": "Asphalt",
+      "roughness": "rbxassetid://11135019518"
+    },
+    "Town_Brick": {
+      "normal": "rbxassetid://11387940794",
+      "tile": 10,
+      "color": "rbxassetid://11387934031",
+      "metal": "",
+      "base": "Brick",
+      "roughness": "rbxassetid://11387944490"
+    },
+    "Town_Plaster": {
+      "normal": "rbxassetid://15881134315",
+      "tile": 11,
+      "color": "rbxassetid://15881129162",
+      "metal": "",
+      "base": "Plaster",
+      "roughness": "rbxassetid://15881131398"
+    }
+  }
+}

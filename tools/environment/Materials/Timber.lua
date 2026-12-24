@@ -1,0 +1,21 @@
+-- ID, material, tile (studs), tint, label, albedo, normal, roughness, metalness, source model, source variant
+return {
+	{"AgedOak","Wood",6,"A37B59","Roble envejecido",11256582714,11256583993,11256583899,false,13547867466,"Mature Oak"},
+	{"VarnishPine","Wood",5,"CBA271","Pino barnizado",10411057188,10411056995,10411055248,10411054838,13547867466,"Pine"},
+	{"Walnut","Wood",5,"805440","Nogal oscuro",10410975649,10410975004,10410973758,10410973055,13547867466,"Cherry Wood"},
+	{"Rotten","Wood",5,"82694E","Madera podrida",10394859881,10394859697,10394859434,false,13547867466,"Worn Wood"},
+	{"Charred","Wood",5,"4A4138","Madera carbonizada",13062742897,13062749942,13062737028,false,13547867466,"Rough Wood"},
+	{"WetWood","Wood",6,"82755F","Madera húmeda",10307859659,10307859638,10307859419,10307859436,13547867466,"Dirty Wood"},
+	{"Birch","Wood",4,"E1C49A","Abedul claro",12878931958,12878931965,12878931947,false,13547867466,"SmoothGrainWoodMaterial"},
+	{"Cedar","Wood",6,"AE6343","Cedro rojizo",10411051740,10411051459,10411049955,10411048886,13547867466,"Oak"},
+	{"Mahogany","WoodPlanks",7,"8B4935","Caoba envejecida",11256608536,11256610528,11256611421,false,13547867466,"Mahogany Floor"},
+	{"Ash","Wood",5,"CDAE88","Fresno",12878770289,12878770293,12878770284,false,13547867466,"BasicGrainWood"},
+	{"Splinter","WoodPlanks",6,"9C8265","Madera astillada",11256616157,11256618279,11256618836,false,13547867466,"Old Planks"},
+	{"Whitewash","WoodPlanks",6,"DCDACA","Madera pintada",10411292759,10411293766,10411293139,10411291885,13547867466,"Worn Painted Wood Siding"},
+	{"Pallet","WoodPlanks",5,"A18765","Tablas de palé",10411236587,10411235421,10411235514,10411234000,13547867466,"Old Plank Flooring 2"},
+	{"OSB","Wood",4,"BE986D","Tablero prensado",10410988700,10410987475,10410987666,10410986134,13547867466,"Knotty Plywood"},
+	{"Parquet","WoodPlanks",6,"AD8058","Parquet deteriorado",10966144087,8387102982,8387359695,8378675659,13547867466,"Wood Floor Herringbone MV"},
+	{"Fungal","Wood",5,"817853","Madera con hongos",10394329364,10394329326,10394329096,10394329208,13547867466,"Peeling Wood"},
+	{"SunBleach","WoodPlanks",7,"D6C8A7","Madera blanqueada",11256639487,11256635926,11256636228,false,13547867466,"Old Wood Flooring"},
+	{"Salvaged","WoodPlanks",5,"9D8064","Tablón recuperado",10411249120,10411250866,10411249023,10411247753,13547867466,"Old Plank Flooring 3"},
+}

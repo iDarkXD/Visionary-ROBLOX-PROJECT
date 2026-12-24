@@ -20,7 +20,7 @@ local function apply(p)
 			p.MaterialVariant=""
 			p.Color=p:GetAttribute("BaseTint") or p.Color
 		elseif p:GetAttribute("TownTint") then
-			p.MaterialVariant="Town_"..p.Material.Name
+			if not p:HasTag("NV_TownSurface") then p.MaterialVariant="Town_"..p.Material.Name end
 			p.Color=p:GetAttribute("TownTint")
 		end
 	end

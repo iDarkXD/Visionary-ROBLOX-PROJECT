@@ -1,0 +1,21 @@
+-- ID, material, tile (studs), tint, label, albedo, normal, roughness, metalness, source model, source variant
+return {
+	{"Loam","Ground",8,"78614C","Suelo húmedo",11264829848,11264830367,11264830089,false,13547867466,"Damp Rocky Ground"},
+	{"CrackedEarth","Ground",7,"A98661","Tierra seca",11264867303,11264869509,11264869486,false,13547867466,"Dry Dirt 2"},
+	{"LeafLitter","LeafyGrass",7,"9A7B4B","Hojarasca",10438553972,10438553344,10438553174,10438552017,13547867466,"Fallen Leaves"},
+	{"Mudstone","Mud",6,"6A5945","Barro pedregoso",8440326451,8440326687,8440326313,false,13547867466,"Mud 2"},
+	{"Ripples","Sand",10,"D7B780","Dunas onduladas",12912990591,12912996429,12913026659,false,13547867466,"Wavy Sand"},
+	{"FracturedIce","Ice",10,"BBD3DC","Hielo fracturado",10438429745,10438429470,10438428060,10438427433,13547867466,"Ice Field"},
+	{"Needles","Ground",6,"8C714B","Agujas de pino",10438649197,10438648489,10438648381,false,13547867466,"Pine Needles"},
+	{"Roots","Ground",9,"715E47","Suelo con raíces",10438548497,10438548281,10438547166,10438545290,13547867466,"Forest Floor"},
+	{"Clay","Ground",6,"B56343","Arcilla roja",11286373728,11286373974,11286374834,false,13547867466,"Red Clay Wall"},
+	{"Ballast","Pebble",5,"858078","Grava ferroviaria",11257291634,11257291913,11257292104,false,13547867466,"Gravel Path"},
+	{"Ashfall","Rock",8,"777371","Ceniza volcánica",11257125402,11257126117,11257125426,false,13547867466,"Volcanic Rock"},
+	{"Soot","Ground",6,"504841","Suelo con hollín",11264861116,11264861855,11264861815,false,13547867466,"Dry Dirt"},
+	{"RockSand","Sand",9,"C49A68","Arena rocosa",11264955655,11264956424,11264955915,false,13547867466,"Sandy Rocks"},
+	{"Slush","Snow",8,"C5CECB","Nieve derretida",11257324376,11257324581,11257324695,false,13547867466,"Snow Covered Path"},
+	{"Swamp","Mud",8,"696644","Lodo de pantano",10438611307,10438612551,10438611654,10438609404,13547867466,"Mud With Vegetation"},
+	{"Lichen","Rock",8,"828765","Piedra con líquenes",8188050962,8188049866,8188049224,8188051770,13547867466,"MossyRocks"},
+	{"Bracken","LeafyGrass",6,"928656","Helechos secos",8444041435,8444042294,8444042783,false,13547867466,"DeadGrass"},
+	{"Sulfur","Rock",7,"AE9F57","Depósitos minerales",11257096440,11257097100,11257097526,false,13547867466,"Sulfuric Rock"},
+}
