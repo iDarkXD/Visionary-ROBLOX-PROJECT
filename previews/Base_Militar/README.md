@@ -1,0 +1,61 @@
+# Base militar del aeropuerto
+
+La base completa, hecha en Blender con las texturas del proyecto. 1 unidad = 1 stud. Ocupa 1200 x 900 studs dentro de la muralla y 1340 x 1050 con su terreno.
+
+## Archivos
+
+- `Base_Militar.blend`: todo el modelo, con las texturas dentro y cada zona en su colección. No está en git porque pesa más de lo que GitHub admite.
+- `mallas/*.fbx`: las 1845 mallas, por zonas. Ninguna pasa de 16.300 triángulos (Roblox admite 20.000).
+- `mallas/imagenes/`: las pantallas, los mapas y el emblema.
+- `AirBase.rbxmx`: el módulo que arma la base en Studio, con las posiciones, colisiones, luces, puertas y lugares.
+- `Base_Militar_texturas.txt`: las MaterialVariants que usa.
+- `renders/`: imágenes de cada zona.
+
+## Qué hay
+
+| Lugar | Contenido |
+| --- | --- |
+| Piso 1 | Lobby con la compuerta del subsuelo, campo de tiro, lockers y 2 vestíbulos |
+| Piso 2 | Armería principal, sala médica principal, taller de armas y mini bodega de recursos |
+| Piso 3 | Sala de comando (abre la compuerta), mapa estratégico, general, coronel, comandantes y sargentos |
+| Piso 4 | Control de Phalanx, Patriot, Rheinmetall, puertas de toda la base, y radar y servidores |
+| Subsuelo | Piezas de vehículos, piezas de armas, munición, equipaje militar, medicinas, 2 quirófanos, accesorios de armas y bodega general |
+| Exterior | 6 barracks, 2 hangares de aviones, 2 de helicópteros, 2 de tanques, torre de control, pista, combustible, generadores, Patriots, patio de contenedores, pista de obstáculos y zona del Juggernaut |
+
+## Instalar en Studio
+
+Hacerlo primero en una copia del lugar.
+
+1. Instalar las MaterialVariants de los zip de texturas (las de `Base_Militar_texturas.txt`). Las que falten se ven con el material de Roblox más parecido y su color.
+2. Importar los `.fbx` de `mallas/` con Import 3D (unidad: Studs, sin cambiar los ejes). Esto sube las mallas a la cuenta de Roblox.
+3. Arrastrar `AirBase.rbxmx` a ServerStorage.
+4. En la barra de comandos:
+
+```lua
+require(game.ServerStorage.AirBase).build()
+```
+
+La base queda centrada donde está el aeropuerto. Para otro sitio: `.build(CFrame.new(x, y, z))`, con `y` a la altura del suelo. Después se pueden borrar las mallas importadas.
+
+`build()` aplana el terreno, cava el subsuelo y guarda lo que había en `ServerStorage.AirBaseOriginal`. Para volver atrás: `require(game.ServerStorage.AirBase).restore()`.
+
+Para cambiar los lockers, cajas y armeros por los que ya dan botín (los de `InteractiveProps`):
+
+```lua
+require(game.ServerStorage.AirBase).containers(game.ServerStorage.InteractiveProps)
+```
+
+Los bunk chests y los encimeros son solo exteriores. Su sitio está marcado en `AirBase.Places` con el atributo `prop`.
+
+Las imágenes de `mallas/imagenes` se suben aparte y su id se escribe en `AirBase.PICTURES`, por ejemplo `AirBase.PICTURES.emblem = "rbxassetid://123"`, antes de `build()`. Sin ellas las pantallas quedan lisas.
+
+## Para el juego
+
+- `AirBase.Places`: `BossSpawn` (Juggernaut, radio 40), `Container`, `Defense` (Phalanx, Patriot, Rheinmetall), `Guard`, `Door` y `Control`.
+- Las puertas de la base empiezan abiertas y la compuerta cerrada. Se mueven desde los puestos del piso 4, y la compuerta también desde el piso 3. Desde otro script del servidor: `workspace.AirBase.Doors.Move:Fire("Hatch", true)`. Grupos: `Vehicles`, `Aircraft`, `Hangars` y `Hatch`.
+- Los puestos de Phalanx, Patriot y Rheinmetall solo avisan, con el evento `Used` (jugador, sistema). Lo que hacen las defensas lo decide el juego.
+- Las puertas de las salas no se mueven todavía: `Places` marca cada una con `Door`, su ancho y su alto.
+
+## Volver a generarla
+
+`tools/airbase/export.py`, con Blender 5.3. Necesita las carpetas de texturas y de piezas en `VISIONARY_TEXTURES` y `VISIONARY_LIB`.
