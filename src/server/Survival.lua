@@ -151,7 +151,8 @@ end
 
 local function tick(player, humanoid, root)
 	local isSafe = TestWorld.IsSafePosition(root.Position)
-	local land = not isSafe and Lands.At(root.Position)
+	local land = Lands.At(root.Position)
+	set(player, "WeatherLand", land or "Plains")
 	local env = isSafe and { safe = true } or Exposure.Sample(humanoid, root, land)
 	local gear = not isSafe and SurvivalCatalog.ProtectionOf(PlayerInventory.GetEquipment(player))
 	local before = get(player, "BodyTemp")
@@ -176,7 +177,7 @@ local function tick(player, humanoid, root)
 		Survival.Add(player, "Fatigue", (FATIGUE_RATE + (strained and FATIGUE_STRAIN or 0)) * TICK)
 	end
 
-	if land == RADIATION_LAND then
+	if not isSafe and land == RADIATION_LAND then
 		Survival.Add(player, "Radiation", RADIATION_RATE * (wearsGasMask(player) and GAS_MASK_SHARE or 1) * TICK)
 	else
 		Survival.Add(player, "Radiation", -RADIATION_FADES * TICK)

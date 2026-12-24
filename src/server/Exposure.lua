@@ -2,10 +2,12 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local DayCycle = require(Shared:WaitForChild("DayCycle"))
 local Catalog = require(Shared:WaitForChild("SurvivalCatalog"))
 local Campfires = require(script.Parent.Campfires)
+local Weather = require(Shared:WaitForChild("Weather"))
 local Exposure = {}
 
--- RainIntensity is set by the server weather system (0..1). Existing snowfall melts slowly.
+-- Region and clock are shared with the visual effects. Roof protection is applied in Thermal.
 function Exposure.Sample(humanoid, root, landName)
+	local _, _, rain, wind, offset = Weather.At(landName)
 	local land = Catalog.LANDS[landName] or Catalog.MILD
 	local params = RaycastParams.new()
 	params.FilterDescendantsInstances = { root.Parent }
@@ -24,9 +26,9 @@ function Exposure.Sample(humanoid, root, landName)
 		roof = roof ~= nil,
 		swimming = swimming,
 		wading = feet ~= nil and feet.Material == Enum.Material.Water,
-		air = DayCycle.IsNight() and land.night or land.day,
-		wind = (workspace.GlobalWind * horizontal).Magnitude,
-		rain = workspace:GetAttribute("RainIntensity") or (landName == "Snow" and 0.16 or 0),
+		air = (DayCycle.IsNight() and land.night or land.day) + offset,
+		wind = (workspace.GlobalWind * horizontal).Magnitude + wind,
+		rain = rain,
 		fire = Campfires.WarmthAt(pos),
 		activity = running and math.clamp((speed - 6) / 18, 0, 1) or 0,
 	}

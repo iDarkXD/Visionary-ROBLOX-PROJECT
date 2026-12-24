@@ -224,7 +224,7 @@ local function update(dt)
 		if property == "Ambient" and safeBlend > 0 then
 			value = value:Lerp(SAFE_AMBIENT, safeBlend * 0.45)
 		elseif property == "Brightness" then
-			value += Graphics.GetBrightnessBoost()
+			value = value * (1 - Climate.Dimming()) + Graphics.GetBrightnessBoost()
 		end
 		if COURTYARD[property] then
 			value = between(value, COURTYARD[property], daylight)
@@ -237,7 +237,7 @@ local function update(dt)
 		bloom.Threshold = between(a.bloom.Threshold, b.bloom.Threshold, amount)
 	end
 	if sunRays and sunRays.Parent == Lighting then
-		sunRays.Intensity = between(a.sunRays, b.sunRays, amount)
+		sunRays.Intensity = between(a.sunRays, b.sunRays, amount) * (1 - Climate.Dimming() * 2)
 	end
 
 	if Perks.Has(player, "Night Eyes") then

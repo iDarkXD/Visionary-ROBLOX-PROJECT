@@ -16,7 +16,16 @@ local RunService = game:GetService("RunService")
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
 local Lands = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Lands"))
 
+local Weather = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Weather"))
+local Lightning = require(script.Parent:WaitForChild("Lightning"))
 local Climate = {}
+local dim, targetDim = 0, 0
+local rainCloud
+local sky, originalCover, originalColor
+
+function Climate.Dimming()
+	return dim
+end
 
 local rgb = Color3.fromRGB
 local CHECK_SECONDS = 0.5
@@ -40,6 +49,7 @@ local CLIMATES = {
 
 -- What is in the air, around the camera. rate: how many a second, at most.
 local FALLING = {
+	Rain = { color = rgb(183, 207, 230), size = 0.29, rate = 390, seconds = { 0.4, 0.54 }, speed = { 72, 84 }, wind = Vector3.zero },
 	Snow = { color = rgb(240, 244, 250), size = 0.2, rate = 110, seconds = { 4, 6 }, speed = { 5, 9 }, wind = Vector3.new(1.2, -0.4, 0.6) },
 	Sand = { color = rgb(214, 176, 124), size = 0.1, rate = 60, seconds = { 2, 3 }, speed = { 1, 3 }, wind = Vector3.new(9, 0.2, 3) },
 	Ash = { color = rgb(96, 92, 90), size = 0.16, rate = 46, seconds = { 5, 8 }, speed = { 2, 4 }, wind = Vector3.new(0.8, 0, 0.4) },
@@ -90,7 +100,16 @@ local function newEmitter(name, info)
 	emitter.Acceleration = info.wind
 	emitter.EmissionDirection = Enum.NormalId.Bottom
 	emitter.Rate = 0
-	emitter.Parent = cloud
+	if name == "Rain" then
+		emitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		emitter.Orientation = Enum.ParticleOrientation.VelocityParallel
+		emitter.Squash = NumberSequence.new(3)
+		emitter.SpreadAngle = Vector2.new(1, 1)
+		emitter.LightInfluence = 0.45
+		emitter.Parent = rainCloud
+	else
+		emitter.Parent = cloud
+	end
 	return emitter
 end
 
@@ -102,15 +121,53 @@ local function isUnderRoof(position)
 	return workspace:Raycast(position, Vector3.yAxis * ROOF, params) ~= nil
 end
 
+local function localLand()
+	local player = Players.LocalPlayer
+	return player:GetAttribute("WeatherLand") or Lands.At(workspace.CurrentCamera.CFrame.Position)
+end
+
 local function check(isPaused)
 	local position = workspace.CurrentCamera.CFrame.Position
-	local climate = not isPaused and CLIMATES[Lands.At(position)]
-	local falls = climate and not isUnderRoof(position) and climate.falls
+	local land = localLand()
+	local climate = not isPaused and CLIMATES[land]
+	local name, amount, rain, wind = Weather.At(land)
+	if isPaused then amount = 0 end
+	local def = Weather.Events[name]
+	local base = climate and climate.air or USUAL
+	local covered = isPaused or isUnderRoof(position)
+	local falls = climate and climate.falls
 	local share = Graphics.IsLow() and LOW_SHARE or 1
-	for name, emitter in pairs(emitters) do
-		emitter.Rate = falls and falls[1] == name and FALLING[name].rate * falls[2] * share or 0
+	local dust, snow = name == "Sandstorm", name == "Blizzard"
+	local precipitation = amount > 0 and not dust and not snow
+	for kind, emitter in pairs(emitters) do
+		local scale = falls and falls[1] == kind and falls[2] or 0
+		if kind == "Rain" then
+			scale = precipitation and rain or 0
+		elseif (dust and kind == "Sand") or (snow and kind == "Snow") then
+			scale += amount * 2.4
+		else
+			scale *= 1 - amount
+		end
+		local rate = covered and 0 or FALLING[kind].rate * scale * share
+		if rate == 0 and emitter.Rate > 0 then emitter:Clear() end
+		emitter.Rate = rate
+		emitter.Acceleration = FALLING[kind].wind + Vector3.new(wind, 0, wind * 0.3) * (kind == "Rain" and 2 or 0.45)
 	end
-	return climate and climate.air or USUAL
+	targetDim = def.dim * amount
+	local clouds = workspace.Terrain:FindFirstChildOfClass("Clouds")
+	if not isPaused and clouds then
+		if clouds ~= sky then
+			sky, originalCover, originalColor = clouds, clouds.Cover, clouds.Color
+		end
+		clouds.Cover = originalCover + (1 - originalCover) * math.min(1, dim * 3)
+		clouds.Color = originalColor:Lerp(rgb(87, 99, 117), dim * 2)
+	end
+	local tint = dust and rgb(219, 159, 90) or snow and rgb(222, 235, 248) or rgb(142, 161, 185)
+	return {
+		Color = base.Color:Lerp(tint, amount * (dust and 0.95 or 0.7)),
+		Density = base.Density + def.haze * amount * 0.04,
+		Haze = base.Haze + def.haze * amount,
+	}
 end
 
 function Climate.Start(isPaused)
@@ -121,7 +178,14 @@ function Climate.Start(isPaused)
 	cloud.Transparency = 1
 	cloud.CanCollide, cloud.CanTouch, cloud.CanQuery, cloud.CastShadow = false, false, false, false
 	cloud.Size = CLOUD
+	rainCloud = cloud:Clone()
+	rainCloud.Name = "LocalRain"
+	rainCloud.Size = Vector3.new(44, 2, 44)
+	rainCloud.Parent = workspace
 	cloud.Parent = workspace
+	Lightning.Start(function()
+		return not isPaused() and Weather.At(localLand()) == "Thunderstorm"
+	end, Graphics)
 	for name, info in pairs(FALLING) do
 		emitters[name] = newEmitter(name, info)
 	end
@@ -129,12 +193,14 @@ function Climate.Start(isPaused)
 	local goal, sinceCheck = USUAL, CHECK_SECONDS
 	RunService.RenderStepped:Connect(function(deltaTime)
 		cloud.CFrame = CFrame.new(workspace.CurrentCamera.CFrame.Position + Vector3.yAxis * 8)
+		rainCloud.CFrame = CFrame.new(workspace.CurrentCamera.CFrame.Position + Vector3.yAxis * 24)
 		sinceCheck += deltaTime
 		if sinceCheck >= CHECK_SECONDS then
 			sinceCheck = 0
 			goal = check(isPaused())
 		end
 		local amount = 1 - math.exp(-CHANGE_RATE * deltaTime)
+		dim += (targetDim - dim) * amount
 		air.Density += (goal.Density - air.Density) * amount
 		air.Haze += (goal.Haze - air.Haze) * amount
 		air.Color = air.Color:Lerp(goal.Color, amount)
