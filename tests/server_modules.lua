@@ -199,6 +199,42 @@ assert(stow.limb == "UpperTorso" and (stow.at.Position - Vector3.new(-0.55, 0.3,
 assert(stow.at.XVector.X > 0.99) -- Muzzle down, and leaning a quarter turn.
 local covered = newShirt("Other", true)
 assert(covered:FindFirstChild("Elbows") and not covered:FindFirstChild("Harness"))
+
+-- A long weapon hangs from its sling: muzzle up behind that shoulder, and the strap across the chest, all around
+-- what is worn and never through it. A pistol does not, nor any if there is no model of the sling.
+local slings = require(server.Appearance.Slings)
+local function newModel(sizes)
+	local model = Instance.new("Model")
+	for name, size in pairs(sizes) do
+		local part = Instance.new("Part")
+		part.Name, part.Size, part.CFrame, part.Parent = name, size, CFrame.identity, model
+	end
+	return model
+end
+local STRAP = { Strap = Vector3.new(1, 0.02, 0.18), Pad = Vector3.new(1, 0.06, 0.3), Hook = Vector3.new(0.1, 0.1, 0.1) }
+if not templates:FindFirstChild("WeaponSling") then
+	assert(not slings.Hang(newModel({ Body = Vector3.new(3, 0.5, 0.2) }), "M4A1", "Back1", 0.7, {}))
+	local strap = newModel(STRAP)
+	strap.Name, strap.Parent = "WeaponSling", templates
+	table.insert(made, strap)
+end
+local bulky = newModel({ Chest = Vector3.new(2.1, 1.6, 1.4) })
+bulky.Chest:SetAttribute("Limb", "UpperTorso")
+for place, side in pairs({ Back1 = -1, Back2 = 1 }) do
+	local rifle = newModel({ Body = Vector3.new(3, 0.5, 0.2) })
+	assert(slings.Hang(rifle, "M4A1", place, 0.55, { bulky }))
+	local muzzle = rifle.Body.CFrame.XVector
+	assert(muzzle.X * side > 0.5 and muzzle.Y > 0.5)
+	assert(rifle.Body.CFrame.Z > 0.8 and rifle:GetAttribute("Rear") > 0.9) -- Behind it, though it was told less.
+	local front = 0
+	for _, piece in ipairs(rifle.Sling:GetChildren()) do
+		local at = piece.CFrame.Position
+		front = math.min(front, at.Z)
+		assert(math.abs(at.X) > 1.05 or math.abs(at.Y) > 0.8 or math.abs(at.Z) > 0.7)
+	end
+	assert(front < -0.7 and front > -0.8)
+end
+assert(not slings.Hang(newModel({ Body = Vector3.one }), "Glock17", "Back1", 0.55, {}))
 for _, upgrade in ipairs(made) do
 	upgrade:Destroy()
 end

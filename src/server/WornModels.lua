@@ -13,6 +13,7 @@ local Outfits = require(Appearance.Outfits)
 local EquipmentLayout = require(Appearance.EquipmentLayout)
 
 local PackMounts = require(Appearance.PackMounts)
+local Slings = require(Appearance.Slings)
 local WornModels = {}
 WornModels.Rear = EquipmentLayout.Rear
 
@@ -73,7 +74,8 @@ local function hemOf(worn)
 	return hem
 end
 
--- worn: the models of what is worn. If any has a holster or a sheath for that weapon, it goes in the first.
+-- worn: the models of what is worn, and of the weapon that is under this one. If any has a holster or a
+-- sheath for it, it goes in the first. The sling of a long one goes over all of them.
 function WornModels.Stow(itemId, placeName, build, rear, anchor, worn)
 	local item = ItemCatalog.ITEMS[itemId]
 	local holder = worn and item and GearDress.StowIn(worn, placeName, item.hold)
@@ -84,7 +86,8 @@ function WornModels.Stow(itemId, placeName, build, rear, anchor, worn)
 	end
 	local model = fromItemModel(itemId, WEAPON_SCALE * (item and item.scale or 1), place.limb, at, build)
 	if model and not holder and place.limb == "UpperTorso"
-		and not PackMounts.Place(model, placeName, anchor, item and item.class) then
+		and not PackMounts.Place(model, placeName, anchor, item and item.class)
+		and not Slings.Hang(model, itemId, placeName, rear, worn or {}, build) then
 		EquipmentLayout.CenterOnBack(model, rear)
 	end
 	return model

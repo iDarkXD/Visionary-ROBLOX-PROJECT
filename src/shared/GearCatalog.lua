@@ -95,6 +95,8 @@ local GEAR = {
 	-- For the shift at the hospital, for the woods, and for the army of each place
 	JuggernautJacket = { "Juggernaut Jacket", "Shirt", "Legendary", 4200, "Padded to the wrists. Takes arm guards and a shield.", { armor = 10,
 		pockets = 1, mounts = { "ArmLeft", "ArmRight", "Shield" } } },
+	JuggernautBlackOpsJacket = { "Juggernaut Black Ops Jacket", "Shirt", "Legendary", 4900, "Carbon rings to the wrists, plates over the arms.", {
+		armor = 14, pockets = 1, mounts = { "ArmLeft", "ArmRight", "Shield" } } },
 	DesertTunic = { "Desert Tunic", "Shirt", "Uncommon", 420, "Rolled sleeves, for the sun and the sand.", { pockets = 3, mounts = SHORT_SLEEVES } },
 	ArcticParka = { "Arctic Parka", "Shirt", "Epic", 2100, "Fur around the hood. Made for a white hell.", { armor = 2, pockets = 5, mounts = COAT } },
 	ForestSmock = { "Forest Smock", "Shirt", "Rare", 900, "Loops everywhere, to fill with leaves.", { pockets = 4, mounts = HOODED } },
@@ -152,6 +154,8 @@ local GEAR = {
 	BlackOpsPants = { "Black Ops Pants", "Pants", "Legendary", 1300, "Carbon threads from the waist to the ankle.", { armor = 6,
 		pockets = 6, mounts = DUTY_BELT } },
 	JuggernautPants = { "Juggernaut Pants", "Pants", "Legendary", 3200, "Padded legs that do not hurry.", { armor = 8, pockets = 4, mounts = DUTY_BELT } },
+	JuggernautBlackOpsPants = { "Juggernaut Black Ops Pants", "Pants", "Legendary", 3500, "Carbon cordura, padded from the hip to the ankle.", {
+		armor = 11, pockets = 4, mounts = DUTY_BELT } },
 	ArcticPants = { "Arctic Pants", "Pants", "Rare", 1300, "Quilted, for deep snow.", { armor = 1, pockets = 4, mounts = DUTY_BELT } },
 	NavalPants = { "Naval Pants", "Pants", "Uncommon", 700, "Two pockets on each thigh.", { pockets = 5, mounts = DUTY_BELT } },
 	GhilliePants = { "Ghillie Pants", "Pants", "Epic", 1500, "Grass down the back, knee pads in front.", { pockets = 2, mounts = DUTY_BELT } },
@@ -191,6 +195,8 @@ local GEAR = {
 	MilitaryGloves = { "Military Gloves", "Gloves", "Rare", 220, "Hard knuckles and a grippy palm.", { armor = 1 } },
 	BlackOpsGloves = { "Black Ops Gloves", "Gloves", "Legendary", 240, "Carbon over every knuckle.", { armor = 2 } },
 	JuggernautBoots = { "Juggernaut Boots", "Boots", "Legendary", 2600, "Each step is heard.", { armor = 5, mounts = { "Sole" } } },
+	JuggernautBlackOpsBoots = { "Juggernaut Black Ops Boots", "Boots", "Legendary", 3000, "Steel toes, and plates up to the shin.", { armor = 7,
+		mounts = { "Sole" } } },
 	ArcticBoots = { "Arctic Boots", "Boots", "Rare", 1900, "Dry and warm up to the knee.", { mounts = { "Sole" } } },
 	GhillieBoots = { "Ghillie Boot Covers", "Boots", "Rare", 900, "They leave no shape in the grass." },
 	HunterBoots = { "Hunting Boots", "Boots", "Uncommon", 1600, "Tall, waxed and laced.", { mounts = { "Ankle", "Sole" } } },
@@ -204,6 +210,7 @@ local GEAR = {
 	Slides = { "Slides", "Boots", "Common", 300, "Not for running." },
 	Sandals = { "Hiking Sandals", "Boots", "Common", 450, "Three straps and fresh air." },
 	JuggernautGloves = { "Juggernaut Gloves", "Gloves", "Legendary", 420, "Padded, and heavy enough to be a weapon.", { armor = 3 } },
+	JuggernautBlackOpsGloves = { "Juggernaut Black Ops Gauntlets", "Gloves", "Legendary", 560, "Carbon knuckles and armored wrists.", { armor = 5 } },
 	ArcticMittens = { "Arctic Mittens", "Gloves", "Rare", 260, "One finger free, for the trigger." },
 	GhillieGloves = { "Ghillie Gloves", "Gloves", "Rare", 180, "Grass over the knuckles, a clean trigger finger." },
 	NitrileGloves = { "Nitrile Gloves", "Gloves", "Common", 20, "Thin, clean, and gone in an hour." },
@@ -269,6 +276,8 @@ local GEAR = {
 		mounts = CLOSED_HELMET } },
 	JuggernautHelmet = { "Juggernaut Helmet", "Helmet", "Legendary", 4200, "Steel all around. Add the mask and nothing gets in.", { armor = 42,
 		mounts = CLOSED_HELMET } },
+	JuggernautBlackOpsHelmet = { "Juggernaut Black Ops Helmet", "Helmet", "Legendary", 4600, "Two shells of carbon, one bolted over the other.", {
+		armor = 50, mounts = CLOSED_HELMET } },
 	-- Vests
 	ChestRig = { "Chest Rig", "Vest", "Uncommon", 900, "All pockets, no armor.", { pockets = 6, holds = 8000,
 		mounts = { "Chest", "SideLeft", "SideRight" } } },
@@ -281,6 +290,9 @@ local GEAR = {
 	JuggernautVest = { "Juggernaut Vest", "Vest", "Legendary", 9500, "A wall with straps. Takes every plate, pouch and guard.", {
 		armor = 42, pockets = 3, holds = 5000, mounts = { "Ammo", "Back", "Chest", "Collar", "Front", "Groin", "Patch",
 			"PlateBack", "PlateFront", "ShoulderLeft", "ShoulderRight", "SideLeft", "SideRight", "StrapLeft", "StrapRight" } } },
+	JuggernautBlackOpsVest = { "Juggernaut Black Ops Cuirass", "Vest", "Legendary", 11500, "The most armor that a person can carry.", {
+		armor = 52, pockets = 3, holds = 5000, mounts = { "Ammo", "Back", "Chest", "Collar", "Front", "Groin", "PlateBack",
+			"PlateFront", "ShoulderLeft", "ShoulderRight", "SideLeft", "SideRight", "StrapLeft", "StrapRight" } } },
 	MedicVest = { "Medic Vest", "Vest", "Rare", 1300, "Everything to keep someone alive.", { armor = 8, pockets = 6, holds = 7000,
 		mounts = { "Back", "Collar", "Patch", "PlateBack", "PlateFront", "ShoulderLeft", "ShoulderRight", "SideLeft", "SideRight" } } },
 	HunterVest = { "Hunting Vest", "Vest", "Uncommon", 700, "Bright enough for the other hunters. Shells in front, game behind.", {
@@ -294,6 +306,8 @@ local GEAR = {
 	ThighArmor = { "Ballistic Thigh Armor", "LegArmor", "Rare", 1500, "Soft armor for the legs.", { armor = 12 } },
 	BlackOpsLegArmor = { "Black Ops Leg Armor", "LegArmor", "Legendary", 1400, "Carbon shells over the knees, pouches on the calves.", { armor = 22 } },
 	JuggernautLegArmor = { "Juggernaut Leg Armor", "LegArmor", "Legendary", 4800, "Plates from the hip to the ankle.", { armor = 28 } },
+	JuggernautBlackOpsLegArmor = { "Juggernaut Black Ops Leg Armor", "LegArmor", "Legendary", 5600, "Cuisses, knees and greaves of carbon and steel.", {
+		armor = 36 } },
 	-- Packs
 	AssaultPack = { "Assault Pack", "Backpack", "Rare", 1600, "Made to carry ammo into a fight.", { pockets = 12, holds = 25000 } },
 	Daypack = { "Daypack", "Backpack", "Common", 600, "Small, for a day out.", { pockets = 6, holds = 12000 } },
@@ -398,6 +412,13 @@ local UPGRADES = {
 	GrenadeRow40 = { "40 mm Grenade Row", "Rare", 260, PANTS, POUCHES, { pockets = 2 } },
 	JuggernautArmGuard = { "Hard Arm Guard", "Epic", 700, SHIRT, { "ArmLeft", "ArmRight" }, { armor = 5 } },
 	BallisticShield = { "Ballistic Shield", "Legendary", 7000, SHIRT, { "Shield" }, { armor = 25 } },
+	-- For the Juggernaut Black Ops
+	JuggernautBlackOpsMask = { "Juggernaut Black Ops Mask", "Legendary", 1700, HELMET, { "Face" }, { armor = 22 } },
+	JuggernautBlackOpsCollar = { "Juggernaut Black Ops Gorget", "Legendary", 1300, VEST, { "Collar" }, { armor = 12 } },
+	JuggernautBlackOpsShoulder = { "Juggernaut Black Ops Pauldron", "Legendary", 1300, VEST, { "ShoulderLeft", "ShoulderRight" }, { armor = 10 } },
+	JuggernautBlackOpsApron = { "Juggernaut Black Ops Fauld", "Legendary", 1800, VEST, { "Groin" }, { armor = 12 } },
+	JuggernautBlackOpsSpine = { "Cooled Spine Armor", "Legendary", 2600, VEST, { "Back" }, { armor = 8 } },
+	JuggernautBlackOpsArmGuard = { "Juggernaut Black Ops Arm Guard", "Legendary", 1000, SHIRT, { "ArmLeft", "ArmRight" }, { armor = 8 } },
 	-- For a doctor and for a hunter
 	Stethoscope = { "Stethoscope", "Uncommon", 170, SHIRT, { "Neck" } },
 	ShellBelt = { "Shell Belt", "Uncommon", 450, PANTS, { "Belt" }, { pockets = 1 } },
