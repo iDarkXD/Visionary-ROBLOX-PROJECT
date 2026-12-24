@@ -12,7 +12,9 @@
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local GearDress = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GearDress"))
 local Avatar = require(script.Parent.Avatar)
 local WornModels = require(script.Parent.WornModels)
 
@@ -39,8 +41,9 @@ local function newPerson(info)
 	end
 	local worn = Instance.new("Model")
 	worn.Name = "Worn"
+	local fit = GearDress.FitOf(info.wears)
 	for _, itemId in ipairs(info.wears) do
-		local clothes = WornModels.Wear(itemId)
+		local clothes = WornModels.Wear(itemId, false, nil, fit)
 		if clothes then
 			WornModels.Attach(clothes, person)
 			clothes.Parent = worn

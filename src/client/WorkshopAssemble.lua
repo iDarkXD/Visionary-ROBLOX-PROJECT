@@ -33,7 +33,7 @@ local ROW = 24
 local FITS_HEIGHT = 144
 local NOTHING = {
 	WeaponBench = "You carry no weapon that things can go on.",
-	GearBench = "You have no helmet or vest that things can go on.",
+	GearBench = "You have no gear that things can go on.",
 }
 local NO_FITS = "Nothing you carry fits it."
 
@@ -161,7 +161,8 @@ function WorkshopAssemble:_showList(thing)
 			Position = UDim2.fromOffset(0, (index - 1) * ROW),
 			Size = UDim2.new(1, -6, 0, ROW - 2),
 		})
-		local text = label(row, ("%s:  %s"):format(slotName(slot), id and ItemCatalog.ITEMS[id].name or "—"), 12, Enum.Font.Gotham)
+		local name = id and ItemCatalog.NameOf({ id = id, color = build.colors and build.colors[slot] }) or "—"
+		local text = label(row, ("%s:  %s"):format(slotName(slot), name), 12, Enum.Font.Gotham)
 		text.Size = UDim2.new(1, -30, 1, 0)
 		text.TextTruncate = Enum.TextTruncate.AtEnd
 		text.TextColor3 = id and UiKit.TEXT or UiKit.TEXT_DIM
@@ -190,7 +191,7 @@ function WorkshopAssemble:_with(thing)
 	if not piece or not thing then
 		return nil
 	end
-	local build = WeaponBuild.Attach(piece.entry.id, WeaponBuild.Of(piece.entry), thing.entry.id)
+	local build = WeaponBuild.Attach(piece.entry.id, WeaponBuild.Of(piece.entry), thing.entry.id, thing.entry.color)
 	if not build then
 		return nil
 	end
@@ -220,18 +221,18 @@ function WorkshopAssemble:_listFits(piece)
 	local state = InventoryClient.Get()
 	local seen = {}
 	return WorkshopInfo.Carried(state, function(entry)
-		local item = ItemCatalog.ITEMS[entry.id]
-		if not (item.accessory or item.upgrade) or seen[entry.id] then
+		local item, name = ItemCatalog.ITEMS[entry.id], ItemCatalog.NameOf(entry)
+		if not (item.accessory or item.upgrade) or seen[name] then
 			return false
 		end
 		local fits = WeaponBuild.Attach(piece.entry.id, WeaponBuild.Of(piece.entry), entry.id) ~= nil
-		seen[entry.id] = fits -- One of each is enough.
+		seen[name] = fits -- One of each, and of each colour, is enough.
 		return fits
 	end)
 end
 
 function WorkshopAssemble:_choosePiece(piece)
-	self.name.Text = piece and ItemCatalog.ITEMS[piece.entry.id].name or ""
+	self.name.Text = piece and ItemCatalog.NameOf(piece.entry) or ""
 	self.stats.Text = piece and WorkshopInfo.Stats(piece.entry) or ""
 	self:_showPicture(piece and piece.entry)
 	self:_showList(piece)

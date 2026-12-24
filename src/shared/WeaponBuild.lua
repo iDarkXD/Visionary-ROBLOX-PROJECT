@@ -2,8 +2,9 @@
 	WeaponBuild (ModuleScript, shared)
 
 	What a weapon or a piece of gear has on it. An entry of an inventory (see PlayerInventory) may
-	have `build`: { parts = { [slot] = item id }, levels = { [part] = level } }. Without it, it is as
-	it comes (see `kit` in WeaponCatalog).
+	have `build`: { parts = { [slot] = item id }, levels = { [part] = level }, colors = { [slot] =
+	color } }. Without it, it is as it comes (see `kit` in WeaponCatalog). The colors are those of the
+	upgrades that come in several of their own (see GearColors).
 
 	The slots of a weapon are SLOTS, where the accessories of AccessoryCatalog go by their `slot`,
 	and one more for each accessory that has none: those that take the place of pieces of the
@@ -15,9 +16,11 @@
 		WeaponBuild.Copy(build)                       -> one that can be changed
 		WeaponBuild.IsBuildable(itemId)               -> whether things go on it
 		WeaponBuild.SlotFor(itemId, accessoryId)      -> the slot where it would go, or nil
-		WeaponBuild.Attach(itemId, build, accessoryId) -> a new build, and the item ids that came off
-		                                                 to make room; or nil and why not
-		WeaponBuild.Detach(itemId, build, slot)       -> a new build, and the item ids that came off
+		WeaponBuild.Attach(itemId, build, accessoryId, color?, wanted?) -> a new build, and the entries
+		                                                 { id, color? } that came off to make room; or nil
+		                                                 and why not. Gear goes on that `wanted` mount if
+		                                                 it can, or else on the first free one.
+		WeaponBuild.Detach(itemId, build, slot)       -> a new build, and the entries that came off
 		WeaponBuild.Layout(itemId, build?)            -> see Layout below (without a build, its kit)
 		WeaponBuild.GetAttack(entry)                  -> its attack, with what it has
 		WeaponBuild.GetLoaded(entry)                  -> the shots in it, or nil if it does not shoot
@@ -33,6 +36,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AccessoryCatalog = require(Shared:WaitForChild("AccessoryCatalog"))
 local GearCatalog = require(Shared:WaitForChild("GearCatalog"))
+local GearColors = require(Shared:WaitForChild("GearColors"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local AccessoryData = require(Shared:WaitForChild("Kit"):WaitForChild("AccessoryData"))
 local WeaponData = require(Shared:WaitForChild("Kit"):WaitForChild("WeaponData"))
@@ -71,7 +75,7 @@ local RAIL_NAMES = { RailTop = true, RailBottom = true, RailLeft = true, RailRig
 local MIRRORED = CFrame.Angles(math.pi, 0, 0) -- For what is made for one side, on the other one.
 local CHARM_AT = Vector3.new(0.35, -0.2, 0.12) -- From the grip.
 local SUPPORT_BELOW = Vector3.new(0, -0.15, 0) -- Of a grip under the barrel, where the hand goes.
-local EMPTY = { parts = {}, levels = {} }
+local EMPTY = { parts = {}, levels = {}, colors = {} }
 
 local ITEMS = ItemCatalog.ITEMS
 
@@ -101,7 +105,11 @@ function WeaponBuild.IsBuildable(itemId)
 end
 
 function WeaponBuild.Copy(build)
-	return { parts = table.clone(build.parts or {}), levels = table.clone(build.levels or {}) }
+	return {
+		parts = table.clone(build.parts or {}),
+		levels = table.clone(build.levels or {}),
+		colors = table.clone(build.colors or {}),
+	}
 end
 
 local kits = {} -- [item id] = build
@@ -326,18 +334,19 @@ local function onTopOf(parts, slot)
 	return found
 end
 
-local function removeSlot(parts, slot, removed)
+local function removeSlot(build, slot, removed)
+	local parts, colors = build.parts, build.colors
 	if not parts[slot] then
 		return
 	end
 	for _, above in ipairs(onTopOf(parts, slot)) do
 		if parts[above] then
-			table.insert(removed, parts[above])
-			parts[above] = nil
+			table.insert(removed, { id = parts[above], color = colors[above] })
+			parts[above], colors[above] = nil, nil
 		end
 	end
-	table.insert(removed, parts[slot])
-	parts[slot] = nil
+	table.insert(removed, { id = parts[slot], color = colors[slot] })
+	parts[slot], colors[slot] = nil, nil
 end
 
 local function overlaps(list, other)
@@ -359,39 +368,35 @@ function WeaponBuild.SlotFor(itemId, accessoryId)
 	return nil
 end
 
-local function attachToGear(itemId, build, upgradeId)
+local function attachToGear(itemId, build, upgradeId, color, wanted)
 	local item, upgrade = ITEMS[itemId], ITEMS[upgradeId].upgrade
 	if upgrade.slot ~= item.slot then
-		return nil, "It goes on a " .. upgrade.slot:lower()
+		return nil, "It goes on " .. GearCatalog.GoesOn(upgrade.slot)
 	end
 	local new, removed = WeaponBuild.Copy(build), {}
-	local slot
+	local slot, taken
 	for _, mount in ipairs(upgrade.mounts) do
-		if table.find(item.mounts, mount) and not new.parts[mount] then
-			slot = mount
-			break
-		end
-	end
-	if not slot then
-		for _, mount in ipairs(upgrade.mounts) do
-			if table.find(item.mounts, mount) then
-				slot = mount -- All taken: it takes the place of what is there.
-				break
+		if table.find(item.mounts, mount) then
+			if new.parts[mount] then
+				taken = taken or mount
+			elseif not slot or mount == wanted then
+				slot = mount
 			end
 		end
 	end
+	slot = slot or taken -- If they are all taken, it takes the place of what is there.
 	if not slot then
 		return nil, "This one has no room for it"
 	end
-	removeSlot(new.parts, slot, removed)
-	new.parts[slot] = upgradeId
+	removeSlot(new, slot, removed)
+	new.parts[slot], new.colors[slot] = upgradeId, GearColors.Read(upgradeId, color)
 	return new, removed
 end
 
-function WeaponBuild.Attach(itemId, build, accessoryId)
+function WeaponBuild.Attach(itemId, build, accessoryId, color, wanted)
 	build = build or WeaponBuild.Of({ id = itemId })
 	if isGear(itemId) and ITEMS[accessoryId] and ITEMS[accessoryId].upgrade then
-		return attachToGear(itemId, build, accessoryId)
+		return attachToGear(itemId, build, accessoryId, color, wanted)
 	end
 	local accessory = accessoryOf(accessoryId)
 	if not isWeapon(itemId) or not accessory then
@@ -404,7 +409,7 @@ function WeaponBuild.Attach(itemId, build, accessoryId)
 	end
 	local slot = accessory.slot or accessoryId
 	local new, removed = WeaponBuild.Copy(build), {}
-	removeSlot(new.parts, slot, removed)
+	removeSlot(new, slot, removed)
 	if accessoryData then
 		local mount = accessoryData.mount
 		if mount == "Magazine" and not mountsOf(itemId, new.parts).Magazine then
@@ -425,7 +430,7 @@ function WeaponBuild.Attach(itemId, build, accessoryId)
 		for otherSlot, id in pairs(new.parts) do
 			local other = dataOf(id)
 			if other and overlaps(accessoryData.replaces, other.replaces) then
-				removeSlot(new.parts, otherSlot, removed)
+				removeSlot(new, otherSlot, removed)
 			end
 		end
 	end
@@ -436,7 +441,7 @@ function WeaponBuild.Attach(itemId, build, accessoryId)
 	-- Something else may have lost its room, or what it went on.
 	local layout = WeaponBuild.Layout(itemId, new)
 	for otherSlot in pairs(layout.missing) do
-		removeSlot(new.parts, otherSlot, removed)
+		removeSlot(new, otherSlot, removed)
 	end
 	return new, removed
 end
@@ -444,10 +449,10 @@ end
 function WeaponBuild.Detach(itemId, build, slot)
 	build = build or WeaponBuild.Of({ id = itemId })
 	local new, removed = WeaponBuild.Copy(build), {}
-	removeSlot(new.parts, slot, removed)
+	removeSlot(new, slot, removed)
 	if isWeapon(itemId) then
 		for otherSlot in pairs(WeaponBuild.Layout(itemId, new).missing) do
-			removeSlot(new.parts, otherSlot, removed)
+			removeSlot(new, otherSlot, removed)
 		end
 	end
 	return new, removed
@@ -462,7 +467,8 @@ end
 local function keyOf(build, withLevels)
 	local list = {}
 	for slot, id in pairs(build.parts or {}) do
-		table.insert(list, slot .. "=" .. id)
+		local color = build.colors and build.colors[slot]
+		table.insert(list, slot .. "=" .. id .. (color and ":" .. color or ""))
 	end
 	if withLevels then
 		for part, level in pairs(build.levels or {}) do
@@ -474,7 +480,8 @@ local function keyOf(build, withLevels)
 end
 
 function WeaponBuild.LookKey(entry)
-	return keyOf(WeaponBuild.Of(entry), false)
+	local key = keyOf(WeaponBuild.Of(entry), false)
+	return entry.color and key .. "|" .. entry.color or key
 end
 
 -- Below its last tier, a weapon hurts less, and its shots spread and kick more (see
@@ -595,7 +602,8 @@ function WeaponBuild.Read(itemId, saved)
 	for _, slot in ipairs(slots) do
 		local id = saved.parts[slot]
 		if type(id) == "string" and ITEMS[id] then
-			build = WeaponBuild.Attach(itemId, build, id) or build
+			local color = type(saved.colors) == "table" and saved.colors[slot]
+			build = WeaponBuild.Attach(itemId, build, id, color, slot) or build
 		end
 	end
 	local parts = isWeapon(itemId) and WeaponData[itemId].parts or {}

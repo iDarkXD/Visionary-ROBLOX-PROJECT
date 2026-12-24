@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Body = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Body"))
+local GearDress = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GearDress"))
 local ItemCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemCatalog"))
 local WeaponBuild = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponBuild"))
 local WeaponLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponLook"))
@@ -12,6 +13,7 @@ local Outfits = require(Appearance.Outfits)
 local EquipmentLayout = require(Appearance.EquipmentLayout)
 
 local PackMounts = require(Appearance.PackMounts)
+local Slings = require(Appearance.Slings)
 local WornModels = {}
 WornModels.Rear = EquipmentLayout.Rear
 
@@ -38,12 +40,17 @@ local function fromItemModel(itemId, scale, limb, cframe, build)
 	return model
 end
 
-function WornModels.Wear(itemId, withVest)
+-- build: the upgrades on it (see WeaponBuild). fit: what is worn with it (see GearDress.FitOf).
+-- rear: how far back what is under it goes. color: the one it is in, if not its own (see GearColors).
+function WornModels.Wear(itemId, withVest, build, fit, rear, color)
 	local folder = ReplicatedStorage:FindFirstChild("WornModels")
 	local own = folder and folder:FindFirstChild(itemId)
 	if own then
 		local model = own:Clone()
-		EquipmentLayout.FitPack(model, withVest == true)
+		GearDress.Paint(model, color)
+		GearDress.Upgrades(model, build)
+		GearDress.Fit(model, fit)
+		EquipmentLayout.FitPack(model, withVest == true, rear)
 		model:SetAttribute("SideAnchor", PackMounts.Anchor(model, itemId))
 		return model
 	end
@@ -58,11 +65,29 @@ function WornModels.Wear(itemId, withVest)
 	return nil
 end
 
-function WornModels.Stow(itemId, placeName, build, rear, anchor)
-	local place = EquipmentLayout.Places[placeName]
+-- How much further out what is on the hips has to go, to be over the hem of the shirt.
+local function hemOf(worn)
+	local hem = 0
+	for _, model in ipairs(worn) do
+		hem = math.max(hem, model:GetAttribute("Hip") or 0)
+	end
+	return hem
+end
+
+-- worn: the models of what is worn, and of the weapon that is under this one. If any has a holster or a
+-- sheath for it, it goes in the first. The sling of a long one goes over all of them.
+function WornModels.Stow(itemId, placeName, build, rear, anchor, worn)
 	local item = ItemCatalog.ITEMS[itemId]
-	local model = fromItemModel(itemId, WEAPON_SCALE * (item and item.scale or 1), place.limb, place.at, build)
-	if model and place.limb == "UpperTorso" and not PackMounts.Place(model, placeName, anchor, item and item.class) then
+	local holder = worn and item and GearDress.StowIn(worn, placeName, item.hold)
+	local place = holder or EquipmentLayout.Places[placeName]
+	local at = place.at
+	if place.out and worn then
+		at += place.out * hemOf(worn)
+	end
+	local model = fromItemModel(itemId, WEAPON_SCALE * (item and item.scale or 1), place.limb, at, build)
+	if model and not holder and place.limb == "UpperTorso"
+		and not PackMounts.Place(model, placeName, anchor, item and item.class)
+		and not Slings.Hang(model, itemId, placeName, rear, worn or {}, build) then
 		EquipmentLayout.CenterOnBack(model, rear)
 	end
 	return model

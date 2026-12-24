@@ -71,14 +71,6 @@ local function giveOrDrop(player, entries)
 	end
 end
 
-local function entriesOf(ids)
-	local entries = {}
-	for _, id in ipairs(ids) do
-		table.insert(entries, { id = id })
-	end
-	return entries
-end
-
 -- What the player has in that slot, if it can be worked on at the station where they are.
 local function workpiece(player, container, slot, itemId)
 	if type(container) ~= "string" or type(itemId) ~= "string" then
@@ -96,10 +88,11 @@ local function attach(player, container, slot, itemId, fromContainer, fromSlot, 
 	if not entry or type(fromContainer) ~= "string" or type(accessoryId) ~= "string" or fromContainer == "Equipment" then
 		return
 	end
-	if not PlayerInventory.GetCarried(player, fromContainer, fromSlot, accessoryId) then
+	local accessory = PlayerInventory.GetCarried(player, fromContainer, fromSlot, accessoryId)
+	if not accessory then
 		return
 	end
-	local build, removed = WeaponBuild.Attach(itemId, WeaponBuild.Of(entry), accessoryId)
+	local build, removed = WeaponBuild.Attach(itemId, WeaponBuild.Of(entry), accessoryId, accessory.color)
 	if not build then
 		PlayerInventory.Notify(player, removed)
 		return
@@ -114,11 +107,11 @@ local function attach(player, container, slot, itemId, fromContainer, fromSlot, 
 		giveOrDrop(player, { taken })
 	end
 	if not PlayerInventory.SetBuild(player, container, slot, itemId, build) then
-		giveOrDrop(player, { { id = accessoryId, rarity = taken.rarity } })
+		giveOrDrop(player, { { id = accessoryId, rarity = taken.rarity, color = taken.color } })
 		PlayerInventory.Notify(player, "It would not leave room for what you carry in it")
 		return
 	end
-	giveOrDrop(player, entriesOf(removed))
+	giveOrDrop(player, removed)
 end
 
 local function detach(player, container, slot, itemId, buildSlot)
@@ -131,7 +124,7 @@ local function detach(player, container, slot, itemId, buildSlot)
 		PlayerInventory.Notify(player, "Take out what you carry in it first")
 		return
 	end
-	giveOrDrop(player, entriesOf(removed))
+	giveOrDrop(player, removed)
 end
 
 local function canPay(player, needs, virions)

@@ -37,6 +37,9 @@ features under `src/server/Appearance`.
 - `Outfits` defines fallback clothing and NPC designs. Matching models in
   `ReplicatedStorage.WornModels` take priority.
 - `EquipmentLayout` handles placement, backpack fit and visual bounds.
+- `GearDress` (in `src/shared`, for icons too) puts the upgrades on helmets,
+  vests and belts, shows the parts that go with them, and makes room between
+  layers. Pants with a holster or a sheath keep the pistol or the knife in it.
 
 Keep dependencies one-way. Appearance modules should not import `Wardrobe`
 or `WornModels`.

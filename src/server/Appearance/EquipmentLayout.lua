@@ -20,18 +20,35 @@ local right = { limb = "UpperTorso", at = turn(0, 0, 50) }
 EquipmentLayout.Places = {
 	Back1 = left, Back2 = right,
 	Pack1 = left, Pack2 = right,
-	Thigh = { limb = "RightUpperLeg", at = CFrame.new(1.12, -1.5, -0.05) * turn(0, 90, 0) * turn(0, 0, -90) },
-	Hip = { limb = "LowerTorso", at = CFrame.new(-1.08, -1.2, 0.25) * turn(0, -90, 0) * turn(0, 0, -55) },
+	-- At belt height, to be at hand. The arms hang down to the hips at both sides, and hide what is there: a
+	-- pistol, on the right, has its grip behind the hand; what is long, on the left, its handle in front of it.
+	-- out: to where it moves to go over the hem of the shirt.
+	RightHip = { limb = "LowerTorso", out = Vector3.xAxis, at = CFrame.new(1.17, -0.84, 0.28) * turn(0, 90, 0) * turn(0, 0, -105) },
+	Hip = { limb = "LowerTorso", out = -Vector3.xAxis, at = CFrame.new(-1.1, -0.97, -0.54) * turn(0, -90, 0) * turn(0, 0, -45) },
 }
 
+-- That much deeper, with its front where it is.
+local function stretchBack(part, by)
+	local frame = part.CFrame
+	part.Size += Vector3.new(math.abs(frame.XVector.Z), math.abs(frame.YVector.Z), math.abs(frame.ZVector.Z)) * by
+	part.CFrame = frame + Vector3.new(0, 0, by / 2)
+end
+
 -- Backpacks of the kit have two sets of straps: "Fit" = "Body" without a vest, "Vest" with one.
--- Over a vest, the pack also goes VestOffset studs further back (+Z: the body looks to -Z).
-function EquipmentLayout.FitPack(model, withVest)
+-- Over a vest, the pack also goes VestOffset studs further back (+Z: the body looks to -Z). That is
+-- for a vest that ends at VEST_REAR; if it has more behind (rear: where it ends), as a plate or a
+-- pouch, the pack goes that much further, and its straps reach it. Its belt always goes from the
+-- front of the waist to the pack.
+local VEST_REAR = 0.69
+local BELT = "Hip"
+function EquipmentLayout.FitPack(model, withVest, rear)
 	local offset = model:GetAttribute("VestOffset")
 	if not offset then
 		return
 	end
 	local was = model:GetAttribute("WithVest") == true
+	local extra = withVest and math.max(0, (rear or 0) - VEST_REAR) or 0
+	local back = withVest and offset + extra or -(model:GetAttribute("MovedBack") or offset)
 	for _, part in ipairs(model:GetDescendants()) do
 		if part:IsA("BasePart") then
 			local fit = part:GetAttribute("Fit")
@@ -42,12 +59,20 @@ function EquipmentLayout.FitPack(model, withVest)
 			if fit then
 				part.Transparency = 0
 			end
-			if was ~= withVest then
-				part.CFrame += Vector3.new(0, 0, withVest and offset or -offset)
+			if was == withVest then
+				continue
+			elseif part.Name == BELT then
+				stretchBack(part, back)
+			elseif fit then
+				part.CFrame += Vector3.new(0, 0, back - extra)
+				stretchBack(part, extra)
+			else
+				part.CFrame += Vector3.new(0, 0, back)
 			end
 		end
 	end
 	model:SetAttribute("WithVest", withVest)
+	model:SetAttribute("MovedBack", withVest and back or nil)
 end
 
 -- Measure in the resting body's axes, after dressing and rotation. A model's

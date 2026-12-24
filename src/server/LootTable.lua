@@ -13,6 +13,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GearColors = require(Shared:WaitForChild("GearColors"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local Perks = require(Shared:WaitForChild("Perks"))
 
@@ -87,6 +88,13 @@ local BAGS = {
 
 local random = Random.new()
 
+-- Gear whose model is not in the place yet would not be seen, so it is not found.
+local function hasModel(item)
+	local where = item.model
+	local folder = where and ReplicatedStorage:FindFirstChild(where.folder)
+	return not folder or folder:FindFirstChild(where.name) ~= nil
+end
+
 -- Item ids: weapons, what is worn, and the supplies of each kind (see SUPPLY_SHARES).
 local weapons, worn, supplies = {}, {}, {}
 for kind in pairs(SUPPLY_SHARES) do
@@ -96,6 +104,10 @@ for id, item in pairs(ItemCatalog.ITEMS) do
 	local accessory = item.accessory
 	if id == SPIN or item.category == "Spins" or (accessory and (accessory.unused or accessory.skin)) then
 		continue -- Skins and spins come from elsewhere; some accessories do nothing yet.
+	elseif item.upgrade and item.upgrade.event then
+		continue
+	elseif (item.slot or item.upgrade) and item.category == "Gear" and not hasModel(item) then
+		continue
 	elseif item.slot then
 		table.insert(item.category == "Weapons" and weapons or worn, id)
 	else
@@ -146,7 +158,8 @@ local function rollSupplies(kind)
 	local id = pick(supplies[kind])
 	local item = ItemCatalog.ITEMS[id]
 	local range = item.found or AMOUNTS[item.category] or { 1, 1 }
-	return { id = id, amount = item.stack and math.min(item.stack, random:NextInteger(range[1], range[2])) or nil }
+	local amount = item.stack and math.min(item.stack, random:NextInteger(range[1], range[2])) or nil
+	return { id = id, amount = amount, color = GearColors.Roll(id, random) }
 end
 
 -- A better rarity than that one, if there is.
@@ -154,13 +167,14 @@ local function better(rarity)
 	return rarities[ItemCatalog.RARITIES[rarity].order + 1] or rarity
 end
 
--- Gear of that rarity; or better, with that chance.
+-- Gear of that rarity; or better, with that chance. In any of its colours.
 local function newGear(rarity, luck)
 	local list = random:NextNumber() < WEAPON_CHANCE and weapons or worn
-	return { id = pick(list), rarity = random:NextNumber() < luck and better(rarity) or rarity }
+	local id = pick(list)
+	return { id = id, rarity = random:NextNumber() < luck and better(rarity) or rarity, color = GearColors.Roll(id, random) }
 end
 
--- player: who opens it. Returns a list of { id, rarity?, amount? }.
+-- player: who opens it. Returns a list of { id, rarity?, amount?, color? }.
 function LootTable.Roll(crateRarity, player, boxKind)
 	local range = COUNTS[crateRarity]
 	if boxKind == "WeaponLocker" then
@@ -230,7 +244,7 @@ local function newEntry(thing, luck)
 	return { id = thing.id, amount = thing.amount and random:NextInteger(thing.amount[1], thing.amount[2]) or nil }
 end
 
--- What a zombie of that kind leaves: a list of { id, rarity?, amount? } and some Virions; or nil.
+-- What a zombie of that kind leaves: a list of { id, rarity?, amount?, color? } and some Virions; or nil.
 -- hunters: the players who have hurt it.
 function LootTable.RollBag(kind, hunters)
 	local bag = BAGS[kind]

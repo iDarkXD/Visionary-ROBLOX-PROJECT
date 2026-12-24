@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Currencies = require(Shared:WaitForChild("Currencies"))
+local GearColors = require(Shared:WaitForChild("GearColors"))
 local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local WeaponBuild = require(Shared:WaitForChild("WeaponBuild"))
@@ -24,6 +25,7 @@ local function readEntry(saved)
 		rarity = ItemCatalog.RARITIES[saved.rarity] and saved.rarity or nil,
 		amount = item.stack and math.clamp(amount, 1, item.stack * (item.category == MEDICAL and MOST_SKILL or 1)) or nil,
 		build = WeaponBuild.Read(id, saved.build),
+		color = GearColors.Read(id, saved.color),
 	}
 	if ItemCatalog.HasTiers(id) and type(saved.tier) == "number" and saved.tier > 1 then
 		entry.tier = math.min(math.floor(saved.tier), ItemCatalog.MostTier(id))
