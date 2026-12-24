@@ -1,7 +1,7 @@
 --!strict
 --[[
 	The gates of the base: the posts of the fourth floor open and close them, and that of the command room, the hatch
-	of the bunker. Goes inside the AirBase model; AirBase.build() puts it there.
+	of the bunker. Two levers open the hatch from inside, and only open it. Goes inside the AirBase model; AirBase.build() puts it there.
 
 	Other scripts of the server move them with the event Doors.Move: Move:Fire("Hatch", true) opens it.
 	The groups are Vehicles, Aircraft, Hangars and Hatch.
@@ -73,6 +73,16 @@ for _, spot in places:GetChildren() do
 		prompt.Triggered:Connect(function()
 			for _, one in EVERYTHING do
 				task.spawn(move, one, false)
+			end
+		end)
+	elseif spot:GetAttribute("release") then
+		prompt.ActionText = "Open"
+		prompt.RequiresLineOfSight = true
+		prompt.Triggered:Connect(function(player)
+			-- Only from its side of the wall.
+			local character = player.Character
+			if character and (spot :: BasePart).CFrame:PointToObjectSpace(character:GetPivot().Position).Z > -1 then
+				move(group, true)
 			end
 		end)
 	elseif #leaves(group) > 0 then

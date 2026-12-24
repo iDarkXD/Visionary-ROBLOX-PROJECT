@@ -229,6 +229,7 @@ def floor_one(k):
     parts.sign(r, "BUNKER B1", 109.45, 25, 9.6, 12, 2.2, -90, "steel_yellow", "paint_black")
     for y in (14, 36):
         r.put("RedLamp", 109.5, y, 10.4, -90)
+    release(r, 84.5, 39.4, 90)
     loot(r, "WallMedkit", 108.8, 46, 5, -90)
     r.put("Extinguisher", 109.5, 50, 2.6, -90)
     # ---------------------------------------------------------------- Vestibules: where one puts the gear on
@@ -250,8 +251,37 @@ def floor_one(k):
             v.put("LockerBank", wall, y, 0.06, 90 if s < 0 else -90)
         for i in range(3):
             loot(v, "Locker", wall + (1.5 if s < 0 else -1.5), -19 + i * 2.5, 0.06, 90 if s < 0 else -90)
-        loot(v, "MilitaryCrate", x0 + 56 if s < 0 else x0 + 14, -60, 0.06, 180)
-        loot(v, "MilitaryCrate", x0 + 49 if s < 0 else x0 + 21, -60, 0.06, 180)
+        crates(v, s)
+
+
+def crates(v, s):
+    """The pile of the corner between the lobby and the front of the building. Low under the window, and off the door."""
+    lib.load(v.store, "MilitaryCrate", "WoodenCrate")
+    for name in ("MilitaryCrate", "WoodenCrate"):  # Those that have another on top cannot be opened.
+        v.store.props[name + "Shut"] = {a: b for a, b in v.store.props[name].items() if a != "interactive"}
+    base, up = 0.06, 2.87
+    for name, u, y, z, yaw in (
+        ("MilitaryCrateShut", 3.3, -62.5, base, 180), ("MilitaryCrateShut", 8.8, -62.5, base, 180),
+        ("MilitaryCrate", 14.4, -62.5, base, 180), ("MilitaryCrate", 20.0, -62.4, base, 183),
+        ("MilitaryCrate", 3.4, -62.5, up, 180), ("MilitaryCrate", 8.9, -62.4, up, 177),
+        ("WoodenCrateShut", 2.9, -58.9, base, 180), ("WoodenCrate", 7.6, -58.8, base, 176),
+        ("AmmoBox", 1.9, -58.9, 3.0, 180), ("AmmoBox", 4.3, -58.8, 3.0, 188),
+    ):
+        x = s * (40 + u)
+        if name.endswith("Shut"):
+            v.put(name, x, y, z, yaw)
+        else:
+            loot(v, name, x, y, z, yaw)
+
+
+def release(r, x, y, yaw):
+    """Opens the hatch and its armored door from inside, so that nobody is locked in."""
+    lib.load(r.store, "Lever")
+    p = r.to(x, y, 0.06, yaw)
+    p.put("Lever", 0, -0.95, 0)
+    p.mark("Control", 0, -0.95, 0, 0, opens="Hatch", title="EMERGENCY RELEASE", release=True)
+    parts.sign(p, "HATCH RELEASE", 0, 0, 6.2, 4.6, 1.1, 0, "steel_red")
+    p.put("RedLamp", 0, 0, 7.8, 0)
 
 
 def floor_two(k):
@@ -590,6 +620,7 @@ def basement(k):
     parts.line(r, "paint_yellow", (-109, -6.4), (109, -6.4), 0.5, 0.07)
     parts.line(r, "paint_yellow", (-109, 6.4), (109, 6.4), 0.5, 0.07)
     parts.hatch(r, "paint_yellow", 89.6, 3, 104.4, 6.1, 0.07, 3, 1, 0.4)
+    release(r, 106.9, 7.5, 0)
     r.put("CratePile", -105, 3.4, 0.06, 10)
     for x in (-104, 105.2):
         r.put("Barrel", x, -4.6, 0.06)
