@@ -130,6 +130,9 @@ def reach(store):
             s = (slice(int((a - x0) / step), int((c - x0) / step)), slice(int((b - y0) / step), int((d - y0) / step)))
             free, got = (~shut[s]).sum(), seen[s].sum()
             flag = "" if got > 0.6 * free else "   <<<<<<"
+            if got < 0.95 * free:  # Where it does not get to.
+                i, j = np.nonzero(~shut[s] & ~seen[s])
+                flag += f"   shut off: x {gx[s[0]][i].min():.0f} to {gx[s[0]][i].max():.0f}, y {gy[s[1]][j].min():.0f} to {gy[s[1]][j].max():.0f}"
             print(f"  {title}: {name}: {got * step * step:.0f} of {free * step * step:.0f}{flag}")
 
     for n in (1, 2, 3, 4, 0):

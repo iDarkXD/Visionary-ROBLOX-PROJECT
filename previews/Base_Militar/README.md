@@ -5,7 +5,7 @@ La base completa, hecha en Blender con las texturas del proyecto. 1 unidad = 1 s
 ## Archivos
 
 - `Base_Militar.blend`: todo el modelo, con las texturas dentro y cada zona en su colección. No está en git porque pesa más de lo que GitHub admite.
-- `mallas/*.fbx`: las 1845 mallas, por zonas. Ninguna pasa de 16.300 triángulos (Roblox admite 20.000).
+- `mallas/*.fbx`: las 1818 mallas, por zonas. Ninguna pasa de 16.300 triángulos (Roblox admite 20.000).
 - `mallas/imagenes/`: las pantallas, los mapas y el emblema.
 - `AirBase.rbxmx`: el módulo que arma la base en Studio, con las posiciones, colisiones, luces, puertas y lugares.
 - `Base_Militar_texturas.txt`: las MaterialVariants que usa.
@@ -59,3 +59,5 @@ Las imágenes de `mallas/imagenes` se suben aparte y su id se escribe en `AirBas
 ## Volver a generarla
 
 `tools/airbase/export.py`, con Blender 5.3. Necesita las carpetas de texturas y de piezas en `VISIONARY_TEXTURES` y `VISIONARY_LIB`.
+
+Antes de exportar conviene correr `coherence.py` (objetos que se atraviesan, tapan puertas o tapan ventanas) y `audit.py` (piezas flotando y lugares a los que no se llega).

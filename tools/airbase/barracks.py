@@ -242,12 +242,12 @@ def furnish(k, number):
     for s in (-1, 1):
         k.ghost().beam("steel", (s * 5, -6.3, 12), (s * 5, -6.3, 13.4), 0.3)
     parts.sign(k, str(number), -19, -0.05, 9, 4, 4, 0, "band", "paint_white", 3.2, False, "STENCIL")
-    for y in (26, 66):
-        k.put("AirUnit", a + 0.0, y, 3.8, 90)
-    k.put("Conduit", -a - 0.0, 45, 1.2, -90)
-    k.put("Sandbags", -14, -4.4, 0)
-    k.put("Sandbags", 14, -4.4, 0)
-    k.put("Bin", 9.6, -4.6, 0.02)
+    for i in (1, 5):  # Under a window, between two pillars.
+        k.put("AirUnit", a, (i + 0.5) * D / 7, 3.5, 90)
+    k.put("Conduit", 12, D + 0.05, 1.2, 180)
+    k.put("Sandbags", -15.4, -4.4, 0)
+    k.put("Sandbags", 15.4, -4.4, 0)
+    k.put("Bin", 8.9, -4.6, 0.02)
 
 
 def build(k):

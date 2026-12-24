@@ -4,7 +4,9 @@ import math
 
 import kit
 import parts
-from plan import AIR_GATE, GATE, TOWER, WALL, X, Y
+from plan import AIR_GATE, GATE, ROAD, TOWER, WALL, X, Y
+
+R = ROAD / 2
 
 
 def bay(store, length):
@@ -62,8 +64,11 @@ def octagon(r, z, cut=0.62):
     return [(r, -c, z), (r, c, z), (c, r, z), (-c, r, z), (-r, c, z), (-r, -c, z), (-c, -r, z), (c, -r, z)]
 
 
-def tower(store, name, openings, door=True):
-    """A watchtower over the wall. Its walls are open at the walkway to the sides in `openings` (px, nx, py). Inside: a ladder."""
+def tower(store, name, openings, door=True, low=False):
+    """A watchtower over the wall. Its walls are open at the walkway to the sides in `openings` (px, nx, py). Inside: a ladder.
+
+    low: it ends at the walkway, for where there is no room for another cabin.
+    """
     p = kit.prop(store, name)
     g = p.ghost()
     r, t = TOWER / 2, 1.5
@@ -75,17 +80,24 @@ def tower(store, name, openings, door=True):
         a = (a[0] + n[0] * t / 2, a[1] + n[1] * t / 2)
         b = (b[0] + n[0] * t / 2, b[1] + n[1] * t / 2)
         holes = []
+        top = 46 if not low else WALL if side in openings else WALL + 4
         if side == "py" and door:
             holes.append((5.25, 10.75, 0, 9))
-        if side in openings:
+        if low:
+            pass
+        elif side in openings:
             holes.append((4.5, 11.5, WALL, WALL + 10))
         else:
             holes.append((6.5, 9.5, WALL + 3, WALL + 9))
         p.wall("wall_dark", a, b, 0, 10, t, holes)
-        p.wall("wall", a, b, 10, 46, t, holes)
+        p.wall("wall", a, b, 10, top, t, holes)
         k = p.to(*a, 0, math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))).ghost()
         k.box("band", 0, -t / 2 - 0.1, 14.5, TOWER, -t / 2, 19.5)
+        if top == WALL + 4:
+            k.box("coping", -0.3, -t / 2 - 0.3, top, TOWER + 0.3, t / 2 + 0.3, top + 0.6)
         for h in holes:
+            if not h[2]:
+                continue
             if h[2] == WALL + 3:
                 k.to(8, 0, h[2]).box("glass_armor", -1.5, -0.1, 0, 1.5, 0.1, 6)
             else:
@@ -104,6 +116,9 @@ def tower(store, name, openings, door=True):
         for s in (-1, 1):
             p.box(mat, s * 2.3, -inner, z - 0.8, s * inner, -inner + 5, z)
     p.box("smooth", -inner, -inner, 0, inner, inner, 0.25)
+    if low:
+        p.light(0, 2, 9, power=0.7, reach=18)
+        return name
     # The flare and the gallery.
     rings = [[(x, y, 46) for x, y in [(r, -r + 0.01), (r, r - 0.01), (r - 0.01, r), (-r + 0.01, r), (-r, r - 0.01), (-r, -r + 0.01), (-r + 0.01, -r), (r - 0.01, -r)]], octagon(9.4, 48.2, 0.75), octagon(12.6, 51.6, 0.66), octagon(15, 54.2), octagon(15.6, 55), octagon(15.6, deck)]
     for a, b in zip(rings, rings[1:]):
@@ -187,11 +202,13 @@ def tower(store, name, openings, door=True):
     return name
 
 
-def ladders_of(k, at, yaw):
+def ladders_of(k, at, yaw, ground=True):
     """The ladders inside a tower, from the ground to the walkway and from it to the cabin."""
     t = k.to(*at, 0, yaw)
-    parts.ladder(t, 0, -5.6, 0.25, WALL, 180)
     parts.ladder(t, 0, -5.6, WALL, 56, 180)
+    if not ground:  # Those of the gates: the open leaves cover where a door would be.
+        return
+    parts.ladder(t, 0, -5.6, 0.25, WALL, 180)
     f = t.to(0, TOWER / 2 - 0.75, 0)
     parts.doorway(f, 5.5, 9, 1.5, "DoorGrey", 80, both=False)
 
@@ -246,7 +263,10 @@ def vehicle_gate(k):
     half = GATE / 2
     high = 24
     leaf(k.store, "GateLeaf", half + 0.4, high, 2)
+    outer, k = k, k.to(0, 2.6)  # The track goes in front of the towers, not through them.
     g = k.ghost()
+    for x in (-half - 8, half + 8):
+        g.box("steel", x - 0.6, 5.0, high + 0.7, x + 0.6, 6.4, high + 2)
     # Track on the floor, and beam over it where the rollers hang.
     g.box("steel", -2 * half - 6, 6.2, 0.02, 2 * half + 6, 7.8, 0.14)
     g.box("steel_light", -2 * half - 6, 6.85, 0.1, 2 * half + 6, 7.15, 0.34)
@@ -263,6 +283,8 @@ def vehicle_gate(k):
     k.put("GateLeaf", -slide, 7, 0, 180, tag="vehicle gate")
     k.mark("SlidingGate", slide, 7, 0, 0, gate="Vehicles", closed=-slide, leaf="GateLeaf", w=half, h=high)
     k.mark("SlidingGate", -slide, 7, 0, 180, gate="Vehicles", closed=-slide, leaf="GateLeaf", w=half, h=high)
+    k = outer
+    g = k.ghost()
     # The bridge that joins the walkways over the gate.
     a = half + 0.02
     g.prism("wall", [(-7.6, 28.6), (7.6, 28.6), (7.6, WALL), (-7.6, WALL)], "x", -a, a)
@@ -296,13 +318,12 @@ def vehicle_gate(k):
         arm.ghost().box("steel_dark", -0.6, -0.5, 3, 0.6, 0.5, 4.4)
         k.put("Barrier", s * 27, -30, 0, 90)
         k.put("Barrier", s * 27, -44, 0, 90)
-        k.put("Barrier", s * 14, -66, 0, 0)
-        k.put("Barrier", s * 10, -88, 0, 0)
+        k.put("Barrier", s * 7.4, -75 + s * 11, 0, 0)  # One at each side, to drive around.
         k.put("Sandbags", s * 34, -20, 0, 0)
         k.put("Sandbags", s * 40, -15, 0, 90)
-        k.put("Floodlight", s * 31, 24, 0, 180)
+        k.put("Floodlight", s * 24, 24, 0, 180)
         k.mark("Guard", s * 24, -20, 0, 0)
-    parts.hatch(k, "paint_yellow", -20, -22, 20, -14, pitch=5, w=1.6)
+    parts.hatch(k, "paint_yellow", -R + 1.4, -22, R - 1.4, -14, pitch=5, w=1.6)
     parts.sign(g, "STOP", -6.6, -38.1, 10, 5, 2.4, 0, "steel_red")
 
 
@@ -331,22 +352,23 @@ def aircraft_gate(k, width):
     high = 26
     leaf(k.store, "AirLeaf", half, high, 5, True)
     g = k.ghost()
-    for y in (8.2, 9.8):
-        g.box("steel_light", -2 * half - 4, y - 0.15, 0.02, 2 * half + 4, y + 0.15, 0.2)
-    g.box("steel", -2 * half - 4, 7.6, 0.01, 2 * half + 4, 10.4, 0.08)
+    # At the north there is no room for a leaf, so both go to the south, one in front of the other.
     slide = half - 1
-    for s, yaw in ((1, 0), (-1, 180)):
-        k.put("AirLeaf", s * slide, 9, 0, yaw, tag="aircraft gate")
-        k.mark("SlidingGate", s * slide, 9, 0, yaw, gate="Aircraft", closed=-slide, leaf="AirLeaf", w=half, h=high)
-        for i in range(4):  # Posts that keep the leaf upright.
-            x = s * (half + 6 + i * (half - 10) / 3)
-            for q in (6.9, 11.3):
-                if q > 8:
-                    k.block("steel", x, q + 0.6, 0, 1.2, 1.2, high + 1.6)
-            g.box("steel", x - 0.6, 7.7, high + 0.4, x + 0.6, 12.4, high + 1.6)
-            g.beam("steel", (x, 12.2, high * 0.75), (x, 18, 0.3), 0.8)
-            k.block("coping", x, 18, 0, 2.4, 2.4, 0.8)
-            g.rod("steel_light", (x, 8.2, high + 0.2), (x, 9.8, high + 0.2), 0.35, sides=10)
+    for y, closed in ((9.8, -slide), (12.4, -slide - half)):
+        g.box("steel", -half - 1, y - 1.1, 0.01, 2 * half + 4, y + 1.1, 0.08)
+        for q in (-0.8, 0.8):
+            g.box("steel_light", -half - 1, y + q - 0.15, 0.02, 2 * half + 4, y + q + 0.15, 0.2)
+        k.put("AirLeaf", slide, y, 0, 0, tag="aircraft gate")
+        k.mark("SlidingGate", slide, y, 0, 0, gate="Aircraft", closed=closed, leaf="AirLeaf", w=half, h=high)
+    for i in range(4):  # Posts that keep the leaves upright.
+        x = half + 6 + i * (half - 10) / 3
+        k.block("steel", x, 14.9, 0, 1.2, 1.2, high + 1.6)
+        g.box("steel", x - 0.6, 7.7, high + 0.4, x + 0.6, 15.4, high + 1.6)
+        g.beam("steel", (x, 15.2, high * 0.75), (x, 21, 0.3), 0.8)
+        k.block("coping", x, 21, 0, 2.4, 2.4, 0.8)
+        for y in (9.8, 12.4):
+            g.rod("steel_light", (x, y - 0.8, high + 0.2), (x, y + 0.8, high + 0.2), 0.35, sides=10)
+    for s in (-1, 1):
         tail = g.to(s * (half + 1.2), -9, 0)
         tail.box("plate_yellow", -0.7, 0, 0, 0.7, 0.8, 14)
         k.put("RedLamp", s * (half + 5), -8, 26)
@@ -383,16 +405,21 @@ def build(k):
     half = TOWER / 2
     tower(s, "TowerLine", ("px", "nx"))
     tower(s, "TowerCorner", ("px", "py"))
+    tower(s, "TowerGate", ("px", "nx"), door=False)
+    tower(s, "TowerLow", ("px", "py"), low=True)
     end = GATE / 2 + TOWER / 2
     # name of the tower, place and yaw. Its outside is -y before it turns.
     for x, y, yaw in ((-310, -Y, 0), (310, -Y, 0), (-end, -Y, 0), (end, -Y, 0), (X, 0, 90), (-310, Y, 180), (0, Y, 180), (310, Y, 180), (-X, -86, -90), (-X, AIR_GATE[0] - half, -90), (-X, AIR_GATE[1] + half, -90)):
-        k.put("TowerLine", x, y, 0, yaw)
-        ladders_of(k, (x, y), yaw)
+        gate = (x, y) in ((-end, -Y), (end, -Y), (-X, AIR_GATE[0] - half), (-X, AIR_GATE[1] + half))
+        k.put("TowerGate" if gate else "TowerLine", x, y, 0, yaw)
+        ladders_of(k, (x, y), yaw, not gate)
     for x, y, yaw in ((-X, -Y, 0), (X, -Y, 90), (X, Y, 180), (-X, Y, -90)):
-        k.put("TowerCorner", x, y, 0, yaw)
+        low = (x, y) == (-X, Y)  # Next to the tower of the aircraft gate.
+        k.put("TowerLow" if low else "TowerCorner", x, y, 0, yaw)
         t = k.to(x, y, 0, yaw)
         parts.ladder(t, 0, -5.6, 0.25, WALL, 180)
-        parts.ladder(t, 0, -5.6, WALL, 56, 180)
+        if not low:
+            parts.ladder(t, 0, -5.6, WALL, 56, 180)
         parts.doorway(t.to(0, TOWER / 2 - 0.75), 5.5, 9, 1.5, "DoorGrey", 0)
     far = X - half
     stops = [(end + half, 310 - half, 6), (310 + half, far, 6)]

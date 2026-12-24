@@ -40,9 +40,43 @@ def chairs(k, spots, name="Armchair"):
         k.put(name, x, y, 0.06, yaw)
 
 
-def ducts(k, y, xs):
-    for x in xs:
-        k.put("CeilingDuct", x, y, CLEAR)
+def duct(k, y, x0, x1):
+    """A run of duct under the ceiling, from wall to wall."""
+    g = k.to(0, y, CLEAR).ghost()
+    g.box("duct", x0, -1.1, -2.4, x1, 1.1, -0.6)
+    n = max(1, round((x1 - x0) / 6.6))
+    for i in range(n + 1):
+        x = min(max(x0 + (x1 - x0) * i / n, x0 + 0.1), x1 - 0.1)
+        g.box("steel_light", x - 0.1, -1.25, -2.55, x + 0.1, 1.25, -0.45)
+        if 0 < i < n:
+            g.rod("steel_dark", (x, 0, -0.6), (x, 0, 0), 0.08, sides=5)
+        if i % 2 and i < n:
+            m = x + (x1 - x0) / n / 2
+            g.box("vent", m - 1, -0.8, -2.46, m + 1, 0.8, -2.38)
+
+
+def cables(k, y, x0, x1, z, yaw=0):
+    """Pipes along a whole wall. Yaw 0: the wall is at the north."""
+    s = 1 if yaw == 0 else -1
+    g = k.ghost()
+    for i, (mat, r) in enumerate((("steel_red", 0.28), ("steel_light", 0.2), ("steel_light", 0.2), ("copper", 0.14))):
+        g.rod(mat, (x0, y - s * 0.5, z - i * 0.75), (x1, y - s * 0.5, z - i * 0.75), r, sides=8, caps=False)
+    n = round((x1 - x0) / 8)
+    for i in range(n):
+        x = x0 + (x1 - x0) * (i + 0.5) / n
+        g.box("steel_dark", x - 0.12, min(y, y - s * 0.85), z - 2.6, x + 0.12, max(y, y - s * 0.85), z + 0.4)
+
+
+def low_table(k, x, y, w, d):
+    """A coffee table, with a folder and two cups."""
+    k.box("wood_dark", x - w / 2, y - d / 2, 1.4, x + w / 2, y + d / 2, 1.7, 0.05)
+    g = k.ghost()
+    for a in (-1, 1):
+        for b in (-1, 1):
+            g.block("wood_dark", x + a * (w / 2 - 0.4), y + b * (d / 2 - 0.4), 0.06, 0.4, 0.4, 1.4)
+    g.box("linen", x - 0.8, y - 0.5, 1.7, x + 0.1, y + 0.6, 1.76)
+    for a in (0.9, 1.5):
+        g.rod("steel_white", (x + a, y - 0.2, 1.7), (x + a, y - 0.2, 2.1), 0.2, sides=10)
 
 
 def floor_one(k):
@@ -73,11 +107,13 @@ def floor_one(k):
     r.box("steel_grey", -6.5, -58, 9, 6.5, -55, 10.2, 0.15)
     parts.rail(r, [(-6.8, -56.5), (-14, -56.5)], 0.06, 3.4, bars=2, mat="alloy")
     parts.rail(r, [(6.8, -56.5), (14, -56.5)], 0.06, 3.4, bars=2, mat="alloy")
-    # The carpet that goes around the hatch.
+    # Where visits wait: two sofas with a table between them.
+    r.put("Sofa", -23, -21, 0.06, 0)
+    r.put("Sofa", -23, -33, 0.06, 180)
+    low_table(r, -23, -27, 6, 3)
+    r.put("Plant", -15.6, -21.4, 0.06, 40)
     # ---------------------------------------------------------------- Corridor
-    for x in (-66, -30, 30, 66):
-        ducts(r, -5.4, [x])
-    for x in (-20, 40):
+    for x in (-13, 40):
         r.put("Extinguisher", x, 7.5, 2.6, 0)
     r.put("Bench", -22, 6.2, 0.06, 0)
     r.put("Bench", 30, 6.2, 0.06, 0)
@@ -93,11 +129,16 @@ def floor_one(k):
         g.box("paint_yellow", -98, y + 4.65, 0.06, -28, y + 4.9, 0.1)
         g.text("paint_white", str(i + 1), -30, y, 0.1, 4, -90, flat=True, font="STENCIL")
     r.box("panel_dark", -22.6, 8.5, 0.06, -21.6, 10.3, 9.06)
-    r.box("panel_dark", -22.6, 58, 0.06, -21.6, 64.5, 9.06, solid=True)
+    # To the lanes, only by a door at the end of the booths.
+    q = r.to(-22.1, 58, 0.06, 90)
+    q.wall("panel_dark", (0, 0), (6.5, 0), 0, 10.4, 1, [(0.45, 6.05, 0, 9)])
+    parts.doorway(q.to(3.25, 0), 5.6, 9, 1, "DoorGrey", 75)
+    parts.sign(r, "RANGE STAFF ONLY", -21.55, 61.2, 9.75, 6, 0.9, 90, "steel_yellow", "paint_black")
     # Bullet trap: sand, tyres and steel plates at the end.
     r.hexa("ballistic_tan", [(-109.5, 8.5, 0.06), (-101, 8.5, 0.06), (-101, 64.5, 0.06), (-109.5, 64.5, 0.06)], [(-109.5, 8.5, 9), (-108.5, 8.5, 9), (-108.5, 64.5, 9), (-109.5, 64.5, 9)])
+    for i in range(5):
+        r.put("Sandbags", -100, 13.9 + i * 11.3, 0.06, 90)
     for i in range(7):
-        r.put("Sandbags", -100, 13 + i * 8.2 - 0.2, 0.06, 90)
         g.box("steel", -109.55, 9 + i * 7.95, 9.2, -108.8, 16.4 + i * 7.95, CLEAR - 0.1)
     for d, t in ((-42, "10"), (-62, "20"), (-86, "30")):
         g.box("paint_white", d - 0.2, 9, 0.06, d + 0.2, 64, 0.1)
@@ -113,13 +154,13 @@ def floor_one(k):
     loot(k2, "WeaponCabinet", 12, 43, 0.06, -90)
     loot(k2, "WeaponCabinet", 12, 49, 0.06, -90)
     loot(k2, "AmmoBox", 11.8, 55, 0.06, -90)
-    loot(k2, "AmmoBox", 11.8, 57, 0.06, -80)
+    loot(k2, "AmmoBox", 11.8, 58.2, 0.06, -84)
     r.put("ArmoryCounter", 2, 60.8, 0.06, 0)
     r.put("Bench", -9, 30, 0.06, -90)
     r.put("Bench", -9, 42, 0.06, -90)
     big_screen(r, "screen_status", -2, N, 10.5, 9, 5.2, 0)
     parts.sign(r, "EYE AND EAR PROTECTION REQUIRED", 13.45, 53, 11, 15, 2, -90, "steel_yellow", "paint_black")
-    r.put("Extinguisher", -8, CN, 2.6, 180)
+    r.put("Extinguisher", 10, CN, 2.6, 180)
     # ---------------------------------------------------------------- Lockers: x 14..110, y 8..65
     for i in range(7):
         r.put("LockerBank", 22 + i * 12.2, N, 0.06, 0)
@@ -139,7 +180,6 @@ def floor_one(k):
     for i in range(6):
         loot(r, "Locker", 16, 14 + i * 2.5, 0.06, 90)
     r.put("Bin", 95, 12, 0.06)
-    ducts(r, 32, [36, 62, 84])
     parts.sign(r, "SHOWERS", 103, 32.15, 7.4, 8, 1.5, 0, "steel_navy")
     # ---------------------------------------------------------------- Vestibules: where one puts the gear on
     v = r
@@ -149,7 +189,8 @@ def floor_one(k):
             v.put("ClothesRail", x0 + 14 + i * 13, -31, 0.06, 0)
             v.put("ClothesRail", x0 + 14 + i * 13, -26, 0.06, 0)
         for i in range(3):
-            v.put("ChangingBench", x0 + 14 + i * 14, -44, 0.06, 0)
+            v.put("ChangingBench", x0 + 14 + i * 14, -41, 0.06, 0)
+            v.put("ChangingBench", x0 + 14 + i * 14, -52, 0.06, 0)
         for i in range(5):
             v.put("VestStand", x0 + 12 + i * 5, -14, 0.06, 180)
         for i in range(2):
@@ -166,10 +207,8 @@ def floor_one(k):
 def floor_two(k):
     r = k.of("HQ piso 2").to(0, 0, level(2))
     g = r.ghost()
-    for x in (-40, 0, 40):
-        ducts(r, -5.4, [x])
     r.put("Bench", 24, 6.2, 0.06, 0)
-    r.put("Bench", 78, 6.2, 0.06, 0)
+    r.put("Bench", 70, 6.2, 0.06, 0)
     r.put("Extinguisher", -30, 7.5, 2.6, 0)
     # ---------------------------------------------------------------- Main armory: x -110..0, y 8..65
     for i in range(8):
@@ -203,21 +242,25 @@ def floor_two(k):
         loot(r, "AmmoBox", -9 + i * 2.8, 11, 0.06, 180)
     parts.hatch(r, "paint_yellow", -61.5, 13, -48.5, 34, 0.07, 5, 1.2, 0.6)
     # ---------------------------------------------------------------- Infirmary: x 0..110, y 8..65
-    for i in range(8):
-        x = 8 + i * 12.4
+    for i in range(7):  # A bed under each window; monitors and curtains in front of the pillars.
+        x = (i + 1) * 220 / 15
         r.put("HospitalBed", x, N, 0.06, 0)
-        r.put("Monitor", x + 3.6, N - 1.6, 0.06, 0)
-        if i < 7:
-            r.put("Curtain", x + 6.2, N, 0.06, 0)
+        r.put("Monitor", x + 5.5, N - 1.6, 0.06, 0)
+        if i < 6:
+            r.put("Curtain", x + 110 / 15, N, 0.06, 0)
     for i in range(3):
         x = 20 + i * 12.4
         r.put("HospitalBed", x + 60, 32, 0.06, 180)
         r.put("Monitor", x + 56.4, 33.6, 0.06, 180)
-        r.put("Curtain", x + 66.2, 32, 0.06, 180) if i < 2 else None
+        r.put("Curtain", x + 66.2, 32.35, 0.06, 180) if i < 2 else None
     r.wall("tile_mint", (68, 32), (109.5, 32), 0.06, 9, 0.5)
-    r.put("OfficeDesk", 26, 36, 0.06, 180)
-    r.put("OfficeDesk", 38, 36, 0.06, 180)
-    chairs(r, [(26, 32.4, 180), (38, 32.4, 180), (26, 40, 0), (38, 40, 0)])
+    r.box("tile_mint", 67.4, 31.5, 0.06, 68, 32.5, 9.4)
+    # The nurses: a counter that looks to the door and two desks behind it.
+    r.put("Reception", 36, 26, 0.06, 0)
+    chairs(r, [(32, 28.6, 0), (40, 28.6, 0)])
+    r.put("OfficeDesk", 30, 38, 0.06, 0)
+    r.put("OfficeDesk", 42, 38, 0.06, 0)
+    chairs(r, [(30, 41.6, 0), (42, 41.6, 0)])
     for i in range(3):
         r.put("MedShelf", 5 + i * 8.4, CN, 0.06, 180)
     r.put("MedkitShelf", 36, CN, 0.06, 180)
@@ -243,10 +286,10 @@ def floor_two(k):
             r.put("Workbench", x, y + 2.0, 0.06, 180)
     for y in (-20, -32, -44):
         r.put("PartsWall", -109.5, y, 0.06, 90)
-    for i, x in enumerate((-100, -89, -74)):
+    for i, x in enumerate((-101, -80.7, -73.3)):
         r.put("Lathe" if i != 1 else "DrillPress", x, -60.6, 0.06, 180)
-    r.put("DrillPress", -64, -60.6, 0.06, 180)
-    r.put("Lathe", -52, -60.6, 0.06, 180)
+    r.put("DrillPress", -66, -60.6, 0.06, 180)
+    r.put("Lathe", -57, -60.6, 0.06, 180)
     r.put("ArmoryCounter", -27, -60, 0.06, 180)
     r.put("GunRack", -8, -44, 0.06, 90)
     r.put("GunRack", -8, -30, 0.06, 90)
@@ -256,7 +299,7 @@ def floor_two(k):
     loot(r, "WeaponCabinet", -2.2, -50, 0.06, -90)
     # ---------------------------------------------------------------- Small warehouse of resources: x 0..110, y -65..-8
     for j, y in enumerate((-24, -40)):
-        for i in range(4):
+        for i in range(5):
             x = 14 + i * 13 + (30 if i > 1 else 0)
             r.put("SupplyRack", x, y + 0.05, 0.06, 0)
             r.put("SupplyRack", x, y - 0.05 + 0.1, 0.06, 180)
@@ -267,7 +310,7 @@ def floor_two(k):
         r.put("CratePile", x, y, 0.06, i * 7 - 15)
     for x, y in ((40, -58), (45, -58), (65, -58)):
         loot(r, "WoodenCrate", x, y, 0.06, (x * 7) % 30)
-    for x, y in ((102, -58), (102, -53)):
+    for x, y in ((103, -58.4), (103, -52.4)):
         loot(r, "MilitaryCrate", x, y, 0.06, 90)
     for i in range(4):
         r.put("Barrel", 30 + (i % 2) * 2.7, -13 - (i // 2) * 2.7, 0.06)
@@ -281,8 +324,8 @@ def floor_three(k):
         r.put("Plant", x, 5.6, 0.06)
     for x in (-24, 30):
         r.put("Bench", x, 6.2, 0.06, 0)
-    r.put("FlagStand", -80, 5.6, 0.06)
-    r.put("FlagStand", 80, 5.6, 0.06)
+    r.put("FlagStand", -73, 5.6, 0.06)
+    r.put("FlagStand", 73, 5.6, 0.06)
     # ---------------------------------------------------------------- Command room: x -110..14, y 8..65
     big_screen(r, "screen_map", -48, N - 0.1, 9.6, 17.2, 10.6, 0)
     for x, p in ((-66.5, "screen_radar"), (-29.5, "screen_status"), (-84, "screen_text"), (-12, "screen_gates")):
@@ -320,9 +363,7 @@ def floor_three(k):
     # ---------------------------------------------------------------- Strategic map: x 14..110, y 8..65
     r.put("WarTable", 50, 36, 0.06, 0)
     for x in (42, 58):
-        r.put("TubeLamp", x, 36, 11.4, 0)
-        for s in (-1, 1):
-            g.rod("steel_dark", (x + s * 3.4, 36, 12), (x + s * 3.4, 36, CLEAR), 0.07, sides=5)
+        r.put("TubeLamp", x, 36, CLEAR - 7, 0)
     big_screen(r, "screen_map", 109.4, 36, 9, 19, 11.9, -90)
     r.put("Whiteboard", 14.5, 46, 4, 90)
     big_screen(r, "map", 14.6, 28, 8.4, 16, 10, 90)
@@ -330,7 +371,7 @@ def floor_three(k):
         r.put("Bookcase", 26 + i * 6.4, CN, 0.06, 180)
     r.put("MeetingTable", 88, 36, 0.06, 90)
     chairs(r, [(82.4, 29 + i * 4.6, -90) for i in range(4)] + [(93.6, 29 + i * 4.6, 90) for i in range(4)])
-    for x in (18, 106):
+    for x in (18, 95.3):
         r.put("FlagStand", x, 61.5, 0.06)
     r.put("OfficeDesk", 36, 57, 0.06, 0)
     r.put("OfficeDesk", 66, 57, 0.06, 0)
@@ -346,16 +387,16 @@ def floor_three(k):
     r.put("FlagStand", -91.5, -59, 0.06)
     r.put("FlagStand", -76, -59, 0.06)
     for i in range(3):
-        r.put("Bookcase", -109.5, -56 + i * 6.4, 0.06, 90)
+        r.put("Bookcase", -109.5, -50.6 + i * 14.44, 0.06, 90)  # Between the windows.
     r.put("Sofa", -100, -13, 0.06, 0)
     r.put("Sofa", -100, -28, 0.06, 180)
-    r.box("wood_dark", -103, -22, 1.4, -97, -19, 1.7, 0.05)
-    for x in (-102.6, -97.4):
-        g.box("wood_dark", x - 0.2, -21.6, 0.06, x + 0.2, -19.4, 1.4)
-    r.put("MeetingTable", -66, -30, 0.06, 90)
-    chairs(r, [(-71.4, -36 + i * 4.4, -90) for i in range(3)])
+    low_table(r, -100, -20.5, 6, 3)
+    r.put("MeetingTable", -68, -30, 0.06, 90)
+    chairs(r, [(-73.5, -36.6 + i * 4.4, -90) for i in range(4)] + [(-62.5, -36.6 + i * 4.4, 90) for i in range(4)])
+    r.put("Plant", -106, -61.4, 0.06)
+    r.put("Plant", -62, -61.4, 0.06, 70)
     big_screen(r, "plan", -58.6, -44, 8.6, 8.4, 7, -90)
-    loot(r, "WeaponCabinet", -106.8, -36.5, 0.06, 90)
+    loot(r, "WeaponCabinet", -88, -10.2, 0.06, 0)
     # ---------------------------------------------------------------- Colonel: x -58..-14
     r.put("ChiefDesk", -36, -53, 0.06, 180)
     r.put("Armchair", -36, -57.4, 0.06, 180)
@@ -365,7 +406,9 @@ def floor_three(k):
     for i in range(2):
         r.put("Bookcase", -57.5, -52 + i * 6.4, 0.06, 90)
         r.put("Bookcase", -14.5, -52 + i * 6.4, 0.06, -90)
-    r.put("Sofa", -55.4, -28, 0.06, 90)
+    r.put("Sofa", -55.6, -28, 0.06, 90)
+    low_table(r.to(-50, -28, 0, 90), 0, 0, 6, 3)
+    chairs(r, [(-45, -30.6, -90), (-45, -25.4, -90)])
     loot(r, "FilingCabinet", -16.4, -30, 0.06, -90)
     loot(r, "FilingCabinet", -16.4, -27, 0.06, -90)
     r.put("Plant", -54, -13, 0.06)
@@ -385,15 +428,15 @@ def floor_three(k):
     r.put("FlagStand", 42, -60, 0.06)
     r.put("Plant", -10, -60, 0.06)
     # ---------------------------------------------------------------- Sergeants: x 46..110
-    for j, y in enumerate((-54, -40)):
-        for x in (58, 70, 82):
+    for j, y in enumerate((-55, -42)):
+        for x in (58, 70, 82, 94):
             r.put("OfficeDesk", x, y, 0.06, 180)
             r.put("Armchair", x, y - 3.6, 0.06, 180)
     for i in range(3):
-        r.put("LockerBank", 109.5, -54 + i * 12.2, 0.06, -90)
+        r.put("LockerBank", 75.4 + i * 12.2, CS, 0.06, 0)
     r.put("Whiteboard", 46.5, -36, 4, 90)
-    r.put("MeetingTable", 90, -20, 0.06, 0)
-    chairs(r, [(83 + i * 4.6, -25.6, 180) for i in range(4)] + [(83 + i * 4.6, -14.4, 0) for i in range(4)])
+    r.put("MeetingTable", 90, -24, 0.06, 0)
+    chairs(r, [(83 + i * 4.6, -29.6, 180) for i in range(4)] + [(83 + i * 4.6, -18.4, 0) for i in range(4)])
     for i in range(3):
         loot(r, "Locker", 52 + i * 2.5, -10.2, 0.06, 0)
     loot(r, "FilingCabinet", 48.6, -56, 0.06, 90)
@@ -403,8 +446,7 @@ def floor_three(k):
 def floor_four(k):
     r = k.of("HQ piso 4").to(0, 0, level(4))
     g = r.ghost()
-    for x in (-40, 0, 40):
-        ducts(r, -5.4, [x])
+    duct(r, -5.4, -86, 86)
     for x in (-30, 30):
         r.put("Extinguisher", x, 7.5, 2.6, 0)
     lib.load(k.store, "KeypadPost")
@@ -429,10 +471,10 @@ def floor_four(k):
         for i in range(5):
             r.put("ServerRack", x0 + 0.5, 22 + i * 3.3, 0.06, 90)
             r.put("ServerRack", x1 - 0.5, 22 + i * 3.3, 0.06, -90)
-        r.put("RedLamp", m - 9, CN, 11.5, 180)
-        r.put("RedLamp", m + 9, CN, 11.5, 180)
+        r.put("RedLamp", m - 9, CN, 10.4, 180)
+        r.put("RedLamp", m + 9, CN, 10.4, 180)
         loot(r, "WeaponCabinet", x0 + 14, 11, 0.06, 180)
-        r.put("CablePipes", x1 - 14, CN, CLEAR - 1.2, 180)
+        cables(r, CN, x0 + 0.5, x1 - 0.5, CLEAR - 0.9, 180)
     # ---------------------------------------------------------------- Control of the gates: x -110..0, y -65..-8
     # Five posts, one for each gate, in front of a wall with the plan of the base.
     big_screen(r, "screen_gates", -109.4, -36, 9, 17.6, 11, 90)
@@ -449,9 +491,9 @@ def floor_four(k):
     for i in range(3):
         r.put("ServerRack", -0.5, -58 + i * 3.3, 0.06, -90)
         loot(r, "FilingCabinet", -2, -40 + i * 2.7, 0.06, -90)
-    r.put("MeetingTable", -20, -44, 0.06, 90)
-    chairs(r, [(-25.6, -50 + i * 4.4, -90) for i in range(4)] + [(-14.4, -50 + i * 4.4, 90) for i in range(4)])
-    r.put("Whiteboard", -26, CS, 4, 0)
+    r.put("MeetingTable", -22, -29, 0.06, 90)
+    chairs(r, [(-27.6, -35.6 + i * 4.4, -90) for i in range(4)] + [(-16.4, -35.6 + i * 4.4, 90) for i in range(4)])
+    r.put("Whiteboard", -22, CS, 4, 0)
     # ---------------------------------------------------------------- Radar and servers: x 0..110, y -65..-8
     for j, y in enumerate((-22, -36, -50)):
         for i in range(8):
@@ -462,15 +504,21 @@ def floor_four(k):
     for i in range(6):
         r.put("ServerRack", 109.5, -58 + i * 3.4, 0.06, -90)
     for x in (68, 78, 88):
-        g.box("duct", x - 1.2, -58, CLEAR - 3.4, x + 1.2, -16, CLEAR - 1)
+        g.box("duct", x - 1.2, -64.5, CLEAR - 3.4, x + 1.2, -13.4, CLEAR - 1)
         for y in (-55, -40, -20):
             g.rod("steel_dark", (x, y, CLEAR - 1), (x, y, CLEAR), 0.12, sides=6)
+    g.box("duct", 66.4, -16, CLEAR - 3.6, 109.5, -13, CLEAR - 0.8)  # The one that joins them, to the wall.
+    for x in (74, 84, 94, 104):
+        g.box("steel_light", x - 0.12, -16.15, CLEAR - 3.75, x + 0.12, -12.85, CLEAR - 0.65)
+        g.rod("steel_dark", (x, -14.5, CLEAR - 0.8), (x, -14.5, CLEAR), 0.12, sides=6)
     big_screen(r, "screen_radar", 30, S + 0.1, 9.4, 16, 10, 180)
     big_screen(r, "screen_status", 13, S + 0.1, 9.4, 12, 7.5, 180)
     big_screen(r, "screen_text", 47, S + 0.1, 9.4, 12, 7.5, 180)
     for i in range(4):
         r.put("Workstation", 12 + i * 12, -50, 0.06, 180)
         r.put("Armchair", 12 + i * 12, -46.6, 0.06, 0)
+        r.put("Workstation", 12 + i * 12, -37, 0.06, 180)
+        r.put("Armchair", 12 + i * 12, -33.6, 0.06, 0)
     r.wall("glass_armor", (58, -64), (58, -20), 0.06, 11, 0.2)
     for y in (-64, -53, -42, -31, -20):
         r.box("steel_dark", 57.7, y - 0.25, 0.06, 58.3, y + 0.25, 11.4)
@@ -485,12 +533,10 @@ def floor_four(k):
 def basement(k):
     r = k.of("HQ subsuelo").to(0, 0, level(0))
     g = r.ghost()
-    for x in (-90, -60, -30, 30, 60, 90):
-        r.put("CablePipes", x, 7.5, CLEAR - 1.6, 0)
-    for x in (-70, -35, 45, 72):
-        r.put("CeilingDuct", x, -4.6, CLEAR)
+    cables(r, 7.5, -109.5, 109.5, CLEAR - 1, 0)
+    duct(r, -4.6, -109.5, 109.5)
     for i, x in enumerate((-100, -64, -36, -12, 12, 52, 66, 98)):
-        r.put("RedLamp" if i % 2 else "Extinguisher", x, 7.5, 11 if i % 2 else 2.6, 0)
+        r.put("RedLamp" if i % 2 else "Extinguisher", x, 7.5, 10.4 if i % 2 else 2.6, 0)
     parts.line(r, "paint_yellow", (-109, -6.4), (109, -6.4), 0.5, 0.07)
     parts.line(r, "paint_yellow", (-109, 6.4), (109, 6.4), 0.5, 0.07)
     parts.hatch(r, "paint_yellow", -7.4, -7.4, 7.4, -4, 0.07, 3, 1, 0.4)
@@ -500,15 +546,15 @@ def basement(k):
         r.put("Barrel", s * 106.8, -4.8, 0.06)
     # ---------------------------------------------------------------- Vehicle parts: x -110..-50, y 8..65
     for i in range(5):
-        r.put("PartsRack", -104 + i * 11.4, N, 0.06, 0)
+        r.put("PartsRack", -104 + i * 11.4, N - 1.75, 0.06, 0)
     for y in (22, 33.5, 45):
-        r.put("PartsRack", -109.5, y, 0.06, 90)
+        r.put("PartsRack", -107.7, y, 0.06, 90)
     for x, y, a in ((-92, 48, 0), (-82, 48, 0), (-72, 48, 0)):
         r.put("EngineStand", x, y, 0.06, a)
     for x, y in ((-92, 36), (-84, 36)):
         r.put("TrackRoll", x, y, 0.06)
     for i in range(6):
-        r.put("Tyres", -56 + (i % 2) * 0.0 - (i % 2) * 4.6, 24 + (i // 2) * 5, 0.06, i * 20)
+        r.put("Tyres", -56 - (i % 2) * 5.2, 24 + (i // 2) * 5.4, 0.06, i * 20)
     lib.load(k.store, "JetEngine_0", "WeaponCart_0")
     r.put("JetEngine_0", -60, 47, 0.06, 0)
     loot(r, "ToolCart", -100, 28, 0.06, 90)
@@ -557,6 +603,8 @@ def basement(k):
     for j in range(2):
         for i in range(7):
             r.put("VestStand", 62 + i * 6, 36 - j * 8, 0.06, 180)
+    for x in (68, 92):
+        r.put("ChangingBench", x, 19.5, 0.06, 0)
     for i in range(4):
         loot(r, "Locker", 54 + i * 2.5, 10.2, 0.06, 180)
         loot(r, "Locker", 96 + i * 2.5, 10.2, 0.06, 180)
@@ -590,6 +638,9 @@ def basement(k):
         r.put("Sinks", x0 + 0.5, -20, 0.06, 90)
         r.put("MedShelf", x0 + 25.5, -24, 0.06, -90)
         big_screen(r, "screen_medical", x0 + 0.6, -44, 8.4, 6.4, 4, 90)
+        r.put("HospitalBed", x0 + 25.4, -15.2, 0.06, -90)
+        r.put("Curtain", x0 + 0.5, -30, 0.06, 90)  # Between where they wash and the table.
+        r.put("Curtain", x0 + 25.5, -30, 0.06, -90)
         g.box("tile", m - 7, -53, 0.06, m + 7, -35, 0.09)
         parts.line(r, "paint_red", (x0 + 1, -30), (x0 + 25, -30), 0.4, 0.07)
         loot(r, "WallMedkit", x0 + 25.4 - 0.7, -38, 5, -90)

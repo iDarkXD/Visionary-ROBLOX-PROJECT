@@ -90,7 +90,8 @@ def bastion(k, ship, number):
     k.put(ship, 0, 0, h, 0)
     parts.rail(k, [(2.4, a - 0.4), (a - 0.4, a - 0.4), (a - 0.4, -a + 0.4), (-a + 0.4, -a + 0.4), (-a + 0.4, a - 0.4), (-2.4, a - 0.4)], h + 0.8, 3.2, bars=2)
     parts.ladder(k, 0, a + 1.3, 0, h + 1.2, 180)
-    parts.sign(g, f"CIWS {number}", 0, -a - 0.12, 10.4, 8, 1.8, 0, "steel_navy")
+    for s in (-1, 1):  # At its sides: the front looks to the wall.
+        parts.sign(g, f"CIWS {number}", s * (a + 0.12), 0, 10.4, 8, 1.8, 90 * s, "steel_navy")
     k.mark("Defense", 0, 0, h, 0, system="Phalanx")
 
 
@@ -99,7 +100,7 @@ def build(k):
     rheinmetall(s)
     lib.load(s, "Patriot_0", "Patriot_1", "Patriot_2", "RadarLorry_0", "Ciws_0", "Ciws_1", "Launcher_0", "Truck_1", "Interceptor_1")
     c = k.of("Defensa Phalanx")
-    for i, (x, y, yaw) in enumerate(((-300, 418, 180), (300, 418, 180), (-556, -404, 0), (-40, -412, 0))):
+    for i, (x, y, yaw) in enumerate(((-300, 414, 180), (300, 414, 180), (-556, -404, 0), (-40, -412, 0))):
         bastion(c.to(x, y, 0, yaw), "Ciws_0" if i % 2 else "Ciws_1", i + 1)
     p = k.of("Defensa Patriot")
     for i, (x, name) in enumerate(((-528, "Patriot_0"), (-478, "Patriot_1"), (-428, "Patriot_2"))):
@@ -131,7 +132,7 @@ def build(k):
         else:
             q.put("Sandbags", -6, -13, 0, 0)
             q.put("Sandbags", 6, -13, 0, 0)
-        q.put("ShellPallet", 7, 11.4 if i == 0 else 10.8, 0, 0)
+        q.put("ShellPallet", 7, 11.4, 0, 0)
         q.mark("Defense", 0, 0, 0.8, 0, system="Rheinmetall")
 
 

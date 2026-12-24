@@ -8,6 +8,7 @@ import math
 import numpy as np
 
 import furniture
+import grounds
 import kit
 import lib
 import parts
@@ -71,7 +72,7 @@ DOORS = [
     (1, "x", -8, 75, 10, 9, "Door", True, 80, "VESTIBULE B"),
     (1, "y", -40, -50, 10, 9, None, False, 0, None),
     (1, "y", 40, -50, 10, 9, None, False, 0, None),
-    (1, "x", 8, -48, 10, 9, "DoorGrey", True, 80, "SHOOTING RANGE"),
+    (1, "x", 8, -4, 10, 9, "DoorGrey", True, 80, "SHOOTING RANGE"),
     (1, "x", 8, 62, 10, 9, "Door", True, 80, "LOCKER ROOM"),
     (2, "x", 8, -55, 10, 9.6, "DoorGrey", True, 75, "MAIN ARMORY"),
     (2, "x", 8, 55, 10, 9.6, "DoorWhite", True, 75, "INFIRMARY"),
@@ -133,7 +134,9 @@ def windows():
     return out
 
 
-WINDOWS = windows()
+# Bays closed with steel, for the rooms whose lockers or racks stand against that wall: level, line, from y to y.
+CLOSED = [(1, -A, -B, 0), (1, A, -B, 0), (2, -A, -B, 0), (2, A, -B, 0)]
+WINDOWS = [(n, axis, line, c, glass and not (axis == "y" and any(n == q[0] and line == q[1] and q[2] < c < q[3] for q in CLOSED))) for n, axis, line, c, glass in windows()]
 
 
 def holes(n, axis, line, start, turned):
@@ -390,13 +393,13 @@ def entrance(k):
         k.put("GlassDoor", s * 4.7, -B - 0.7, 1, yaw, tag="door")
         k.mark("Door", s * 4.7, -B - 0.7, 1, 0 if s < 0 else 180, width=4.6, height=8.6)
     for s in (-1, 1):
-        k.put("Sandbags", s * 33, y - 20, 0, 0)
-        k.put("Sandbags", s * 38.6, y - 15, 0, 90)
+        k.put("Sandbags", s * 38.4, y - 20, 0, 0)
+        k.put("Sandbags", s * 44, y - 15, 0, 90)
         k.put("BunkerLamp", s * 10, y, 10, 0)
         k.box("coping", s * 26, y - 23, 0, s * 32, y - 4, 2.2, 0.2)  # Planters
         g.box("earth", s * 26.6, y - 22.4, 2.2, s * 31.4, y - 4.6, 2.3)
         for i in range(5):
-            k.put("Plant", s * 29, y - 6.6 - i * 3.6, 0.9, i * 50, 1.15)
+            k.put("Shrub", s * 29, y - 6.6 - i * 3.5, 2.3, i * 50, 0.5)
 
 
 def basement_shell(k):
@@ -500,7 +503,7 @@ def roof(k):
     mast(r.to(-92, 40), 58)
     mast(r.to(60, 46), 44)
     r.put("Dish_0", 36, 36, 0.1, 30)
-    r.put("Dish_1", 74, -44, 0.1, -40)
+    r.put("Dish_1", 62, -46, 0.1, -40)
     for x in (-84, 84):
         r.box("coping", x - 8, -52, 0, x + 8, -36, 2, 0.2)
         r.put("Ciws_0", x, -44, 2, 0)
@@ -561,6 +564,7 @@ def glass_door(store):
 def build(k):
     glass_door(k.store)
     furniture.build(k.store)
+    grounds.small_props(k.store)
     b = k.to(0, -90)
     structure(b)
     import interiors

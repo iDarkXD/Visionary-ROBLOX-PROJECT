@@ -253,9 +253,13 @@ def plaza(k):
         a = math.pi / 4 + i * math.pi / 2
         q = c.to(math.cos(a) * 14.8, math.sin(a) * 14.8, 0.55, math.degrees(a) - 90)
         q.block("coping", 0, 0, 0, 4.4, 1.7, 1.6, 0.12)
-    for i in range(10):  # Shrubs in the basin's rim
-        a = i * math.pi / 5 + 0.3
-        c.put("Shrub", math.cos(a) * 15.6, math.sin(a) * 15.6, 0.5, i * 70, 0.7)
+    for i in range(8):  # Pots with shrubs at both sides of each bench.
+        a = math.radians(i // 2 * 90 + (26 if i % 2 else 64))
+        q = c.to(math.cos(a) * 14.9, math.sin(a) * 14.9, 0.55)
+        q.ghost().lathe("coping", 0, 0, [(0, 0), (1.2, 0), (1.55, 1.7), (1.3, 1.7), (1.25, 1.5), (0, 1.5)], 14)
+        q.ghost().rod("earth", (0, 0, 1.45), (0, 0, 1.55), 1.25, sides=14)
+        q.collide(-1.2, -1.2, 0, 1.2, 1.2, 1.6)
+        q.put("Shrub", 0, 0, 1.5, i * 70, 0.45)
 
 
 def small_props(s):
@@ -470,7 +474,7 @@ def fuel(k):
         k.put("Barrel", 548 + (i % 3) * 2.7, -300 + (i // 3) * 2.7, 0)
     k.put("Pallet", 551, -288, 0)
     for i in range(3):
-        k.put("Extinguisher", 398 + i * 0, -306.85, 3, 180) if i == 0 else None
+        k.put("Extinguisher", 398 + i * 0, -307.05, 2.2, 0) if i == 0 else None
     for x in (330, 340, 350):
         k.put("Barrier", x, -272.5, 0, 0)
     parts.sign(k, "DANGER  -  FLAMMABLE  -  NO SMOKING", 380, -331.35, 1.0, 30, 2.4, 180, "steel_red")
@@ -551,7 +555,7 @@ def control_tower(k):
         hole = [(4.2, 9.8, 0.4, 9.4)] if i == 0 else []
         hole += [(length / 2 - 1.5, length / 2 + 1.5, z * rise + 8, z * rise + 14) for z in range(n)] if i in (1, 3) else []
         f.wall("wall_dark", (0, 0.75), (length, 0.75), 0, 8 if i else 9.4, 1.5, hole)
-        f.wall("wall", (0, 0.75), (length, 0.75), 8 if i else 9.4, top + 2, 1.5, hole)
+        f.wall("wall", (0, 0.75), (length, 0.75), 8 if i else 9.4, top + 0.3, 1.5, hole)
         q_ = f.ghost()
         for z in (rise * 1 + 1, rise * 2 + 1, rise * 3 + 1):
             q_.box("band", 0, -0.14, z, length, 0, z + 3)
@@ -615,10 +619,10 @@ def control_tower(k):
     # Balcony around it.
     walk = ring(r0 + 2.8, z)
     parts.rail(c, [(p[0], p[1]) for p in walk] + [(walk[0][0], walk[0][1])], z, 3.6)
-    for x, y, yaw in ((-11.4, 0, 90), (0, 12.6, 0), (10, 12, -20), (-9.4, 9.4, 45)):
+    for x, y, yaw in ((-13.8, 0, 90), (0, 13.8, 0), (-9.75, 9.75, 45), (-9.75, -9.75, 135)):  # Around, each in front of its glass.
         c.put("Workstation", x, y, z, yaw)
         q = c.to(x, y, z, yaw)
-        q.put("Armchair", 0, -3.2, 0, 180) if yaw == 90 else None
+        q.put("Armchair", 0, -3.2, 0, 180)
     for x, y in ((-8, 0), (8, 0)):
         c.put("PanelLamp", x, y + 11 * (1 if x > 0 else -1), z + 13)
     lib.load(k.store, "Dish_2")
@@ -652,7 +656,7 @@ def arena(k):
     for i in range(16):  # Barriers around, open at the four sides.
         a = math.radians(i * 22.5 + 11.25)
         if i % 4 in (0, 3):
-            c.put("Barrier", math.cos(a) * 50, math.sin(a) * 47, 0, math.degrees(a) + 90)
+            c.put("Barrier", math.cos(a) * 50, math.sin(a) * 44, 0, math.degrees(a) + 90)
     for x, y, a in ((-84, -34, 90), (84, -34, 90), (-84, 28, 0), (84, 28, 0)):
         c.put(f"Container{int(abs(x + y)) % 3}", x, y, 0, a)
     c.put("Container1", -98, -34, 0, 90)
@@ -669,7 +673,7 @@ def arena(k):
     lib.load(k.store, "Mrap_0", "GunNest_0")
     c.put("Mrap_0", -96, 6, 0, 25)
     for x, a in ((-40, 0), (40, 0)):
-        c.put("GunNest_0", x, 45, 0, a)
+        c.put("GunNest_0", x, 40.6, 0, a)
 
 
 def yards(k):
@@ -739,8 +743,8 @@ def yards(k):
     a.put("Airlifter_0", 0, 170, 0, 180)
     for x, name in ((-410, "Jet_1"), (-250, "Jet_3"), (-190, "Jet_1")):
         a.put(name, x, 178, 0, 180)
-        a.put("Cone", x - 13, 160)
-        a.put("Cone", x + 13, 160)
+        a.put("Cone", x - 18, 176)
+        a.put("Cone", x + 18, 176)
     a.put("Helicopter_0", 225, 176, 0.04, 180)
     a.put("Tug_0", -276, 160, 0, 30)
     a.put("WeaponCart_1", -222, 158, 0, 80)
@@ -835,7 +839,7 @@ def course(k):
         c.box("wood_dark", 6, 14 + s * 3.4 - 0.6, 2.2, 50, 14 + s * 3.4 + 0.6, 3.2)
         for x in (8, 28, 48):
             g.box("wood_dark", x - 0.6, 14 + s * 3.4 - 0.9, 0, x + 0.6, 14 + s * 3.4 + 0.9, 2.2)
-    for i in range(4):
+    for i in range(3):
         c.put("Sandbags", -44 + i * 26, 46, 0, 0)
     parts.sign(k, "TRAINING GROUND", -240, -269.6, 6, 18, 2.6, 0 + 180, "steel_green")
     for x in (-247, -233):
@@ -921,13 +925,13 @@ def signs(k):
     post(V2 + R + 9.5, H1 + 26, 0, "POWER STATION", "HELI HANGARS  >")
     rng = np.random.default_rng(3)
     # Shrubs in the grass between the barracks, in front of the wall and at the sides of the main building.
-    spots = [(-471 + i * 62 + d, y) for i in range(5) for y in (-112, -94, -76, -58) for d in (-3, 3)]
-    spots += [(s * 117.0, y) for s in (-1, 1) for y in range(-150, -30, 12)]
-    spots += [(x, 420 + rng.random() * 8) for x in range(-540, 560, 38)]
-    spots += [(x + rng.random() * 9, -426 + rng.random() * 4) for x in (*range(-570, -330, 30),)]
-    spots += [(s * (22 + rng.random() * 14), y) for s in (-1, 1) for y in range(-414, -264, 13)]
-    for x, y in spots:
-        k.put("Shrub", x + rng.random() * 2 - 1, y + rng.random() * 3, 0, rng.random() * 360, 0.8 + rng.random() * 0.6)
+    spots = [(-471 + i * 62 + d, y) for i in range(5) for y in (-118, -99, -80, -61, -46) for d in (0,)]
+    spots += [(s * 114.0, y) for s in (-1, 1) for y in range(-150, -30, 12) if abs(y + 86 + (8 if s > 0 else 0)) > 10]  # Not before the doors.
+    spots += [(x, 420 + rng.random() * 3) for x in range(-540, 560, 38) if abs(abs(x) - 300) > 24 and abs(x - 145) > 22 and abs(x) > 16]
+    spots += [(s * (24 + rng.random() * 12), y) for s in (-1, 1) for y in range(-392, -264, 13) if not (s > 0 and abs(y + 300) < 9)]
+    for i, (x, y) in enumerate(spots):
+        near = abs(x) in (114.0,) or i < 25  # Between two walls: smaller ones.
+        k.put("Shrub", x + (0 if near else rng.random() * 2 - 1), y + rng.random() * 3, 0, rng.random() * 360, (0.42 if abs(x) == 114.0 else 0.6 + rng.random() * 0.25) if near else 0.8 + rng.random() * 0.6)
     # A path from the road to each barrack.
     for i in range(6):
         k.box("walk", -502 + i * 62 - 5, -204, -0.12, -502 + i * 62 + 5, -129.5, 0.3)

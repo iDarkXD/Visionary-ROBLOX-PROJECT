@@ -7,22 +7,32 @@ import lib
 import parts
 
 
-def props(store):
-    p = kit.prop(store, "PaddedColumn")  # As those of the second reference; 34 high.
+def column(store, high=34):
+    """As those of the second reference."""
+    name = "PaddedColumn" if high == 34 else f"PaddedColumn {high}"
+    if name in store.props:
+        return name
+    p = kit.prop(store, name)
+    h = high - 34
     g = p.ghost()
     g.lathe("steel_green", 0, 0, [(0, 0), (2.3, 0), (2.45, 0.6), (2.5, 6), (2.3, 9.5), (1.85, 12.2), (1.6, 12.8), (0, 12.8)], 14)
     for i in range(7):
         a = 2 * math.pi * i / 7
         g.beam("paint_green", (math.cos(a) * 2.47, math.sin(a) * 2.47, 0.6), (math.cos(a) * 2.5, math.sin(a) * 2.5, 6), 0.16, 0.1, up=(math.cos(a), math.sin(a), 0))
-    g.rod("steel_white", (0, 0, 12.6), (0, 0, 33), 1.65, sides=16)
-    for z in (14.2, 20.5, 27):
+    g.rod("steel_white", (0, 0, 12.6), (0, 0, 33 + h), 1.65, sides=16)
+    for z in (14.2, 20.5 + h / 2, 27 + h):
         g.rod("steel_dark", (0, 0, z), (0, 0, z + 0.3), 1.8, sides=16)
         for i in range(3):
             a = 2 * math.pi * i / 3 + 0.4
             g.to(math.cos(a) * 1.7, math.sin(a) * 1.7, z, math.degrees(a)).box("steel_light", -0.15, -0.5, -0.7, 0.45, 0.5, 1.0, 0.12)
-    g.lathe("steel_white", 0, 0, [(1.65, 31), (2.3, 32.2), (2.3, 33), (0, 33)], 16)
-    g.box("coping", -2.2, -2.2, 33, 2.2, 2.2, 34)
-    p.collide(-1.8, -1.8, 0, 1.8, 1.8, 34)
+    g.lathe("steel_white", 0, 0, [(1.65, 31 + h), (2.3, 32.2 + h), (2.3, 33 + h), (0, 33 + h)], 16)
+    g.box("coping", -2.2, -2.2, 33 + h, 2.2, 2.2, high)
+    p.collide(-1.8, -1.8, 0, 1.8, 1.8, high)
+    return name
+
+
+def props(store):
+    column(store)
 
     p = kit.prop(store, "CraneHook").ghost()  # Hangs from z = 0.
     p.box("steel_yellow", -1.8, -1.2, -1.4, 1.8, 1.2, 0)
@@ -351,7 +361,7 @@ def inside(k, w, d, step, bays, high, lamps=True):
     a = w / 2
     for i in range(1, bays):
         for s in (-1, 1):
-            k.put("PaddedColumn", s * (a - 6), i * step, 0, i * 40)
+            k.put(column(k.store, high), s * (a - 6), i * step, 0, i * 40)
     if lamps:
         for x in (-w * 0.3, 0, w * 0.3):  # What they hang from, over the trusses.
             for q in (-3.4, 3.4):
@@ -360,8 +370,10 @@ def inside(k, w, d, step, bays, high, lamps=True):
             for x in (-w * 0.3, 0, w * 0.3):
                 k.put("TubeLamp", x, (i + 0.5) * step, high - 7.6, 0)
     for s in (-1, 1):
-        k.put("Extinguisher", s * (a - 1.55), step * 0.5 + 4, 2.4, -90 * s)
-        k.put("Conduit", s * (a - 1.55), step * 1.5, 2, -90 * s)
+        for y, n, z0, z1 in ((step * 0.5 + 4, 1.1, 1.8, 6.2), (step * 1.5, 1.7, 1.6, 9.9)):  # On a plate over the braces.
+            k.ghost().box("steel_dark", min(s * (a - 1.5), s * (a - 2.2)), y - n, z0, max(s * (a - 1.5), s * (a - 2.2)), y + n, z1)
+        k.put("Extinguisher", s * (a - 2.2), step * 0.5 + 4, 2.4, -90 * s)
+        k.put("Conduit", s * (a - 2.2), step * 1.5, 2, -90 * s)
 
 
 def back_row(k, w, d, seed=0):
@@ -407,13 +419,13 @@ def aircraft(k, title, jets, seed):
     k.put("HangarConsole", s * 47, 30, 0, -90 * s)
     loot(k, "ToolCart", s * 35, 72, 0, 20)
     loot(k, "MilitaryCrate", -s * 49, 80, 0, 90)
-    loot(k, "WoodenCrate", s * 50, 52, 0, 80)
-    loot(k, "WoodenCrate", s * 50, 47, 0, 95)
+    loot(k, "WoodenCrate", s * 49.6, 62.4, 0, 80)
+    loot(k, "WoodenCrate", s * 49.8, 57.6, 0, 95)
     for i in range(3):
         k.put("Barrel", -s * (50 - i * 2.8), 22 + (i % 2) * 1.6, 0)
     for x, y in ((-20, 6), (20, 6), (-8, 6), (8, 6)):
         k.put("Cone", x, y, 0.04)
-    k.put("Tug_0", -s * 40, 18, 0, 200)
+    k.put("Tug_0", -s * 36.5, 24, 0, 180)
 
 
 def helicopters(k, title, ship, seed):
@@ -421,7 +433,7 @@ def helicopters(k, title, ship, seed):
     step, gap = shell(k, w, d, title, high, 45, 4)
     floor_marks(k, w, d, gap)
     inside(k, w, d, step, 4, high)
-    crane(k, 46, 12, d - 8, high, 62)
+    crane(k, 46, 12, d - 8, high, 83)  # The hook waits behind the helicopter.
     back_row(k, w, d, seed)
     lib.load(k.store, ship)
     k.put(ship, 0, 44, 0.04, 0)
@@ -434,7 +446,7 @@ def helicopters(k, title, ship, seed):
     loot(k, "AmmoBox", s * 35, 66, 0, 90)
     k.put("WheelStairs", s * 26, 48, 0, 0)
     for i in range(4):
-        k.put("Barrel", s * (36 - (i % 2) * 2.8), 80 - (i // 2) * 2.8, 0)
+        k.put("Barrel", s * (36 - (i % 2) * 2.8), 82.4 - (i // 2) * 2.8, 0)
     k.put("Tyres", -s * 30, 84, 0)
 
 
@@ -443,7 +455,7 @@ def tanks(k, title, units, seed):
     step, gap = shell(k, w, d, title, high, 41, 4, 0.76)
     floor_marks(k, w, d, gap)
     inside(k, w, d, step, 4, high)
-    crane(k, 62, 12, d - 8, high, 60)
+    crane(k, 62, 12, d - 8, high, 78.4)
     back_row(k, w, d, seed)
     lib.load(k.store, *[u[0] for u in units])
     for name, x, y, yaw in units:
@@ -453,13 +465,13 @@ def tanks(k, title, units, seed):
     k.put("PartsRack", -s * 55, 60, 0, 90 * s)
     k.put("PartsRack", -s * 55, 35.6, 0, 90 * s)
     for i in range(3):
-        k.put("Tyres", s * 52, 56 + i * 5, 0, i * 25)
+        k.put("Tyres", s * 52, 53 + i * 5.4, 0, i * 25)
     loot(k, "ToolCart", s * 14, 76, 0, 15)
     loot(k, "MilitaryCrate", -s * 48, 78, 0, 0)
     loot(k, "MilitaryCrate", -s * 42, 78, 0, 0)
     loot(k, "AmmoBox", -s * 45, 74, 0, 10)
     for i in range(4):
-        k.put("Jerrycan", s * 53.6, 40 + i * 1.6, 0, 90)
+        k.put("Jerrycan", s * 53.6, 37 + i * 1.6, 0, 90)
     # The pit to work under a tank, covered with a grate.
     k.ghost().box("grate_dark", -5.5, 58, 0.05, 5.5, 84, 0.12)
 
@@ -468,8 +480,8 @@ def build(k):
     if "PaddedColumn" not in k.store.props:
         props(k.store)
     north = k.of("Hangares de aviones")
-    aircraft(north.to(-480, 130, 0, 180), "HANGAR 1", [("Jet_0", 0, 34, 0), ("Jet_2", 24, 68, 0)][:2], 0)
-    aircraft(north.to(-340, 130, 0, 180), "HANGAR 2", [("Jet_2", -14, 36, 0), ("Jet_0", 22, 62, 0)], 1)
+    aircraft(north.to(-480, 130, 0, 180), "HANGAR 1", [("Jet_0", -20, 34, 0), ("Jet_2", 20, 66, 0)], 0)
+    aircraft(north.to(-340, 130, 0, 180), "HANGAR 2", [("Jet_2", 20, 34, 0), ("Jet_0", -20, 66, 0)], 1)
     air = k.of("Hangares de helicópteros")
     helicopters(air.to(325, 130, 0, 180), "HELI 1", "Helicopter_0", 0)
     helicopters(air.to(435, 130, 0, 180), "HELI 2", "Helicopter_1", 1)
