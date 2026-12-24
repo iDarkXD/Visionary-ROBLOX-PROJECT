@@ -341,6 +341,11 @@ HoldPoses.Flashlight = {
 	},
 }
 
+-- The rest of the melee weapons.
+for name, hold in pairs(require(script.Parent:WaitForChild("MeleeHolds"))) do
+	HoldPoses[name] = hold
+end
+
 -- What crates are broken open with.
 HoldPoses.Crowbar = {
 	twoHands = true,

@@ -43,6 +43,7 @@ local SPIN_CHANCES = {
 }
 local GEAR_CHANCE = 0.45 -- For the items after the first.
 local WEAPON_CHANCE = 0.4 -- Of the gear, how much are weapons; the rest is what is worn.
+local MELEE_CHANCE = 0.25 -- And of the weapons, how much are melee ones.
 -- How likely each kind of supplies is. Upgrades: what goes on a helmet or a vest (see GearCatalog).
 local SUPPLY_SHARES = { Ammo = 30, Materials = 25, Supplies = 15, Medical = 15, Attachments = 10, Upgrades = 5 }
 local FOOD = "CannedFood" -- Of those who know how to get some out of a zombie.
@@ -106,6 +107,13 @@ end
 for _, list in { weapons, worn } do
 	table.sort(list) -- So that the same seed gives the same loot.
 end
+-- The melee weapons, apart: there are about half as many as of the others (see pick).
+local blades = {}
+for index = #weapons, 1, -1 do
+	if ItemCatalog.ITEMS[weapons[index]].slot == "Melee" then
+		table.insert(blades, table.remove(weapons, index))
+	end
+end
 for _, list in pairs(supplies) do
 	table.sort(list)
 end
@@ -116,6 +124,9 @@ for name, rarity in pairs(ItemCatalog.RARITIES) do
 end
 
 local function pick(list)
+	if list == weapons and random:NextNumber() < MELEE_CHANCE then
+		list = blades
+	end
 	return list[random:NextInteger(1, #list)]
 end
 

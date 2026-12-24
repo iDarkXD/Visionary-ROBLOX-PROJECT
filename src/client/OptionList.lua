@@ -11,6 +11,9 @@
 		list:Refresh()   -- When it is shown: they may have been changed somewhere else.
 ]]
 
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local CameraController = require(script.Parent:WaitForChild("CameraController"))
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
 local Sensitivity = require(script.Parent:WaitForChild("Sensitivity"))
@@ -20,6 +23,8 @@ local create, label = UiKit.create, UiKit.label
 
 local OptionList = {}
 OptionList.__index = OptionList
+
+local SWORD_ON_PACK = "SwordOnPack" -- See Sheaths, on the server.
 
 -- A number option of Sensitivity.
 local function sensitivity(title, about, name)
@@ -52,6 +57,17 @@ local OPTIONS = {
 		about = "For weaker devices: without shadows, and with less detail far away.",
 		isOn = Graphics.IsLow,
 		set = Graphics.SetLow,
+	},
+	{
+		title = "Sword on the Pack",
+		about = "With a heavy pack on, swords go strapped to its side, and not on the hip.",
+		isOn = function()
+			return Players.LocalPlayer:GetAttribute(SWORD_ON_PACK) == true
+		end,
+		set = function(isOn)
+			Players.LocalPlayer:SetAttribute(SWORD_ON_PACK, isOn)
+			ReplicatedStorage.SaveSetting:FireServer(SWORD_ON_PACK, isOn)
+		end,
 	},
 }
 

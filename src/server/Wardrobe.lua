@@ -16,6 +16,7 @@ local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
 local WeaponBuild = require(Shared:WaitForChild("WeaponBuild"))
 local PlayerInventory = require(script.Parent.PlayerInventory)
 local WornModels = require(script.Parent.WornModels)
+local Sheaths = require(script.Parent.Appearance.Sheaths)
 
 local Wardrobe = {}
 
@@ -60,6 +61,7 @@ local function refresh(player)
 		return
 	end
 	local list = listOf(player)
+	Sheaths.Take(player, list)
 	local worn = character:FindFirstChild(MODEL_NAME)
 	if not worn then
 		worn = Instance.new("Model")
@@ -112,6 +114,7 @@ local function refresh(player)
 	local slots = list.Backpack and STOWED_WITH_PACK or STOWED
 	local pack = worn:FindFirstChild("Backpack")
 	local anchor = pack and pack:GetAttribute("SideAnchor")
+	rear = Sheaths.Mount(worn, character, player, list, rear) -- Under the guns: it stays when they are drawn.
 	rear = mount(slots[1], rear, anchor)
 	mount(slots[2], rear, anchor)
 	for name, thing in pairs(list) do
@@ -126,9 +129,11 @@ local function watchPlayer(player)
 		refresh(player)
 	end)
 	refresh(player)
-	player:GetAttributeChangedSignal("HeldSlot"):Connect(function()
-		refresh(player)
-	end)
+	for _, attribute in ipairs({ "HeldSlot", "SwordOnPack" }) do
+		player:GetAttributeChangedSignal(attribute):Connect(function()
+			refresh(player)
+		end)
+	end
 end
 
 function Wardrobe.Start()

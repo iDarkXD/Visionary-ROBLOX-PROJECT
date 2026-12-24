@@ -3,9 +3,9 @@
 
 	Every item in the game. An item's id is also the name of its 3D model in
 	ReplicatedStorage.ItemModels, which is what the stash icons show, unless it says otherwise.
-	The firearms are in WeaponCatalog, their accessories and skins in AccessoryCatalog, ammo, food,
-	medicine and materials in SupplyCatalog, and the clothes and armor of the kit in GearCatalog:
-	they are all here too.
+	The firearms are in WeaponCatalog, their accessories and skins in AccessoryCatalog, the melee
+	weapons in MeleeCatalog, ammo, food, medicine and materials in SupplyCatalog, and the clothes
+	and armor of the kit in GearCatalog: they are all here too.
 
 		ItemCatalog.ITEMS[id]
 		ItemCatalog.RENAMED[oldId]       -- The id that an item of old saves has now.
@@ -152,7 +152,7 @@ ItemCatalog.ITEMS = {
 	Machete = item("Machete", "Weapons", "Common", "Never needs ammo.",
 		weapon("Melee", "Melee", { grip = at(-0.62, 0) }, { damage = 40, seconds = 0.65, reach = 7.5 })),
 	CombatKnife = item("Combat Knife", "Weapons", "Uncommon", "Shorter than a machete, and twice as fast.",
-		weapon("Melee", "Knife", { grip = at(-0.9, 0) }, { damage = 28, seconds = 0.38, reach = 6 })),
+		weapon("Melee", "Knife", { grip = at(-0.39, 0) }, { damage = 28, seconds = 0.38, reach = 6 })),
 	Flashlight = item("Flashlight", "Gear", "Common", "Goes where your blade would. Attack with it to switch it on or off.",
 		{ slot = "Melee", hold = "Flashlight", grip = at(-0.3, 0), muzzle = at(1, 0), light = true }),
 	Grenade = item("Frag Grenade", "Weapons", "Rare", "Pull the pin, throw it, get to cover.", { stack = 5 }),
@@ -211,7 +211,7 @@ for id, image in pairs({
 end
 
 -- The items of the other catalogs.
-for _, catalog in ipairs({ "WeaponCatalog", "AccessoryCatalog", "SupplyCatalog", "GearCatalog" }) do
+for _, catalog in ipairs({ "WeaponCatalog", "MeleeCatalog", "AccessoryCatalog", "SupplyCatalog", "GearCatalog" }) do
 	for id, data in pairs(require(script.Parent:WaitForChild(catalog)).ITEMS) do
 		assert(ItemCatalog.ITEMS[id] == nil, "Two items with the id " .. id)
 		ItemCatalog.ITEMS[id] = data
