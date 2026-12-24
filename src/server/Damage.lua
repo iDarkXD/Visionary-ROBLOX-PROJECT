@@ -44,7 +44,7 @@ local function bladeBonus(player, zombie)
 end
 
 function Damage.Of(player, zombie, attack, how)
-	local bonus = Perks.Share(player, "Apex") * streakOf(player)
+	local bonus = how.isPvP and 0 or Perks.Share(player, "Apex") * streakOf(player)
 	bonus += attack.ammo and Perks.Share(player, "Firepower") or bladeBonus(player, zombie)
 	if how.isUnaware then
 		bonus += Perks.Share(player, "Ambush")

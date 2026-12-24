@@ -23,6 +23,7 @@ local Missions = require(script.Parent.Missions)
 local Boosts = require(script.Parent.Boosts)
 local Campfires = require(script.Parent.Campfires)
 local PlayerInventory = require(script.Parent.PlayerInventory)
+local PvP = require(script.Parent.PvP)
 local Survival = require(script.Parent.Survival)
 local TestWorld = require(script.Parent.TestWorld)
 local Workshop = require(script.Parent.Workshop)
@@ -135,6 +136,10 @@ end
 
 function Levels.Start()
 	Combat.OnKill(onKill)
+	PvP.OnKill(function(killer, assists)
+		addStat(killer, "PvPKills")
+		for _, helper in ipairs(assists) do addStat(helper, "PvPAssists") end
+	end)
 	Crates.OnOpened(function(player)
 		addStat(player, "Crates")
 	end)

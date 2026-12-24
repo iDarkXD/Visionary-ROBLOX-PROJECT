@@ -35,6 +35,8 @@ LevelCatalog.REWARDS = {
 -- In the order they are shown. The attributes are StatKills, StatHeadKills...
 LevelCatalog.STAT = "Stat"
 LevelCatalog.STATS = {
+	{ id = "PvPKills", name = "Players killed" },
+	{ id = "PvPAssists", name = "PvP assists" },
 	{ id = "Kills", name = "Zombies killed" },
 	{ id = "HeadKills", name = "Headshot kills" },
 	{ id = "MeleeKills", name = "Melee kills" },

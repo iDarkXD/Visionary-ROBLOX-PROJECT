@@ -27,7 +27,7 @@
 	of their character is since when, in time of the server; the clients play the animation (see
 	BodyChoices) and stop on their own when it ends, or when they attack or change weapon.
 
-	TODO: decision pending. Only zombies can be hurt for now; fights between players come later.
+	PvP independently simulates bullets on the server. Only PvE uses the reported hits.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -45,6 +45,7 @@ local Hitboxes = require(script.Parent.Hitboxes)
 local ItemUse = require(script.Parent.ItemUse)
 local Magazines = require(script.Parent.Magazines)
 local ShootingRange = require(script.Parent.ShootingRange)
+local PvP = require(script.Parent.PvP)
 local Zombies = require(script.Parent.Zombies)
 
 local Combat = {}
@@ -223,6 +224,7 @@ local function onBlow(player, root, origin, hits)
 	if type(hit) == "table" and isPoint(hit.position) then
 		table.insert(positions, hit.position)
 		local zombie, humanoid = zombieOf(hit.part)
+		if not zombie then PvP.Blow(player, root, hit, attack, reach, combatRemote) end
 		if zombie and (hit.position - origin).Magnitude < reach + ORIGIN_DISTANCE + MELEE_MARGIN
 			and (zombie.HumanoidRootPart.Position - hit.position).Magnitude < HIT_DISTANCE
 			and isClear(root.Position + Vector3.yAxis, hit.position) then
@@ -245,7 +247,7 @@ end
 
 -- A firearm goes off: its bullets fly from there towards those directions, one for each.
 local function onFire(player, root, origin, shot, directions)
-	if type(shot) ~= "number" or type(directions) ~= "table" then
+	if type(shot) ~= "number" or shot % 1 ~= 0 or type(directions) ~= "table" then
 		return
 	end
 	local attack = weaponOf(player)
@@ -275,6 +277,7 @@ local function onFire(player, root, origin, shot, directions)
 			table.insert(seen, direction.Unit)
 		end
 	end
+	PvP.Fire(player, root.Parent, from, seen, attack, Perks.Of(player, "Piercing"), BLAST_EDGE, combatRemote)
 	for _, other in ipairs(hearers(player, root)) do
 		combatRemote:FireClient(other, "Shot", player.Character, origin, seen, attack.sound)
 	end
@@ -305,7 +308,7 @@ local function onLand(player, root, shot, hits)
 	for i = 1, math.min(#hits, pellets * MOST_HITS) do
 		local hit = hits[i]
 		local bullet = type(hit) == "table" and hit.bullet
-		if type(bullet) ~= "number" or bullet < 1 or bullet > pellets or not isPoint(hit.position)
+		if type(bullet) ~= "number" or bullet % 1 ~= 0 or bullet < 1 or bullet > pellets or not isPoint(hit.position)
 			or (hit.position - from).Magnitude > reach then
 			continue
 		end

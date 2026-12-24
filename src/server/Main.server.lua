@@ -21,6 +21,7 @@ local Neighbors = require(script.Parent.Neighbors)
 local Physique = require(script.Parent.Physique)
 local Pings = require(script.Parent.Pings)
 local PlayerInventory = require(script.Parent.PlayerInventory)
+local PvP = require(script.Parent.PvP)
 local Reports = require(script.Parent.Reports)
 local Settings = require(script.Parent.Settings)
 local Shop = require(script.Parent.Shop)
@@ -122,6 +123,7 @@ local function watchCharacter(player, session, character)
 		scheduleRespawn()
 		return
 	end
+	PvP.Spawn(character, humanoid)
 	humanoid.Died:Once(scheduleRespawn)
 	if humanoid.Health <= 0 then
 		scheduleRespawn()
