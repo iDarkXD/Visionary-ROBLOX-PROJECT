@@ -5,7 +5,7 @@ La base completa, hecha en Blender con las texturas del proyecto. 1 unidad = 1 s
 ## Archivos
 
 - `Base_Militar.blend`: todo el modelo, con las texturas dentro y cada zona en su colección. No está en git porque pesa más de lo que GitHub admite.
-- `mallas/*.fbx`: las 1850 mallas, por zonas. Ninguna pasa de 16.300 triángulos (Roblox admite 20.000).
+- `mallas/*.fbx`: las 2261 mallas, por zonas. Ninguna pasa de 16.300 triángulos (Roblox admite 20.000).
 - `mallas/imagenes/`: las pantallas, los mapas y el emblema.
 - `AirBase.rbxmx`: el módulo que arma la base en Studio, con las posiciones, colisiones, luces, puertas y lugares.
 - `Base_Militar_texturas.txt`: las MaterialVariants que usa.
@@ -21,6 +21,14 @@ La base completa, hecha en Blender con las texturas del proyecto. 1 unidad = 1 s
 | Piso 4 | Control de Phalanx, Patriot, Rheinmetall, puertas de toda la base, y radar y servidores |
 | Subsuelo | Piezas de vehículos, piezas de armas, munición, equipaje militar, chalecos y cascos, medicinas, 2 quirófanos, accesorios de armas y bodega general |
 | Exterior | 6 barracks, 2 hangares de aviones, 2 de helicópteros, 2 de tanques, torre de control, pista, combustible, generadores, Patriots, patio de contenedores, pista de obstáculos y zona del Juggernaut |
+
+## Daños
+
+- La onda llegó desde la Dead City, por el sureste, frenada por la cordillera: vidrios rotos (más en las caras sur y este), chapas de techo arrancadas, cornisas y parapetos rotos, una antena doblada, el asta torcida, pasto seco y polvo.
+- El Juggernaut vive en el patio central: abrió un boquete en el muro norte del edificio principal, por los lockers, golpeó otros muros y hundió el suelo. Hay barricadas volcadas y vehículos quemados.
+- Los huecos de la muralla exterior están solo en el borde de arriba. Las entradas siguen siendo 2.
+- Las grietas, los escombros y el polvo están en sus propias zonas (`Daños ...`) y no tienen colisión, salvo los escombros grandes de la muralla.
+- Sin daños: `AIRBASE_DAMAGE=0` al correr `tools/airbase/export.py`.
 
 ## Instalar en Studio
 

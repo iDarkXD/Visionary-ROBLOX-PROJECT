@@ -3,6 +3,7 @@
 import math
 
 import kit
+import damage
 import lib
 import parts
 
@@ -247,7 +248,7 @@ def shell(k, w, d, title, high=34, ridge=46, bays=4, front=0.72, open_back=False
         k.collide(-a * 0.55, y0, high, a * 0.55, y1, high + (ridge - high) * 0.45)
     g.prism("band", [(-a, high), (a, high), (a, high + 0.3), (0, ridge + 0.3), (-a, high + 0.3)], "y", -0.35, 0)
     k.box("steel_dark", -w * 0.24, -0.9, high + 0.9, w * 0.24, -0.3, high + 7.4, solid=False)
-    g.text("paint_white", title, 0, -0.95, high + 2.2, 5.2, font="STENCIL")
+    g.text("paint_white", title, 0, -0.9, high + 2.2, 5.2, font="STENCIL")
     for x in (-w * 0.2, 0, w * 0.2):
         g.beam("steel", (x, -0.4, high + 7.3), (x, -3, high + 9), 0.25)
         g.hexa("steel_dark", [(x - 0.9, -3.8, high + 8.4), (x + 0.9, -3.8, high + 8.4), (x + 0.9, -2.6, high + 8.9), (x - 0.9, -2.6, high + 8.9)], [(x - 0.7, -3.6, high + 9.1), (x + 0.7, -3.6, high + 9.1), (x + 0.7, -2.6, high + 9.5), (x - 0.7, -2.6, high + 9.5)])
@@ -271,7 +272,7 @@ def shell(k, w, d, title, high=34, ridge=46, bays=4, front=0.72, open_back=False
         r = k.to(0, d / 2, 0, 90 if sgn < 0 else -90).ghost()
         # Here x runs along the hangar and y goes up to the ridge.
         z0 = high + 1.4 - fall * over
-        r.wavy("corrugated", -d / 2 - 2.5, d / 2 + 2.5, -a - over, 0, lambda x: z0, 2.6, 0.45, 0.15, rise=fall * (a + over))
+        cells = damage.sheets(r, "corrugated", -d / 2 - 2.5, d / 2 + 2.5, -a - over, 0, z0, 2.6, 0.45, 0.15, fall * (a + over), sum(map(ord, title)) * 2 + sgn)
         r.box("steel_light", -d / 2 - 2.5, -a - over - 0.9, z0 - 0.7, d / 2 + 2.5, -a - over, z0 + 0.1)
         ang = math.atan(fall)
         for x in (-d / 2 - 2.6, d / 2 + 2.3):
@@ -288,7 +289,7 @@ def shell(k, w, d, title, high=34, ridge=46, bays=4, front=0.72, open_back=False
         m[1:3, 1:3] = [[c, -q], [q, c]]
         m[2, 3] = high + 1.6
         m[1, 3] = -a
-        r.collide(-d / 2 - 2, -over, -0.5, d / 2 + 2, a / c, 0.2, m)
+        damage.roof_solid(r, m, -over, a / c, -0.5, 0.2, cells)
     g.box("steel_grey", -1.4, -2.5, ridge + 1.2, 1.4, d + 2.5, ridge + 1.9)
     for i in range(3):
         y = d * (i + 0.5) / 3

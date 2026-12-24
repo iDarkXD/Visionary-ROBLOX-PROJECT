@@ -165,8 +165,8 @@ def floor_one(k):
     loot(k2, "AmmoBox", 11.8, 55, 0.06, -90)
     loot(k2, "AmmoBox", 11.8, 58.2, 0.06, -84)
     r.put("ArmoryCounter", 2, 60.8, 0.06, 0)
-    r.put("Bench", -9, 30, 0.06, -90)
-    r.put("Bench", -9, 42, 0.06, -90)
+    for y in (13.2, 21.4):  # Seats against the back wall, where one waits for a booth.
+        r.put("Bench", 11.6, y, 0.06, -90)
     big_screen(r, "screen_status", -2, N, 10.5, 9, 5.2, 0)
     parts.sign(r, "EYE AND EAR PROTECTION REQUIRED", 13.45, 53, 11, 15, 2, -90, "steel_yellow", "paint_black")
     r.put("Extinguisher", 10, CN, 2.6, 180)

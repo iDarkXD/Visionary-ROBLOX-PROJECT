@@ -4,6 +4,7 @@ import math
 
 import numpy as np
 
+import damage
 import kit
 import lib
 import parts
@@ -109,11 +110,11 @@ def props(store):
         p.beam("steel_dark", (x, 0, -0.1), (x, -1.8, -0.1), 0.2)
         p.beam("steel_dark", (x, 0, -1.6), (x, -1.6, -0.1), 0.16)
 
-    p = kit.prop(store, "Barrack")
-    barrack(p)
+    for i, name in enumerate(("Barrack", "Barrack 2")):
+        barrack(kit.prop(store, name), i)
 
 
-def barrack(k):
+def barrack(k, seed=0):
     """The building, with its door at y = 0 looking to -y."""
     g = k.ghost()
     a, t = W / 2, 1.0
@@ -179,7 +180,7 @@ def barrack(k):
         r = k.to(0, D / 2, 0, 90 if s < 0 else -90).ghost()
         over = 2.4
         z0 = HIGH + 0.5 - fall * over
-        r.wavy("corrugated_green", -D / 2 - 2, D / 2 + 2, -a - over, 0, lambda x: z0, 2.2, 0.32, 0.15, rise=fall * (a + over))
+        cells = damage.sheets(r, "corrugated_green", -D / 2 - 2, D / 2 + 2, -a - over, 0, z0, 2.2, 0.32, 0.15, fall * (a + over), 40 + seed * 5 + s, 0.07)
         r.box("steel_light", -D / 2 - 2, -a - over - 0.6, z0 - 0.5, D / 2 + 2, -a - over, z0 + 0.05)
         for x in (-D / 2 + 2, D / 2 - 2):
             r.rod("steel_light", (x, -a - over - 0.3, z0 - 0.4), (x, -a - 0.5, z0 - 2.4), 0.2, sides=6)
@@ -190,7 +191,7 @@ def barrack(k):
         m = np.eye(4)
         m[1:3, 1:3] = [[c, -c * fall], [c * fall, c]]
         m[1, 3], m[2, 3] = -a, HIGH + 0.4
-        r.collide(-D / 2 - 2, -over, -0.4, D / 2 + 2, a / c, 0.1, m)
+        damage.roof_solid(r, m, -over, a / c, -0.4, 0.1, cells)
         r.mesh("wood_light", [(-D / 2 + 1, -a + 1, HIGH + fall), (D / 2 - 1, -a + 1, HIGH + fall), (D / 2 - 1, 0, RIDGE), (-D / 2 + 1, 0, RIDGE)], [(3, 2, 1, 0)])
     g.box("steel_green", -0.9, -2, RIDGE + 0.6, 0.9, D + 2, RIDGE + 1.1)
     for i in range(1, n):  # Wooden trusses.
@@ -256,7 +257,7 @@ def build(k):
     k = k.of("Barracks")
     for i in range(6):
         b = k.to(-502 + i * 62, -128)
-        b.put("Barrack", 0, 0)
+        b.put("Barrack 2" if i % 2 else "Barrack", 0, 0)
         furnish(b, i + 1)
 
 

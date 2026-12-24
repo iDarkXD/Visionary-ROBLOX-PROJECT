@@ -1,6 +1,7 @@
 """The whole base."""
 
 import barracks
+import damage
 import defenses
 import grounds
 import hangars
@@ -15,3 +16,4 @@ def build(k):
     barracks.build(k)
     hq.build(k)
     defenses.build(k)
+    damage.build(k)

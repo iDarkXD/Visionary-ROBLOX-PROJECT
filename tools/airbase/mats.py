@@ -30,7 +30,7 @@ TABLE = {
     "gravel": ("Grava_Beige", None, 12),
     "earth": ("Tierra_Marron", None, 40),
     "ground": ("TierraSeca_Ocre", None, 60),
-    "grass": ("Pasto_Verde", None, 22),
+    "grass": ("Pasto_Seco", "CDD0B8", 22),
     "paint_white": ("ConcretoPulido_BlancoTotal", "E4E2DA", 12),
     "paint_yellow": ("ConcretoPulido_BlancoTotal", "D9A521", 12),
     "paint_red": ("ConcretoPulido_BlancoTotal", "A8322A", 12),
@@ -138,6 +138,17 @@ TABLE = {
     "leaves": ("Hojarasca_Verde", None, 5),
     "water": ("VidrioVentana_Azulado", None, 9),
     "shell": ("BunkerAceroNegro_BlancoTotal", "C9CDC8", 7),
+    # What the war left
+    "broken": ("ConcretoRoto_Gris", None, 9),
+    "broken_dark": ("ConcretoRoto_Oscuro", None, 9),
+    "crack": ("ConcretoRoto_Oscuro", "5C5A56", 6),
+    "rebar": ("MetalOxidado_Naranja", "B09A8C", 4),
+    "ash": ("Ceniza_Parda", None, 16),
+    "soot": ("Ceniza_Oscura", "3A3530", 10),
+    "grime": ("Ceniza_Oscura", "6A6257", 12),
+    "burnt": ("MetalOxidado_Oscuro", "8A7F78", 8),
+    "burnt_dark": ("AceroCarbonatado_Negro", None, 6),
+    "frost": ("VidrioEsmerilado_Blanco", None, 6),
     # Glass
     "glass": ("VidrioVentana_Azulado", None, 9),
     "glass_armor": ("VidrioBlindado_Verdoso", None, 9),
@@ -154,7 +165,7 @@ GLOW = {
     "glow_blue": ("4FA8FF", 5),
 }
 
-CLEAR = {"glass": 0.6, "glass_armor": 0.55, "glass_dark": 0.35, "water": 0.2}
+CLEAR = {"soot": 0.66, "grime": 0.74, "glass": 0.6, "glass_armor": 0.55, "glass_dark": 0.35, "water": 0.2}
 made = {}
 
 

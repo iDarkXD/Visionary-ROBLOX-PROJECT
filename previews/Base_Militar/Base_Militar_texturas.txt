@@ -1,3 +1,4 @@
+AceroCarbonatado_Negro_0
 AceroCorten_BlancoTotal_0
 AceroGalvanizado_Natural_0
 AceroSolido_Grafito_0
@@ -35,6 +36,8 @@ BunkerTechoPaneles_Grafito_0
 BunkerVentilacion_BlancoMate_0
 BunkerVentilacion_Grafito_0
 CartonCorrugado_Kraft_0
+Ceniza_Oscura_0
+Ceniza_Parda_0
 Ceramica_Blanca_0
 ChapaCorrugada_Zinc_0
 ChapaRemachada_BlancoTotal_0
@@ -49,6 +52,8 @@ ConcretoPulido_Grafito_0
 ConcretoPulido_GrisClaro_0
 ConcretoReforzado_Gris_0
 ConcretoReforzado_Oscuro_0
+ConcretoRoto_Gris_0
+ConcretoRoto_Oscuro_0
 Cuero_Marron_0
 Cuero_NegroMate_0
 EspumaAcustica_Antracita_0
@@ -67,10 +72,11 @@ MaderaNogal_Oscuro_0
 MaderaPino_Natural_0
 MallaTitanio_Negra_0
 MetalOxidado_Marron_0
-MetalOxidado_Marron_1
+MetalOxidado_Naranja_0
+MetalOxidado_Oscuro_0
 MetalOxidado_Oscuro_1
 NV_Nature_Loam
-Pasto_Verde_0
+Pasto_Seco_0
 Pavimento_GrisGastado_0
 Pavimento_Negro_0
 PlacaYeso_Blanco_0
@@ -96,5 +102,6 @@ Terrazo_Oscuro_0
 Tierra_Marron_0
 VidrioBlindado_Azulado_0
 VidrioBlindado_Verdoso_0
+VidrioEsmerilado_Blanco_0
 VidrioTemplado_Gris_0
 VidrioVentana_Azulado_0

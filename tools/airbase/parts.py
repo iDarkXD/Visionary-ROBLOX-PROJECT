@@ -92,6 +92,7 @@ def window(k, w, h, cols, rows, frame="steel_dark", glass="glass", t=0.35, deep=
         z = h * i / rows
         g.box(frame, -w / 2 + t, -deep / 3, z - bar / 2, w / 2 - t, deep / 3, z + bar / 2)
     g.box(glass, -w / 2 + t * 0.5, -0.06, t * 0.5, w / 2 - t * 0.5, 0.06, h - t * 0.5)
+    k.store.panes[id((g.prop["solids"] if g.prop is not None else k.store.solids[k.zone])[glass][-1][0])] = (cols, rows)
     if solid:
         k.collide(-w / 2, -0.2, 0, w / 2, 0.2, h)
 

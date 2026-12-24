@@ -36,6 +36,7 @@ class Store:
         self.colliders = []
         self.lights = []
         self.marks = []
+        self.panes = {}  # How many panes a window has, by columns and rows: damage.py breaks them one by one.
 
 
 BOX = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]

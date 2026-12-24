@@ -405,7 +405,7 @@ def entrance(k):
     for x in (-16, 0, 16):
         for d in (5, 13):
             k.put("PanelLamp", x, y - d, 14.3)
-    g.text("paint_white", "HEADQUARTERS", 0, y - 19.16, 15.3, 2.1, font="STENCIL")
+    g.text("paint_white", "HEADQUARTERS", 0, y - 19.15, 15.3, 2.1, font="STENCIL")
     # Emblem over the canopy.
     g.rod("steel_dark", (0, y - 0.6, 27.5), (0, y, 27.5), 6.6, sides=28)
     g.mesh("pic_emblem", [(6.2 * math.cos(a), y - 0.65, 27.5 + 6.2 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 28, endpoint=False)], [tuple(range(28))], [[(0.5 + 0.48 * math.cos(a), 0.5 + 0.48 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 28, endpoint=False)]])
