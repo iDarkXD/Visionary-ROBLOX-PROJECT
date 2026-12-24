@@ -46,6 +46,7 @@ SurvivalCatalog.DEFAULTS = {
 	Hunger = 100,
 	Thirst = 100,
 	BodyTemp = 37,
+	Wetness = 0,
 	Bleeding = 0,
 	Infection = 0,
 	Radiation = 0,
@@ -56,6 +57,7 @@ SurvivalCatalog.DEFAULTS = {
 
 -- What is shown of each, when it is wrong.
 SurvivalCatalog.CONDITIONS = {
+	Wetness = { name = "Wet", color = Color3.fromRGB(90, 180, 240), from = 1 },
 	Bleeding = { name = "Bleeding", heavy = "Heavy bleeding", color = Color3.fromRGB(212, 60, 50) },
 	Infection = { name = "Infected", color = Color3.fromRGB(150, 205, 70), from = 1 },
 	Radiation = { name = "Radiation", color = Color3.fromRGB(240, 220, 60), from = 1 },
@@ -63,7 +65,7 @@ SurvivalCatalog.CONDITIONS = {
 	Fatigue = { name = "Tired", color = Color3.fromRGB(170, 140, 230), from = 30 },
 	Fracture = { name = "Broken leg", color = Color3.fromRGB(235, 150, 70) },
 }
-SurvivalCatalog.ORDER = { "Bleeding", "Fracture", "Infection", "Radiation", "Blindness", "Fatigue" }
+SurvivalCatalog.ORDER = { "Bleeding", "Fracture", "Infection", "Radiation", "Blindness", "Fatigue", "Wetness" }
 SurvivalCatalog.LIMP = 0.6 -- Share of their speed, with a broken leg.
 
 -- How warm a piece of clothing keeps them, by its slot; some say their own.
@@ -221,16 +223,39 @@ function SurvivalCatalog.IsLimping(player)
 	return get(player, "Fracture") > 0
 end
 
--- How warm what they wear keeps them. equipment: their list of worn entries.
-function SurvivalCatalog.WarmthOf(equipment)
-	local warmth = 0
-	for _, entry in ipairs(equipment or {}) do
+-- Shares of exposed skin by region. Overlapping layers protect only what the first lets through.
+local areas = { head = 0.1, torso = 0.32, arms = 0.14, hands = 0.06, legs = 0.28, feet = 0.1 }
+local coverage = {
+	Helmet = { head = 1 }, Shirt = { torso = 1, arms = 1 }, Vest = { torso = 1 },
+	Gloves = { hands = 1 }, Pants = { legs = 1 }, Boots = { feet = 1 },
+	LegArmor = { legs = 0.6 }, Backpack = { torso = 0.35 },
+}
+-- Optional per-item fields for incoming equipment: coverage, waterproof, windproof, warmth.
+SurvivalCatalog.THERMAL = {}
+
+function SurvivalCatalog.ProtectionOf(equipment)
+	local warmth, waterproof, windproof = 0, 0, 0
+	local water, wind = {}, {}
+	for _, entry in pairs(equipment or {}) do
 		local item = entry and ItemCatalog.ITEMS[entry.id]
-		if item and item.slot then
-			warmth += SurvivalCatalog.WARMTH[entry.id] or SurvivalCatalog.SLOT_WARMTH[item.slot] or 0
+		if not item or not coverage[item.slot] then continue end
+		local spec = SurvivalCatalog.THERMAL[entry.id] or {}
+		warmth += spec.warmth or SurvivalCatalog.WARMTH[entry.id] or SurvivalCatalog.SLOT_WARMTH[item.slot] or 0
+		for region, fraction in pairs(spec.coverage or coverage[item.slot]) do
+			local share = math.clamp(fraction, 0, 1)
+			water[region] = (water[region] or 1) * (1 - share * (spec.waterproof or 0.35))
+			wind[region] = (wind[region] or 1) * (1 - share * (spec.windproof or 0.55))
 		end
 	end
-	return warmth
+	for region, area in pairs(areas) do
+		waterproof += area * (1 - (water[region] or 1))
+		windproof += area * (1 - (wind[region] or 1))
+	end
+	return { warmth = warmth, waterproof = math.clamp(waterproof, 0, 1), windproof = math.clamp(windproof, 0, 1) }
+end
+
+function SurvivalCatalog.WarmthOf(equipment)
+	return SurvivalCatalog.ProtectionOf(equipment).warmth
 end
 
 return SurvivalCatalog

@@ -59,7 +59,7 @@ local function newMeter(parent, title, order)
 		Size = UDim2.new(1, 0, 0, 2),
 		BorderSizePixel = 0,
 	})
-	return { value = value, fill = fill }
+	return { value = value, fill = fill, title = name }
 end
 
 local function newTag(parent, order)
@@ -195,6 +195,10 @@ function SurvivalHud:Update()
 	showMeter(self.water, ("%d"):format(math.ceil(thirst)), thirst / SurvivalCatalog.FULL, levelColor(thirst, WATER))
 	local tempColor = temp < SurvivalCatalog.FREEZING and Theme.RED or temp < SurvivalCatalog.COLD and COLD
 		or temp > SurvivalCatalog.BURNING and Theme.RED or temp > SurvivalCatalog.HOT and HOT or Theme.BONE
+	local title = self.temp.title
+	title.Text = temp < SurvivalCatalog.FREEZING and "HYPO" or temp > SurvivalCatalog.BURNING and "HEAT"
+		or temp < SurvivalCatalog.COLD and "COLD" or temp > SurvivalCatalog.HOT and "HOT" or "TEMP"
+	title.TextColor3 = title.Text == "TEMP" and Theme.MUTED or tempColor
 	-- The bar is full at 37 degrees, and empty 4 away.
 	showMeter(self.temp, ("%.1f°"):format(temp), 1 - math.abs(temp - SurvivalCatalog.BODY_TEMP) / 4, tempColor)
 	self:_updateBlindness(self:_updateTags())

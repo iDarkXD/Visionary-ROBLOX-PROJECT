@@ -23,10 +23,10 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local DayCycle = require(Shared:WaitForChild("DayCycle"))
+local Thermal = require(script.Parent.Thermal)
 local Lands = require(Shared:WaitForChild("Lands"))
 local SurvivalCatalog = require(Shared:WaitForChild("SurvivalCatalog"))
-local Campfires = require(script.Parent.Campfires)
+local Exposure = require(script.Parent.Exposure)
 local Harm = require(script.Parent.Harm)
 local ItemUse = require(script.Parent.ItemUse)
 local PlayerInventory = require(script.Parent.PlayerInventory)
@@ -39,9 +39,6 @@ local FULL = SurvivalCatalog.FULL
 -- Per second, out of the safe zone: from full to empty in 60 and 40 minutes.
 local HUNGER_RATE, THIRST_RATE = FULL / 3600, FULL / 2400
 local COLD_HUNGER, HOT_THIRST = 1.5, 2 -- Times as fast, cold or hot.
-local TEMP_RATE = 0.03 -- Degrees a second, at most, towards what the air makes it.
-local COLD_SHARE, HEAT_SHARE = 0.3, 0.25 -- Degrees of the body, for each one of the air.
-local CLOTHES_IN_HEAT = 0.25 -- Share of the warmth of the clothes that counts in the heat.
 local RADIATION_LAND, RADIATION_RATE, RADIATION_FADES = "Toxic", 0.6, 0.01
 local GAS_MASK, GAS_MASK_SHARE = "GasMask", 0.15
 local INFECTION_GROWS = 0.04
@@ -56,7 +53,7 @@ local IRRADIATED = { { 95, 0.9 }, { 70, 0.3 } }
 local REGEN = 0.01 -- Share of their health that comes back each second, as Roblox's own.
 local ROBLOX_HEALTH = "Health" -- Roblox's script in each character, that does the same.
 
-local KEPT = { "Hunger", "Thirst", "BodyTemp", "Bleeding", "Infection", "Radiation", "Fatigue", "Fracture" }
+local KEPT = { "Hunger", "Thirst", "BodyTemp", "Wetness", "Bleeding", "Infection", "Radiation", "Fatigue", "Fracture" }
 local BODY_TEMP_RANGE = { 30, 43 } -- What a kept temperature can be.
 
 local bleedingSince = {} -- [player] = os.clock() of the last light wound
@@ -143,18 +140,6 @@ local function wearsGasMask(player)
 	return false
 end
 
--- The degrees the body goes towards, there and then.
-local function bodyTarget(player, position)
-	local land = SurvivalCatalog.LANDS[Lands.At(position)] or SurvivalCatalog.MILD
-	local air = DayCycle.IsNight() and land.night or land.day
-	local warmth = SurvivalCatalog.WarmthOf(PlayerInventory.GetEquipment(player))
-	if air > 0 then
-		return SurvivalCatalog.BODY_TEMP + (air + warmth * CLOTHES_IN_HEAT) * HEAT_SHARE
-	end
-	-- Next to a fire the cold goes away, but it does not make them hot.
-	return SurvivalCatalog.BODY_TEMP + math.min(0, air + warmth + Campfires.WarmthAt(position)) * COLD_SHARE
-end
-
 local function staged(value, stages)
 	for _, stage in ipairs(stages) do
 		if value >= stage[1] then
@@ -166,10 +151,20 @@ end
 
 local function tick(player, humanoid, root)
 	local isSafe = TestWorld.IsSafePosition(root.Position)
-	local temp = get(player, "BodyTemp")
-	local target = isSafe and SurvivalCatalog.BODY_TEMP or bodyTarget(player, root.Position)
-	temp += math.clamp(target - temp, -TEMP_RATE * TICK, TEMP_RATE * TICK)
-	set(player, "BodyTemp", math.floor(temp * 100 + 0.5) / 100)
+	local land = not isSafe and Lands.At(root.Position)
+	local env = isSafe and { safe = true } or Exposure.Sample(humanoid, root, land)
+	local gear = not isSafe and SurvivalCatalog.ProtectionOf(PlayerInventory.GetEquipment(player))
+	local before = get(player, "BodyTemp")
+	local temp, wet = Thermal.Step(before, get(player, "Wetness"), gear, env, TICK)
+	set(player, "BodyTemp", temp)
+	set(player, "Wetness", wet)
+	if not isSafe then
+		if temp < SurvivalCatalog.FREEZING and before >= SurvivalCatalog.FREEZING then
+			PlayerInventory.Notify(player, "Hypothermia - dry off by a campfire")
+		elseif temp > SurvivalCatalog.BURNING and before <= SurvivalCatalog.BURNING then
+			PlayerInventory.Notify(player, "Heatstroke - rest in the shade")
+		end
+	end
 	local isCold, isHot = temp < SurvivalCatalog.COLD, temp > SurvivalCatalog.HOT
 
 	if isSafe then
@@ -177,11 +172,11 @@ local function tick(player, humanoid, root)
 	else
 		Survival.Add(player, "Hunger", -HUNGER_RATE * (isCold and COLD_HUNGER or 1) * TICK)
 		Survival.Add(player, "Thirst", -THIRST_RATE * (isHot and HOT_THIRST or 1) * TICK)
-		local strained = get(player, "Hunger") < SurvivalCatalog.LOW or get(player, "Thirst") < SurvivalCatalog.LOW or isCold
+		local strained = get(player, "Hunger") < SurvivalCatalog.LOW or get(player, "Thirst") < SurvivalCatalog.LOW or isCold or isHot
 		Survival.Add(player, "Fatigue", (FATIGUE_RATE + (strained and FATIGUE_STRAIN or 0)) * TICK)
 	end
 
-	if not isSafe and Lands.At(root.Position) == RADIATION_LAND then
+	if land == RADIATION_LAND then
 		Survival.Add(player, "Radiation", RADIATION_RATE * (wearsGasMask(player) and GAS_MASK_SHARE or 1) * TICK)
 	else
 		Survival.Add(player, "Radiation", -RADIATION_FADES * TICK)
@@ -201,7 +196,7 @@ local function tick(player, humanoid, root)
 		+ staged(get(player, "Radiation"), IRRADIATED)
 		+ (get(player, "Hunger") <= 0 and STARVING or 0)
 		+ (get(player, "Thirst") <= 0 and PARCHED or 0)
-		+ ((temp < SurvivalCatalog.FREEZING or temp > SurvivalCatalog.BURNING) and FREEZING or 0)
+		+ (not isSafe and (temp < SurvivalCatalog.FREEZING or temp > SurvivalCatalog.BURNING) and FREEZING or 0)
 	if hurt > 0 then
 		humanoid:TakeDamage(hurt * TICK)
 	elseif humanoid.Health < humanoid.MaxHealth then
