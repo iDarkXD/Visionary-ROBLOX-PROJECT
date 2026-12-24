@@ -367,7 +367,9 @@ class Kit:
             p[:, 0], p[:, 1], p[:, 2] = points[:, 0] * size, points[:, 1] * size, 0.02
         else:
             p[:, 0], p[:, 1], p[:, 2] = points[:, 0] * size, -deep, points[:, 1] * size
-        self.to(x, y, z, yaw).mesh(mat, p, faces)
+        # A clean spot of the texture, so that no seam of the panels cuts a letter.
+        spot = 3 + points * 0.02
+        self.to(x, y, z, yaw).mesh(mat, p, faces, [[tuple(spot[i]) for i in f] for f in faces])
 
     # ---------------------------------------------------------------- Props
 

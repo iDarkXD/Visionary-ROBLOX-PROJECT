@@ -23,7 +23,7 @@ def matrix(m):
 
 
 # These stay as objects of their own: they move, are opened or hold loot.
-APART = ("Door", "GlassDoor", "HatchLeaf", "VaultLeaf", "GateLeaf", "AirLeaf", "GateConsole", "BunkChest", "Rheinmetall35", "Target")
+APART = ("Door", "GlassDoor", "HatchLeaf", "VaultLeaf", "GateLeaf", "AirLeaf", "BunkChest", "Rheinmetall35", "Target")
 SMALL = 1000  # Triangles of a prop that is worth joining to the blocks of its zone.
 
 

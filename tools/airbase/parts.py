@@ -106,6 +106,14 @@ def frame(k, w, h, thick, mat="steel", t=0.6, out=0.25):
 
 def door_props(store):
     """Doors that turn on their hinge, at the origin: the leaf goes to +x."""
+    p = kit.prop(store, "GlassDoorSlim")  # Of the partitions of glass.
+    for a, b, c, d in ((0, 0, 0.3, 8.8), (5.0, 0, 5.3, 8.8), (0.3, 0, 5.0, 0.7), (0.3, 8.5, 5.0, 8.8)):
+        p.box("steel_dark", a, -0.1, b, c, 0.1, d)
+    p.box("glass_armor", 0.3, -0.05, 0.7, 5.0, 0.05, 8.5)
+    for s in (-1, 1):
+        p.ghost().rod("alloy", (4.8, s * 0.3, 3.2), (4.8, s * 0.3, 5.4), 0.08, sides=8)
+        for z in (3.4, 5.2):
+            p.ghost().rod("alloy", (4.8, 0, z), (4.8, s * 0.3, z), 0.06, sides=6)
     for name, w, h, mat, glass in (("Door", 5.0, 8.6, "steel_green", True), ("DoorGrey", 5.0, 8.6, "steel_grey", False), ("DoorWood", 5.0, 8.6, "wood", False), ("DoorWhite", 5.0, 8.6, "steel_white", True)):
         p = kit.prop(store, name).ghost()
         if glass:
@@ -125,6 +133,33 @@ def door_props(store):
             p.rod("steel_dark", (0.05, 0.2, z), (0.05, 0.2, z + 0.7), 0.12, sides=6)
         p.solid = True
         p.collide(0.06, -0.18, 0.08, w - 0.06, 0.18, h - 0.05)
+
+
+def glazed(k, start, end, doors=(), swing=78, mat="steel_dark", high=11):
+    """An office partition of glass between two points. doors: (where along it, words of its sign); they open to the
+    left of who goes from start to end, or to the right if swing is negative."""
+    d = np.array(end, float) - np.array(start, float)
+    long = float(np.hypot(*d))
+    f = k.to(start[0], start[1], 0.06, math.degrees(math.atan2(d[1], d[0])))
+    w, h = 5.4, 9
+    gaps = sorted((c - w / 2, c + w / 2, words) for c, words in doors)
+    edges = [0] + [x for a, b, _ in gaps for x in (a, b)] + [long]
+    for a, b in zip(edges[::2], edges[1::2]):
+        n = max(1, round((b - a) / 6))
+        f.box("glass_armor", a, -0.08, 0.4, b, 0.08, high - 0.4)
+        f.box(mat, a, -0.16, 0, b, 0.16, 0.4)
+        f.ghost().box(mat, a, -0.12, 3.3, b, 0.12, 3.5)
+        for i in range(n + 1):
+            x = min(max(a + (b - a) * i / n, a + 0.16), b - 0.16)
+            f.box(mat, x - 0.16, -0.18, 0, x + 0.16, 0.18, high - 0.4)
+    f.box(mat, 0, -0.18, high - 0.4, long, 0.18, high)
+    for a, b, words in gaps:
+        f.box("glass_armor", a, -0.08, h + 0.3, b, 0.08, high - 0.4)
+        f.box(mat, a, -0.18, h, b, 0.18, h + 0.3)
+        f.put("GlassDoorSlim", a + 0.05, 0, 0, swing, tag="door")
+        f.mark("Door", a + 0.05, 0, 0, 0, width=w - 0.1, height=h)
+        s = -1 if swing > 0 else 1  # The sign goes on the side of who arrives.
+        sign(f, words, (a + b) / 2, s * 0.2, h + 0.75, 5, 0.9, 0 if s < 0 else 180, "steel_navy", border=False)
 
 
 def doorway(k, w, h, thick, leaf="DoorGrey", swing=0, trim="steel", both=False):

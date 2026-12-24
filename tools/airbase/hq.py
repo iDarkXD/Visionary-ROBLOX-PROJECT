@@ -142,7 +142,7 @@ def windows():
 
 
 # Bays closed with steel, for the rooms whose lockers or racks stand against that wall: level, line, from y to y.
-CLOSED = [(1, -A, -B, 0), (1, A, -B, 0), (2, -A, -B, 0), (2, A, -B, 0)]
+CLOSED = [(4, -A, -50, -22), (1, -A, -B, 0), (1, A, -B, 0), (2, -A, -B, 0), (2, A, -B, 0)]
 WINDOWS = [(n, axis, line, c, glass and not (axis == "y" and any(n == q[0] and line == q[1] and q[2] < c < q[3] for q in CLOSED))) for n, axis, line, c, glass in windows()]
 
 
