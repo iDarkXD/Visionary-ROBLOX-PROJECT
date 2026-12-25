@@ -1,6 +1,6 @@
 """Walks through the buildings as a player would, over the real colliders: which places can be reached from the main door.
 
-walk.py [picture.png] -- a person is 5.4 high, needs 2.4 of width and climbs steps of up to 1.6.
+walk.py [canal] -- the main building, or the bridge and the ways out of the canal. A person is 5.4 high, needs 2.4 of width and climbs steps of up to 1.6.
 """
 
 import os
@@ -17,6 +17,15 @@ import kit
 import plan
 
 BOX, CELL = (60, 5, 596, 218), 0.6
+ROOMS = (  # Floor, name, and a place of each room, from the middle of the main building.
+    (1, "lobby", 10, -45), (1, "behind the gates", 10, -15), (1, "lockers, hall", -80, -4), (1, "lockers A", -108, -40), (1, "lockers B", -45, -40), (1, "security control", 100, -20), (1, "guards of the control", 58, -44), (1, "interview", 110, -62),
+    (1, "decontamination", -70, 30), (1, "dirty clothes", -100, 60), (1, "showers", -36, 46), (1, "clean side", -12, 45), (1, "dosimetry", 30, 36), (1, "counting room", 20, 60), (1, "loading bay", 75, 35),
+    (2, "cameras", -90, -55), (2, "servers of the cameras", -110, -6), (2, "guards", 0, -30), (2, "bunks", -24, -55), (2, "briefing", 20, -30), (2, "infirmary", 80, -40), (2, "isolation", 104, -60),
+    (2, "armory, counter", -30, 29), (2, "armory, behind the bars", -50, 46), (2, "cells", 40, 40), (2, "cell 1", 7, 60), (2, "cell 3", 37, 60), (2, "archive", 112, 60),
+    (3, "turbine hall", 0, -25), (3, "turbine control", -25, -8), (3, "south of the turbines", 0, -65), (3, "pumps", -40, 35), (3, "west of the pumps", -106, 60), (3, "generators", 60, 42),
+    (4, "laboratory", 0, -20), (4, "clean room", 90, -20), (4, "samples", 100, -45), (4, "uranium, control", -82, -8), (4, "fuel store", -82, -30), (4, "waste, entrance", -30, 27), (4, "waste", -50, 45), (4, "hot cells", 60, 35), (4, "hot cell 1", 35, 68), (4, "hot cell 3", 105, 68),
+    (5, "crisis room", 45, -20), (5, "secretary", 85, -15), (5, "director", 80, -50), (5, "servers, consoles", 50, 25), (5, "servers", 50, 60),
+)
 TALL, STEP, HALF = 5.4, 1.6, 2
 
 
@@ -97,6 +106,7 @@ def main():
         ("control of reactor 1", mx - 75, my - 36.5, five), ("behind the green panel", mx - 26, my - 36, five), ("ruined control", mx - 66, my + 47, five), ("behind the ruined panel", mx - 20, my + 30, five),
         ("bridge", (rx + 82 + mx - 120) / 2, my + 10, 52), ("ring over the core", rx + 49, ry - 5, 52), ("ring, other side", rx - 49, ry, 52), ("hall", rx + 40, ry - 30, 18), ("over the core", rx + 6, ry + 4, 18.4),
         ("supervision of the hall", rx - 35, ry - 75, 18), ("pumps", rx + 40, ry + 8, 0.5), ("dosimetry", rx - 40, ry - 55, 0.5), ("equipment bay", rx + 40, ry - 60, 0.5),
+        *((f"floor {n}, {name}", mx + x, my + y, 1 + 17 * (n - 1)) for n, name, x, y in ROOMS),
     ):
         i, j = cell(x, y)
         ok = any(abs(q - z) < 2 for a in range(-4, 5) for b in range(-4, 5) for q in where.get((i + a, j + b), ()))

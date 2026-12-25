@@ -119,7 +119,7 @@ def papers(f, rng, x0, y0, x1, y1, n):
     """Those that ran left papers behind."""
     g = f.ghost()
     for _ in range(n):
-        g.to(rng.uniform(x0, x1), rng.uniform(y0, y1), UP + 0.01, rng.uniform(0, 360)).box("plastic_white", -0.4, -0.55, 0, 0.4, 0.55, 0.012)
+        g.to(rng.uniform(min(x0, x1), max(x0, x1)), rng.uniform(y0, y1), UP + 0.01, rng.uniform(0, 360)).box("plastic_white", -0.4, -0.55, 0, 0.4, 0.55, 0.012)
 
 
 def seats(f, spots, name="Armchair"):
@@ -446,30 +446,39 @@ def one(f):
     for x in (-12.5, 27.5):
         f.box("clad", x - 0.7, Y0 - 0.7, 0, x + 0.7, Y0 + 0.7, 12.5)
     papers(f, rng, -24, -50, 38, -6, 26)
-    # ---- Locker rooms: two, with a hall that gives to both.
+    # ---- Locker rooms: two, that open to a hall with the clean clothes.
     room(f, "tile", -A, -B, -75.4, -10.4, lamps=(2, 3))
     room(f, "tile", -74.6, -B, -30.4, -10.4, lamps=(2, 3))
-    room(f, "terrazzo", -86, -9.6, -64, S, lamps=(1, 1))
-    split(f, "tile", (-A, -10), (-30, -10))
+    room(f, "terrazzo", -A, -9.6, -30.4, S, lamps=(4, 1))
+    split(f, "tile", (-A, -10), (-30, -10), [(22, 28, 0, 9.4), (62, 68, 0, 9.4)])
     split(f, "tile", (-75, -B), (-75, -10))
-    for x, s in ((-86, -1), (-64, 1)):
-        split(f, wall, (x, -10), (x, S))
-    # The doors to the locker rooms are in the wall of the hall.
     entry(f, -75, -1, "LOCKER ROOMS", "DoorWhite")
-    for m, s, words in ((-97.5, 1, "A"), (-52.5, -1, "B")):
-        for i in range(3):  # Lockers back to back along the middle, benches at both sides.
-            yy = -24 - i * 17
-            f.put("LockerBank", m, yy + 0.0, UP, 0)
-            f.put("LockerBank", m, yy + 0.02, UP, 180)
-            f.put("ChangingBench", m, yy - 7.6, UP)
-        for i in range(4):
-            x = m - s * 19.6
-            f.put("Shower", x, -66 + i * 5.05, UP, 90 * s)
-        f.put("Sinks", m, -10.4, UP, 0)
-        f.put("ClothesRail", m + s * 17, -60, UP, 90)
-        for i in range(2):
-            loot(f, "Locker", m + s * 21 , -44 + i * 2.6, -90 * s)
-        f.put("Bin", m + s * 19.6, -32, UP)
+    inner(f, -95, -10, 0, "LOCKERS A", "DoorWhite")
+    inner(f, -55, -10, 0, "LOCKERS B", "DoorWhite")
+    for x in (-107, -44):
+        f.put("SupplyRack", x, S, UP, 0)
+    f.put("ClothesRail", -92, S - 1.2, UP, 0)
+    f.put("ClothesRail", -58, S - 1.2, UP, 0)
+    f.put("SupplyRack", -A, -4, UP, 90)
+    f.put("Bench", -75, -9.6 + 1.6, UP, 180)
+    f.put("Bin", -32, -8, UP)
+    for s, words in ((-1, "A"), (1, "B")):  # Rows of lockers that come out of the wall between both, with a bench in each lane.
+        wall_x = -75 + s * 0.4
+        for i in range(3):
+            y = -27 - i * 15.4
+            for j in range(2):
+                x = wall_x + s * (6 + j * 12)
+                f.put("LockerBank", x, y, UP, 0)
+                f.put("LockerBank", x, y + 0.02, UP, 180)
+            f.put("ChangingBench", wall_x + s * 11, y - 7.2, UP)
+        out = -A if s < 0 else -30.4  # The showers, at the other side.
+        for i in range(5):
+            f.put("Shower", out, -66 + i * 5.05, UP, 90 if s < 0 else -90)
+        f.put("Sinks", -106 if s < 0 else -44, -10.4, UP, 0)
+        f.put("Bin", out - s * 2, -36, UP)
+        loot(f, "Locker", out - s * 1.6, -31, 90 if s < 0 else -90)
+        loot(f, "Locker", out - s * 1.6, -28.4, 90 if s < 0 else -90)
+        papers(f, rng, wall_x + s * 26, -60, wall_x + s * 36, -14, 5)
     # ---- Security control: badges and dosimeters; the room of the guards is behind glass.
     room(f, "epoxy_dark", 45.4, -B, A, S, lamps=(3, 3))
     entry(f, 82.5, -1, "SECURITY CONTROL")
@@ -493,6 +502,8 @@ def one(f):
     loot(f, "WallMedkit", 70, S - 0.75, 0, 4.4)
     f.put("Whiteboard", 55, S, 4, 0)
     f.put("Extinguisher", 91, S, 3.4, 0)
+    for y in (-14, -23, -32):
+        f.put("Bench", 118.3, y, UP, -90)
     papers(f, rng, 50, -70, 115, -6, 22)
     # ---- Decontamination: undress, wash, dress. One cannot go through but by the showers.
     room(f, "tile", -A, N, -0.4, B, lamps=(5, 2), hole=True)
@@ -513,13 +524,17 @@ def one(f):
             x = -47 + i * 4.4
             g.rod("alloy", (x, yy, 11), (x, yy, 10.5), 0.32, 0.5, 10)
     lane(f, -87, 46, -50.9, 46)
+    parts.glazed(f, (-88, WEST[3]), (-88, B), [(14, "DIRTY CLOTHES")])
+    for y in (54, 66):
+        f.put("SupplyRack", -A, y, UP, 90)
+    for i in range(3):
+        f.put("WasteDrum", -91 - i * 2.7, WEST[3] + 1.6, UP)
     for i in range(4):
         f.put("WasteDrum", -84 + i * 2.7, B - 1.5, UP)
     f.put("ChangingBench", -70, 58, UP)
     f.put("ChangingBench", -70, 66, UP)
     f.put("ClothesRail", -57, 66, UP, 90)
     f.put("Sinks", -78, N, UP, 180)
-    f.put("ClothesRail", -117.6, 60, UP, 90)
     f.put("LockerBank", -A, 34, UP, 90)
     f.put("ChangingBench", -111, 34, UP, 90)
     f.put("ClothesRail", -6, 70, UP, 0)
@@ -538,10 +553,10 @@ def one(f):
     for i in range(3):
         f.put("Workstation", 28 + i * 10, B - 2.2, UP, 0)
         f.put("Armchair", 28 + i * 10, B - 6.4, UP, 180)
-    f.put("OperatingTable", 46, 56, UP, 90)
-    g.box("steel_white", 44, 53.6, 6.2, 48, 58.4, 7.6, 0.2)
-    g.box("steel_white", 45.4, 58.4, 0.06, 46.6, 59.4, 7.6, 0.1)
-    f.collide(45.4, 58.4, 0, 46.6, 59.4, 7.6)
+    c = f.to(55.4, 58, 0, 0)  # The counter of the whole body, by the wall.
+    c.put("OperatingTable", 0, 0, UP, 90)
+    c.ghost().box("steel_white", -2, -2.4, 6.2, 2, 2.4, 7.6, 0.2)
+    c.box("steel_white", 2.2, -0.8, 0.06, 4.1, 0.8, 7.6, 0.1)
     f.put("MedShelf", 0.4, 60, UP, 90)
     f.put("MedShelf", 0.4, 68.4, UP, 90)
     f.put("SupplyRack", 0.4, 27, UP, 90)
@@ -698,7 +713,7 @@ def two(f):
         fence(f.to(x0, 53), x1 - x0, [(1.6, i in (1, 3))])
         f.put("Cot", x1 - 2.1, B, UP, 0)
         f.put("CellToilet", x0 + 2, B, UP, 0)
-        parts.sign(g, f"{i + 1}", (x0 + x1) / 2 + 2, 52.75, 11.6, 2.2, 1.8, 0, "steel_yellow", "paint_black")
+        parts.sign(g, f"{i + 1}", (x0 + x1) / 2 + 2, 52.84, 11.6, 2.2, 1.8, 0, "steel_yellow", "paint_black")
         f.light((x0 + x1) / 2, 64, 13.4, (1, 0.93, 0.8), 0.5, 18)
         g.box("glow", (x0 + x1) / 2 - 1.4, 63.6, CLEAR - 0.14, (x0 + x1) / 2 + 1.4, 64.4, CLEAR)
     f.put("OfficeDesk", 12, 33, UP, 90)
@@ -767,7 +782,7 @@ def three(f):
     for x in (94, 104.6, 115):
         f.put("SupplyRack", x - 0.2, S, UP, 0) if x < 115 else None
     loot(f, "ToolCart", 113, -4, 0)
-    loot(f, "ToolCart", 46, -12, 20)
+    loot(f, "ToolCart", -64, -0.2, 0)
     for x in (-108, -80, -71, 14, 23):
         f.put("SupplyRack", x, S, UP, 0) if x in (-80, -69) else None
     for i in range(3):
@@ -850,11 +865,12 @@ def four(f):
     f.put("Bookcase", -44.2, -57, UP, 90)
     loot(f, "FilingCabinet", -42.8, -24, 90)
     for i in range(3):
-        f.put("Glovebox", 72 + i * 16, -9, UP, 0)
-        f.put("Chair", 72 + i * 16, -13, UP, 180)
+        f.put("Glovebox", 72 + i * 16, -0.4, UP, 0)
+        f.put("Chair", 72 + i * 16, -4.4, UP, 180)
     f.put("ServerRack", 117.8, S, UP, 0)
     for i in range(3):
         f.put("DrumRack", A - 0.1, -44 - i * 0.0, UP, -90) if i == 0 else None
+    f.put("Shower", 119.9, -20, UP, -90)
     f.put("LabBench", 84, -52, UP, 0)
     f.put("Chair", 80, -56.2, UP, 180)
     f.put("MedShelf", 66.6, -30.4, UP, 0)
@@ -895,7 +911,9 @@ def four(f):
     g.rod("steel_dark", (-84, -45.5, 6), (-84, -45.5, 11.6), 0.1, sides=6)
     g.box("steel_yellow", -84.5, -45.8, 5.2, -83.5, -45.2, 6.2)
     parts.hatch(g, "paint_yellow", -103, -52, -63, -39, UP + 0.02, 6, 1.0, 0.6)
-    shapes.plaque(f, -82.5, -18.3, 12.9, 0, 1.5)
+    shapes.plaque(f, -82.5, -18.1, 12.9, 0, 1.4)
+    for x in (-83.4, -81.6):  # It hangs from the ceiling.
+        g.rod("steel_dark", (x, -18.05, 12.9), (x, -18.05, CLEAR), 0.09, sides=6)
     # ---- Waste: drums, casks, and one that leaks.
     split(f, "blast", (15, N), (15, B), thick=1.6)
     room(f, "smooth", -A, N, 14.2, B, "ceiling_dark", lamps=(5, 2), hole=True)
@@ -907,8 +925,8 @@ def four(f):
     f.put("DrumRack", -A, 34, UP, 90)
     for i in range(3):
         for j in range(2):
-            f.put("WasteDrum", -36 + i * 2.6, 50 + j * 2.6, UP, i * 90)
-            f.put("WasteDrum", -16 + i * 2.6, 50 + j * 2.6, UP, i * 40)
+            f.put("WasteDrum", -36 + i * 2.6, 50 + j * 2.6, UP, 0)
+            f.put("WasteDrum", -16 + i * 2.6, 50 + j * 2.6, UP, 0)
     for x in (-33.4, -13.4):
         parts.hatch(g, "paint_yellow", x - 5.4, 46.6, x + 5.4, 56, UP + 0.02, 4, 0.9, 0.5)
     for y in (42, 50, 58):
@@ -925,7 +943,7 @@ def four(f):
     f.put("Sinks", -72, N, UP, 180)
     loot(f, "WallMedkit", 4, N + 0.75, 180, 4.4)
     # ---- Hot cells: three behind a meter of concrete and glass of lead; one works from this side with the arms.
-    room(f, "epoxy_white", 15.8, N, A, B, lamps=(4, 2))
+    room(f, "epoxy_white", 15.8, N, A, B, lamps=(6, 2))
     entry(f, 67.5, 1, "HOT CELLS", "DoorWhite")
     y = 52
     holes = [(12 + i * 34 + 4, 12 + i * 34 + 14, 4, 9) for i in range(3)] + [(1.6, 7.6, 0, 9.4)]
@@ -1005,7 +1023,11 @@ def five(f):
         f.put("Bookcase", 60.4, -44 - i * 6.6, UP, 90)
     f.put("FlagStand", 117, -72, UP, 180)
     f.put("Plant", 117.4, -29, UP)
-    loot(f, "WeaponCabinet", 118, -46, -90)
+    loot(f, "WeaponCabinet", 62, -33, 90)
+    f.put("MeetingTable", 80, -66, UP, 0)
+    seats(f, [(75, -61, 0), (81, -61, 0), (87, -61, 0), (75, -71, 180), (81, -71, 180), (87, -71, 180)])
+    f.put("Sofa", 117.6, -40, UP, -90)
+    f.put("Sofa", 117.6, -53, UP, -90)
     papers(f, rng, 66, -70, 114, -30, 24)
     # ---- Servers: the memory of the plant, in rows behind glass.
     room(f, "tech_floor", -9.5, N, A, B, "ceiling_dark", lamps=(5, 2))
