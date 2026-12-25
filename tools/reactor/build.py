@@ -26,4 +26,5 @@ def build(k):
     camp.build(k)
     houses.build(k)
     outdoors.build(k)
+    houses.age(k)
     aftermath.build(k)

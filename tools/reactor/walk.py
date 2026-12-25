@@ -1,6 +1,6 @@
 """Walks through the buildings as a player would, over the real colliders: which places can be reached from the main door.
 
-walk.py [canal | yards] -- the main building, the bridge and the ways out of the canal, or the camps in the open. A person is 5.4 high, needs 2.4 of width and climbs steps of up to 1.6.
+walk.py [canal | yards | zones] -- the main building, the bridge and the ways out of the canal, the camps in the open, or the other buildings and yards. A person is 5.4 high, needs 2.4 of width and climbs steps of up to 1.6.
 """
 
 import os
@@ -187,12 +187,32 @@ YARDS = {  # A box, where one starts, and the places to reach.
 }
 
 
-def yards():
+UP2 = 17.36
+ZONES = {  # The same, with the height of the place where it is not the ground.
+    "control": ((-80, -175, 60, -65), (-70, -140), {"undress": (-46, -140), "showers": (-19, -140), "dress": (4, -140), "measure": (32, -140), "out at the east": (50, -140), "wash, west": (-50, -100), "wash, east": (34, -100)}),
+    "medical": ((580, -170, 735, -50), (588, -110), {
+        "corridor": (640, -110), "wait": (610, -128), "ward": (662, -130), "pharmacy": (700, -140), "surgery 1": (618, -94), "surgery 2": (640, -96), "wash": (668, -92), "x-ray": (690, -90), "east door": (728, -110),
+        "upper corridor": (640, -110, UP2), "isolation": (640, -128, UP2), "doctors": (671, -128, UP2), "director": (714, -128, UP2), "laboratory": (620, -94, UP2), "staff": (655, -96, UP2), "beds": (700, -84, UP2)}),
+    "fire": ((605, 20, 750, 160), (612, 61), {"engines": (660, 61), "gear": (716, 36), "alarms": (722, 60), "canteen": (716, 86), "helipad": (690, 140, 2.4)}),
+    "fuel": ((80, -155, 260, -25), (90, -114), {"hall": (122, -125), "casks": (126, -78), "deck, north": (190, -50, 5.3), "deck, south": (200, -108, 5.3), "control": (222, -128), "east door": (238, -126)}),
+    "workshop": ((365, 215, 640, 355), (372, 275), {"machines": (420, 262), "rotor": (440, 273), "office": (391, 325), "stores": (560, 290), "racks": (612, 296), "south gate": (430, 234)}),
+    "substation": ((430, 375, 730, 620), (580, 382), {"transformers": (482, 456), "north": (580, 570), "relays": (478, 580), "pickup": (540, 402)}),
+    "tanks": ((435, 612, 690, 705), (684, 632), {"valves": (513, 633), "between": (513, 672), "top of the first": (474, 668, 36)}),
+    "waste": ((-775, -185, -585, -15), (-590, -90), {"vault 1": (-724, -62), "vault 2": (-680, -62), "vault 3": (-630, -64), "between the trenches": (-706, -113), "middle": (-680, -94)}),
+    "graveyard": ((-770, 505, -510, 670), (-640, 512), {"between the first rows": (-640, 568), "between the last rows": (-640, 612), "west": (-752, 612), "helicopter": (-590, 600)}),
+    "parking": ((400, -385, 720, -220), (560, -228), {"middle": (560, -305), "west": (430, -305), "east": (690, -305), "south": (560, -360)}),
+}
+
+
+def yards(YARDS=YARDS):
     """The places in the open: whether each of their corners can be walked to."""
     store = kit.Store()
     base.library(store)
     build.build(kit.Kit(store, "Planta"))
+    only = [t for t in YARDS if t in sys.argv]
     for title, (box, start, places) in YARDS.items():
+        if only and title not in only:
+            continue
         cols, nx, ny = columns(store, box)
         level = floors(cols)
         cell = lambda x, y: (int((x - box[0]) / CELL), int((y - box[1]) / CELL))
@@ -208,13 +228,19 @@ def yards():
                         if q - z <= STEP and z - q <= 4 and (u, v, q) not in seen and all(near(u + c, v + d, q) for c, d in ((HALF, 0), (-HALF, 0), (0, HALF), (0, -HALF))):
                             seen.add((u, v, q))
                             todo.append((u, v, q))
-        got = {(i, j) for i, j, z in seen if z < 3}
         print(title, "cells", len(seen))
-        for name, (x, y) in places.items():
+        for name, (x, y, *up) in places.items():
             i, j = cell(x, y)
+            got = {(a, b) for a, b, z in seen if (abs(z - up[0]) < 3 if up else z < 3)}
             if not any((i + a, j + b) in got for a in range(-4, 5) for b in range(-4, 5)):
                 print("    NOT REACHED", name, [round(float(q), 1) for q in level[i * ny + j]])
+        if "map" in sys.argv:  # Seen from above: . not reached, and the height of what is.
+            top = {}
+            for i, j, z in seen:
+                top[i, j] = max(z, top.get((i, j), -9))
+            for j in range(ny - 1, 0, -4):
+                print("".join(f"{min(9, int(top[i, j] / 4))}" if (i, j) in top else "." for i in range(0, nx, 2)))
 
 
 if __name__ == "__main__":
-    trail() if "canal" in sys.argv else yards() if "yards" in sys.argv else main()
+    trail() if "canal" in sys.argv else yards() if "yards" in sys.argv else yards(ZONES) if "zones" in sys.argv else main()

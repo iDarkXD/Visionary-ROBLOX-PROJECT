@@ -12,6 +12,7 @@ import floors
 import kit
 import lib
 import mainbuilding
+import neglect
 import parts
 import plan
 import response
@@ -20,6 +21,8 @@ import vehicles
 from land import SLAB
 
 UP = floors.UP
+ROOMS = []  # Every floor that was laid: its frame, its box, the height of its ceiling, and whether that hangs. For age().
+OLD = {"Control radiactivo": 1, "Combustible gastado": 1, "Talleres": 0, "Bomberos": 0, "Zona médica": 0, "Subestación": 0, "Residuos": 1}
 
 
 # ------------------------------------------------------------------------------- Tools
@@ -47,7 +50,7 @@ def house(k, cx, cy, w, d, h, sides, lining="two_tone", band="clad", words=None,
         for i in range(n + 1):
             x = long * i / n
             if not any(p - 1.2 < x < q + 1.2 for p, q, *_ in holes):
-                g.box("smooth", x - 0.9, -1.7, -0.3, x + 0.9, -0.7, h)
+                g.box("coping", x - 0.9, -1.7, -0.3, x + 0.9, -0.7, h)
         for i in range(int(long / 6)):
             x, z = rng.uniform(2, long - 2), rng.uniform(1, h - 6)
             if not any(p - 3 < x < q + 3 and y - 3 < z < t + 3 for p, q, y, t in holes):
@@ -77,7 +80,10 @@ def house(k, cx, cy, w, d, h, sides, lining="two_tone", band="clad", words=None,
     if words:
         for key, at, yaw, out in (("s", 0, 0, hd), ("n", 0, 180, hd), ("e", 0, 90, hw), ("w", 0, -90, hw)):
             if key in words:
-                parts.sign(f.to(0, 0, 0, yaw), words[key], 0, -out - 1.05, h - 2.2, min(6 + len(words[key]) * 1.6, 2 * (hw if key in "sn" else hd) - 6), 3, 0, "steel_navy")
+                wide = min(6 + len(words[key]) * 1.6, 2 * (hw if key in "sn" else hd) - 6)
+                q = f.to(0, 0, 0, yaw)  # Before the pillars of the wall, on a box that comes out as much as them.
+                q.ghost().box("steel_dark", -wide / 2 + 0.2, -out - 1.74, h - 3.6, wide / 2 - 0.2, -out - 1.0, h - 0.8)
+                parts.sign(q, words[key], 0, -out - 1.74, h - 2.2, wide, 3, 0, "steel_navy")
     return f
 
 
@@ -95,6 +101,7 @@ def shutter(e, w, h, up):
 def floor(f, mat, x0, y0, x1, y1, ceiling=None, z=14.4, lamps=(2, 2), dead=0.35, seed=1, kind="PanelLamp"):
     """The floor of a room, its hanging ceiling and its lamps, some of them out."""
     g = f.ghost()
+    ROOMS.append((f, x0, y0, x1, y1, z, bool(ceiling)))
     g.box(mat, x0, y0, 0, x1, y1, UP)
     if ceiling:
         f.box(ceiling, x0, y0, z, x1, y1, z + 0.4)
@@ -235,7 +242,7 @@ def medical(k):
         c.box("smooth", -14, y - 0.7, 0, -12.6, y + 0.7, 12.6)
     parts.sign(c.to(-15.05, 0, 0, -90), "AMBULANCES", 0, 0, 13.2, 14, 1.1, 0, "steel_red")
     E, W, S, N = 64.2, -64.2, -44.2, 44.2
-    parts.plate(f, "smooth", W, S, E, N, 16, 17, [(38.3, -7.5, 64, 7.5)])
+    parts.plate(f, "smooth", W, S, E, N, 16, 17, [(44.2, -7.5, 64, 7.5)])
     for n in (0, 1):
         z = f.to(0, 0, 17 * n)
         mainbuilding.stairs(z.to(E, 0, 0, 180), n + 1, n == 0, n == 0)
@@ -249,8 +256,11 @@ def medical(k):
             if (n, s) == (0, -1):
                 holes = [(0, 33.6, 0, 11), (57, 63, 0, 9.4), (93, 103, 0, 9.6)]
             z.wall("two_tone", (W, y), (E, y), 0, 14.6, 0.8, holes)
-            for x in cuts:
-                z.wall("two_tone", (x, y + s * 0.4), (x, S if s < 0 else N), 0, 14.6, 0.8)
+            for x in cuts:  # Who directs has a room behind that of who writes for them.
+                inside = (n, s, x) == (1, -1, 43)
+                z.wall("two_tone", (x, y + s * 0.4), (x, S if s < 0 else N), 0, 14.6, 0.8, [(9, 15, 0, 9.4)] if inside else ())
+                if inside:
+                    floors.inner(z, x, y - 12.4, 90, None, "DoorWhite")
             for i, (a, b) in enumerate(zip(ends, ends[1:])):
                 q = sorted((y + s * 0.4, S if s < 0 else N))
                 floor(z, ("epoxy_white", "tile", "tile_mint", "epoxy")[(i + n) % 4], a + 0.4, q[0], b - 0.4, q[1], "ceiling", 14.4, (max(1, round((b - a) / 18)), 2), 0.4, 60 + 10 * n + i + 4 * s)
@@ -260,7 +270,7 @@ def medical(k):
                 words = {(0, 1): ("SURGERY 1", "SURGERY 2", "WASH", "X-RAY"), (1, -1): ("ISOLATION", "DOCTORS", "DIRECTOR"), (1, 1): ("TEST LABORATORY", "STAFF", "ON CALL")}[n, s][i]
                 floors.inner(z, W + x, y, 0 if s > 0 else 180, words, "DoorWhite")
     # First floor. The wait, open to the corridor,
-    f.put("Reception", -48, -33, UP, 0)
+    f.put("Reception", -48, -33, UP, 180)
     f.put("Chair", -48, -38, UP, 170)
     row(f, "FilingCabinet", ((-55, -42.6), (-52.4, -42.6)), 180)
     row(f, "Bench", ((-58, -10), (-49, -10)), 0)
@@ -435,6 +445,8 @@ def fire(k):
     lib.load(k.store, "Helicopter_0")
     p.put("Helicopter_0", 0, -4, 2.44, 24)
     p.mark("Vehicle", 0, -4, 2.44, 24, model="Helicopter_0", state="ok")
+    for i in range(2):
+        p.box("smooth", r + 2 * i, -13, -1, r + 2 + 2 * i, -6, 1.6 - 0.8 * i)
     p.put("FuelPump", 29, 14, SLAB, -90)
     p.mark("Fuel", 29, 14, SLAB, -90)
     row(p, "Barrel", ((29, 7.4), (29, 4.8), (31.6, 6)), 0)
@@ -453,7 +465,7 @@ def fuel(k):
     k = k.of("Combustible gastado")
     _, _, cx, cy, w, d, _, _ = plan.BUILDINGS["fuel"]
     f = house(k, cx, cy, w, d, 32, {
-        "w": [(-24, 20, 0, 19, "half")], "e": [(-36, 10, 0, 9.6, "door")], "s": windows(9, w, 21, 9, 5), "n": windows(9, w, 21, 9, 5)},
+        "w": [(-24, 20, 0, 19, "half")], "e": [(-36, 10, 0, 9.6, "door")], "s": windows(9, w, 15, 9, 5), "n": windows(9, w, 15, 9, 5)},
         "blast", "clad", {"s": "SPENT FUEL STORAGE", "w": "SPENT FUEL", "e": "SPENT FUEL STORAGE"}, ((0.2, 0.7), (0.5, 0.7), (0.8, 0.7)))
     g = f.ghost()
     floor(f, "epoxy", -69.2, -49.2, 69.2, 49.2, None, 31.8, (5, 3), 0.35, 81)
@@ -472,10 +484,10 @@ def fuel(k):
             p.box("steel_slate", x - 2.6, y - 2.9, 0.1, x + 2.6, y + 2.9, 3.4)
             for u in (-1.2, 1.2):
                 for v in (-1.4, 1.4):
-                    p.box("glow_blue" if (i * 3 + j + u + v) % 3 < 1.6 else "glow_pool", x + u - 0.9, y + v - 1.0, 3.4, x + u + 0.9, y + v + 1.0, 3.5)
+                    p.box("glow_blue" if (i * 3 + j + u + v) % 3 < 0.7 else "glow_pool", x + u - 0.9, y + v - 1.0, 3.4, x + u + 0.9, y + v + 1.0, 3.5)
     p.box("pool_water", x0 + 0.8, y0 + 0.8, 6.2, x1 - 0.8, y1 - 0.8, 6.25)
     for x in (-10, 16, 42):
-        f.light(x, 11, 9, (0.35, 0.65, 1), 1.6, 40)
+        f.light(x, 11, 17, (0.35, 0.65, 1), 1.6, 44)
     f.collide(x0, y0, 0, x1, y1, 5.2)
     f.mark("Pool", (x0 + x1) / 2, (y0 + y1) / 2, 6, 0, radiation="high")
     # The way around: of grate, with its stairs.
@@ -605,6 +617,15 @@ def workshop(k):
     for x in (-54, -35):
         g.rod("steel_dark", (-44.5, 0, 12.6), (x, 0, 7.4), 0.08, sides=5)
     f.mark("Crane", -44.5, 0, 14, 0, moves="x,y")
+    for x, y, w_, d_ in ((-71, 0, 22, 26), (-71, -34, 22, 16), (-37, -34, 22, 14), (-71, 33, 22, 14), (-37, 33, 22, 14)):  # The bays, marked on the floor between the columns.
+        for a, b, c, e in ((-w_ / 2, -d_ / 2, w_ / 2, -d_ / 2), (-w_ / 2, d_ / 2, w_ / 2, d_ / 2), (-w_ / 2, -d_ / 2, -w_ / 2, d_ / 2), (w_ / 2, -d_ / 2, w_ / 2, d_ / 2)):
+            parts.line(f, "paint_yellow", (x + a, y + b), (x + c, y + e), 0.4, UP + 0.02)
+    for x, y, what in ((-71, -34, "EngineStand"), (-65, -34, "EngineStand"), (-37, -34, "FeedPump"), (-71, 33, "FeedPump"), (-37, 33, "Autoclave")):  # What was waiting for its turn.
+        f.put(what, x, y, UP, 0)
+    row(f, "Pallet", ((-79, -34), (-30, 33), (-72, 6)), 0)
+    f.put("CratePile", -72, -4, UP, 10)
+    f.put("WireCoil", -48.5, 33, UP, 0)
+    f.put("ToolCart", -44, -30, UP, 60)
     f.put("Rotor", -44, 0, UP, 0)
     row(f, "ToolCart", ((-30, 8), (-60, -8)), 30, (0,))
     row(f, "Lathe", [(-106 + i * 13, -50.8) for i in range(2)] + [(-46 + i * 11, -50.8) for i in range(2)], 180)
@@ -661,3 +682,70 @@ def build(k):
     fire(k)
     fuel(k)
     workshop(k)
+
+
+# ------------------------------------------------------------------------------- What years did to them
+
+
+def age(k):
+    """The same as neglect.py did to the main building: colours that went, damp in the walls, dust at their foot, and holes in the ceilings."""
+    s = k.store
+    for zone, one in OLD.items():
+        for name in neglect.WORN:
+            if name in s.solids[zone]:
+                s.solids[zone][f"{name}_worn{one}"] += s.solids[zone].pop(name)
+    rng = np.random.default_rng(515)
+    fill, last = None, None
+    for r, (f, x0, y0, x1, y1, top, hangs) in enumerate(ROOMS):
+        o = f.m[:3, 3]
+        if fill is None or np.abs(last - o)[:2].max() > 1:
+            fill, last = neglect.Space(s, (o - (130, 70, 3), o + (130, 70, 42))), o.copy()
+        bad = 1.3 if OLD[f.zone] else 0.9
+        part = fill.part(o[2] + 0.1, o[2] + top)
+        g = f.ghost()
+        for i in range(int((x1 - x0) * (y1 - y0) / 520 * bad) + 1):  # On the floor.
+            q = rng.uniform(1.4, max(1.5, min(9, (x1 - x0) / 3.2, (y1 - y0) / 3.2)))
+            shapes.soot(g, rng.uniform(x0 + q * 1.35, x1 - q * 1.35), rng.uniform(y0 + q * 1.35, y1 - q * 1.35), q, UP + 0.028 + 0.0006 * i, "grime", 9000 + r * 60 + i)
+        for n, (ax, ay, bx, by) in enumerate(((x1, y0, x0, y0), (x1, y1, x1, y0), (x0, y1, x1, y1), (x0, y0, x0, y1))):
+            long, yaw = math.hypot(bx - ax, by - ay), math.degrees(math.atan2(by - ay, bx - ax))
+            w = f.to(ax, ay, 0, yaw)  # The wall is at +y.
+            m = max(3, round(long / 3.5))
+            edge = [rng.uniform(1.0, 3.2) for _ in range(m + 1)]
+            pts = [(long * i / m, -0.02, UP + 0.021) for i in range(m + 1)] + [(long * i / m, -edge[i], UP + 0.021) for i in range(m + 1)]
+            w.ghost().mesh("grime", pts, [(m + 1 + i, m + 2 + i, i + 1, i) for i in range(m)])
+            for i in range(int(long / 5 * bad) + 1):
+                u = rng.uniform(2, long - 2)
+                run = rng.random() < 0.45
+                a, b = (rng.uniform(0.2, 0.8), rng.uniform(2, 8)) if run else (rng.uniform(0.7, 3.4), rng.uniform(0.7, 3))
+                z1 = top - 0.05 if run else rng.uniform(b * 2, top - 0.6)
+                z0 = z1 - b if run else max(0.1, z1 - 2 * b)
+                at = lambda e, v, z: (w.m @ np.array([u + e, v, z, 1]))[:3]
+                face = next((v for v in np.arange(-0.3, 1.0, 0.02) if part.solid(at(0, v, (z0 + z1) / 2))), None)
+                if face is None or not all(part.solid(at(e, face + 0.06, z)) and not part.solid(at(e, face - 0.06, z)) for e in (-a * 1.3, 0, a * 1.3) for z in (z0 + 0.05, z1 - 0.05)):
+                    continue
+                p, q = at(-a * 1.3, face - 0.5, z0 + 0.15), at(a * 1.3, face - 0.05, z1 - 0.15)
+                if not part.free(np.minimum(p, q), np.maximum(p, q)):
+                    continue
+                e = w.to(u, face, 0)
+                if run:
+                    e.ghost().mesh("grime", [(-a, -0.03, z1), (-a * 0.3, -0.03, z0), (a * 0.35, -0.03, z0 + 0.4), (a, -0.03, z1)], [(0, 1, 2, 3)])
+                else:
+                    shapes.stain(e, ("grime", "rust_run", "grime")[i % 3], 0, (z0 + z1) / 2, a * 1.6, (z1 - z0) * 0.8, 40000 + r * 90 + n * 20 + i, -0.028 - 0.0002 * i)
+        if not hangs:
+            continue
+        for i in range(int((x1 - x0) * (y1 - y0) / 420 * bad) + 1):  # Plates that fell.
+            v = rng.choice((1.5, 3.0))
+            x, y = rng.uniform(x0 + v + 0.6, x1 - v - 0.6), rng.uniform(y0 + v + 0.6, y1 - v - 0.6)
+            a, b = (f.m @ (x - v, y - v, top - 0.6, 1))[:3], (f.m @ (x + v, y + v, top - 0.02, 1))[:3]
+            if not part.free(np.minimum(a, b) - (0.3, 0.3, 0), np.maximum(a, b) + (0.3, 0.3, 0)):
+                continue
+            g.box("pit_dark", x - v, y - v, top - 0.03, x + v, y + v, top + 0.01)
+            for t in np.arange(-v, v + 0.1, 1.5):
+                g.box("steel_dark", x + t - 0.06, y - v, top - 0.09, x + t + 0.06, y + v, top - 0.02)
+            for t in (-v, v):
+                g.box("steel_dark", x - v, y + t - 0.06, top - 0.09, x + v, y + t + 0.06, top - 0.02)
+            c, h = f.to(x + rng.uniform(-1, 1), y + rng.uniform(-1, 1), UP, rng.uniform(0, 360)), 2.8
+            p, q = c.m[:3, 3] - (h, h, 0), c.m[:3, 3] + (h, h, 1)
+            if part.free(p + (0, 0, 0.12), q):
+                k.store.instances.append((f.zone, "Plate0", c.m.copy(), None))
+                part.add(p, q)

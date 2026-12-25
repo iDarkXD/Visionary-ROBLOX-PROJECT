@@ -191,8 +191,8 @@ def tanks(k):
             g.lathe("steel_grey", x, y, [(r, z), (r + 0.35, z), (r + 0.35, z + 0.5), (r, z + 0.5)], 56)
         for a in range(8):  # What stops who walks: a ring of boxes.
             q = k.to(x, y, 0, a * 22.5)
-            q.collide(-r * 0.98, -r * 0.2, 0, r * 0.98, r * 0.2, h)
-        shapes.round_rail(k, x, y, r - 1, h + 0.3, 3.4, 9)
+            q.collide(-r, -r * 0.2, 0, r, r * 0.2, h)
+        shapes.round_rail(k, x, y, r - 1, h + 0.3, 3.4, 9, gaps=[(4, 14)] if i == 0 else ())  # Open where the stairs arrive.
         k.text("steel_navy", f"W-{i + 1}", x, y - r - 0.42, 15, 6.4)
         q = k.to(x, y).ghost()
         rng = np.random.default_rng(220 + i)
@@ -203,14 +203,14 @@ def tanks(k):
         n = 34
         for j in range(n if i == 0 else 0):  # The stairs, up along the wall.
             a = math.radians(-150 + j * 5.0)
-            z = 1.0 + (h - 0.6) * (j + 1) / n
+            z = 0.9 + (h - 0.5) * j / (n - 1)
             t = k.to(x + math.cos(a) * (r + 2), y + math.sin(a) * (r + 2), z, math.degrees(a))
-            t.box("grate_dark", -1.7, -1.5, -0.2, 1.8, 1.5, 0)
-            t.ghost().rod("steel_yellow", (1.8, 0, 0), (1.8, 0, 3.4), 0.08, sides=5)
+            t.box("grate_dark", -2.0, -1.5, -0.2, 2.4, 1.5, 0)
+            t.ghost().rod("steel_yellow", (2.4, 0, 0), (2.4, 0, 3.4), 0.08, sides=5)
             if j:
                 b = math.radians(-150 + (j - 1) * 5.0)
                 for up in (1.8, 3.4):
-                    g.rod("steel_yellow", (x + math.cos(b) * (r + 3.8), y + math.sin(b) * (r + 3.8), z - h / n + up), (x + math.cos(a) * (r + 3.8), y + math.sin(a) * (r + 3.8), z + up), 0.09, sides=5)
+                    g.rod("steel_yellow", (x + math.cos(b) * (r + 4.4), y + math.sin(b) * (r + 4.4), z - (h - 0.5) / (n - 1) + up), (x + math.cos(a) * (r + 4.4), y + math.sin(a) * (r + 4.4), z + up), 0.09, sides=5)
     for a, b in ((474, 552), (552, 630)):  # What makes them one.
         for y in (640, 645):
             g.pipe("pipe_white" if y == 640 else "steel_grey", [(a + 14, y, 3), (b - 14, y, 3)], 1.1, 14)

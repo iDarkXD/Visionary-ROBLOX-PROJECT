@@ -37,6 +37,16 @@ GROUPS = {
         "4_Campamento_de_los_Visionarios": ("El campamento de los Visionarios", (("c1", "Muro de láminas, contenedores, autos y buses"), ("g2", "La entrada del este"), ("c3", "Desde arriba"), ("c4", "La fogata y el mástil"), ("c5", "El sitio del jefe"), ("c6", "Lo que se llevaron del convoy"))),
         "5_Pisos_abandonados": ("Los pisos 1 a 4, abandonados y saqueados", (("a1", "Piso 1: la evacuación apurada"), ("a3", "Piso 1: el pasillo"), ("a4", "Piso 1: vestidor saqueado"), ("b1", "Piso 2: la barricada a medio hacer"), ("b3", "Piso 2: enfermería"), ("b4", "Piso 2: sala de cámaras"), ("f3", "Piso 3: bombas"), ("d2", "Piso 4: laboratorio"))),
     },
+    "zonas": {
+        "1_Control_radiactivo": ("Control radiactivo", (("r1", "Entre el lado contaminado y el limpio"), ("r2", "Donde dejaban la ropa"), ("r3", "Las duchas"), ("r4", "Los arcos de dosimetría, antes de salir"), ("r5", "El lavado de vehículos, con uno a medio lavar"), ("r6", "El lavado, visto desde el lado contaminado"))),
+        "2_Zona_medica": ("Zona médica, de dos pisos", (("p1", "El edificio, con su entrada de emergencias"), ("p2", "La recepción"), ("p3", "La sala de camas"), ("p4", "Uno de los quirófanos"), ("p5", "Piso 2: aislamiento, cada cama tras un vidrio"), ("p6", "Piso 2: laboratorio"))),
+        "3_Bomberos_y_helipuerto": ("Bomberos y helipuerto", (("i1", "La estación, con la torre para secar mangueras"), ("i2", "El helipuerto"), ("i3", "El único camión que no salió"), ("i4", "La sala de alarmas"))),
+        "4_Combustible_gastado": ("Almacén de combustible gastado", (("u1", "Por fuera"), ("u2", "La piscina, con la grúa detenida a medio camino"), ("u3", "Los contenedores y las bombas"), ("u4", "El control, tras una puerta blindada"))),
+        "5_Talleres_y_almacen": ("Talleres y almacén", (("t1", "Por fuera"), ("t2", "El rotor de una turbina, en reparación"), ("t3", "La nave de máquinas"), ("t4", "El almacén, con una jaula para lo valioso"))),
+        "6_Subestacion_y_tanques": ("Subestación eléctrica y tanques de agua", (("s1", "La subestación y sus líneas"), ("s2", "Un transformador, entre muros contra incendio"), ("s3", "Los tres tanques; al primero se puede subir"), ("s4", "Las tuberías que los unen"))),
+        "7_Residuos_vehiculos_y_autos": ("Residuos, vehículos de los liquidadores y parqueadero", (("w1", "Residuos: bóvedas, zanjas y barriles regados"), ("w2", "Lo que se derramó"), ("w3", "Los vehículos contaminados, en filas"), ("w4", "Entre las filas"), ("w5", "El parqueadero del turno de noche"), ("w6", "Nadie volvió por los autos"))),
+        "8_Arreglos": ("Lo que se corrigió", (("x1", "El helicóptero, con ventanas, puertas y estructura a la vista"), ("x3", "Una de sus palas, clavada en el suelo"), ("x2", "La parte trasera del camión de bomberos"), ("x4", "Los postes, de acero liso"))),
+    },
 }
 type_ = lambda size: ImageFont.truetype("C:/Windows/Fonts/bahnschrift.ttf", size)
 
