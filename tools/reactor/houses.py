@@ -11,6 +11,7 @@ import clutter
 import floors
 import kit
 import lib
+import lifts
 import mainbuilding
 import neglect
 import parts
@@ -110,7 +111,11 @@ def floor(f, mat, x0, y0, x1, y1, ceiling=None, z=14.4, lamps=(2, 2), dead=0.35,
     out = base.breakage.Damage(f, 5).dead(kind)
     for i in range(lamps[0]):
         for j in range(lamps[1]):
-            f.put(out if rng.random() < dead else kind, x0 + (x1 - x0) * (i + 0.5) / lamps[0], y0 + (y1 - y0) * (j + 0.5) / lamps[1], z)
+            x, y = x0 + (x1 - x0) * (i + 0.5) / lamps[0], y0 + (y1 - y0) * (j + 0.5) / lamps[1]
+            which = out if rng.random() < dead else kind
+            if hole and hole[0] - 3.5 < x < hole[2] + 3.5 and hole[1] - 2 < y < hole[3] + 2:
+                continue
+            f.put(which, x, y, z)
 
 
 def worn(f, seed, x0, y0, x1, y1, stains=6, things=6, names=("BoxOpen", "HardHat0", "GasMask", "Backpack1", "Cans")):
@@ -245,19 +250,24 @@ def medical(k):
         c.box("smooth", -14, y - 0.7, 0, -12.6, y + 0.7, 12.6)
     parts.sign(c.to(-15.05, 0, 0, -90), "AMBULANCES", 0, 0, 13.2, 14, 1.1, 0, "steel_red")
     E, W, S, N = 64.2, -64.2, -44.2, 44.2
-    parts.plate(f, "smooth", W, S, E, N, 16, 17, [(44.2, -7.5, 64, 7.5)])
+    x0, y0, x1, y1 = plan.MED_LIFT
+    hole = (x0 + 0.5, y0 + 0.5, x1 - 0.5, y1 - 0.5)
+    parts.plate(f, "smooth", W, S, E, N, 16, 17, [(44.2, -7.5, 64, 7.5), hole])
     for n in (0, 1):
         z = f.to(0, 0, 17 * n)
         mainbuilding.stairs(z.to(E, 0, 0, 180), n + 1, n == 0, n == 0)
         floor(z, "terrazzo", W, -7.6, 38, 7.6, "ceiling", 14.4, (6, 1), 0.4, 50 + n)
         south = (-30, 20) if n == 0 else (0, 22, 43)
         north = (-35, -5, 20) if n == 0 else (-15, 20)
-        doors = {(0, -1): (40, 95), (0, 1): (20, 50, 72, 95), (1, -1): (32, 75, 97), (1, 1): (25, 67, 92)}
+        doors = {(0, -1): (40, 95), (0, 1): (20, 50, 72, 99.2), (1, -1): (32, 75, 97), (1, 1): (25, 67, 99.2)}
         for s, cuts in ((-1, south), (1, north)):
             y, ends = s * 8, [W, *cuts, E]
             holes = [(x - 3, x + 3, 0, 9.4) for x in doors[n, s]]
             if (n, s) == (0, -1):
                 holes = [(0, 33.6, 0, 11), (57, 63, 0, 9.4), (93, 103, 0, 9.6)]
+            if s > 0:
+                c = lifts.middle(plan.MED_LIFT) - W
+                holes = sorted([*holes, (c - lifts.SMALL / 2, c + lifts.SMALL / 2, 0, lifts.LOW)])
             z.wall("two_tone", (W, y), (E, y), 0, 14.6, 0.8, holes)
             for x in cuts:  # Who directs has a room behind that of who writes for them.
                 inside = (n, s, x) == (1, -1, 43)
@@ -266,7 +276,7 @@ def medical(k):
                     floors.inner(z, x, y - 12.4, 90, None, "DoorWhite")
             for i, (a, b) in enumerate(zip(ends, ends[1:])):
                 q = sorted((y + s * 0.4, S if s < 0 else N))
-                floor(z, ("epoxy_white", "tile", "tile_mint", "epoxy")[(i + n) % 4], a + 0.4, q[0], b - 0.4, q[1], "ceiling", 14.4, (max(1, round((b - a) / 18)), 2), 0.4, 60 + 10 * n + i + 4 * s)
+                floor(z, ("epoxy_white", "tile", "tile_mint", "epoxy")[(i + n) % 4], a + 0.4, q[0], b - 0.4, q[1], "ceiling", 14.4, (max(1, round((b - a) / 18)), 2), 0.4, 60 + 10 * n + i + 4 * s, hole=hole if s > 0 and a < x1 < b else None)
             for i, x in enumerate(doors[n, s]):
                 if (n, s) == (0, -1):
                     continue
@@ -355,10 +365,11 @@ def medical(k):
     row(z, "Chair", ((-2, 30), (2, 30)), 180)
     z.put("Sofa", 17.4, 18, UP, -90)
     row(z, "Bunk", [(26 + i * 7, 43.6) for i in range(5)], 0)
-    row(z, "Locker", [(38 + i * 2.6, 9.6) for i in range(8)], 180, (0, 3, 6))
-    for n, some in ((0, ((-62, -28, -32, -12), (-28, -32, 18, -12), (24, -38, 60, -12), (-62, 10, -37, 40), (-33, 10, -7, 40), (22, 10, 60, 40), (-60, -7, 34, 7))), (1, ((-62, -24, -2, -10), (2, -40, 20, -12), (-60, 10, -17, 40), (-12, 10, 18, 40), (23, 12, 60, 34), (-60, -7, 34, 7)))):
+    row(z, "Locker", [(41 + i * 2.6, 9.6) for i in range(8)], 180, (0, 3, 6))
+    for n, some in ((0, ((-62, -28, -32, -12), (-28, -32, 18, -12), (24, -38, 60, -12), (-62, 10, -37, 40), (-33, 10, -7, 40), (34, 10, 60, 40), (-60, -7, 34, 7))), (1, ((-62, -24, -2, -10), (2, -40, 20, -12), (-60, 10, -17, 40), (-12, 10, 18, 40), (34, 12, 60, 34), (-60, -7, 34, 7)))):
         for i, q in enumerate(some):
             worn(f.to(0, 0, 17 * n), 120 + n * 20 + i, *q, 5, 5, ("Pills", "BoxOpen", "GasMask", "Backpack0", "Pills"))
+    lifts.medical(k, f)
     f.put("Stretcher", -22, 3.6, UP, 84)
     f.put("Wheelchair", 6, -4.4, UP, 60)
     z.put("Wheelchair", -36, 4.6, UP, 200)

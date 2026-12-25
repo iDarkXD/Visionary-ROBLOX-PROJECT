@@ -11,6 +11,7 @@ import numpy as np
 import base  # noqa: F401
 import kit
 import lib
+import lifts
 import parts
 import plan
 import reactors
@@ -101,6 +102,8 @@ def bays(key, n):
             kind = "blind"
         if n == 5 and key in "sn" and abs(x + 7.5) < 1:  # The wall of the command arrives here.
             kind = "blind"
+        if key == "w" and n == 1 and -10 < y < -5:  # The wall behind the toilets of the lockers arrives here.
+            kind = "blind"
         if key in "n" and WEST[0] - 2 < x < WEST[2] + 2:
             kind = "blind"
         out.append((c, kind))
@@ -173,6 +176,7 @@ def build(k):
     command.build(b)
     import floors
 
+    lifts.main(b)
     floors.build(b)
     roof(b.of("Edificio principal azotea"))  # Last, as it uses machines of the floors.
 
@@ -181,8 +185,9 @@ def structure(k):
     """Slabs, the walls of the corridors, and the stairs."""
     flights = [(EAST + 6, Y0 + 0.5, A - 0.5, Y1 - 0.5), (WEST[0] + 0.5, WEST[1] + 6, WEST[2] - 0.5, WEST[3] - 0.5)]
     parts.plate(k, "smooth", -A - 1, -B - 1, A + 1, B + 1, -1, 1)
+    x0, y0, x1, y1 = plan.LIFT
     for n in range(2, FLOORS + 1):
-        parts.plate(k, "smooth", -A + 0.1, -B + 0.1, A - 0.1, B - 0.1, level(n) - FLOOR + CLEAR + 0.2, level(n), flights)
+        parts.plate(k, "smooth", -A + 0.1, -B + 0.1, A - 0.1, B - 0.1, level(n) - FLOOR + CLEAR + 0.2, level(n), [*flights, (x0 + 0.5, y0 + 0.5, x1 - 0.5, y1 - 0.5)])
     parts.plate(k, "smooth", -A + 0.1, -B + 0.1, A - 0.1, B - 0.1, level(FLOORS) + CLEAR + 0.2, level(FLOORS + 1), flights[:1])
     for n in range(1, FLOORS + 1):
         f = k.of(f"Edificio principal piso {n}").to(0, 0, level(n))
@@ -194,8 +199,13 @@ def structure(k):
             for r in ROOMS:
                 if r[0] == n and (r[5] == Y0 if own == "s" else r[3] == Y1):
                     c = min((r[2] + r[4]) / 2, EAST - 9)
+                    if own == "n" and r[2] < plan.LIFT[0] < r[4]:  # The lift took the middle of its wall.
+                        c = plan.LIFT_ENTRIES.get(n, c)
                     w = 40 if r[1] == "Lobby" else 10
                     ways.append((c - w / 2 + A, c + w / 2 + A, 0, 12.5 if w > 10 else 9.6))
+            if own == "n" and n > 1:
+                c = lifts.middle(plan.LIFT)
+                ways.append((c - lifts.DOOR / 2 + A, c + lifts.DOOR / 2 + A, 0, lifts.HIGH))
             if own == "n":
                 ways.append((WEST[0] + 0.7 + A, WEST[2] - 0.7 + A, 0, 12))
             begin = -A

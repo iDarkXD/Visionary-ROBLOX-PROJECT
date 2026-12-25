@@ -32,11 +32,16 @@ def room(f, mat, x0, y0, x1, y1, ceiling="ceiling", lamps=(3, 2), hole=False, ba
     """Floor, ceiling and lamps of a room."""
     g = f.ghost()
     holes = [WEST] if hole else []
+    u0, v0, u1, v1 = plan.LIFT
+    if x0 < u0 and x1 > u0 and y0 > 0:
+        holes.append((u0 + 0.5, v0 - 0.2, min(u1 - 0.5, x1), v1 - 0.5))
     parts.plate(g, mat, x0, y0, x1, y1, 0, UP, holes)
     parts.plate(g, ceiling, x0, y0, x1, y1, CLEAR, CLEAR + 0.2, holes)
     for i in range(lamps[0]):
         for j in range(lamps[1]):
             x, y = x0 + (x1 - x0) * (i + 0.5) / lamps[0], y0 + (y1 - y0) * (j + 0.5) / lamps[1]
+            if u0 - 3 < x < u1 + 3 and v0 < y < v1 + 2:
+                continue
             if hole and WEST[0] - 3 < x < WEST[2] + 3 and y < WEST[3] + 2:
                 continue
             f.put("PanelLamp", x, y, CLEAR)
@@ -614,8 +619,9 @@ def one(f):
     entry(f, 85, 1, "LOADING BAY")
     parts.hatch(g, "paint_yellow", 76, 56, 104, B - 0.5, UP + 0.02, 5, 1.4)
     f.put("Tug_0", 90, 45, UP, 0)
-    for i in range(3):
-        f.put("SupplyRack", 60.4, 27 + i * 11, UP, 90)
+    for i in range(2):
+        f.put("SupplyRack", 60.4, 42.4 + i * 10.6, UP, 90)
+    f.put("SupplyRack", 100, N, UP, 180)
     for i in range(4):
         loot(f, ("MilitaryCrate", "WoodenCrate")[i % 2], 116.6, 24 + i * 6, -90)
     for i in range(4):
@@ -775,8 +781,8 @@ def two(f):
     f.put("Armchair", 8.6, 33, UP, 90)
     loot(f, "WeaponCabinet", 2.2, 24, 90)
     loot(f, "FilingCabinet", 1.8, 44, 90)
-    f.put("Bench", 60, N + 1.6, UP, 180)
-    f.put("SupplyRack", 74.6, 34, UP, -90)
+    f.put("Bench", 51, N + 1.6, UP, 180)
+    f.put("SupplyRack", plan.LIFT[0], 28, UP, -90)
     f.put("Lever", 14, N + 0.9, UP, 180)
     f.mark("Lever", 14, N + 0.9, UP, 180, does="cells")
     k = f.to(16.3, 74.95)
@@ -882,14 +888,14 @@ def three(f):
     loot(f, "ToolCart", 0, N + 1.4, 180)
     # ---- Generators
     room(f, "epoxy_dark", 15.4, N, A, B, "ceiling_dark", lamps=(4, 2))
-    entry(f, 67.5, 1, "GENERATORS")
+    entry(f, plan.LIFT_ENTRIES[3], 1, "GENERATORS")
     for i in range(3):
         f.put("Diesel", 38 + i * 30, 62, UP, 0)
         f.mark("Generator", 38 + i * 30, 62, UP, 0)
         parts.hatch(g, "paint_yellow", 25 + i * 30, 53, 51 + i * 30, 57.6, UP + 0.02, 4, 1.0, 0.5)
     for i in range(3):
         f.put("Switchgear", 24 + i * 12.4, N, UP, 180)
-    f.put("Switchgear", 84, N, UP, 180)
+    f.put("Switchgear", plan.LIFT[0], 28, UP, -90)
     f.put("Lever", 93, N + 0.9, UP, 180)
     f.mark("Lever", 93, N + 0.9, UP, 180, does="generators")
     for i in range(3):
@@ -1018,7 +1024,7 @@ def four(f):
     loot(f, "WallMedkit", 4, N + 0.75, 180, 4.4)
     # ---- Hot cells: three behind a meter of concrete and glass of lead; one works from this side with the arms.
     room(f, "epoxy_white", 15.8, N, A, B, lamps=(6, 2))
-    entry(f, 67.5, 1, "HOT CELLS", "DoorWhite")
+    entry(f, plan.LIFT_ENTRIES[4], 1, "HOT CELLS", "DoorWhite")
     y = 52
     holes = [(12 + i * 34 + 4, 12 + i * 34 + 14, 4, 9) for i in range(3)] + [(1.6, 7.6, 0, 9.4)]
     split(f, "blast", (15.8, y), (A, y), sorted(holes), 3.0)
@@ -1041,7 +1047,7 @@ def four(f):
             parts.frame(f.to(x - 17, y + 7.9, 0, 90), 6, 9.4, 1.6, "steel_yellow", 0.35)
     for i in range(3):
         f.put(("PanelSwitches", "PanelDials", "PanelRecorders")[i], 30 + i * 6.02, N, UP, 180)
-    f.put("MedShelf", 85, N, UP, 180)
+    f.put("MedShelf", 53, N, UP, 180)
     f.put("ServerRack", 95, N, UP, 180)
     f.put("ServerRack", 98.1, N, UP, 180)
     f.put("OfficeDesk", 114, 34, UP, -90)
@@ -1081,24 +1087,24 @@ def five(f):
     loot(f, "FilingCabinet", 50, S - 1.6, 0)
     papers(f, rng, 4, -68, 54, -8, 60)
     # ---- Direction: the secretary, and the office of the director behind glass.
-    room(f, "carpet_red", 60.4, -B, A, S, lamps=(2, 3))
+    room(f, "carpet_red", 60.4, -B, A, S, lamps=(2, 2))
     entry(f, 85, -1, "DIRECTION", "DoorWood")
     parts.glazed(f, (60.4, -26), (A, -26), [(24, "DIRECTOR")])
-    f.put("OfficeDesk", 108, -14, UP, -90)
-    f.put("Armchair", 104.6, -14, UP, 90)
+    f.put("OfficeDesk", 106, -20, UP, -90)
+    f.put("Armchair", 102.6, -20, UP, 90)
     f.put("Sofa", 64, -10, UP, 90)
     f.put("Plant", 63, -21, UP)
     loot(f, "FilingCabinet", 94, S - 1.6, 0)
     loot(f, "FilingCabinet", 96.6, S - 1.6, 0)
     x0, y0, _, _ = plan.WC["direction"]
-    split(f, "panel", (x0, y0), (x0, S), [(2.4, 8.4, 0, 9.4)])
-    split(f, "panel", (x0, y0), (A, y0))
-    inner(f, x0, y0 + 5.4, -90, "TOILETS", "DoorWood", swing=-82)
+    split(f, "panel", (x0, y0), (x0, S))
+    split(f, "panel", (x0, y0), (A, y0), [(9, 15, 0, 9.4)])
+    inner(f, x0 + 12, y0, 0, "TOILETS", "DoorWood")
     g.box("tile_mint", x0 + 0.4, y0 + 0.4, UP, A, S, UP + 0.03)
-    toilets.cabins(f, 109.6, S, 0, 2, (0, 84))
-    for x in (109, 113):
-        f.put("Basin", x, y0 + 0.4, UP, 180)
-    f.put("PanelLamp", 112, -4.6, CLEAR)
+    toilets.cabins(f, x0 + 0.4, -8.9, 90, 2, (0, 84))  # Away from the window, that is at the east.
+    for x in (116.0, 118.5):
+        f.put("Basin", x, 1.98, UP)
+    f.put("PanelLamp", 113.4, -6, CLEAR)
     f.put("ChiefDesk", 100, -58, UP, 90)
     f.put("Armchair", 104.6, -58, UP, -90)
     seats(f, [(94, -61, 90), (94, -55, 90)])
@@ -1114,13 +1120,13 @@ def five(f):
     papers(f, rng, 66, -70, 114, -30, 24)
     # ---- Servers: the memory of the plant, in rows behind glass.
     room(f, "tech_floor", -9.5, N, A, B, "ceiling_dark", lamps=(5, 2))
-    entry(f, 55, 1, "SERVERS", restricted=True)
+    entry(f, plan.LIFT_ENTRIES[5], 1, "SERVERS", restricted=True)
     parts.glazed(f, (-9.5, 37), (A, 37), [(64, "SERVERS")])
     for j, y in enumerate((52, 68)):
         for i in range(24):
             x = -2 + i * 3.05 + (10 if i > 11 else 0) + 14
             f.put("ServerRack", x, y, UP, 0)
-    for x in (20, 30, 78):
+    for x in (20, 30, 86):
         f.put("Workstation", x, 33, UP, 0)
         f.put("Armchair", x, 28.8, UP, 180)
     for i in range(2):

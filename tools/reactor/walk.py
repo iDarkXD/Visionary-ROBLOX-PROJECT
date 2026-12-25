@@ -204,6 +204,8 @@ ZONES = {  # The same, with the height of the place where it is not the ground.
     "checkpoint": ((-125, -245, -30, -65), (-50, -200), {"the way of the convoy": (-104, -194), "out of the control": (-72, -140), "wash gate": (-84, -100), "beyond the wash gate": (-104, -100)}),
     "service gate": ((-885, -245, -795, -155), (-805, -200), {"out": (-875, -196), "booth": (-816, -228)}),
     "waste": ((-775, -185, -585, -15), (-590, -90), {"vault 1": (-724, -62), "vault 2": (-680, -62), "vault 3": (-630, -64), "between the trenches": (-706, -113), "middle": (-680, -94)}),
+    "turbine hall 2": ((-660, -60, -410, 300), (-560, 275), {"north gate": (-559, 222), "shift engineer": (-588, 218), "on the base of TG-4": (-549, 205, 5.5), "west aisle, north": (-592, 185), "rotor": (-588, 128), "breach of the west": (-603, 118),
+        "west aisle, south": (-584, 30), "on the base of TG-3": (-560, 5, 5.5), "south gate": (-566, -14), "south door": (-592, -14), "east, south": (-528, 60), "pipes": (-520, 128), "east, north": (-530, 190), "yard at the east": (-480, 120)}),
     "graveyard": ((-770, 505, -510, 670), (-640, 512), {"between the first rows": (-640, 568), "between the last rows": (-640, 612), "west": (-752, 612), "helicopter": (-590, 600)}),
     "parking": ((400, -385, 720, -220), (560, -228), {"middle": (560, -305), "west": (430, -305), "east": (690, -305), "south": (560, -360)}),
 }

@@ -208,7 +208,7 @@ def walls(store, world, say=print):
             w = np.array([(a, 0, c, 1), (b, 0, e, 1)]) @ n.T
             q = (w[:, :3] - m[:3, 3]) @ m[:3, :3]
             u, v = min(q[1:, 0].max(), q[:, 0].max(), x1) - max(q[:, 0].min(), x0), min(q[:, 2].max(), z1) - max(q[:, 2].min(), z0)
-            if u > 0.05 and v > 0.05 and "HATCH" not in str(words):  # That one is on a door that is shut.
+            if u > 0.05 and v > 0.05 and not any(q in str(words) for q in ("HATCH", "OUT OF ORDER")):  # Those are on doors that are shut.
                 why["over a hole"] = max(why.get("over a hole", 0), round(float(min(u, v)), 2))
         nx = max(5, min(15, int((x1 - x0) / 0.6)))
         nz = max(4, min(9, int((z1 - z0) / 0.5)))

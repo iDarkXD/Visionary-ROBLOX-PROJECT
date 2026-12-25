@@ -14,6 +14,7 @@ import outdoors
 import pumps
 import reactors
 import response
+import ruinhall
 import towers
 
 
@@ -23,6 +24,7 @@ def build(k):
     towers.build(k)
     reactors.build(k)
     mainbuilding.build(k)
+    ruinhall.build(k)
     canal.build(k)
     military.build(k)
     response.build(k)
