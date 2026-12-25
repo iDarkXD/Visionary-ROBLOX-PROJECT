@@ -329,6 +329,23 @@ def slab_piece(k, rng, mat, x, y, z, w, d, t, tilt=None, solid=True, bars=5):
         bar(f.ghost(), rng, p - (0, 0, t / 3), p + (0, 0, t / 3), u, (0.8, 2.6), 0.1)
     if solid:
         f.collide(-w * 0.4, -d * 0.4, 0, w * 0.4, d * 0.4, t)
+    if tilt > 5:  # Something is under the side that is up.
+        own = np.random.default_rng(int(abs(x * 7 + y * 13)) + 3)
+        high = m[:3, :3].T @ (0, 0, 1)
+        high = high[:2] / np.linalg.norm(high[:2])
+        across = np.array([-high[1], high[0]])
+        reach = 0.27 / max(abs(high[0]) / w, abs(high[1]) / d)
+        wide = 0.27 / max(abs(across[0]) / w, abs(across[1]) / d)
+        for s in (-1, -0.2, 0.7):
+            p = high * reach * own.uniform(0.8, 1) + across * wide * s
+            at = m[:3, :3] @ (*p, 0) + m[:3, 3]
+            up = at[2] - z
+            if up > 0.5:
+                e = min(up * 1.25 + 0.4, 0.3 * min(w, d))
+                pts = np.array([[a, b, c] for c in (0, 1) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], float) * (e * 0.6, e * 0.6, 1) * own.uniform(0.75, 1.1, (8, 3))
+                pts[:4, 2], pts[4:, :2] = -0.3, pts[4:, :2] * 0.7
+                pts[4:] = [(q[0], q[1], (m[:3, :3] @ (*(p + (m[:3, :3].T @ (q[0], q[1], 0))[:2]), 0))[2] + m[2, 3] - z + 0.25) for q in pts[4:]]
+                k.ghost().mesh("rubble", pts + (at[0], at[1], z), kit.BOX)
 
 
 def soot(k, x, y, r, z=0.05, mat="soot", seed=0, stretch=1.0):

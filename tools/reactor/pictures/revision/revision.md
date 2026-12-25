@@ -1,7 +1,7 @@
 # Revisión de la lógica de la central nuclear
 
 Medido en el modelo de Blender (1 unidad = 1 stud). No se ha probado en Roblox Studio.
-Las filas con ✅ ya están corregidas (la columna «Qué pasa» cuenta cómo estaban). Las fotos de antes y después están en `pictures/arreglos/`, con los mismos números.
+Las 24 filas están corregidas (✅) (la columna «Qué pasa» cuenta cómo estaban). Las fotos de antes y después están en `pictures/arreglos/`, con los mismos números.
 Las medidas de paso salen de un recorrido calculado a pie, sin saltar.
 
 Tamaño del arreglo: **pequeño** (mover, quitar o girar algo), **mediano** (piezas nuevas en un sitio), **grande** (un edificio o varios pisos).
@@ -11,8 +11,8 @@ Tamaño del arreglo: **pequeño** (mover, quitar o girar algo), **mediano** (pie
 | Nº | Dónde | Qué pasa | Medida | Arreglo propuesto | Tamaño |
 |---|---|---|---|---|---|
 | ✅ 1 | Zona médica, escalera al piso 2; edificio principal, escalera oeste al piso 5 | Una baranda cierra todo el ancho de la llegada. El piso 2 médico no se alcanza caminando (6 muebles con botín, aislamiento, laboratorio). Al piso 5 solo se llega por la escalera este | Baranda de 3.6 de alto y 15 de ancho | Quitar ese tramo de baranda en las dos escaleras | Pequeño |
-| 2 | Edificio principal y zona médica | No hay ascensor ni montacargas de obra. En el piso 4 hay un montacargas, 7 cascos de combustible y barriles; en el piso 2 médico, camillas | Escaleras de 6.8 de ancho; cascos de 6.4 × 5.6; camilla de 8 de largo con descanso de 7.5 | Un ascensor de carga del muelle a la azotea y uno de camillas en la zona médica (pueden estar averiados) | Grande |
-| 3 | Nave de turbinas del reactor 2 (nº 7 del plano) | Está en el plano, pero solo hay piso y escombros; no se entiende que allí hubo un edificio | Sitio de 90 × 240; lo más alto mide 4.2 | Construir la ruina: columnas rotas, paredes a medias, una turbina volcada y tuberías cortadas | Grande |
+| ✅ 2 | Edificio principal y zona médica | No hay ascensor ni montacargas de obra. En el piso 4 hay un montacargas, 7 cascos de combustible y barriles; en el piso 2 médico, camillas | Escaleras de 6.8 de ancho; cascos de 6.4 × 5.6; camilla de 8 de largo con descanso de 7.5 | Un ascensor de carga del muelle a la azotea y uno de camillas en la zona médica (pueden estar averiados) | Grande |
+| ✅ 3 | Nave de turbinas del reactor 2 (nº 7 del plano) | Está en el plano, pero solo hay piso y escombros; no se entiende que allí hubo un edificio | Sitio de 90 × 240; lo más alto mide 4.2 | Construir la ruina: columnas rotas, paredes a medias, una turbina volcada y tuberías cortadas | Grande |
 | ✅ 4 | Entre la sala de turbinas y la subestación | Nada lleva la electricidad a los transformadores | 194 studs sin un solo cable | Ductos de barras o torres con cables, pasando por encima del taller | Mediano |
 | ✅ 5 | Generadores diésel del piso 3 y chimeneas de la azotea | Los escapes terminan en el techo del piso 3; las chimeneas de la azotea no conectan con nada | 87 a 115 studs de distancia; nada en los pisos 4 y 5 | Subir los escapes por la fachada norte y poner allí las chimeneas | Mediano |
 | ✅ 6 | Toda la planta | Los únicos baños son los 5 de las celdas | 0 para empleados, con estacionamiento para unos 80 autos | Baños junto a los vestidores del piso 1, y en oficinas, zona médica y bomberos | Mediano |
@@ -51,7 +51,7 @@ Tamaño del arreglo: **pequeño** (mover, quitar o girar algo), **mediano** (pie
 - **B.** El vapor del reactor 1 cruza por el puente y llega a las turbinas; el agua vuelve por la otra tubería.
 - **C.** El agua del reactor 2 va a la casa de bombas 2, de ahí al canal y al lago.
 - **D.** Los daños miran a la explosión: ventanas rotas del lado de la explosión, 100 % en el reactor 1 y 79 % en el edificio principal; en los otros lados, entre 18 y 38 %. Los 8 postes inclinados caen en dirección contraria a la explosión, y menos cuanto más lejos.
-- Las 111 puertas abren sin chocar con nada.
+- Las puertas abren sin chocar con nada.
 - Todo el botín se alcanza a pie (antes, salvo el del punto 1).
 - Un vehículo de 11 de ancho llega desde la entrada principal a la subestación, los tanques, los talleres, los bomberos, la zona médica y el helipuerto. El camión de bomberos y la ambulancia caben por sus entradas.
 - La cerca exterior está cerrada, salvo sus entradas y la brecha hecha a propósito.

@@ -16,7 +16,7 @@ import shapes
 
 A, B, T, UP = 45, 120, 1.5, 0.5
 EVERY = 30  # From column to column, along y.
-WEST = [56, 56, 54, 50, 36, 7, 27, 48, 53]  # How high each one still is, from the south.
+WEST = [56, 56, 54, 50, 36, 0, 27, 48, 53]  # How high each one still is, from the south. 0: the rotor of TG-4 took it away.
 EAST = [42, 27, 12, 5, 3, 2.4, 3.4, 8, 19]
 RAIL = 42  # Of the crane.
 SPOTS = []  # What the rubble must leave free: x0, y0, x1, y1.
@@ -130,6 +130,11 @@ def columns(k, rng):
     for i in range(9):
         y = min(max(-B + EVERY * i, -B + 3.6), B - 3.6)
         for x, high, s in ((-A + 3.6, WEST[i], 1), (A - 3.6, EAST[i], -1)):
+            if not high:
+                for _ in range(7):
+                    p = np.array([x + rng.uniform(-1.6, 1.6), y + rng.uniform(-1.6, 1.6), UP])
+                    shapes.bar(k.ghost(), rng, p, p + 0.05, (-0.8, 0, 0.25), (0.8, 2), 0.12)
+                continue
             lean = 0 if high > 30 or high < 6 else rng.uniform(5, 9)  # Towards the west: from where they were pushed.
             f = k.to(x, y, 0).tilt(turned((0, 1, 0), -lean))
             reactors.pillar(f, rng, "smooth_burnt", 0, 0, -0.4, high, 4.2, 4.2, 7)
@@ -169,7 +174,7 @@ def roof(k, rng):
             pts = [at(a, u), at(a, v), at(b, v), at(b, u)]
             if pts[0][1] > pts[3][1]:
                 pts = [pts[3], pts[2], pts[1], pts[0]]
-            k.ghost().hexa("corrugated_rust", pts, [p + (0, 0, 0.3) for p in pts])
+            k.ghost().hexa("clad_burnt" if rng.random() < 0.4 else "corrugated_rust", pts, [p + (0, 0, 0.3) for p in pts])
     # The bridge of the crane went down with the rail of the east.
     g = k.ghost()
     a, b = np.array((-A + 9, -78, RAIL + 2.2)), np.array((27, -69, UP + 1.6))
@@ -192,7 +197,7 @@ def first(k, rng):
     """TG-3: on its base, but without the upper half of a casing; one sees its rotor."""
     x, z = -6, UP + 5 + 5.2
     a, b = -104, -20
-    k.box("coping", x - 8, a - 2, UP, x + 8, b + 2, UP + 5, 0.3)
+    k.box("smooth_burnt", x - 8, a - 2, UP, x + 8, b + 2, UP + 5, 0.3)
     top = UP + 5
     g = k.ghost()
     p = lambda y: (x, y, z)
@@ -240,10 +245,10 @@ def second(k, rng):
     """TG-4: it rolled off its base towards the west."""
     x, a, b = 8, 14, 98
     g = k.ghost()
-    k.box("coping", x - 8, a, UP, x + 8, a + 28, UP + 5, 0.3)
-    k.box("coping", x - 8, a + 42, UP, x + 8, b, UP + 5, 0.3)
+    k.box("smooth_burnt", x - 8, a, UP, x + 8, a + 28, UP + 5, 0.3)
+    k.box("smooth_burnt", x - 8, a + 42, UP, x + 8, b, UP + 5, 0.3)
     for s in range(14):  # Between both the base was crushed.
-        shapes.chunk(k, rng, ("coping", "rubble")[s % 2], x + rng.uniform(-6, 6), a + 35 + rng.uniform(-5, 5), UP, rng.uniform(3, 6), True)
+        shapes.chunk(k, rng, ("smooth_burnt", "rubble")[s % 2], x + rng.uniform(-6, 6), a + 35 + rng.uniform(-5, 5), UP, rng.uniform(3, 6), True)
     for y in (a + 27.8, a + 42.2):
         for i in range(9):
             w = 1 if y > a + 35 else -1
@@ -321,7 +326,7 @@ def pipes(k, rng):
     # Pumps of the feed water, at the west: one was torn from its base.
     k.put("FeedPump", -30, -28, UP, 90)
     k.put("FeedPump", -32, -4, UP, 118)
-    k.box("coping", -36, -12, UP, -28, -9, UP + 0.6)
+    k.box("coping", -36, -16.5, UP, -28, -12.5, UP + 0.6)
     SPOTS.extend([(-34, -36, -26, -20), (-41, -13, -24, 5)])
 
 
