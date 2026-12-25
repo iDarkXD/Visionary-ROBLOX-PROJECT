@@ -17,6 +17,7 @@ import parts
 import plan
 import response
 import shapes
+import toilets
 import vehicles
 from land import SLAB
 
@@ -28,7 +29,7 @@ OLD = {"Control radiactivo": 1, "Combustible gastado": 1, "Talleres": 0, "Bomber
 # ------------------------------------------------------------------------------- Tools
 
 
-def house(k, cx, cy, w, d, h, sides, lining="two_tone", band="clad", words=None, vents=((0.3, 0.3),), inner=None):
+def house(k, cx, cy, w, d, h, sides, lining="two_tone", band="clad", words=None, vents=((0.3, 0.3),), inner=None, hole=None):
     """Walls, roof and what is in their holes. sides: "s", "e", "n", "w": (middle, width, bottom, height, kind) with the
     middle in x or in y of the building. kind: win, door, glass, up (a shutter, up) or half (a shutter, half up)."""
     hw, hd = w / 2, d / 2
@@ -67,8 +68,8 @@ def house(k, cx, cy, w, d, h, sides, lining="two_tone", band="clad", words=None,
             else:
                 shutter(e, wide, high, 0.86 if kind == "up" else 0.5)
     g = f.ghost()
-    f.box("coping", -hw - 1.4, -hd - 1.4, h, hw + 1.4, hd + 1.4, h + 1)
-    g.box("ceiling_dark", -hw + 0.7, -hd + 0.7, h - 0.1, hw - 0.7, hd - 0.7, h)
+    parts.plate(f, "coping", -hw - 1.4, -hd - 1.4, hw + 1.4, hd + 1.4, h, h + 1, [hole] if hole else ())
+    parts.plate(g, "ceiling_dark", -hw + 0.7, -hd + 0.7, hw - 0.7, hd - 0.7, h - 0.1, h, [hole] if hole else ())
     for a, b in (((-hw, -hd), (hw, -hd)), ((hw, -hd), (hw, hd)), ((hw, hd), (-hw, hd)), ((-hw, hd), (-hw, -hd))):
         f.wall("wall", a, b, h + 1, h + 3, 1.2)
     for i, (u, v) in enumerate(vents):
@@ -98,13 +99,13 @@ def shutter(e, w, h, up):
     e.mark("Shutter", 0, 0, 0, 0, width=w, height=h, open=up)
 
 
-def floor(f, mat, x0, y0, x1, y1, ceiling=None, z=14.4, lamps=(2, 2), dead=0.35, seed=1, kind="PanelLamp"):
+def floor(f, mat, x0, y0, x1, y1, ceiling=None, z=14.4, lamps=(2, 2), dead=0.35, seed=1, kind="PanelLamp", hole=None):
     """The floor of a room, its hanging ceiling and its lamps, some of them out."""
     g = f.ghost()
     ROOMS.append((f, x0, y0, x1, y1, z, bool(ceiling)))
     g.box(mat, x0, y0, 0, x1, y1, UP)
     if ceiling:
-        f.box(ceiling, x0, y0, z, x1, y1, z + 0.4)
+        parts.plate(f, ceiling, x0, y0, x1, y1, z, z + 0.4, [hole] if hole else ())
     rng = np.random.default_rng(seed)
     out = base.breakage.Damage(f, 5).dead(kind)
     for i in range(lamps[0]):
@@ -269,7 +270,7 @@ def medical(k):
             for i, x in enumerate(doors[n, s]):
                 if (n, s) == (0, -1):
                     continue
-                words = {(0, 1): ("SURGERY 1", "SURGERY 2", "WASH", "X-RAY"), (1, -1): ("ISOLATION", "DOCTORS", "DIRECTOR"), (1, 1): ("TEST LABORATORY", "STAFF", "ON CALL")}[n, s][i]
+                words = {(0, 1): ("SURGERY 1", "SURGERY 2", "WASH  /  TOILETS", "X-RAY"), (1, -1): ("ISOLATION", "DOCTORS", "DIRECTOR"), (1, 1): ("TEST LABORATORY", "STAFF", "ON CALL")}[n, s][i]
                 floors.inner(z, W + x, y, 0 if s > 0 else 180, words, "DoorWhite")
     # First floor. The wait, open to the corridor,
     f.put("Reception", -48, -33, UP, 180)
@@ -308,6 +309,9 @@ def medical(k):
         f.put("Sinks", x - 6, 43.7, UP, 0)
     row(f, "MedShelf", ((-63.4, 18), (-34, 34)), 90, (0,))
     row(f, "Shower", ((-1, 43.6), (5, 43.6), (11, 43.6)), 0)
+    toilets.cabins(f, -4.6, 20, 90, 3, (80, 0, 20))
+    for y in (22, 26):
+        f.put("Basin", 19.6, y, UP, -90)
     row(f, "Bench", ((13, 9.8),), 180)
     f.put("Scanner", 48, 28, UP, 90)  # The rays, and who looks at them behind a glass.
     parts.glazed(f.to(0, 0, UP), (38, 20), (38, 44))
@@ -366,13 +370,46 @@ def medical(k):
 # ------------------------------------------------------------------------------- 11. Firemen
 
 
+SHAFT = (41.8, -27.2, 52.2, -16.8)  # Of the tower of the firemen, from the room of the gear to the top: x0, y0, x1, y1.
+
+
+def tower(f, t):
+    """Where hoses are hung to dry: open from the floor of the gear, with a ladder that goes also to the roof."""
+    x0, y0, x1, y1 = SHAFT
+    g = f.ghost()
+    for a, b in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0))):
+        f.wall("bunker", np.array(a) - np.sign([b[0] - a[0], b[1] - a[1]]) * 0.6, np.array(b), 14.4, 25, 0.6)
+    for a, b, ways in (((-6, -5.6), (6, -5.6), ()), ((5.6, -5.2), (5.6, 5.2), ()), ((6, 5.6), (-6, 5.6), ()), ((-5.6, 5.2), (-5.6, -5.2), ((0.2, 5.8, 0, 9),))):
+        t.wall("wall", a, b, 0, 26, 0.8, ways)
+    parts.doorway(t.to(-5.6, 2.2, 0, -90), 5.6, 9, 0.8, "DoorGrey", -84, "steel_yellow")
+    q = f.to(0, 0, 26)
+    q.box("grate", x0, -22, -0.3, 48.4, y1, 0)  # From the ladder to the door.
+    q.box("grate", 48.4, y1 - 1.6, -0.3, x1, y1, 0)
+    parts.rail(q, [(x0, -22), (48.4, -22), (48.4, y1 - 1.6)], 0, 3.6)
+    parts.ladder(f, x1 - 1.0, -20.4, UP, 26, -90, w=2.0)
+    g.box("steel_dark", x1 - 0.5, -21.8, 14.4, x1, -19, 14.6)
+    for y in (-26, -23.8):
+        g.beam("steel_yellow", (x0 - 0.4, y, 46), (x1 + 0.4, y, 46), 0.4)
+        for i in range(5):
+            if (i, y) in ((3, -26), (1, -23.8)):
+                continue
+            x = x0 + 1.4 + i * 1.9
+            g.rod("steel_dark", (x, y, 45.8), (x, y, 45), 0.1, sides=5)
+            m = ("flag_red", "linen")[i % 2]
+            low = 17 + (i * 37 % 11)
+            for u in (-0.22, 0.22):
+                g.box(m, x + u - 0.17, y - 0.12, low, x + u + 0.17, y + 0.12, 45)
+    f.light(47, -22, 40, (1, 0.93, 0.8), 0.8, 26)
+    f.put("BunkerLamp", 47, y1, 36, 0)
+
+
 def fire(k):
     k = k.of("Bomberos")
     _, _, cx, cy, w, d, _, _ = plan.BUILDINGS["fire"]
     y = cy - d / 2 + 31
     f = house(k, cx, y, w, 60, 25, {
         "w": [(v, 15, 0, 16, "up") for v in (-19, 0, 19)], "e": [(0, 6, 0, 9.4, "door"), (-18, 9, 5, 5, "win"), (18, 9, 5, 5, "win")],
-        "s": windows(7, w, 9, 9, 6), "n": [(36, 6, 0, 9.4, "door"), *windows(7, w, 13, 9, 5)]}, "bunker", "steel_red", {"w": "FIRE STATION", "s": "FIRE STATION"}, ((0.75, 0.5),))
+        "s": windows(7, w, 9, 9, 6), "n": [(36, 6, 0, 9.4, "door"), *windows(7, w, 13, 9, 5)]}, "bunker", "steel_red", {"w": "FIRE STATION", "s": "FIRE STATION"}, ((0.75, 0.5),), hole=SHAFT)
     g = f.ghost()
     floor(f, "epoxy", -54.2, -29.2, 11.6, 29.2, None, 24.8, (3, 3), 0.3, 71)
     for v in (-9.5, 9.5):
@@ -397,7 +434,7 @@ def fire(k):
     split(f, "two_tone", (12.4, 9.4), (54.2, 9.4), (20,), 14.6)
     floors.inner(f, 32.4, 9.4, 0, None)
     for i, (a, b) in enumerate(((-29.2, -9.8), (-9, 9), (9.8, 29.2))):
-        floor(f, ("epoxy_dark", "tech_floor", "terrazzo")[i], 12.4, a, 54.2, b, "ceiling", 14.4, (2, 1), 0.3, 74 + i)
+        floor(f, ("epoxy_dark", "tech_floor", "terrazzo")[i], 12.4, a, 54.2, b, "ceiling", 14.4, (2, 1), 0.3, 74 + i, hole=None if i else SHAFT)
     row(f, "GearShelf", ((20, -28.9), (32, -28.9), (44, -28.9)), 180, (0, 2))
     row(f, "ClothesRail", ((30, -12), (40, -12)), 180, (0,))
     row(f, "ChangingBench", ((30, -20.5),), 0)
@@ -416,11 +453,17 @@ def fire(k):
     row(f, "Chair", ((22, 25), (26, 25)), 180)
     f.put("Sofa", 47, 12.2, UP, 180)
     f.put("VendingMachine", 15, 27, UP, 0)
+    for a, b, ways in (((19, -9), (19, 1.6), ()), ((19, 1.6), (34, 1.6), ()), ((34, -9), (34, 1.6), (5.6,))):  # Toilets
+        split(f, "two_tone", a, b, ways, 14.4)
+    floors.inner(f, 34, -3.4, 90, "TOILETS", "DoorWhite", swing=-82)
+    g.box("tile", 19.4, -9, UP, 33.6, 1.2, UP + 0.03)
+    toilets.cabins(f, 29.5, -9, 180, 2, (72, 0))
+    f.put("Basin", 31.8, -9, UP, 180)
     worn(f, 171, -50, -8, 6, 26, 9, 8, ("HardHat1", "GasMask", "HardHat1", "Jerrycan"))
     worn(f, 172, 15, -26, 52, -13, 3, 4, ("HardHat1", "GasMask", "Backpack1"))
     worn(f, 173, 15, 12, 40, 27, 3, 4, ("Cans", "Cans", "BoxOpen"))
     t = f.to(47, -22, 26)  # The tower where hoses are hung to dry.
-    t.box("wall", -6, -6, 0, 6, 6, 26)
+    tower(f, t)
     for a in range(4):
         q = t.to(0, 0, 0, 90 * a).ghost()
         q.box("vent", -3, -6.15, 17, 3, -6, 23)

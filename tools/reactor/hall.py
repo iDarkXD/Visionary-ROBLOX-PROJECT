@@ -186,7 +186,8 @@ def gallery(k):
     shapes.ring(k, "steel_slate", 0, 0, r0, r1, DECK - 1, DECK - 0.06, 72, start, sweep, solid=True)
     shapes.ring(g, "grate", 0, 0, r0 + 0.3, r1, DECK - 0.06, DECK, 72, start, sweep)
     shapes.ring(g, "steel_yellow", 0, 0, r0 - 0.3, r0 + 0.3, DECK - 1.6, DECK + 0.3, 72, start, sweep)
-    shapes.round_rail(k, 0, 0, r0 + 0.5, DECK, 3.8, 6, start, sweep)
+    shapes.round_rail(k, 0, 0, r0 + 0.5, DECK, 3.8, 6, start, sweep, gaps=[(330.5, 338)])
+    hoist(k.to(0, 0, 0, -26))
     for i in range(24):
         a = 360 * i / 24
         if UP[0] - 3 < a < UP[1] + 3:
@@ -221,6 +222,54 @@ def gallery(k):
         if i % 2:
             k.light(math.cos(a) * 46, math.sin(a) * 46, 66, (1, 0.95, 0.86), 1.4, 60)
     k.mark("Overlook", 48, 0, DECK, 90, sees="core")
+
+
+def hoist(k):
+    """New fuel comes over the bridge to the gallery, and from there it goes down to the hall: a jib, a gate in the railing and its basket.
+    x goes away from the core, through the gate."""
+    g = k.ghost()
+    r = 44.5
+    low, high = -3.6, 3.6
+    for y in (low, high):
+        k.box("steel_yellow", r - 0.25, y - 0.25, DECK, r + 0.25, y + 0.25, DECK + 5)
+    for z in (1.2, 2.6, 4.0):  # The gate, shut: a rail that slides.
+        g.box("steel_yellow", r - 0.12, low, DECK + z, r + 0.12, high, DECK + z + 0.3)
+    for y in np.arange(low + 0.9, high, 0.9):
+        g.box("steel_yellow", r - 0.06, y - 0.05, DECK + 0.3, r + 0.06, y + 0.05, DECK + 4.2)
+    k.collide(r - 0.2, low, DECK, r + 0.2, high, DECK + 4.4)
+    k.mark("Gate", r, 0, DECK, 90, width=high - low, height=4.3)
+    g.box("steel_dark", r - 0.1, -2.8, DECK + 2.6, r + 0.14, 2.8, DECK + 3.8)
+    parts.sign(k.to(r + 0.14, 0, 0, 90), "FUEL HOIST", 0, 0, DECK + 3.2, 5.4, 1.1, 0, "steel_yellow", "paint_black")
+    c, v = 52.6, 5.2  # The post, at one side of the way of who walks.
+    k.rod("steel_yellow", (c, v, DECK), (c, v, DECK + 13), 0.6, sides=14)
+    g.rod("steel_dark", (c, v, DECK), (c, v, DECK + 0.4), 1.2, sides=16)
+    hook = np.array([40.4, 0.0])
+    d = hook - (c, v)
+    end = np.array([c, v]) + d * 1.06
+    g.beam("steel_yellow", (c, v, DECK + 12.4), (*end, DECK + 12.4), 0.7, 1.1)
+    g.beam("steel_yellow", (c, v, DECK + 8), (*(np.array([c, v]) + d * 0.45), DECK + 12), 0.45)
+    g.box("steel_red", hook[0] - 1, hook[1] - 1, DECK + 10.4, hook[0] + 1, hook[1] + 1, DECK + 11.9, 0.1)
+    z = 27.0  # Where it stopped, half way.
+    g.rod("steel_dark", (*hook, z + 16.4), (*hook, DECK + 10.4), 0.09, sides=5)
+    b = k.to(*hook, z)
+    q = b.ghost()
+    for x in (-1.1, 1.1):
+        for y in (-1.1, 1.1):
+            q.beam("steel_yellow", (x, y, 0), (x, y, 14.8), 0.22)
+            q.rod("steel_dark", (x, y, 14.8), (0, 0, 16.4), 0.06, sides=5)
+    for h in (0, 5, 10, 14.8):
+        for a, e in (((-1.1, -1.1), (1.1, -1.1)), ((1.1, -1.1), (1.1, 1.1)), ((1.1, 1.1), (-1.1, 1.1)), ((-1.1, 1.1), (-1.1, -1.1))):
+            q.beam("steel_yellow", (*a, h), (*e, h), 0.22)
+    q.box("steel_dark", -1.1, -1.1, -0.1, 1.1, 1.1, 0.1)
+    for x, y in ((-0.45, -0.45), (0.45, 0.45)):
+        q.rod("steel_light", (x, y, 0.1), (x, y, 12.6), 0.36, sides=8)
+        for h in (2, 5, 8, 11):
+            q.rod("brass", (x, y, h), (x, y, h + 0.3), 0.43, sides=8)
+    b.collide(-1.2, -1.2, 0, 1.2, 1.2, 15)
+    parts.hatch(g, "paint_yellow", hook[0] - 3.4, -3.4, hook[0] + 3.2, 3.4, HALL + 0.07, 2.4, 0.8)
+    g.box("steel_dark", c - 2.4, v - 0.62, DECK + 5.5, c + 2.4, v - 0.4, DECK + 6.5)
+    parts.sign(k.to(c, v - 0.62, 0, 0), "NEW FUEL TO HALL", 0, 0, DECK + 6, 4.6, 0.9, 0, "steel_navy")
+    k.mark("Crane", *hook, z, 0, moves="z", load="fuel")
 
 
 def booth(k):

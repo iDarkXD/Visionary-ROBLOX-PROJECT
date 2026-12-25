@@ -64,7 +64,7 @@ ROOMS = [
 SIDES = {"s": ((-A, -B), (A, -B)), "e": ((A, -B), (A, B)), "n": ((A, B), (-A, B)), "w": ((-A, B), (-A, -B))}
 YAW = {"s": 0, "e": 90, "n": 180, "w": -90}
 ENTRY = (0, 24, 13)  # Middle, width and height of the hole of the front.
-DOORS = {("n", 1): [(90, 26, 14)], ("e", 1): [(10, 5.6, 9)], ("w", 4): [(10, 14, 12.6)]}  # On each side, at its x or y.
+DOORS = {("n", 1): [(90, 26, 14)], ("e", 1): [(10, 5.6, 9)], ("w", 4): [(10, 14, 12.6)], ("e", 3): [plan.HATCH]}  # On each side, at its x or y.
 
 
 def along(key, x, y):
@@ -162,14 +162,17 @@ def build(k):
     facade(b.of("Edificio principal fachada"))
     entrance(b.of("Edificio principal entrada"))
     view(b.of("Edificio principal ventanal"))
-    roof(b.of("Edificio principal azotea"))
     bridge(b.of("Puente"))
+    import services
+
+    services.build(b)
     import command
 
     command.build(b)
     import floors
 
     floors.build(b)
+    roof(b.of("Edificio principal azotea"))  # Last, as it uses machines of the floors.
 
 
 def structure(k):
@@ -281,6 +284,8 @@ def facade(k):
                 zs = [(0, level(5) - 3)]
             elif key == "n" and c == 2 * BAY:  # Over the shutter of the trucks.
                 zs = [(27, top + 3)]
+            elif key == "e" and c == 2 * BAY:  # Under and over the hatch of the turbines.
+                zs = [(0, level(3) - 1.6), (level(4), top + 3)]
             else:
                 zs = [(0, top + 3)]
             w = 1.5 if not corner else 2.6
@@ -299,7 +304,7 @@ def facade(k):
     # Its name, over the entrance, and what goes up and down the walls.
     f = k.to(-A, -B)
     parts.sign(f, "VISIONARY  NUCLEAR  POWER  PLANT", A, -T - 2.5, level(3) - 0.6, 92, 5.4, 0, "steel_navy", "paint_white", 5.2)
-    for key, c, m, r in (("e", 14.2, "steel_yellow", 0.5), ("e", 15.8, "rust", 0.4), ("n", 74.3, "pipe_white", 0.6), ("n", 75.9, "steel_red", 0.35), ("n", 195, "pipe_white", 0.6), ("s", 225, "steel_light", 0.45)):
+    for key, c, m, r in (("e", 73.2, "steel_yellow", 0.5), ("e", 74.4, "rust", 0.4), ("n", A - plan.RISERS[0], "pipe_white", 0.6), ("n", A - plan.RISERS[1], "steel_red", 0.35), ("n", 195, "pipe_white", 0.6), ("s", 225, "steel_light", 0.45)):
         f = k.to(*SIDES[key][0], 0, YAW[key]).ghost()
         y = -T - 2.6 - r
         f.pipe(m, [(c, y, 0), (c, y, top + 6), (c, 3, top + 6), (c, 3, top)], r, 10)
@@ -462,7 +467,12 @@ def roof(k):
     c.put("BunkerLamp", -w, 5, 9.4, -90)
     # The machine house, with the teal sheets of the first reference.
     m = r.to(-10, 12)
-    m.box("wall", -44, -22, 0, 34, 22, 20)
+    door = -14
+    m.wall("wall", (-44, -21.5), (34, -21.5), 0, 19, 1)
+    m.wall("wall", (34, 21.5), (-44, 21.5), 0, 19, 1)
+    m.wall("wall", (-43.5, 21), (-43.5, -21), 0, 19, 1)
+    m.wall("wall", (33.5, -21), (33.5, 21), 0, 19, 1, [(door + 21 - 2.8, door + 21 + 2.8, 0, 9)])
+    m.box("wall", -44, -22, 19, 34, 22, 20)
     for x0, y0, x1, y1 in ((-44, -22.4, 34, -22), (-44, 22, 34, 22.4), (-44.4, -22, -44, 22), (34, -22, 34.4, 22)):
         n = max(1, round(max(x1 - x0, y1 - y0) / 7.8))
         for i in range(n):
@@ -472,16 +482,16 @@ def roof(k):
             else:
                 a, b = y0 + (y1 - y0) * i / n + 0.12, y0 + (y1 - y0) * (i + 1) / n - 0.12
                 g_ = (x0, a, x1, b)
-            m.ghost().box("clad_light" if i % 4 == 2 else "clad", g_[0], g_[1], 2.4, g_[2], g_[3], 19.4)
+            over = x0 == 34 and g_[1] < door + 3.4 and g_[3] > door - 3.4  # The door is there.
+            m.ghost().box("clad_light" if i % 4 == 2 else "clad", g_[0], g_[1], 9.8 if over else 2.4, g_[2], g_[3], 19.4)
     m.ghost().box("coping", -45, -23, 20, 35, 23, 20.9)
     for x in (-34, -16, 2, 20):
         m.put("Louver", x, -22.4, 7.5)
         m.put("Louver", x, 22.4, 7.5, 180)
-    parts.doorway(m.to(34.4, -14, 0, 90), 5.6, 9, 0.6, "DoorGrey", 0)
-    for i, x in enumerate((-30, -16, -2)):  # Exhausts of the generators.
-        m.ghost().lathe("steel_light", x, 8, [(2.4, 20.9), (2.4, 34), (3.0, 34.2), (3.0, 35), (2.1, 35), (2.1, 26)], 20)
-        m.ghost().rod("steel_dark", (x, 8, 20.9), (x, 8, 22.2), 3.2, sides=20)
-        m.collide(x - 2, 6, 20.9, x + 2, 10, 35)
+        m.put("LouverIn", x, -21, 7.5, 180)
+        m.put("LouverIn", x, 21, 7.5, 0)
+    parts.doorway(m.to(33.7, door, 0, 90), 5.6, 9, 1.4, "DoorGrey", -84)
+    machines(m.of("Edificio principal máquinas"))
     for i in range(2):
         m.put("Chiller", 16 + i * 0, -9 + i * 18, 20.9, 0)
     for x, y, a in ((-98, -52, 0), (-76, -52, 0), (62, -52, 0), (84, -52, 0), (62, 56, 0), (84, 56, 0)):
@@ -504,6 +514,45 @@ def roof(k):
     base.hq_mast(r.to(-104, -26), 50)
     g.box("grate", -44, -36, 0.12, 90, -31, 0.35)
     g.box("grate", 86, -36, 0.12, 91, 8, 0.35)
+
+
+def machines(m):
+    """Inside of the house of the roof: the air of the building, its fans, and the water that cools it."""
+    g = m.ghost()
+    g.box("epoxy_dark", -43, -21, 0.1, 33, 21, 0.16)
+    g.box("ceiling_dark", -43, -21, 18.9, 33, 21, 19)
+    for x in (-31, -3):  # Two machines of air, each with its fan and its duct to the floors below.
+        m.box("steel_grey", x - 9, 4, 0.16, x + 9, 13, 9.4, 0.15)
+        g.box("steel_dark", x - 9.2, 3.8, 0.16, x + 9.2, 13.2, 0.9)
+        for u in (-4.5, 4.5):
+            g.box("steel_light", x + u - 3.6, 3.9, 1.6, x + u + 3.6, 4, 8.6)
+            g.box("steel_dark", x + u + 2.6, 3.78, 4.4, x + u + 3, 3.9, 5.6)
+        g.rod("duct", (x + 9, 8.5, 5), (x + 12, 8.5, 5), 2.6, sides=20)
+        g.pipe("duct", [(x + 11.6, 8.5, 5), (x + 14, 8.5, 5), (x + 14, 8.5, 0.1)], 2.0, 16)
+        g.box("duct", x - 3, 13, 5, x + 3, 21, 9)
+        m.collide(x + 9, 6, 0, x + 16, 11, 7.4)
+        g.box("duct", x - 5, -20.8, 14, x + 5, 10, 18)
+        g.box("duct", x - 3, 6, 9.4, x + 3, 10, 14)
+        for y in (-16, -6, 3):
+            g.box("steel_dark", x - 5.2, y - 0.2, 13.8, x + 5.2, y + 0.2, 18.9)
+        m.mark("Machine", x, 4, 0.16, 0, kind="air")
+    for x in (-38, -28):
+        m.put("FeedPump", x, -14, 0.16, 90)
+        g.pipe("plastic_blue", [(x, -10.9, 7.4), (x, -10.9, 11.4), (-43, -10.9, 11.4)], 0.6, 10)
+    m.drum("pipe_white", -14, -15.4, 0.16, 4, 10.6, 24)
+    g.rod("steel_dark", (-14, -15.4, 3), (-14, -15.4, 3.4), 4.1, sides=24)
+    g.pipe("plastic_blue", [(-18, -15.4, 2.6), (-22, -15.4, 2.6), (-22, -14, 2.6)], 0.5, 10)
+    for i, name in enumerate(("PanelDials", "PanelSwitches")):
+        m.put(name, 11 + i * 17.8, 20.98, 0.16)
+    m.put("SupplyRack", -7, -20.9, 0.16, 180)
+    m.mark("Container", -7, -20.9, 0.16, 180, prop="SupplyRack")
+    m.put("ToolCart", 14, -12, 0.16, 70)
+    m.mark("Container", 14, -12, 0.16, 70, prop="ToolCart")
+    m.put("Extinguisher", 32.9, -6, 3.4, 90 - 180)
+    parts.sign(m.to(34.4, -14, 0, 90), "AIR AND WATER\nAUTHORISED STAFF", 0, 0, 11.6, 7.4, 2, 0, "steel_navy")
+    for x in (-24, 6, 24):
+        for y in (-8,):
+            m.put("PanelLamp", x if x != 6 else 7, y, 18.9)
 
 
 def bridge(k):

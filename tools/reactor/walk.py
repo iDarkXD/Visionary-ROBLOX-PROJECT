@@ -108,6 +108,7 @@ def main():
         ("bridge", (rx + 82 + mx - 120) / 2, my + 10, 52), ("ring over the core", rx + 49, ry - 5, 52), ("ring, other side", rx - 49, ry, 52), ("hall", rx + 40, ry - 30, 18), ("over the core", rx + 6, ry + 4, 18.4),
         ("supervision of the hall", rx - 35, ry - 75, 18), ("pumps", rx + 40, ry + 8, 0.5), ("dosimetry", rx - 40, ry - 55, 0.5), ("equipment bay", rx + 40, ry - 60, 0.5),
         *((f"floor {n}, {name}", mx + x, my + y, 1 + 17 * (n - 1)) for n, name, x, y in ROOMS),
+        ("machines of the roof", mx - 10, my - 4, 86), ("roof, north edge", mx - 10, my + 66, 86),
     ):
         i, j = cell(x, y)
         ok = any(abs(q - z) < 2 for a in range(-4, 5) for b in range(-4, 5) for q in where.get((i + a, j + b), ()))

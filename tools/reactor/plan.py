@@ -92,12 +92,12 @@ LIFT = (61.0, 18.5, 76.0, 36.0)  # Shaft of the freight lift, from the first flo
 # corridor (south) from the second floor up, and only to the loading bay (north) on the first one: it never opens behind an armored door.
 LIFT_ENTRIES = {3: 85, 4: 85, 5: 45}  # Where the doors of generators, hot cells and servers go, that had it in their way.
 MED_LIFT = (38.4, 8.4, 50.4, 21.0)  # Of stretchers, in the axes of the medical building: between the x-ray and the rooms to sleep. It opens to the corridor.
-EXHAUSTS = (45, 75, 105)  # x of the pipes of the generators on the north wall, between windows. They end over the roof; the old stacks go away.
+EXHAUSTS = (45, 75, 105)  # x of the pipes of the generators on the north wall, between windows. They end over the roof; the old stacks are gone.
 RISERS = (-107.2, -105.8)  # Where the two pipes that were at 44 and 46 go.
 BUSBARS = (-45, 15)  # x of those of each turbine on the north wall: over the corridor inside, up to a gantry at the edge of the roof, and over the workshops.
 FUEL_TANK = (-34, 81, 0, 89)  # Diesel, on the ground at the north, at the west of the dock; its pipe goes up by the pillar of x = 30.
 HATCH = (-46, 22, 13.4)  # Of the turbines, in the east wall of the third floor, in line with their axis: middle in y, width and height.
-WC = {"lockers A": (-119.5, -43, -112.5, -13), "lockers B": (-38, -43, -30.9, -13), "direction": (104, -10.4, 119.4, 1.5)}  # Of each floor. The others are in houses.py.
+WC = {"lockers A": (-119.4, -17, -104.4, -10.4), "lockers B": (-45.6, -17, -30.6, -10.4), "direction": (104, -9.2, 120, 1.5)}  # Of the first floor and the fifth. The others are in houses.py: "wash" of the medical building and "alarms" of the firemen.
 PUMPS1 = (215, 290, 60, 40)  # Pump house 1, in the axes of the plant: middle, width and depth. Between tower 1 and reactor 1.
 COOLING = {"cold": 50, "hot": 62}  # y of the pipes of the condensers in the west wall of the third floor.
 DOCK_SIDE = "e"  # Trucks back up to the dock from the east, along the wall: at the north there are 18 studs.

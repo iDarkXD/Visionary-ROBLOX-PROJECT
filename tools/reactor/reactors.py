@@ -70,6 +70,15 @@ def props(store):
     for i in range(9):
         z = 0.15 + i * 0.77
         p.hexa("steel_grey", [(-4.4, -0.95, z), (4.4, -0.95, z), (4.4, -0.5, z + 0.4), (-4.4, -0.5, z + 0.4)], [(-4.4, -0.95, z + 0.12), (4.4, -0.95, z + 0.12), (4.4, -0.5, z + 0.55), (-4.4, -0.5, z + 0.55)])
+    p = kit.prop(store, "LouverIn").ghost()  # The same one seen from inside.
+    for a, b in ((-4.6, -4.2), (4.2, 4.6), (-0.12, 0.12)):
+        p.box("steel_grey", a, -0.4, -0.1, b, 0, 7.1)
+    for z in (-0.1, 6.7):
+        p.box("steel_grey", -4.6, -0.4, z, 4.6, 0, z + 0.4)
+    p.box("steel_dark", -4.4, -0.08, 0, 4.4, 0, 7)
+    for i in range(8):
+        z = 0.4 + i * 0.77
+        p.hexa("steel_slate", [(-4.3, -0.1, z), (4.3, -0.1, z), (4.3, -0.08, z + 0.4), (-4.3, -0.08, z + 0.4)], [(-4.3, -0.34, z + 0.38), (4.3, -0.34, z + 0.38), (4.3, -0.08, z + 0.52), (-4.3, -0.08, z + 0.52)])
     p = kit.prop(store, "Chiller")  # A cooler for roofs: 16 x 9 x 7.
     p.box("steel_grey", -8, -4.5, 0.8, 8, 4.5, 7, 0.15)
     g = p.ghost()
@@ -154,6 +163,7 @@ def face(f, key):
     if key != "s":
         for i in (1, 6) if key != "e" else (1,):
             f.put("Louver", (i + 0.5) * BAY, -0.55, 36.5)
+            f.put("LouverIn", (i + 0.5) * BAY, T, 36.5, 180)
     if key == "s":
         front(f)
     if key == "n":

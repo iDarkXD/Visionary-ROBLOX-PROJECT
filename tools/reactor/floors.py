@@ -15,7 +15,9 @@ import furniture
 import kit
 import lib
 import parts
+import plan
 import shapes
+import toilets
 
 A, B, CLEAR, Y0, Y1, FLOOR = 120, 75, 15.2, 2, 18, 17
 S, N = Y0 - 0.5, Y1 + 0.5  # The faces of the corridor walls, from the rooms.
@@ -209,7 +211,7 @@ def props(store):
         g.box("steel_dark", x, -1.9, 5.0, x + 1.3, 1.9, 6.1, 0.1)
         g.rod("steel_light", (x + 0.65, -2.25, 3.4), (x + 0.65, -2.45, 3.4), 0.55, sides=12)
     g.rod("rust", (-10, 0.9, 7.2), (1, 0.9, 7.2), 0.55, sides=12)
-    g.rod("rust", (1, 0.9, 7.2), (1, 0.9, 15.2), 0.55, sides=12)
+    g.rod("rust", (1, 0.9, 7.2), (1, 0.9, 11.3), 0.55, sides=12)
     g.box("vent", -12, -2.6, 0.9, -11, 2.6, 6.6)
     g.rod("steel_slate", (2.4, 0, 3.6), (9.6, 0, 3.6), 2.6, sides=22)
     for x in (3, 5, 7, 9):
@@ -509,7 +511,10 @@ def one(f):
         out = -A if s < 0 else -30.4  # The showers, at the other side.
         for i in range(5):
             f.put("Shower", out, -66 + i * 5.05, UP, 90 if s < 0 else -90)
-        f.put("Sinks", -106 if s < 0 else -44, -10.4, UP, 0)
+        f.put("Sinks", wall_x, -17.4, UP, 90 * s)
+        x = plan.WC["lockers A" if s < 0 else "lockers B"][0]
+        toilets.cabins(f, x, -10.4, 0, 3, (0, 78, 24) if s < 0 else (60, 0, 100))
+        toilets.sign(f, x + 7.5, -10.4, 9.8, 0)
         f.put("Bin", out - s * 2, -36, UP)
         loot(f, "Locker", out - s * 1.6, -31, 90 if s < 0 else -90)
         loot(f, "Locker", out - s * 1.6, -28.4, 90 if s < 0 else -90)
@@ -1076,8 +1081,17 @@ def five(f):
     f.put("Armchair", 104.6, -14, UP, 90)
     f.put("Sofa", 64, -10, UP, 90)
     f.put("Plant", 63, -21, UP)
-    loot(f, "FilingCabinet", 100, S - 1.6, 0)
-    loot(f, "FilingCabinet", 102.6, S - 1.6, 0)
+    loot(f, "FilingCabinet", 94, S - 1.6, 0)
+    loot(f, "FilingCabinet", 96.6, S - 1.6, 0)
+    x0, y0, _, _ = plan.WC["direction"]
+    split(f, "panel", (x0, y0), (x0, S), [(2.4, 8.4, 0, 9.4)])
+    split(f, "panel", (x0, y0), (A, y0))
+    inner(f, x0, y0 + 5.4, -90, "TOILETS", "DoorWood", swing=-82)
+    g.box("tile_mint", x0 + 0.4, y0 + 0.4, UP, A, S, UP + 0.03)
+    toilets.cabins(f, 109.6, S, 0, 2, (0, 84))
+    for x in (109, 113):
+        f.put("Basin", x, y0 + 0.4, UP, 180)
+    f.put("PanelLamp", 112, -4.6, CLEAR)
     f.put("ChiefDesk", 100, -58, UP, 90)
     f.put("Armchair", 104.6, -58, UP, -90)
     seats(f, [(94, -61, 90), (94, -55, 90)])
