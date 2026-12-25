@@ -197,7 +197,6 @@ def fire_engine(store):
         g.box("paint_white", s * W, -14, 3.6, s * (W + 0.03), -4.6, 4.3)
         g.box("paint_white", s * W, -4.2, 3.0, s * (W + 0.03), 14, 3.5)
         g.box("plastic_white", s * 3.0, -14.75, 2.8, s * 4.2, -14.5, 3.7, 0.05)
-        g.box("plastic_red", s * 3.6, 14, 3.2, s * 4.5, 14.12, 4.2, 0.05)
         for i in range(4):  # Shutters of the lockers with the tools.
             y = -3.9 + i * 4.45
             for j in range(9):
@@ -209,7 +208,11 @@ def fire_engine(store):
         g.beam("steel_dark", (s * 4.6, -14.2, 8.6), (s * 5.7, -15, 8.4), 0.12)
         g.box("plastic_dark", s * 5.4, -15.2, 6.4, s * 6.0, -14.9, 8.4, 0.08)
         g.box("plastic_blue", s * 1.0, -12.6, 10.05, s * 3.9, -11.6, 10.75, 0.1)
-    g.box(M, -W, -4.2, 2.2, W, 14, 8.8, 0.1)
+    g.box(M, -W, -4.2, 2.2, W, 11.9, 8.8, 0.1)
+    for s in (-1, 1):  # Its back: a locker for the pump and the reel, between two columns.
+        g.box(M, s * 2.5, 11.9, 2.2, s * W, 14, 8.8, 0.06)
+    g.box(M, -2.5, 11.9, 7.9, 2.5, 14, 8.8)
+    g.box(M, -2.5, 11.9, 2.2, 2.5, 14, 2.9)
     g.box("steel_light", -W - 0.05, -4.6, 1.6, W + 0.05, -4.2, 9.2)
     g.box("plate", -W + 0.1, -4.2, 8.8, W - 0.1, 14, 8.95)
     g.box("steel_dark", -2.4, -14.72, 2.2, 2.4, -14.5, 4.9)
@@ -226,9 +229,45 @@ def fire_engine(store):
     g.box("steel_red", -1.9, 8.6, 10.4, 1.9, 10.4, 11.3, 0.1)
     g.box("steel_dark", -1.7, -4.9, 10.05, 1.7, -4.5, 11.3)
     g.box("steel_dark", -1.5, -4.9, 9.8, 1.5, -4.5, 10.1)
-    for i in range(3):  # Hoses at the back, on their reels.
-        g.rod("flag_red" if i % 2 else "linen", (-2.6 + i * 2.6, 14, 6.2), (-2.6 + i * 2.6, 14.5, 6.2), 1.0, sides=16)
-        g.rod("steel_dark", (-2.6 + i * 2.6, 14.5, 6.2), (-2.6 + i * 2.6, 14.6, 6.2), 0.4, sides=10)
+    back = 14
+    g.box("steel_dark", -2.5, 11.9, 2.9, 2.5, 11.96, 7.9)
+    g.rod("steel_dark", (-1.75, 13.1, 4.5), (1.75, 13.1, 4.5), 0.18, sides=8)  # The reel lies across, with its hose around.
+    g.rod("linen", (-1.35, 13.1, 4.5), (1.35, 13.1, 4.5), 0.78, sides=18)
+    for i in range(7):
+        g.rod("linen", (-1.33 + i * 0.38, 13.1, 4.5), (-1.33 + i * 0.38 + 0.34, 13.1, 4.5), 0.84 + i % 2 * 0.05, sides=18)
+    for s in (-1, 1):
+        g.rod("steel_red", (s * 1.4, 13.1, 4.5), (s * 1.52, 13.1, 4.5), 1.08, sides=20)
+        g.box("steel_dark", s * 1.75, 12.9, 2.9, s * 1.95, 13.3, 4.7)
+    g.box("steel_slate", -2.45, 12.0, 5.95, 2.45, 13.3, 6.1)  # Over it, the panel of the pump.
+    g.box("alloy", -2.3, 12.0, 6.15, 2.3, 12.4, 7.75)
+    for i, x in enumerate((-1.6, -0.55, 0.5)):
+        g.rod("steel_dark", (x, 12.4, 7.15), (x, 12.5, 7.15), 0.36, sides=14)
+        g.rod("plastic_white", (x, 12.5, 7.15), (x, 12.53, 7.15), 0.29, sides=14)
+    for x in (-1.7, -0.9, -0.1, 0.7, 1.5):
+        g.rod("steel_red", (x, 12.4, 6.45), (x, 12.7, 6.45), 0.13, sides=8)
+    for i in range(3):  # Its shutter, up.
+        g.box("alloy", -2.45, back - 0.35, 7.9 - 0.34 * (i + 1), 2.45, back - 0.2, 7.9 - 0.34 * i - 0.04)
+    for s in (-1, 1):
+        for z, m in ((3.0, "plastic_red"), (3.75, "plastic_orange"), (4.5, "plastic_white")):  # Lights, one over the other,
+            g.box("steel_dark", s * 4.0, back, z - 0.04, s * 4.72, back + 0.06, z + 0.66)
+            g.box(m, s * 4.06, back + 0.06, z + 0.02, s * 4.66, back + 0.14, z + 0.6, 0.04)
+        g.box("plastic_blue", s * 4.0, back, 8.0, s * 4.7, back + 0.2, 8.5, 0.05)
+        for i in range(6):  # and stripes, to be seen from behind.
+            z = 5.4 + i * 0.42
+            g.hexa("steel_yellow" if i % 2 else "paint_white", [(s * 2.7, back, z), (s * 4.7, back, z - 0.5), (s * 4.7, back + 0.03, z - 0.5), (s * 2.7, back + 0.03, z)][:: s], [(s * 2.7, back, z + 0.4), (s * 4.7, back, z - 0.1), (s * 4.7, back + 0.03, z - 0.1), (s * 2.7, back + 0.03, z + 0.4)][:: s])
+        g.pipe("steel_light", [(s * 2.62, back, 3.2), (s * 2.62, back + 0.3, 3.2), (s * 2.62, back + 0.3, 6.8), (s * 2.62, back, 6.8)], 0.07, 6)
+        g.box("steel_dark", s * 2.9, back + 0.8, 1.35, s * 3.3, back + 1.05, 1.75)
+        g.box("steel_yellow", s * 3.6, back + 0.8, 1.45, s * 4.8, back + 0.84, 2.0)
+        g.box("steel_yellow", s * 3.6, -15.34, 1.45, s * 4.8, -15.3, 2.0)
+        g.box("steel_dark", s * 2.9, -14.78, 2.7, s * 4.3, -14.5, 3.8, 0.04)
+        g.box("plastic_orange", s * 4.3, -14.7, 2.9, s * 4.65, -14.4, 3.6, 0.04)
+    g.box("plate", -W, back, 2.18, W, back + 0.8, 2.26)
+    for y, a in ((back + 0.82, 180), (-15.32, 0)):  # The plates.
+        q = g.to(0, y, 1.72, a)
+        q.box("plastic_white", -0.95, -0.05, -0.3, 0.95, 0, 0.3)
+        q.text("paint_black", "FD 0271", 0, -0.06, -0.16, 0.36)
+    for z in (2.7, 3.2, 3.7, 4.2):
+        g.box("steel_light", -2.1, -14.76, z, 2.1, -14.72, z + 0.16)
     p.collide(-W, -14.6, 0, W, 14.3, 10)
     p.collide(-1.7, -12, 10, 1.7, 15.4, 12)
 
@@ -268,11 +307,8 @@ def ambulance(store):
     g.box("linen", -2.0, -0.4, 3.6, 1.0, 7.4, 4.1, 0.15)
     g.box("glow_cold", -0.8, 1, 9.5, 0.8, 7, 9.6)
     p.light(0, 5, 8.6, (0.9, 0.97, 1), 0.4, 14)
-    for s in (-1, 1):  # Six arms: the star of the emergency services.
-        q = g.to(s * W, 4.2, 7.7, 90 * s)
-        for i in range(3):
-            a = math.pi * i / 3
-            q.beam("car_blue", (-math.sin(a) * 1.1, -0.05, -math.cos(a) * 1.1), (math.sin(a) * 1.1, -0.05, math.cos(a) * 1.1), 0.5, 0.05, up=(0, 1, 0))
+    for a in (90, -90):
+        g.to(0, 0, 0, a).text("steel_navy", "AMBULANCE", 4.2 if a > 0 else -4.2, -W - 0.05, 7.4, 1.1)
     g.box("plastic_dark", -W + 0.2, -10.95, 1.1, W - 0.2, -10.5, 1.9, 0.08)
     g.box("steel_dark", -W, 10.4, 1.2, W, 11.2, 1.7)
     p.collide(-W + 0.2, -10.6, 0, W - 0.2, -2.2, 8.2)

@@ -441,21 +441,7 @@ def barricade(v):
 
 
 def looters(v):
-    """Later on, others came: they left their sign in the walls and what they ate on the floor."""
-    for n, x0, x1, y, yaw, z, r in ((1, 60, 90, 17.5, 0, 7.0, 2.4), (2, 45, 75, 17.5, 0, 7.2, 2.4), (3, -30, 14, 75, 0, 9, 3.0), (3, 70, 110, -75, 180, 9.4, 3.4), (4, -40, 10, 17.5, 0, 7.2, 2.4), (4, -20, 28, 2.5, 180, 7.2, 2.4)):
-        f = v.zone(n)
-        part = v.space.part(f.m[2, 3], f.m[2, 3] + 17)
-        for x in np.arange(x0, x1, 1.5):  # The first place of the wall with nothing before it.
-            w = f.to(x, y, 0, yaw)
-            at = lambda u, e, q: (w.m @ np.array([u, e, q, 1]))[:3]
-            a, b = at(-r, -0.6, z - r * 0.6), at(r, -0.03, z + r)
-            if all(part.solid(at(u, 0.12, z + q)) for u in (-r, 0, r) for q in (-r * 0.7, 0, r)) and part.free(np.minimum(a, b), np.maximum(a, b)):
-                clutter.eye(w, 0, z, r, y=-0.07)
-                if n == 3 and yaw == 180:
-                    hand(f, "THEY KNEW", x, y, 4.4, 180, 1.8)
-                break
-        else:
-            print("no wall for the eye", n, x0, y)
+    """Later on, others came: they left what they ate on the floor."""
     rng = np.random.default_rng(9)
     for n, x0, y0, x1, y1, names, many in (
         (3, -110, -72, 110, -60, ("Cans", "BoxOpen", "Backpack0", "Duffel", "Jerrycan"), 10), (3, -112, -34, 100, -16, ("BoxOpen", "HardHat1", "Cone", "HardHat0"), 12), (3, -80, 20, 10, 50, ("BoxOpen", "HardHat1", "Cans", "Jerrycan"), 9),

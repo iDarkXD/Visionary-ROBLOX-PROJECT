@@ -32,6 +32,10 @@ sys.path.remove(AIRBASE)
 sys.path.insert(0, HERE)
 
 mats.TABLE.update({
+    # Of the base, but without spots: over thin things those of the zinc and of the carbon steel looked like camouflage.
+    "steel_light": ("AceroSolido_Natural", None, 14),
+    "burnt_dark": ("HierroFundido_Negro", None, 8),
+    "scorched": ("BlindajeMilitar_VerdeOliva", "A39C8A", 9),
     # Outside
     "tower": ("ConcretoDesgastado_Gris", "E6E4DC", 52),
     "tower_in": ("ConcretoEncofrado_Oscuro", "C4C2BE", 40),
@@ -110,8 +114,30 @@ mats.TABLE.update({
     "spill": ("VidrioVentana_Verdoso", "4C5A20", 9),
     "spill_dry": ("ConcretoPulido_BlancoTotal", "5A5A34", 9),
     "glass_lead": ("VidrioTemplado_Gris", "B7A24A", 9),
+    "first_aid": ("PlasticoIndustrial_BlancoTotal", "2F7A4F", 5),  # Never the red cross, that is a protected emblem.
     "ruin_ply": ("MaderaEnvejecida_Gris", None, 7),
 })
+_whole = lib._pieces
+
+
+def _smooth(ob):
+    """The same change in the vehicles and the furniture of the library."""
+    out = []
+    for name, mesh in _whole(ob):
+        if name.startswith("AceroGalvanizado"):
+            material = mats.get("steel_light")
+            mesh.materials.clear()
+            mesh.materials.append(material)
+            name = material.name
+        if ob.name == "LIB_WallMedkit" and "B3261E" in name:
+            name = "first_aid"
+            mesh.materials.clear()
+            mesh.materials.append(mats.get(name))
+        out.append((name, mesh))
+    return out
+
+
+lib._pieces = _smooth
 mats.CLEAR["sludge"] = 0.12
 mats.CLEAR["toxic_water"] = 0.42
 mats.CLEAR["glass_clear"] = 0.9
@@ -141,6 +167,8 @@ def library(store):
     parts.library(store)
     grounds.small_props(store)
     furniture.build(store)
+    kits = store.props["MedkitShelf"]["solids"]
+    kits["first_aid"] = kits.pop("plastic_red")
     for p in store.props.values():
         for old, new in OWN.items():
             if old in p["solids"]:

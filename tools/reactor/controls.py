@@ -135,7 +135,7 @@ def panel(store, name, kind, dead, seed):
         for a, b, c, d in ((-1.0, -0.9, -0.9, 0.9), (0.9, -0.9, 1.0, 0.9), (-1.0, 0.8, 1.0, 0.9), (-1.0, -0.9, 1.0, -0.8)):
             g.box("rust", x + a, face - 0.3, z + b, x + c, face, z + d)
         wires(g, rng, x, face - 0.26, z + 0.3, 6)
-        g.text("paint_red" if seed % 2 else "paint_white", ("3.6 R", "15000", "!! 40", "120 R/h", "STOP", "8 min")[seed % 6], 0, face - 0.16 if seed % 3 else face - 0.04, 1.4 if seed % 3 else 2.5, 1.15, font="HAND", deep=0.2)
+        g.text("paint_red" if seed % 2 else "paint_white", ("9.1 R", "OVER", "!! 40", "120 R/h", "STOP", "8 min")[seed % 6], 0, face - 0.16 if seed % 3 else face - 0.04, 1.4 if seed % 3 else 2.5, 1.15, font="HAND", deep=0.2)
     if dead and rng.random() < 0.7:  # A sheet that somebody pulled out.
         t = np.eye(4)
         a = math.radians(24)
@@ -189,7 +189,7 @@ def desk(store, name, kind, dead, seed):
         if not dead:
             g.rod("steel_dark", (0, -2.0, top(-2.0)), (0, -2.0, top(-2.0) + 0.2), 0.5, sides=16)
             g.rod("glow_red", (0, -2.0, top(-2.0) + 0.2), (0, -2.0, top(-2.0) + 0.42), 0.4, 0.34, 16)
-        g.text("paint_black", "AZ-5", 0, -0.92, 4.3, 0.42)
+        g.text("paint_black", "STOP", 0, -0.92, 4.3, 0.42)
         g.box("steel_yellow" if not dead else "rust", -0.8, -0.95, 4.15, 0.8, -0.9, 4.75)
     for x in (-1.9, 1.9) if kind == "scram" else (-1.8, 0, 1.8):  # What it measures, on its small wall.
         if dead and rng.random() < 0.5:

@@ -163,29 +163,3 @@ def emptied(store, name, big, keep=0.25, seed=1, drop=(), stay=lambda lo, hi, ma
     solids = {m: [q for i, q in enumerate(g) if (m, i) not in out] for m, g in old["solids"].items() if m not in drop}
     store.props[new] = {**old, "solids": {m: g for m, g in solids.items() if g}}
     return new
-
-
-def eye(k, x, z, r, mat="paint_red", y=-0.05):
-    """The sign of the Visionaries, painted by hand on a wall that is at +y: an eye with rays."""
-    g = k.ghost()
-    n = 18
-
-    def stroke(pts, w):
-        a = np.array(pts, float)
-        t = np.gradient(a, axis=0)
-        t /= np.linalg.norm(t, axis=1)[:, None]
-        side = np.c_[-t[:, 1], t[:, 0]] * (w * (0.7 + 0.3 * np.sin(np.arange(len(a)) * 1.7)))[:, None]
-        q = np.vstack([a - side, a + side])
-        m = len(a)
-        g.mesh(mat, [(x + u, y, z + v) for u, v in q], [(i, i + 1, m + i + 1, m + i) for i in range(m - 1)])
-
-    for s in (-1, 1):
-        stroke([(-r + 2 * r * i / n, s * r * 0.62 * math.sin(math.pi * i / n)) for i in range(n + 1)], r * 0.05)
-    stroke([(math.cos(a) * r * 0.36, math.sin(a) * r * 0.36) for a in np.linspace(0, 2 * math.pi, 20)], r * 0.05)
-    pts = [(math.cos(a) * r * 0.17, math.sin(a) * r * 0.17) for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)]
-    g.mesh(mat, [(x + u, y, z + v) for u, v in pts], [tuple(range(12))])
-    for i in range(7):
-        a = math.radians(30 + i * 20)
-        stroke([(math.cos(a) * r * q, math.sin(a) * r * q) for q in (0.86, 1.0, 1.2)], r * 0.04)
-    for i, u in enumerate((-0.45, -0.1, 0.38)):  # The paint ran down.
-        g.mesh(mat, [(x + (u - 0.025) * r, y, z - r * 0.5), (x + u * r, y, z - r * (0.95 + 0.2 * i)), (x + (u + 0.025) * r, y, z - r * 0.5)], [(0, 1, 2)])

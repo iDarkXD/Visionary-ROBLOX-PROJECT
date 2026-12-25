@@ -26,7 +26,7 @@ BUILDINGS = {
     "arena": (8, "Zona del jefe", -330, -90, 200, 170, 0, "ruin"),
     "control": (9, "Control radiactivo y descontaminación", -10, -120, 100, 80, 26, "hit"),
     "medical": (10, "Zona médica", 660, -110, 130, 90, 36, "ok"),
-    "fire": (11, "Bomberos y helipuerto", 690, 90, 110, 120, 30, "ok"),
+    "fire": (11, "Bomberos y helipuerto", 686, 90, 110, 120, 30, "ok"),
     "fuel": (12, "Almacén de combustible gastado", 170, -90, 140, 100, 32, "ok"),
     "workshop": (13, "Talleres y bodega", 500, 285, 240, 110, 42, "ok"),
     "substation": (14, "Subestación eléctrica", 580, 500, 280, 220, 40, "ok"),

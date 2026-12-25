@@ -47,7 +47,7 @@ def curve(d, box, f, color):
 def screens():
     r = random.Random(86)
     im, d = screen("REACTOR STATUS")
-    for i, (t, v, s, c) in enumerate((("CORE TEMP", 0.62, "284 C", G), ("STEAM PRESSURE", 0.7, "6.9 MPa", G), ("COOLANT FLOW", 0.84, "46 kt/h", B), ("RODS IN", 0.42, "88 / 211", A), ("POWER", 0.55, "1760 MWt", G))):
+    for i, (t, v, s, c) in enumerate((("CORE TEMP", 0.62, "284 C", G), ("STEAM PRESSURE", 0.7, "6.9 MPa", G), ("COOLANT FLOW", 0.84, "46 kt/h", B), ("RODS IN", 0.42, "74 / 180", A), ("POWER", 0.55, "1760 MWt", G))):
         y = 48 + i * 52
         d.text((18, y), t, font=font(17), fill=W)
         d.text((250, y), s, font=font(17), fill=c, anchor="ra")
@@ -72,7 +72,7 @@ def screens():
         d.text((318, 75 + i * 48), v, font=font(21), fill=c)
     save(im, "screen_plant_core")
     im, d = screen("EVENT LOG")
-    lines = ("01:06  POWER REDUCTION STARTED", "01:23  UNIT 2: TURBINE TEST", "01:23  UNIT 2: AZ-5 PRESSED", "01:23  UNIT 2: POWER SURGE", "01:24  UNIT 2: NO SIGNAL", "01:26  FIRE ALARM  -  BLOCK 2", "01:31  RADIATION  -  OFF SCALE", "01:40  EVACUATION ORDERED", "02:15  ARMY CONVOY AT GATE", "04:50  CONTAINMENT LINE LOST", "05:02  UNIT 1: HELD AT POWER", "--:--  OPERATOR NOT PRESENT")
+    lines = ("00:48  POWER REDUCTION STARTED", "01:09  UNIT 2: TURBINE TEST", "01:09  UNIT 2: EMERGENCY STOP", "01:09  UNIT 2: POWER SURGE", "01:10  UNIT 2: NO SIGNAL", "01:12  FIRE ALARM  -  BLOCK 2", "01:17  RADIATION  -  OFF SCALE", "01:30  EVACUATION ORDERED", "02:15  ARMY CONVOY AT GATE", "04:50  CONTAINMENT LINE LOST", "05:02  UNIT 1: HELD AT POWER", "--:--  OPERATOR NOT PRESENT")
     for i, t in enumerate(lines):
         d.text((16, 47 + i * 22), t, font=font(17), fill=R if "UNIT 2" in t or "OFF" in t or "LOST" in t else A if "ALARM" in t or "NOT" in t or "EVAC" in t else G)
     save(im, "screen_plant_text")
@@ -141,7 +141,7 @@ def boards():
     blue, red, ink, green = (30, 60, 140), (190, 36, 26), (36, 40, 44), (26, 120, 62)
     d.text((24, 12), "SHIFT 5  -  NIGHT", font=font(34), fill=blue)
     d.line((24, 56, 330, 56), fill=red, width=4)
-    for i, (t, c) in enumerate((("UNIT 1: 1760 MWt, HOLD", ink), ("UNIT 2: TURBINE TEST 01:23", ink), ("RODS LEFT IN CORE: 8  !!", red), ("CHECK PUMPS 4 AND 6", ink), ("DOSE LIMIT TODAY: 25 mSv", ink), ("NOBODY GOES TO THE ROOF", red))):
+    for i, (t, c) in enumerate((("UNIT 1: 1760 MWt, HOLD", ink), ("UNIT 2: TURBINE TEST 01:09", ink), ("RODS LEFT IN CORE: 8  !!", red), ("CHECK PUMPS 4 AND 6", ink), ("DOSE LIMIT TODAY: 25 mSv", ink), ("NOBODY GOES TO THE ROOF", red))):
         d.text((32, 74 + i * 44), "- " + t, font=font(24), fill=c)
     d.ellipse((470, 70, 600, 200), outline=blue, width=4)
     d.text((535, 135), "2", font=font(60), fill=red, anchor="mm")

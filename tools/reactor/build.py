@@ -4,9 +4,11 @@ import aftermath
 import camp
 import canal
 import fences
+import houses
 import land
 import mainbuilding
 import military
+import outdoors
 import reactors
 import response
 import towers
@@ -22,4 +24,6 @@ def build(k):
     military.build(k)
     response.build(k)
     camp.build(k)
+    houses.build(k)
+    outdoors.build(k)
     aftermath.build(k)

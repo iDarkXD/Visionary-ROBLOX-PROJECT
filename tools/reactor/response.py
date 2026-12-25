@@ -6,6 +6,7 @@ import math
 
 import bmesh
 import numpy as np
+from mathutils.bvhtree import BVHTree
 
 import aftermath
 import base
@@ -62,10 +63,7 @@ def tent(store, name, mat, w, d, star=False, end="canvas_grey"):
     p.light(0, 0, 9, (1, 0.9, 0.72), 0.7, max(w, d) * 0.9)
     if star:
         for f in (g.to(0, -y - 0.06, 9.4), g.to(-x - 0.07, 0, 4.4, -90), g.to(x + 0.07, 0, 4.4, 90)):
-            r = 1.35 if f.m[2, 3] > 9 else 2.2
-            for i in range(3):
-                a = math.pi * i / 3
-                f.beam("car_blue", (-math.sin(a) * r, -0.05, -math.cos(a) * r), (math.sin(a) * r, -0.05, math.cos(a) * r), r * 0.42, 0.05, up=(0, 1, 0))
+            f.text("steel_navy", "MEDICAL", 0, -0.06, 0 if f.m[2, 3] > 9 else 0.4, 1.0 if f.m[2, 3] > 9 else 2.2)
 
 
 def props(store):
@@ -257,29 +255,113 @@ def line(k):
 # ------------------------------------------------------------------------------- What fell, and those who put fires out
 
 
+def cut(b, box):
+    """Opens a hole in a skin: what is inside of the box goes away, with a clean edge."""
+    x0, y0, z0, x1, y1, z1 = box
+    for co, no in (((x0, 0, 0), (1, 0, 0)), ((x1, 0, 0), (1, 0, 0)), ((0, y0, 0), (0, 1, 0)), ((0, y1, 0), (0, 1, 0)), ((0, 0, z0), (0, 0, 1)), ((0, 0, z1), (0, 0, 1))):
+        near = [f for f in b.faces if all(min(v.co[i] for v in f.verts) < box[i + 3] and max(v.co[i] for v in f.verts) > box[i] for i in range(3))]
+        geom = list({*near, *[e for f in near for e in f.edges], *[v for f in near for v in f.verts]})
+        bmesh.ops.bisect_plane(b, geom=geom, plane_co=co, plane_no=no)
+    gone = [f for f in b.faces if all(box[i] - 1e-4 < f.calc_center_median()[i] < box[i + 3] + 1e-4 for i in range(3))]
+    bmesh.ops.delete(b, geom=gone, context="FACES")
+
+
 def broken_helicopter(store):
-    """Its body, without rotor, and its tail: the one of the library cut in two."""
+    """The one of the library cut in two, burnt. Its body has no glass and no doors left, and its ribs can be seen."""
     old = store.props["Helicopter_1"]
+    rng = np.random.default_rng(311)
+    everything = lambda b: b.verts[:] + b.edges[:] + b.faces[:]
     for name, side in (("HeliBody", -1), ("HeliTail", 1)):
-        meshes = []
+        p = kit.prop(store, name)
+        g = p.ghost()
+        meshes, hull = [], None
+
+        def keep(b, like, to):
+            if len(b.faces):
+                new = like.copy()
+                b.to_mesh(new)
+                new.materials.clear()
+                new.materials.append(base.mats.get(to))
+                meshes.append((to, new))
+
         for mat, mesh in old["meshes"]:
+            if "idrio" in mat or "t0.55" in mat:
+                continue
+            rotor = mat == "SmoothPlastic #2A2D2F"
+            skin = mat.startswith("BlindajeMilitar")
             b = bmesh.new()
             b.from_mesh(mesh)
-            everything = lambda: b.verts[:] + b.edges[:] + b.faces[:]
-            bmesh.ops.bisect_plane(b, geom=everything(), plane_co=(0, 13, 0), plane_no=(0, 0.93, 0.36), clear_outer=side < 0, clear_inner=side > 0)
-            if side < 0:
-                bmesh.ops.bisect_plane(b, geom=everything(), plane_co=(0, 0, 14.2), plane_no=(0, 0, 1), clear_outer=True)
-                for s in (-1, 1):  # Its blades broke near the hub.
-                    bmesh.ops.bisect_plane(b, geom=everything(), plane_co=(s * 8, 0, 0), plane_no=(s, 0, 0), clear_outer=True)
-            if len(b.faces):
-                new = mesh.copy()
-                b.to_mesh(new)
-                meshes.append((mat, new))
+            bmesh.ops.bisect_plane(b, geom=everything(b), plane_co=(0, 13, 0), plane_no=(0, 0.93, 0.36), clear_outer=side < 0, clear_inner=side > 0)
+            if rotor:  # Only the roots of the blades.
+                for co, no in (((5, 0, 0), (1, 0, 0)), ((-5, 0, 0), (-1, 0, 0)), ((0, 5.5, 0), (0, 1, 0)), ((0, -3.5, 0), (0, -1, 0))):
+                    bmesh.ops.bisect_plane(b, geom=everything(b), plane_co=co, plane_no=no, clear_outer=True)
+            if side < 0 and skin:
+                hull = BVHTree.FromBMesh(b)
+                for s in (-1, 1):
+                    side_ = lambda y0, z0, y1, z1: (0.9 if s > 0 else -4.2, y0, z0, 4.2 if s > 0 else -0.9, y1, z1)
+                    cut(b, side_(-12.4, 4.5, -8.9, 7.7))  # Where the glass of the nose was,
+                    cut(b, side_(-8.3, 2.7, -5.2, 7.6))  # the doors of the pilots,
+                    cut(b, side_(-3.6, 2.7, 2.2, 7.8) if s > 0 else side_(-3.2, 5.0, -0.6, 7.4))  # that of the hold, at one side; at the other its windows,
+                    if s < 0:
+                        cut(b, side_(0.2, 5.0, 2.8, 7.4))
+                    for _ in range(9):  # and holes that the fire and the ground made.
+                        y, z, w, h = rng.uniform(-10, 10), rng.uniform(2.4, 8.4), rng.uniform(0.3, 1.1), rng.uniform(0.25, 0.8)
+                        cut(b, side_(y - w, z - h, y + w, z + h))
+                        cut(b, side_(y - w * 0.4, z - h * 1.7, y + w * 0.7, z + h * 1.5))
+                cut(b, (-3.0, -11.6, 6.2, 3.0, -8.9, 9.4))
+                cut(b, (-4.4, 5.6, 5.4, -0.4, 8.6, 9.2))  # Here there is no skin: only ribs.
+                cut(b, (-4.4, 8.2, 4.0, -0.6, 10.4, 7.0))
+                inner = b.copy()
+                bmesh.ops.reverse_faces(inner, faces=inner.faces[:])
+                for v in inner.verts:
+                    v.co.x *= 0.975
+                    v.co.z = 5.4 + (v.co.z - 5.4) * 0.98
+                keep(inner, mesh, "burnt_dark")
+                inner.free()
+                rest = b.copy()  # Some of the paint is still there, at the back and low.
+                paint = [f for f in rest.faces if f.calc_center_median().y + 0.8 * math.sin(f.calc_center_median().z * 2.1) < 4.5]
+                bmesh.ops.delete(rest, geom=paint, context="FACES")
+                bmesh.ops.delete(b, geom=[f for f in b.faces if not f.calc_center_median().y + 0.8 * math.sin(f.calc_center_median().z * 2.1) < 4.5], context="FACES")
+                keep(rest, mesh, "scorched")
+                rest.free()
+            keep(b, mesh, ("scorched" if side > 0 else "burnt") if skin else "burnt_dark")
             b.free()
+        if side < 0:  # Ribs and stringers, just inside of the skin.
+            rings = []
+            for y in np.arange(-11, 12, 2.3):
+                ring = []
+                for a in np.linspace(0, 2 * math.pi, 17)[:-1]:
+                    d = (math.cos(a), 0, math.sin(a))
+                    hit = hull.ray_cast((0, y, 5.4), d, 6)
+                    if hit[0]:
+                        ring.append((d[0] * (hit[3] - 0.22), y, 5.4 + d[2] * (hit[3] - 0.22)))
+                if len(ring) == 16:
+                    rings.append(ring)
+            for ring in rings:
+                for a, b in zip(ring, ring[1:] + ring[:1]):
+                    g.beam("rust", a, b, 0.2, 0.26)
+            for one, two in zip(rings, rings[1:]):
+                for i in range(0, 16, 2):
+                    g.beam("rust", one[i], two[i], 0.13)
+            g.box("burnt_dark", -2.7, -9, 2.35, 2.7, 11, 2.5)
+            for x in (-1.5, 1.5):  # What is left of the seats.
+                for y in (-6.6, -0.4, 5):
+                    g.box("rust", x - 0.8, y - 0.8, 2.5, x + 0.8, y + 0.8, 3.7)
+                    for u in (-0.7, 0.7):
+                        g.rod("rust", (x + u, y + 0.8, 3.7), (x + u, y + 1.2, 6.2), 0.08, sides=5)
+                    g.rod("rust", (x - 0.7, y + 1.2, 6.2), (x + 0.7, y + 1.2, 6.2), 0.08, sides=5)
+            for x in (-0.9, 0, 0.9):  # The posts of the glass.
+                hit = hull.ray_cast((x, -20, 6), (0, 1, 0), 20)
+                if hit[0]:
+                    g.beam("burnt", (x, hit[0].y + 0.4, 5.0), (x * 0.9, -9.0, 8.6), 0.14)
+            for i in range(12):  # Cables that hang where it was cut.
+                a = rng.uniform(0, 2 * math.pi)
+                x, z = math.cos(a) * 1.9, 6 + math.sin(a) * 1.9
+                g.pipe("rubber", [(x, 10.4, z), (x * 1.1, 12.4 + rng.uniform(0, 1), z - 0.3), (x * 1.2, 13 + rng.uniform(0, 1.4), z - rng.uniform(1, 2.4))], 0.07, 5)
         v = np.vstack([[q.co for q in m.vertices] for _, m in meshes])
         lo, hi = v.min(0), v.max(0)
         c, s = (lo + hi) / 2, hi - lo
-        store.props[name] = {"solids": {}, "lights": [], "meshes": meshes, "colliders": [(c, np.eye(3), s * ((0.4, 0.9, 0.8) if side < 0 else (0.35, 0.9, 0.7)))]}
+        store.props[name].update(meshes=meshes, colliders=[(c, np.eye(3), s * ((0.6, 0.9, 0.7) if side < 0 else (0.35, 0.9, 0.7)))])
 
 
 def helicopter(k):
@@ -289,7 +371,7 @@ def helicopter(k):
     x, y, yaw = -148, 392, 118  # Its nose, that is its -y, goes to the north east.
     k.put("HeliBody", x, y, 0, yaw)
     i = len(k.store.instances) - 1
-    d.lay(i, (0, 1, 0), 27, 0, (x, y), 0, d.burnt("HeliBody"), 0.9)
+    d.lay(i, (0, 1, 0), 27, 0, (x, y), 0, None, 0.9)
     k.mark("Wreck", x, y, 0, yaw, model="Helicopter")
     f = k.to(x, y, 0, yaw)
     k.put("HeliTail", *(f.m @ np.array([9, 33, 0, 1]))[:2], 0, yaw + 38)
@@ -302,8 +384,11 @@ def helicopter(k):
     shapes.heap(f, "land_burnt", (-17, -14, 17, 62), furrow, 2.2, 4, 0.35)
     shapes.heap(f, "land_burnt", (-14, -30, 14, -13), lambda u, v: max(0, 3.4 * (1 - math.hypot(u / 13, (v + 21) / 8.5))), 2.2, 5, 0.4)
     g = f.ghost()
-    for a, b, c, e in (((4, -6, 9.5), (22, -14, 0.1), 1.3, 0.2), ((-10, 14, 0.3), (-28, 20, 0.3), 1.3, 0.2), ((-20, -16, -0.2), (-23, -19, 11), 1.3, 0.2), ((17, 20, 0.3), (24, 34, 0.3), 1.3, 0.2)):
-        g.beam("burnt_dark", a, b, c, e)  # The blades.
+    loose = kit.Kit(k.store, k.zone, f.m).ghost()
+    for (ax, ay, az), (bx, by, bz) in (((-13, 12, 0.22), (-27, 19, 0.22)), ((17, 20, 0.22), (23, 34, 0.22)), ((12, -14, 0.22), (27, -9, 0.22)), ((-20.4, -16.2, -1.0), (-22.6, -18.6, 9.5))):
+        loose.beam("burnt_dark", (ax, ay, az), (bx, by, bz), 1.25, 0.24)  # The blades: three on the ground, one stuck in it.
+        loose.beam("rust", (bx, by, bz), (bx + (bx - ax) * 0.02, by + (by - ay) * 0.02, bz + (bz - az) * 0.02), 1.0, 0.18)
+    shapes.heap(f, "land_burnt", (-23, -19, -18, -13.6), lambda u, v: max(0, 1.0 * (1 - math.hypot(u + 20.5, v + 16.3) / 2.4)), 0.9, 6, 0.2)
     for _ in range(46):
         u, v = rng.normal(0, 15), rng.uniform(-24, 58)
         w, l, h = rng.uniform(0.4, 1.8), rng.uniform(0.5, 2.6), rng.uniform(0.1, 0.9)
@@ -456,3 +541,11 @@ def build(k):
     engines(k)
     evacuation(k)
     triage(k)
+
+
+def show(k):
+    props(k.store)
+    k.put("HeliBody", 0, 0, 0, 0)
+    k.put("HeliTail", 0, 8, 0, 0)
+    k.put("FireEngine", 30, 0, 0, 0)
+    k.put("FireEngine", 48, 0, 0, 180)

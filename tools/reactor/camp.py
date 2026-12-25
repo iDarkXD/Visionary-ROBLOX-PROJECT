@@ -1,5 +1,5 @@
 """The camp of the Visionaries, inside the ruin: a wall of whatever stood up, and behind it what they took from the convoy.
-Nothing is new, nothing is straight, and the eye is painted everywhere.
+Nothing is new and nothing is straight. They have no sign: no emblem and no words, only worn cloth of one color.
 """
 
 import math
@@ -17,6 +17,8 @@ import shapes
 import vehicles
 
 base.mats.TABLE.update({  # Sheets that have been out in the rain for years.
+    "cloth_ochre": ("TejidoBalistico_BlancoTotal", "9A7F4E", 4),
+    "cloth_teal": ("TejidoBalistico_BlancoTotal", "56736F", 4),
     "scrap_zinc": ("ChapaCorrugada_Zinc", "A39C90", 12),
     "scrap_pale": ("AceroCorten_BlancoTotal", "847C6E", 10),
     "scrap_rust": ("AceroCorten_BlancoTotal", "7E5B43", 10),
@@ -154,8 +156,8 @@ def post(k, rng, h=13):
     k.mark("Lookout", 0, -2, h + 0.25, 180)
 
 
-def banner(k, w, h, mat="flag_red", ink="paint_white", r=None):
-    """A cloth that hangs from z = 0 down, with the eye. It looks to -y, and has the eye at its two faces."""
+def banner(k, w, h, mat="cloth_ochre"):
+    """A worn cloth of one plain color that hangs from z = 0 down."""
     g = k.ghost()
     n = 8
     at = lambda i, z, y: (-w / 2 + w * i / n, y, z)
@@ -163,9 +165,6 @@ def banner(k, w, h, mat="flag_red", ink="paint_white", r=None):
     for y, turn in ((-0.03, False), (0.03, True)):
         pts = [at(i, 0, y) for i in range(n + 1)] + [at(i, -h + tail[i], y) for i in range(n + 1)]
         g.mesh(mat, pts, [((n + 1 + i, n + 2 + i, i + 1, i) if not turn else (i, i + 1, n + 2 + i, n + 1 + i)) for i in range(n)])
-    r = r or w * 0.36
-    clutter.eye(k, 0, -h * 0.45, r, ink, -0.06)
-    clutter.eye(k.to(0, 0, 0, 180), 0, -h * 0.45, r, ink, -0.06)
     g.rod("wood_old", (-w / 2 - 0.5, 0, 0.1), (w / 2 + 0.5, 0, 0.1), 0.16, sides=6)
 
 
@@ -230,7 +229,7 @@ def around(k, rng):
     run(W, GATE, 90, D - GATE - 40, (red, 19, 90), 21)
     run(-W, D, -90, 24, ("Container2", 21, 0), D - GATE - 45)
     run(-W, -GATE, -90, D - GATE - 42, (blue, 19, -90), 23)
-    for s_ in (-1, 1):  # The ways in: two leaves of sheet, open, between two posts, with a cable and the eye over them.
+    for s_ in (-1, 1):  # The ways in: two leaves of sheet, open, between two posts, with a cable and a cloth over them.
         g = w.to(s_ * W, 0, 0, 90 * s_)
         for u in (-GATE, GATE):
             g.box("rust", u - 0.6, -0.6, 0, u + 0.6, 0.6, 18, 0.1)
@@ -241,15 +240,11 @@ def around(k, rng):
                 leaf.ghost().box("steel_dark", 0, 0.12, z, 11, 0.4, z + 0.4)
             leaf.collide(0, -0.2, 0, 11, 0.4, 9)
         g.box("rust", -GATE - 1, -0.4, 16.6, GATE + 1, 0.4, 17.4)
-        banner(g.to(0, 0, 16.4), 7.4, 5.8)
+        banner(g.to(0, 0, 16.4), 7.4, 5.8, "cloth_teal")
         for u in (-9, 9):
             g.ghost().pipe("steel_dark", [(u, 0, 16.6), (u, 0, 14.4)], 0.05, 5)
             g.put("GasMask" if u < 0 else "Helmet", u, 0.2 if u < 0 else 0, 13.6, 0)
         g.mark("Gate", 0, 0, 0, 0, width=2 * GATE)
-    for x, y, yaw, words, size in ((W + 0.6, -26, 90, "NO UNIFORMS PAST HERE", 1.5), (W + 0.6, 25.6, 90, "WE SAW IT COMING", 1.6), (-W - 0.6, 23.2, -90, "TURN BACK", 1.9)):
-        q = w.to(x, y, 0, yaw)
-        q.ghost().box("wood_old", -9.4 if x < 0 else -11, -0.1, 4.2, 9.4 if x < 0 else 11, 0.1, 7.4)
-        q.text("paint_white", words, 0, -0.13, 5.1, size, font="HAND")
     # Trenches of tyres and wire before the gates, that make one go in slowly.
     for s_ in (-1, 1):
         for y in (-22, 22):
@@ -278,14 +273,14 @@ def heart(k, rng):
     for name, a, r in (("Log", 40, 12), ("Log", 100, 12), ("CarSeat", 150, 11), ("CarSeat", 172, 11.4), ("Sofa", 215, 12), ("Log", 275, 12), ("CarSeat", 318, 11), ("Tyres", 345, 11)):
         q = math.radians(a)
         k.put(name, math.cos(q) * r, math.sin(q) * r, 0, a - 90)
-    # The mast: what they believe in, where everybody sees it.
+    # The mast, to be seen from far. It ends at its beam.
     m = k.to(0, 24)
     for i in range(3):
         m.drum("coping_old", 0, 0, i * 0.7, 3.2 - i * 0.8, 0.7, 8)
-    m.ghost().rod("wood_old", (0, 0, 2), (0, 0, 27), 0.45, 0.3, 8)
-    m.collide(-0.5, -0.5, 2, 0.5, 0.5, 27)
+    m.ghost().rod("wood_old", (0, 0, 2), (0, 0, 24.7), 0.45, 0.3, 8)
+    m.collide(-0.5, -0.5, 2, 0.5, 0.5, 24.7)
     m.ghost().rod("wood_old", (-6, -0.4, 24.6), (6, -0.4, 24.6), 0.25, sides=8)
-    banner(m.to(0, -0.75, 24.4), 9, 11, r=3.3)
+    banner(m.to(0, -0.75, 24.4), 9, 11)
     for i, x in enumerate((-5.6, 5.6)):
         m.ghost().rod("linen", (x, -0.4, 24.4), (x, -0.4, 21.6), 0.04, sides=4)
         m.put("GasMask", x, -0.2, 20.7, 0)
@@ -303,8 +298,6 @@ def homes(k, rng):
             n += 1
         response.loot(h, ("WoodenCrate", "MilitaryCrate", "WoodenCrate", "MilitaryCrate", "WoodenCrate")[i], w / 2 - 3.2, -d / 2 + 3, 0.05, 90 if i % 2 == 0 else 80)
         response.dropped(h, rng, ("Cans", "Backpack1", "BoxOpen", "Duffel", "Helmet"), -w / 2 + 2, -d / 2 + 2, w / 2 - 5, d / 2 - 9.8, 3, 0.06)
-        if i in (1, 3):
-            clutter.eye(h.to(w / 2 + 0.16, 0, 0, 90), 0, 4.4, 2.2)
     for x, y in ((-55, 40), (50, 44), (-52, -44)):
         k.put("FireBarrel", x, y)
         k.mark("Fire", x, y, 3, 0, size=2)
@@ -331,7 +324,7 @@ def chief(k, rng):
         for y in (3.6, 7.9):
             k.put("Pallet", x + 1, y, 0, 0)
     k.put("Armchair", 0, 6.4, PALLET, 0)
-    banner(k.to(0, 10.4, 9.9), 10, 7.4, r=3.0)
+    banner(k.to(0, 10.4, 9.9), 10, 7.4, "cloth_teal")
     k.put("FieldTable", 8.4, 7.6, 0, 0)
     k.put("FieldRadio", 8.4, 7.8, 2.95, 0)
     response.loot(k, "MilitaryCrate", -7.6, 8.4, 0, 0)
@@ -387,7 +380,7 @@ def workshop(k, rng):
     s.put("FieldTable", -5.4, 6.4, 0, 0)
     s.put("Cans", -6.4, 6.4, 2.95, 0)
     s.put("HardHat1", -4, 6.6, 2.95, 50)
-    p = s.to(1.6, -1.4, 0, 0)  # A pickup with plates over its windows, bars before it and the eye on its bonnet.
+    p = s.to(1.6, -1.4, 0, 0)  # A pickup with plates over its windows and bars before it.
     p.put("Pickup0", 0, 0)
     p.mark("Vehicle", 0, 0, 0, 0, model="Pickup0", state="ok")
     g = p.ghost()
