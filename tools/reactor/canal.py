@@ -94,8 +94,18 @@ def natural(x, y):
 
 
 def ground(x, y):
-    """And what is left of it when the canal is dug: smooth by its edges, and under its slabs."""
-    z = natural(x, y)
+    """The ground that one sees: by the lake it has a shore of its own (basin.py)."""
+    import basin
+
+    return basin.get().ground(x, y) if basin.inside(x, y) else dug(x, y)
+
+
+def dug(x, y):
+    """What is left of the ground of the map when the canal is dug: smooth by its edges, and under its slabs."""
+    return cut_land(x, y, natural(x, y))
+
+
+def cut_land(x, y, z):
     if not (-290 < x < 30 and -760 < y < -340):
         return z
     s, v = T.where(x, y)
@@ -337,7 +347,7 @@ def weather(k):
             tuft(g, rng, x, y, 0 if y > -540 else ground(x, y), rng.uniform(0.8, 2.4))
 
 
-WATER = ["water_0", "water_1", *[f"glow_canal_{i}" for i in range(8)]]  # The last ones shine more and more, as the lake does.
+WATER = ["water_0", "water_1", *[f"glow_canal_{i}" for i in range(3)]]  # The last ones shine a bit: under them is the lake.
 
 
 def water(k):
@@ -346,7 +356,9 @@ def water(k):
     rng = np.random.default_rng(44)
     z = LAKE + 0.12  # Over the piece of the lake, that in the map reaches under this end of the canal.
     half = lambda s: T.cut(s)[1] + (T.cut(s)[0] - T.cut(s)[1]) * (LAKE - T.cut(s)[3]) / (T.cut(s)[2] - T.cut(s)[3])
-    far = T.long + 64
+    far = T.long + 16
+    # In the lake it ends as a tongue: by its sides, where the rocks are, it hardly comes out.
+    tongue = lambda s, u: s if s < T.long - 6 else T.long - 6 + (s - T.long + 6) * (1 - 0.86 * abs(u) ** 2.4)
     cols = np.linspace(-1, 1, 25)
 
     def place(s, u):
@@ -356,19 +368,19 @@ def water(k):
         o = s - T.long
         return (*(p + d * o * (1 - 0.12 * u * u) + m * u * (half(T.long) + o * 0.55)), z)
 
-    starts = [0.4, 146, *np.linspace(T.long * 0.64, T.long + 38, 8)]
+    starts = [0.4, 146, *np.linspace(T.long * 0.66, T.long * 0.93, 3)]
     edges = []
     for i, s in enumerate(starts):
         e = shapes.Noise(60 + i, (4.2, 0.7), (1.3, 0.35))
         edges.append([s if i == 0 else s + 11 * e(u * 6 + 9) - (0 if i < 2 else 9 * u * u) for u in cols])
     e = shapes.Noise(77, (4.0, 0.7), (1.1, 0.4))
     edges.append([far + 11 * e(u * 6 + 9) - 16 * u * u for u in cols])
-    for i, mat in [*enumerate(WATER), (-1, "water_film"), (-2, "toxic_water")]:  # And over those that shine, the same film that the lake has.
-        a, b = np.array(edges[i]), np.maximum(edges[i], edges[i + 1])
+    edges = [[tongue(s, u) for s, u in zip(row, cols)] for row in edges]
+    for i, mat in [*enumerate(WATER), (-1, "water_film")]:  # And over those that shine, a film.
+        a, b = np.array(edges[i]), np.maximum(edges[i], edges[(i + 1) % len(edges)])
         lift = -0.05 if i > 1 else 0
         if i < 0:
-            limit = np.maximum.accumulate(np.array(edges[2:8]), axis=0)
-            a, b = (np.array(edges[2]), limit[-1]) if i == -1 else (limit[-1], np.array(edges[-1]))
+            a, b = np.array(edges[2]), np.maximum.accumulate(np.array(edges[2:]), axis=0)[-1]
         elif i > 1:
             a = np.maximum.accumulate(np.array(edges[2 : i + 1]), axis=0)[-1]
             b = np.maximum(a, edges[i + 1])

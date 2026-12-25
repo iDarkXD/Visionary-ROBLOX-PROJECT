@@ -7,6 +7,7 @@ import details
 import fences
 import gates
 import houses
+import lake
 import land
 import mainbuilding
 import military
@@ -27,6 +28,7 @@ def build(k):
     mainbuilding.build(k)
     ruinhall.build(k)
     canal.build(k)
+    lake.build(k)
     military.build(k)
     response.build(k)
     camp.build(k)

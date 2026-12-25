@@ -249,5 +249,67 @@ def yards(YARDS=YARDS):
                 print("".join(f"{min(9, int(top[i, j] / 4))}" if (i, j) in top else "." for i in range(0, nx, 2)))
 
 
+def lake():
+    """The toxic lake: whether one walks around it without wetting one's feet, what one reaches there, and where who falls gets out."""
+    import basin
+    import canal
+    import lake as it
+
+    store = kit.Store()
+    base.library(store)
+    k = kit.Kit(store, "Planta")
+    canal.build(k)
+    it.build(k)
+    B = basin.get()
+    box = (-205, -935, 345, -500)
+    cols, nx, ny = columns(store, box)
+    at = lambda i, j: (box[0] + (i + 0.5) * CELL, box[1] + (j + 0.5) * CELL)
+    LEVEL = canal.LAKE
+    level, wet = [], []
+    for n, c in enumerate(cols):
+        x, y = at(n // ny, n % ny)
+        bed = canal.ground(x, y) - (B.under(x, y) if basin.inside(x, y) else 0)
+        c.append((-60.0, bed))
+        c.sort()
+        free, top = [], -60.0
+        for lo, hi in c:
+            if lo - top >= TALL and top > -59:
+                free.append(top)
+            top = max(top, hi)
+        free = free + [top]
+        wet.append([LEVEL - 2.2 if q < LEVEL - 2.2 else q for q in free])  # Who swims has the feet there.
+        level.append([q for q in free if q > LEVEL - 0.6])
+    cell = lambda x, y: (int((x - box[0]) / CELL), int((y - box[1]) / CELL))
+
+    def flood(levels, x, y):
+        near = lambda i, j, z: any(abs(q - z) <= STEP * 1.7 for q in levels[i * ny + j])
+        i, j = cell(x, y)
+        seen, todo = {(i, j, levels[i * ny + j][0])}, deque([(i, j, levels[i * ny + j][0])])
+        while todo:
+            i, j, z = todo.popleft()
+            for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                u, v = i + a, j + b
+                if HALF <= u < nx - HALF and HALF <= v < ny - HALF:
+                    for q in levels[u * ny + v]:
+                        if q - z <= STEP and z - q <= 4 and (u, v, q) not in seen and all(near(u + c, v + d, q) for c, d in ((HALF, 0), (-HALF, 0), (0, HALF), (0, -HALF))):
+                            seen.add((u, v, q))
+                            todo.append((u, v, q))
+        return seen
+
+    def has(seen, x, y, z=None, r=4):
+        i, j = cell(x, y)
+        return any((i + a, j + b, q) in seen for a in range(-r, r + 1) for b in range(-r, r + 1) for q in level[(i + a) * ny + j + b] if z is None or abs(q - z) < 1.5)
+
+    dry = flood(level, 120, -508)
+    for name, m, _ in it.PLACES:
+        print("   ", name, ":", "reached" if has(dry, *m) else "NOT REACHED")
+    line = B.line(20.0, 1.0)
+    ring = [p for p in line if B._at(B.canal, *p) < 0.02]
+    print("around it, 20 from the water:", sum(has(dry, *p, r=6) for p in ring), "of", len(ring), "places; the west side, from the south:", has(dry, -140, -740, r=8))
+    swim = flood(wet, 80, -720)
+    out = [has(swim, *(np.array(p) + B.away(*p) * 5), r=2) for p in B.line(0.0, 1.0) if B._at(B.canal, *p) < 0.02]
+    print("who falls gets out:", sum(out), "of", len(out), "places of the shore; to the trail:", has(swim, 120, -508))
+
+
 if __name__ == "__main__":
-    trail() if "canal" in sys.argv else yards() if "yards" in sys.argv else yards(ZONES) if "zones" in sys.argv else main()
+    lake() if "lake" in sys.argv else trail() if "canal" in sys.argv else yards() if "yards" in sys.argv else yards(ZONES) if "zones" in sys.argv else main()

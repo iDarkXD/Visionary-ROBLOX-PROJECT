@@ -35,7 +35,7 @@ RESTS = {
 LOOSE = ("MapSheet", "Cans", "Helmet", "GasMask", "MilitaryCrate", "Barrier", "HardHat", "BoxOpen", "Backpack", "Duffel", "Pills")  # A wall beside them does not hold them.
 MUDDY = ("sludge", "glow", "land", "mud", "scum")  # Things sink a bit there.
 WHEELS = ("Car", "Wagon", "Pickup", "Bus", "Ambulance", "FireEngine", "ArmoredCar", "Truck", "Mrap", "Forklift")  # The arch of their wheels is a whole ring: its lowest part stays under the floor.
-WATER = ("Canal agua", "Desembocadura")  # Zones where barrels float.
+WATER = ("Canal agua", "Desembocadura", "Lago vegetación", "Boyas del lago", "Muelle del lago", "Camión del lago", "Cerca del lago")  # Zones where barrels float.
 
 panels, holes = [], []  # (kind, words, zone, matrix, x0, z0, x1, z1, own solids), (matrix, x0, z0, x1, z1) with the wall on the plane y = 0.
 _deep = [0]
@@ -428,7 +428,7 @@ def resting(store, world, say=print):
     found, held, count = defaultdict(list), defaultdict(int), 0
     for i, (zone, name, m, tag) in enumerate(store.instances):
         v = world.props[name][0]
-        if not len(v) or tag == "door" or name.startswith(FIXED) or name in RESTS or (name, zone) in RESTS and (m[2, 3] > 13 or "quemado" in name) or zone in WATER and name.startswith("Barrel"):
+        if not len(v) or tag == "door" or name.startswith(FIXED) or name in RESTS or (name, zone) in RESTS and (m[2, 3] > 13 or "quemado" in name) or zone in WATER and name.startswith(("Barrel", "Lake", "Truck_1")):
             continue
         count += 1
         w = v @ m[:3, :3].T + m[:3, 3]

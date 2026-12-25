@@ -82,24 +82,15 @@ def around():
 
     store = kit.Store()
     k = kit.Kit(store, "Entorno (solo imagen)").ghost()
+    import basin
+
     x0, y0, x1, y1 = land.EVERYTHING
-    wave = shapes.Noise(5, (90, 1.0), (33, 0.6))
-    lx, ly, _ = plan.LAKE
-    shore = lambda x, y, z: z + 2.7 + max(0, math.hypot(x - lx, (y - ly) * 1.15) - 290) * 0.2 + 0.9 * wave(x * 0.9 + 400) + 0.7 * wave(y * 1.1 + 900)
+    B = basin.get()
+    lx0, ly0, lx1, ly1 = basin.WINDOW
+    low = lambda x, y: canal.ground(x, y) - (B.under(x, y) if basin.inside(x, y) else 0)
 
     def tri(p):
-        """The mud by the lake has an edge of its own, that cuts the triangles."""
-        f = [shore(*q) for q in p]
-        for sign, mat in ((1, "land"), (-1, "mud")):
-            out = []
-            for i in range(3):
-                a, b, u, v = p[i], p[(i + 1) % 3], f[i] * sign, f[(i + 1) % 3] * sign
-                if u >= 0:
-                    out.append(a)
-                if u * v < 0:
-                    out.append(a + (b - a) * (u / (u - v)))
-            if len(out) > 2:
-                k.mesh(mat, out, [tuple(range(len(out)))])
+        k.mesh("land", p, [(0, 1, 2)])
 
     def cell(a, b, c, e, n):
         for i in range(n):
@@ -107,7 +98,7 @@ def around():
                 q = [np.array((a + (c - a) * (i + u) / n, b + (e - b) * (j + v) / n, 0.0)) for u, v in ((0, 0), (1, 0), (1, 1), (0, 1))]
                 for p in q:
                     edge = x0 + 1 < p[0] < x1 - 1 and y0 + 1 < p[1] < y1 - 1
-                    p[2] = -0.3 if edge else canal.ground(p[0], p[1])
+                    p[2] = -0.3 if edge else low(p[0], p[1])
                 tri([q[0], q[1], q[2]])
                 tri([q[0], q[2], q[3]])
 
@@ -117,7 +108,7 @@ def around():
             b, c = e - 20, a + 20
             if a >= x0 and c <= x1 and b >= y0 and e <= y1:
                 continue
-            cell(a, b, c, e, 5 if -280 < a < 20 and -760 < b < -500 else 1)
+            cell(a, b, c, e, 5 if lx0 - 80 < a < lx1 and ly0 <= b < -500 else 1)
     k.box("land", -2000, -1500, -40, 2000, 1500, -30)
     rng = np.random.default_rng(8)
     for i in range(150):  # Bare earth: patches of any shape that lie on the hills.
@@ -125,7 +116,7 @@ def around():
         n, noise = 26, shapes.Noise(800 + i, (r * 0.7, 0.6), (r * 0.22, 0.4), around=6.283 * r)
         ring = [(math.cos(6.283 * q / n) * (1 + 0.45 * noise(6.283 * q / n * r)), math.sin(6.283 * q / n) * (1 + 0.45 * noise(6.283 * q / n * r))) for q in range(n)]
         s, v = canal.T.where(x, y)
-        if abs(v) < 26 + r and -10 < s < canal.T.long + 30:
+        if abs(v) < 26 + r and -10 < s < canal.T.long + 30 or lx0 - r < x < lx1 + r and ly0 - r < y < ly1 + r and B.far(min(max(x, lx0 + 1), lx1 - 1), min(max(y, ly0 + 1), ly1 - 1)) < basin.OUT + r * 1.6:
             continue
         pts = [(x, y)] + [(x + a * r * t, y + b * r * t) for t in (0.33, 0.66, 1) for a, b in ring]
         z = [canal.ground(*q) for q in pts]
@@ -133,7 +124,6 @@ def around():
             continue
         faces = [(0, q + 1, (q + 1) % n + 1) for q in range(n)] + [(1 + t * n + q, 1 + (t + 1) * n + q, 1 + (t + 1) * n + (q + 1) % n, 1 + t * n + (q + 1) % n) for t in (0, 1) for q in range(n)]
         k.mesh("land_grey", [(*q, h + 0.22) for q, h in zip(pts, z)], faces)
-    x, y, _ = plan.LAKE
-    k.box("glow_lake", x - 230, y - 190, canal.LAKE - 0.6, x + 230, y + 190, canal.LAKE - 0.5)
-    k.box("toxic_water", x - 230, y - 190, canal.LAKE - 0.4, x + 230, y + 190, canal.LAKE)
+    a, b, c, e = basin.WATER
+    k.box("glow_lake", a, b, canal.LAKE - 1, c, e, canal.LAKE)  # ToxicWater, the piece of the map.
     emit.emit(store, "Entorno (solo imagen)")

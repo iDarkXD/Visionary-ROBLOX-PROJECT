@@ -96,6 +96,15 @@ mats.TABLE.update({
     "rust_run": ("ConcretoDesgastado_Oscuro", "8A4E2A", 7),
     "mud": ("TierraSeca_Gris", "5F543F", 14),
     "mud_dry": ("TierraSeca_Gris", "8F7F62", 14),
+    # The lake
+    "silt": ("TierraSeca_Gris", "2E2C1C", 18),
+    "silt_wet": ("TierraSeca_Gris", "453F2A", 16),
+    "tide": ("TierraSeca_Gris", "3D3A24", 11),
+    "crust": ("ConcretoRoto_Gris", "C2BE8A", 9),
+    "crust_old": ("ConcretoRoto_Gris", "A39B78", 9),
+    "planks_old": ("MaderaEnvejecida_Gris", "9C9080", 7),
+    "rope": ("PlasticoIndustrial_BlancoTotal", "7E6E4C", 5),
+    "mud_plate": ("TierraSeca_Gris", "6E6146", 14),
     "rock": ("ConcretoRoto_Gris", "8A877C", 9),
     "rock_wet": ("ConcretoRoto_Oscuro", "6A6C58", 9),
     "reeds": ("Pasto_Seco", "8C9684", 6),
@@ -148,6 +157,11 @@ mats.GLOW.update({"glow_core": ("FF6A10", 2.2), "glow_ember": ("FF5A00", 0.95), 
 for _i in range(8):  # From the dark water of the canal to the colour of the lake.
     _t = _i / 7
     mats.GLOW[f"glow_canal_{_i}"] = ("%02X%02X%02X" % tuple(round(p + (q - p) * _t) for p, q in zip((0x30, 0x38, 0x16), (0x3A, 0x84, 0x0C))), 0.02 + 0.35 * _t**2)
+
+LAKE = ("63803A", "5A7736", "506C31", "46602C", "3C5427", "334822", "2B3D1D", "26331A", "262B17", "272415", "231C11")  # From its shore to its deep, and to what the canal pours.
+for _i, _dye in enumerate(LAKE):
+    mats.TABLE[f"lake_{_i}"] = ("VidrioVentana_Verdoso", _dye, 15)
+    mats.CLEAR[f"lake_{_i}"] = round(0.44 - 0.032 * _i, 2)
 
 mats.PICTURES = os.path.join(HERE, "pictures", "screens")
 kit.FONTS["HAND"] = "C:/Windows/Fonts/segoeprb.ttf"
