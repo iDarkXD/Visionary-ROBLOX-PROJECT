@@ -65,6 +65,11 @@ def exposure(normal):
     return max(0.0, -float(np.dot(np.array(normal[:2], float), WAVE)))
 
 
+def force(x):
+    """How hard the blast was, from the outer wall of the east (1), that is what is nearest to the power plant, to that of the west."""
+    return float(np.clip(0.5 + 0.5 * (x + 590) / 1180, 0.5, 1))
+
+
 # ------------------------------------------------------------------------------- Roofs
 
 
@@ -72,7 +77,7 @@ def sheets(r, mat, x0, x1, y0, y1, z0, pitch, deep, thick, rise, seed, rate=0.09
     """A roof of corrugated sheets, each one apart: some are gone and others are lifted at the eaves. x runs along the
     roof and y goes up to the ridge. Returns the edges of the strips, those of the rows, and which cells are missing."""
     rng = np.random.default_rng(seed)
-    rate *= 0.45 + 1.3 * (exposure(-r.m[:3, 1]) > 0.5)  # More on the slope that goes down to the blast.
+    rate *= force(r.m[0, 3]) * (1.1 + 2.5 * (exposure(-r.m[:3, 1]) > 0.5))  # More on the slope that goes down to the blast.
     count = max(1, round((x1 - x0) / pitch))
     step = (x1 - x0) / count
     wide = 4
@@ -419,6 +424,18 @@ class Damage:
             self.rebar(frame, rx, ry, min(deep, 1.5) * 0.5 if not opening else 0.9, zones[0], low, sides, high)
         return hit
 
+    def clear(self, frame, rx, ry, deep, zones):
+        """Without the props that were where something is going to be broken."""
+        turn, out = frame[:3, :3] / (rx, ry, deep), []
+        for one in self.store.instances:
+            if one[0] in zones:
+                w = self.points(one[1]) @ one[2][:3, :3].T + one[2][:3, 3]
+                if ((((w.min(0) + w.max(0)) / 2 - frame[:3, 3]) @ turn) ** 2).sum() < 1.25:
+                    assert not one[3], one[:2]
+                    continue
+            out.append(one)
+        self.store.instances[:] = out
+
     def rebar(self, frame, rx, ry, inside, zone, low, sides, high=99):
         """Bars that come out of the edges, bent."""
         rng = self.rng
@@ -492,6 +509,25 @@ class Damage:
     def tidy(self):
         """Without what was left in the air, nor empty lists."""
         s = self.store
+        # Bars, and bits of wire, whose wall is gone: those that hold to nothing, nor to another that does.
+        for zone in [z for z in s.solids if not z.startswith("Daños")]:
+            loose = [(mat, q) for mat in ("rebar", "steel", "steel_light", "steel_dark") for q in s.solids[zone].get(mat, ()) if mat == "rebar" or np.ptp(q[1], 0).max() < 1.5]
+            if not loose or not s.solids[zone].get("rebar"):
+                continue
+            box = lambda some: (np.array([q[1].min(0) for q in some]) - 0.03, np.array([q[1].max(0) for q in some]) + 0.03)
+            own = {id(q[1]) for _, q in loose}
+            low, high = box([q for group in s.solids[zone].values() for q in group if id(q[1]) not in own])
+            a, b = box([q for _, q in loose])
+            held = np.array([((low < b[i]) & (high > a[i])).all(1).any() for i in range(len(a))])
+            while True:
+                more = np.array([held[i] or (held & ((a < b[i]) & (b > a[i])).all(1)).any() for i in range(len(a))])
+                if (more == held).all():
+                    break
+                held = more
+            bad = {id(q[1]) for (_, q), h in zip(loose, held) if not h}
+            for mat in ("rebar", "steel", "steel_light", "steel_dark"):
+                if mat in s.solids[zone]:
+                    s.solids[zone][mat] = [q for q in s.solids[zone][mat] if id(q[1]) not in bad]
         low, high = [], []
         for zone, mats_ in s.solids.items():
             if not zone.startswith("Daños"):
@@ -683,7 +719,7 @@ class Damage:
             n = np.cross(world[1] - world[0], world[4] - world[0])
             n = n / np.linalg.norm(n)
             tall = min(1, 0.45 + world[:, 2].mean() / 70)
-            return 0.05 + 0.62 * exposure(n) * tall
+            return min(0.97, force(world[:, 0].mean()) * (0.5 + 0.95 * exposure(n) * tall))
 
         broken = []
         # Those that are not in props.
@@ -711,7 +747,7 @@ class Damage:
                 store.solids[zone][mat] = new
         # And those that are: a few versions of each, and each copy takes one.
         for name in [n for n in store.props if n == "HqWindow" or n.startswith(("Tower", "Barrack"))]:
-            for v, bad in enumerate((0.35, 0.6, 0.85) if name == "HqWindow" else (0.3,)):
+            for v, bad in enumerate((0.35, 0.6, 0.85) if name == "HqWindow" else (0.6,)):
                 p = store.props[name]
                 q = {**p, "solids": {m: list(g) for m, g in p["solids"].items()}, "colliders": list(p["colliders"])}
                 q["solids"].setdefault("frost", [])
@@ -722,7 +758,7 @@ class Damage:
                             new.append(solid)
                             continue
                         if name.startswith("Barrack"):  # They all look to the same side.
-                            bad = rate(solid[1]) * 1.15
+                            bad = rate(solid[1])
                         glass, lines, (cols, rows, w, h) = self.shatter(solid, bad)
                         new += glass
                         q["solids"]["frost"] += lines
@@ -750,13 +786,13 @@ class Damage:
         for i, (zone, name, m, tag) in enumerate(store.instances):
             if name == "HqWindow":
                 e = exposure(-m[:3, 1])
-                bad = (0.14 + 0.55 * e) * (0.7 + 0.12 * (m[2, 3] // hq.FLOOR))
+                bad = (0.4 + 0.62 * e) * (0.85 + 0.07 * (m[2, 3] // hq.FLOOR))
                 if rng.random() < bad:
-                    v = 1 + int(rng.choice(3, p=(0.35, 0.4, 0.25) if e > 0.6 else (0.7, 0.25, 0.05)))
+                    v = 1 + int(rng.choice(3, p=(0.08, 0.32, 0.6) if e > 0.6 else (0.45, 0.38, 0.17)))
                     store.instances[i] = (zone, f"{name} roto {v}", m, tag)
                     w, h, _ = hq.PANE
                     broken.append((m[:3, 3] + (0, 0, h / 2), np.array([m[:3, :3] @ q + m[:3, 3] for q in ((-w / 2, 0, 0), (w / 2, 0, 0))])))
-            elif name.startswith("Tower") and rng.random() < 0.55 and f"{name} roto 1" in store.props:
+            elif name.startswith("Tower") and rng.random() < 0.3 + 0.7 * force(m[0, 3]) and f"{name} roto 1" in store.props:
                 store.instances[i] = (zone, f"{name} roto 1", m, tag)
         return broken
 
@@ -826,7 +862,7 @@ def walls(d):
         d.bullets("HQ fachada", on_wall(x, face, 0, 180), 0, z, n, s, d.rng.normal(0, 0.12))
     # The parapets and corners that look to the blast.
     south, top = HY - hq.B - 1.5, hq.level(5)
-    for x, y, yaw, r in ((111.5, HY - 46, 90, 5.4), (111.5, HY + 8, 90, 4.6), (111.5, HY + 46, 90, 3.6), (78, south, 0, 3.4)):
+    for x, y, yaw, r in ((111.5, HY - 46, 90, 6.6), (111.5, HY - 18, 90, 4.4), (78, south, 0, 4.6), (22, south, 0, 3.2)):
         f = on_wall(x, y, top + 5, yaw)
         d.bite(f, r, r * 0.75, 2.6, ["HQ fachada"], opening=True, sides="lrb", high=-1.4)
         out = f[:3, 2] * 4
@@ -843,12 +879,14 @@ def walls(d):
         e = exposure(f[:3, 2])
         for n in (2, 3, 4, 5):
             d.streaks("HQ fachada", f, -wide, wide, hq.level(n) - 2.3, 9, (2.5, 7))
-        for _ in range(int(5 + 9 * e)):
+        for _ in range(int(9 + 26 * e)):
             d.crack("HQ fachada", f, d.rng.uniform(-wide, wide), d.rng.choice((18, 35, 52)) - 2.4, d.rng.uniform(235, 305), d.rng.uniform(5, 11), 0.2, limits=clear_of(yaw))
         d.crack("HQ fachada", f, wide * 0.6, 0.4, 80, 12, 0.24, limits=clear_of(yaw))
-    # A mast of the roof has given way.
+    blast(d)
+    # The masts of the roof have given way.
     m = (-92, HY + 40, top)
     d.fold("HQ azotea", (m[0] - 9, m[1] - 9, top), (m[0] + 9, m[1] + 9, 200), (m[0], m[1], top + 34), (WAVE[1], -WAVE[0], 0), -128)
+    d.fold("HQ azotea", (51, HY + 37, top), (69, HY + 55, 200), (60, HY + 46, top + 26), (WAVE[1], -WAVE[0], 0), -104)
     # Hangars: blows from outside, on the sides that look to the yard.
     for x, y, yaw, z, r, zone in ((165, -62.5, -90, 7, 3.4, "Hangares de tanques"), (280, 92.5, -90, 8, 3.6, "Hangares de helicópteros"), (-280, 67.5, 90, 7.5, 3.8, "Hangares de aviones"), (-200, 78, 90, 5.5, 2.6, "Torre de control")):
         f = on_wall(x, y, z, yaw)
@@ -858,16 +896,25 @@ def walls(d):
             d.crack(zone, f, r * math.cos(math.radians(a)), r * math.sin(math.radians(a)), a, r * 1.4, 0.2, limits=(-8, -z + 0.3, 8, 8), forks=1)
         d.rubble(zone, x + f[0, 2] * 2, y + f[1, 2] * 2, 0, r * 1.3, 18, 1.2)
     # The cornice of the outer wall: only its edge, one still walks over it.
-    for x, y, yaw, r, side in ((590, -235, 90, 5.5, 1), (590, 120, 90, 5.0, 1), (590, -60, 90, 4.0, 1), (590, 300, 90, 4.2, 1), (330, -440, 0, 3.8, 1), (-590, -190, -90, 4.4, -1)):
+    for x, y, yaw, r, side in ((590, -235, 90, 6.4, 1), (590, 120, 90, 6.4, 1), (590, -60, 90, 5.6, 1), (590, 300, 90, 5.8, 1), (590, -335, 90, 5.2, 1), (590, -145, 90, 6.0, 1), (590, 205, 90, 5.0, 1), (590, 380, 90, 6.2, 1), (330, -440, 0, 3.8, 1), (-590, -190, -90, 4.4, -1)):
         m = d.bake("WallBay", x, y, 30)
         f = on_wall(m[0, 3], m[1, 3], 33.6, yaw if side > 0 else yaw + 180)
         f[:3, 3] += f[:3, 2] * 8.2 + f[:3, 0] * 5.5
         d.bite(f, r, r * 0.95, 3.2, ["Muralla"], sides="lrb", high=-1.6, rough=0.55)
         q = f[:3, 3] + f[:3, 2] * 2.5
         d.rubble("Muralla", q[0], q[1], 0, 6, 26, 2.0, solid=True)
+        if x > 500:  # Its outer side, that looks to the power plant.
+            for u, v in ((-6.5, 24), (7.5, 16), (-1, 9 + d.rng.uniform(-3, 3))):
+                h = d.rng.uniform(2.4, 4.2)
+                w = on_wall(593.05, m[1, 3] + u, v + d.rng.uniform(-1.5, 1.5), 90)
+                d.bite(w, h, h * d.rng.uniform(0.75, 1.2), 1.7, ["Muralla"], rough=0.6)
+                for a in range(0, 360, 72):
+                    a += d.rng.uniform(-20, 20)
+                    d.crack("Muralla", w, h * math.cos(math.radians(a)), h * math.sin(math.radians(a)), a, h * 2.2, 0.34, limits=(-9, 0.4 - v, 9, 25.6 - v))
+                d.rubble("Muralla", 597.5, m[1, 3] + u, 0, h * 1.5, 18, 1.6)
         for a in (215, 250, 300, 330):
             d.crack("Muralla", on_wall(*(f[:3, 3] - f[:3, 2] * 5.2)[:2], 0, yaw if side > 0 else yaw + 180), d.rng.uniform(-6, 6), 25.6, a, 9, 0.25, limits=(-20, 10.3, 20, 25.9))
-    for x0, y0, x1, y1, n in ((-300, -443.05, 300, -443.05, 16), (593.05, -400, 593.05, 400, 14), (-540, 436.95, 540, 436.95, 12), (586.95, 400, 586.95, -400, 12), (540, -436.95, -540, -436.95, 14)):
+    for x0, y0, x1, y1, n in ((-300, -443.05, 300, -443.05, 16), (593.05, -400, 593.05, 400, 40), (-540, 436.95, 540, 436.95, 12), (586.95, 400, 586.95, -400, 12), (540, -436.95, -540, -436.95, 14)):
         yaw = math.degrees(math.atan2(y1 - y0, x1 - x0))
         long = math.hypot(x1 - x0, y1 - y0)
         f = on_wall(x0, y0, 0, yaw)
@@ -876,6 +923,97 @@ def walls(d):
             d.streaks("Muralla", f, x - 9, x + 9, 25.8, 4, (4, 10), (0.5, 1.5))
             if d.rng.random() < 0.6:
                 d.crack("Muralla", f, x, 25.8, d.rng.uniform(245, 295), d.rng.uniform(6, 13), 0.24, limits=(x - 9, 10.3, x + 9, 25.9))
+
+
+def blast(d):
+    """The biggest things that the wave did: on the east side, that looks to the power plant."""
+    s, rng, top = d.store, d.rng, hq.level(5)
+    inside = ["HQ fachada", "HQ azotea", "HQ piso 4", d.k.zone]  # The last one: the slabs of the floors and of the roof.
+    # The corner of the last floor and of the roof is gone, and two walls lower down.
+    for y, z, rx, ry, deep, low, n in ((63, top - 2, 27, 16, 25, 52.35 - top + 2, 4), (-36, 43, 9.4, 7.4, 3.6, -7.6, 3), (50, 24.6, 6.4, 6.6, 3.4, -6.2, 2)):
+        f = on_wall(111.5, HY + y, z, 90)
+        d.clear(f, rx, ry, deep, ("HQ fachada", "HQ azotea", f"HQ piso {n}"))
+        d.bite(f, rx, ry, deep, inside if n == 4 else ["HQ fachada", f"HQ piso {n}"], low=low, opening=True, sides="lrb" if n == 4 else "tlr", high=ry * 0.5 if n == 4 else 99, rough=0.72)
+        for a in range(0, 360, 30):
+            a += rng.uniform(-12, 12)
+            c = clear_of(90)
+            d.crack("HQ fachada", f, rx * math.cos(math.radians(a)), ry * math.sin(math.radians(a)), a, rng.uniform(8, 16), 0.32, limits=lambda u, v, y=y, z=z: c(u + y, v + z))
+        d.rubble(f"HQ piso {n}", 103 if n == 4 else 105, HY + (53 if n == 4 else y), hq.level(n) + 0.06, 9 if n == 4 else 6, 70 if n == 4 else 36, 3.4 if n == 4 else 1.7)
+        if n == 4:  # A piece of the roof, on that floor.
+            d.rubble("HQ piso 4", 99, HY + 47, 52.06, 7, 14, 5.5)
+    # Its edge is not round.
+    for x, y, z, yaw, r in ((111.5, 36, 67, 90, 5.5), (111.5, 42, 58, 90, 4.8), (111.5, 29, 72, 90, 3.6), (111.5, 52, 51.5, 90, 3.8), (111.5, 61, 47, 90, 3.4), (87, 66.5, 66, 180, 5.5), (92, 66.5, 57, 180, 4.6), (81, 66.5, 72, 180, 3.8), (103, 66.5, 50.5, 180, 3.6)):
+        f = on_wall(x, HY + y, z, yaw)
+        d.clear(f, r, r, 3, ("HQ fachada",))
+        d.bite(f, r, r * rng.uniform(0.8, 1.2), 2.6 if z > 52.5 + r else 1.1, inside[:3], sides="lrb", rough=0.6)
+    d.rubble("HQ fachada", 117, HY + 57, 0, 9, 110, 4.2)
+    d.rubble("HQ fachada", 116.5, HY - 34, 0, 6, 40, 2.4)
+    d.rubble("HQ fachada", 100, HY + 72, 0, 7, 50, 3.0)
+    d.rubble("HQ fachada", 116.5, HY - 40, 0, 8, 46, 2.2)
+    # Pieces out of the rest of that side.
+    good = clear_of(90)
+    for _ in range(60):
+        u, v, r = rng.uniform(-60, 40), rng.uniform(6, 66), rng.uniform(1.2, 2.6)
+        if all(good(u + a * r * 1.2, v + b * r * 1.2) for a, b in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))) and rng.random() < 0.8:
+            d.bite(on_wall(111.5, HY + u, v, 90), r, r * rng.uniform(0.8, 1.4), 0.75, ["HQ fachada"])
+    # Its shutters: on the ground, or hanging from a corner.
+    for i, (zone, name, m, tag) in enumerate(list(s.instances)):
+        if name != "HqShutter" or exposure(-m[:3, 1]) < 0.6:
+            continue
+        dice, y = rng.random(), m[1, 3]
+        if dice < 0.22:
+            d.lay(i, (1, 0, 0), -90, rng.uniform(-25, 25), (117.5, y), 0)
+        elif dice < 0.62:
+            turn = rotation((0, 1, 0), rng.choice((-1, 1)) * rng.uniform(4, 11))
+            pin = np.array([0, 0, hq.PANE[1]])
+            n = m.copy()
+            n[:3, :3] = m[:3, :3] @ turn
+            n[:3, 3] = m[:3, 3] + m[:3, :3] @ (pin - turn @ pin)
+            s.instances[i] = (zone, name, n, tag)
+    # What burnt behind some windows.
+    for x, y, n, yaw in ((111.5, 43, 3, 90), (111.5, -14, 3, 90), (111.5, 58, 2, 90), (111.5, 29, 3, 90)):
+        f = on_wall(x, HY + y, hq.level(n) + hq.PANE[2] + hq.PANE[1] + 1.5, yaw)
+        d.soot("HQ fachada", f, 0, 0, 3.0, 0.8)
+    # Hangars: the last ones took it on their side.
+    for x, y, zone in ((480, 43, "Hangares de helicópteros"), (425, -26, "Hangares de tanques")):
+        f = on_wall(x, y, 5, 90)
+        d.bite(f, 8.6, 10.2, 3.6, [zone], low=-4.9, opening=True, sides="tlr")
+        d.rubble(zone, x + 5, y, 0, 6.5, 46, 2.4)
+        d.rubble(zone, x - 5, y, 0.05, 5.5, 34, 1.7)
+        for a in (20, 60, 95, 130, 165):
+            d.crack(zone, f, 8.7 * math.cos(math.radians(a)), 10.3 * math.sin(math.radians(a)), a, 7, 0.26, limits=(-10.4, -0.8, 10.4, 10.4))
+    # Roofs of sheets of the motor pool, and that of the pumps.
+    for x, y, r in ((106, -404, 10), (176, -396, 9), (246, -411, 11)):
+        d.bite(on_floor(x, y, 20.6), r, r * 0.8, 3.4, ["Parque de vehículos"], bars=False, rough=0.4)
+    d.bite(on_floor(469, -273, 19.2), 11, 10, 5, ["Depósito de combustible"], opening=True, bars=False)
+    d.rubble("Combustible", 466, -277, 0.03, 6, 40, 2.4)
+    # The tank of the east burnt: black, its side dented and its roof sunk.
+    z, c = s.solids["Depósito de combustible"], np.array([502, -368])
+    for mat in ("tank_plate", "band_red", "steel_light", "steel_yellow", "steel_dark", "steel"):
+        keep = []
+        for local, world, faces, uv in z.get(mat, ()):
+            q = world[:, :2] - c
+            far = np.hypot(*q.T)
+            if far.max() > 27.6:
+                keep.append((local, world, faces, uv))
+                continue
+            w = world.copy()
+            w[:, 0] -= 5.5 * np.exp(-((q[:, 1] / 10) ** 2) - ((world[:, 2] - 18) / 9) ** 2) * np.clip(q[:, 0] / 25, 0, 1)
+            w[:, 2] -= np.clip(world[:, 2] - 26, 0, 1) * 10 * np.clip(1 - far / 25, 0, 1) ** 0.6
+            z["burnt" if mat in ("tank_plate", "band_red") else "burnt_dark"].append((local, w, faces, uv))
+        z[mat] = keep
+    d.soot("Combustible", on_floor(502, -368), 0, 0, 33, 0.95)
+    # The water tower leans: its legs have bent.
+    lean = 0.14
+    for group in s.solids["Patio de tanques"].values():
+        for i, (local, world, faces, uv) in enumerate(group):
+            if world[:, 0].min() > 488 and world[:, 1].min() > -74:
+                w = world.copy()
+                w[:, 0] -= lean * np.maximum(0, world[:, 2] - 1)
+                group[i] = (local, w, faces, uv)
+    for i, (zone, c, t, size) in enumerate(s.colliders):
+        if zone == "Patio de tanques" and c[0] > 488 and c[1] > -74 and c[2] > 1.2:
+            s.colliders[i] = (zone, c - (lean * (c[2] - 1), 0, 0), rotation((0, -1, 0), math.degrees(math.atan(lean))) @ t, size)
 
 
 def yard(d):
@@ -931,13 +1069,15 @@ def around(d):
     for i, (zone, name, m, tag) in enumerate(list(s.instances)):
         if name == "StreetLamp":
             dice = rng.random()
-            if dice < 0.3:
-                d.lean(i, rng.uniform(4, 13))
-        elif name in ("FloodMast", "Floodlight") and rng.random() < 0.18:
-            d.lean(i, rng.uniform(3, 7))
+            if m[0, 3] > 100 and dice < 0.24:
+                d.lean(i, 87)  # On the ground.
+            elif dice < 0.7 * force(m[0, 3]):
+                d.lean(i, rng.uniform(6, 24) * force(m[0, 3]))
+        elif name in ("FloodMast", "Floodlight") and rng.random() < 0.5 * force(m[0, 3]):
+            d.lean(i, rng.uniform(4, 13))
         elif name == "Cone" and zone == "Plataforma":
             d.lay(i, (1, 0, 0), 90, rng.uniform(0, 360))
-        elif name == "Shrub" and rng.random() < 0.3:
+        elif name == "Shrub" and rng.random() < 0.55:
             m[:3, :3] = m[:3, :3] * 0.72
     x, y = 0, -222  # The pole of the flag.
     d.fold("Plaza", (x - 24, y - 24, 3), (x + 24, y + 24, 80), (x, y, 27), (-WAVE[1], WAVE[0], 0), 24)
@@ -950,11 +1090,17 @@ def around(d):
     d.lay(d.find("FuelPump", 442, -296, 2), (0, 1, 0), 78, 15, (444, -298), 0.04)
     d.soot("Combustible", on_floor(446, -299, 0.04), 0, 0, 7, mat="grime")
     d.lay(d.find("Van_1", 81.5 + 4 * 23, -316, 3), (0, 1, 0), 90, 12, sink=0.3)
+    d.lay(d.find("Truck_2", 219.5, -316, 3), (0, 1, 0), -90, 9, name=d.burnt("Truck_2"), sink=0.35)
+    d.soot("Combustible", on_floor(219.5, -316), 0, 0, 13)
+    d.lay(d.find("Truck_0", 242.5, -316, 3), (0, 0, 1), 13, 0, (240, -315), sink=0)
+    d.lay(d.find("Mrap_1", 81.5, -316, 3), (0, 0, 1), -11, 0, sink=0)
+    d.lay(d.find("Dish_1", 62, HY - 46, 3), (1, 0, 0), 62, 20, floor=hq.level(5), sink=0.3)
+    d.lay(d.find("Container1", 238, 110, 3, 8.9), (0, 1, 0), 90, 22, (212, 92), 0, sink=0.25)
     for j, i in enumerate([i for i, q in enumerate(s.instances) if q[1] == "Barrel" and q[0] == "Depósito de combustible"][::3]):
         d.lay(i, (1, 0, 0), 90, rng.uniform(0, 360), (541 - 5 * (j % 2), -302 + 5.5 * j))
     d.look()
     # Sheets of the roofs, on the ground.
-    for j, (x, y, a) in enumerate(((-268, 118, 20), (-412, 142, 70), (-548, 60, 95), (273, 60, 12), (382, 146, 48), (292, -118, 25), (438, -92, 80), (-470, -142, 30), (-346, -22, 65), (-254, -146, 110), (-540, -22, 15), (60, 132, 40))):
+    for j, (x, y, a) in enumerate(((-268, 118, 20), (-412, 142, 70), (-548, 60, 95), (273, 60, 12), (382, 146, 48), (292, -118, 25), (438, -92, 80), (-470, -142, 30), (-346, -22, 65), (-254, -146, 110), (-540, -22, 15), (60, 132, 40), (262, 40, 35), (300, 142, 80), (404, 150, 15), (350, -122, 60), (420, -96, 5), (180, -128, 100), (452, 146, 130), (-300, 140, 50), (-450, 150, 10), (160, 90, 65), (330, -262, 20), (150, -290, 75), (120, -258, 30))):
         for _ in range(12):
             if d.free(x, y, 4, 0.7, 4):
                 break
@@ -1014,9 +1160,12 @@ def rooms(d, broken):
     for i, (zone, name, m, tag) in enumerate(list(s.instances)):
         if not zone.startswith("HQ piso") or tag:
             continue
-        if name == "Armchair" and rng.random() < 0.3:
+        near = np.clip((m[0, 3] + 110) / 220, 0, 1) * (zone[-1] != "1")  # The blast came in by the windows of the east.
+        if name == "Armchair" and rng.random() < 0.3 + 0.4 * near:
             d.topple(i, rng.choice((-90, 90)))
-        elif name == "Plant" and rng.random() < 0.4:
+        elif name in ("FilingCabinet", "Curtain", "Monitor", "ServerRack") and rng.random() < 0.4 * near:
+            d.topple(i, rng.choice((-90, 90)))
+        elif name == "Plant" and rng.random() < 0.4 + 0.5 * near:
             d.topple(i, 88)
         elif name == "FlagStand" and rng.random() < 0.2:
             d.topple(i, -90)
@@ -1045,12 +1194,13 @@ def rooms(d, broken):
             continue
         zone, z = f"HQ piso {n}", hq.level(n)
         area = (x1 - x0) * (y1 - y0)
+        near = 1 + (1.5 if n > 1 else 0.4) * float(np.clip(((x0 + x1) / 2 + 110) / 220, 0, 1))
         soft = glass or title.startswith("Corridor") or title == "Locker room"
         # Cracks and fallen plaster on the walls.
         sides = (("x", y0, x0, x1, 180, y0 + 0.5), ("x", y1, x0, x1, 0, y1 - 0.5), ("y", x0, y0, y1, 90, x0 + 0.5), ("y", x1, y0, y1, -90, x1 - 0.5))
         for axis, line, a, b, yaw, face in sides:
             taken = [(h[0] - 0.6, h[1] + 0.6) for h in hq.holes(n, axis, line, 0, False)]
-            for _ in range(int(rng.integers(1, 4 if soft else 3)) + int((b - a) / 45)):
+            for _ in range(int(rng.integers(1, 4 if soft else 3)) + int((b - a) / 45 * near)):
                 c = rng.uniform(a + 3, b - 3)
                 if any(h0 - 3 < c < h1 + 3 for h0, h1 in taken):
                     continue
@@ -1062,7 +1212,7 @@ def rooms(d, broken):
                     p = f[:3, 3] + f[:3, 2] * 1.1
                     d.rubble(zone, p[0], p[1], z + 0.06, 1.6, 9, 0.5)
         # Panels that have come off the ceiling.
-        for _ in range(int(rng.integers(1, 4)) + int(area / (900 if soft else 2200))):
+        for _ in range(int((rng.integers(1, 4) + area / (900 if soft else 2200)) * near)):
             x, y = rng.uniform(x0 + 5, x1 - 5), rng.uniform(y0 + 4, y1 - 4) + HY
             if any(q[1].startswith("PanelLamp") and abs(q[2][2, 3] - z - hq.CLEAR) < 1 and np.abs(q[2][:2, 3] - (x, y)).max() < 5 for q in s.instances):
                 continue
@@ -1081,7 +1231,7 @@ def rooms(d, broken):
         # Papers, where there were desks.
         if title in ("Lobby", "General", "Colonel", "Commanders", "Sergeants", "Strategic map", "Command room", "Gate control", "Radar and servers", "Corridor 3"):
             c = d.k.of("Daños " + zone).ghost()
-            for _ in range(int(area / 90)):
+            for _ in range(int(area / 90 * near)):
                 x, y = rng.uniform(x0 + 2, x1 - 2), rng.uniform(y0 + 2, y1 - 2) + HY
                 if d.free(x, y, 0.5, z + 0.3, z + 3):
                     c.to(x, y, z + 0.09, rng.uniform(0, 360)).mesh("linen", [(-0.36, -0.5, 0), (0.36, -0.5, 0), (0.36, 0.5, 0.0), (-0.36, 0.5, 0.03)], [(0, 1, 2, 3)])
@@ -1095,7 +1245,7 @@ def rooms(d, broken):
 
 def lamps(d):
     """Some do not work any more, and a few hang."""
-    rate = {"PanelLamp": 0.24, "TubeLamp": 0.3, "BunkerLamp": 0.2, "StreetLamp": 0.5, "FloodMast": 0.3, "Floodlight": 0.3}
+    rate = {"PanelLamp": 0.32, "TubeLamp": 0.4, "BunkerLamp": 0.2, "StreetLamp": 0.65, "FloodMast": 0.45, "Floodlight": 0.45}
     for i, (zone, name, m, tag) in enumerate(d.store.instances):
         if name not in rate:
             continue

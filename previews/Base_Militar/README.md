@@ -5,7 +5,7 @@ La base completa, hecha en Blender con las texturas del proyecto. 1 unidad = 1 s
 ## Archivos
 
 - `Base_Militar.blend`: todo el modelo, con las texturas dentro y cada zona en su colección. No está en git porque pesa más de lo que GitHub admite.
-- `mallas/*.fbx`: las 2214 mallas, por zonas. Ninguna pasa de 16.300 triángulos (Roblox admite 20.000).
+- `mallas/*.fbx`: las 2293 mallas, por zonas. Ninguna pasa de 16.300 triángulos (Roblox admite 20.000).
 - `mallas/imagenes/`: las pantallas, los mapas y el emblema.
 - `AirBase.rbxmx`: el módulo que arma la base en Studio, con las posiciones, colisiones, luces, puertas y lugares.
 - `Base_Militar_texturas.txt`: las MaterialVariants que usa.
@@ -24,7 +24,7 @@ La base completa, hecha en Blender con las texturas del proyecto. 1 unidad = 1 s
 
 ## Daños
 
-- La onda llegó desde la central nuclear, justo al este, frenada por la cordillera que hay entre las dos: vidrios rotos (más en las caras que miran al este), chapas de techo arrancadas, cornisas y parapetos rotos, una antena doblada, el asta torcida, pasto seco y polvo.
+- La onda llegó desde la central nuclear, justo al este (la muralla este queda a unos 1300 studs del reactor), con más fuerza cuanto más al este. Derrumbó la esquina noreste del último piso y del techo del edificio principal, abrió muros en los pisos 2 y 3 y en los hangares del extremo este, arrancó chapas de los techos, reventó vidrios, quemó un tanque de combustible, torció la torre de agua, las antenas y el asta, y tumbó postes y vehículos.
 - El Juggernaut vive en el patio central: abrió un boquete en el muro norte del edificio principal, por los lockers, golpeó otros muros y hundió el suelo. Hay barricadas volcadas y vehículos quemados.
 - Los huecos de la muralla exterior están solo en el borde de arriba. Las entradas siguen siendo 2.
 - Las grietas, los escombros y el polvo están en sus propias zonas (`Daños ...`) y no tienen colisión, salvo los escombros grandes de la muralla.
