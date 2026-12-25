@@ -25,6 +25,9 @@ for _x in (225, 365):
     BLOCKS.append((_x - 61, -111, _x + 61, -14))
 for _i in range(6):
     BLOCKS.append((-502 + _i * 62 - 24.5, -129.5, -502 + _i * 62 + 24.5, -34.5))
+BLOCKS += [(-371.5, -195.5, -322.5, -142.5), (-490.5, -175.5, -451.5, -142.5), (-242.5, -175.5, -203.5, -142.5)]  # The mess hall and the wash blocks: barracks.MESS and WASH.
+BLOCKS += [(84.4, -209, 106.2, -156.5), (-120.4, -131.9, -112.5, -89.5)]  # The way down to the loading bay and the emergency stairs: hq.RAMP and ESCAPE.
+WALKS = []  # Where the ground is a sidewalk: ground() fills it.
 
 ROADS = [
     (-R, -560, R, H2 - 30),
@@ -103,7 +106,8 @@ def ground(k):
     x, y, r = PLAZA
     stop.append((x - r - 0.5, y - r - 0.5, x + r + 0.5, y + r + 0.5))
     inner = [(a - 5, b - 5 if b > -500 else b, c + 5, d + 5) for a, b, c, d in ROADS[:8]]
-    for a, b, c, d in cover(inner, stop):
+    WALKS[:] = cover(inner, stop)
+    for a, b, c, d in WALKS:
         k.box("walk", a, b, -0.12, c, d, 0.5)
     for a, b, c, d in cover(wide, stop + inner):
         k.box("coping", a, b, -0.12, c, d, 0.35)
@@ -482,6 +486,71 @@ def fuel(k):
         k.put("FloodMast", x, y, 0, a)
 
 
+def trench(k, *path):
+    """The cover of a ditch with cables, level with what is around, along straight lines. It goes on over the sidewalks."""
+    g = k.ghost()
+    for (x0, y0), (x1, y1) in zip(path, path[1:]):
+        along = abs(x1 - x0) > abs(y1 - y0)
+        a, b = sorted((x0, x1) if along else (y0, y1))
+        line = y0 if along else x0
+        a, b = a - 0.8, b + 0.8
+        ways = []
+        for r in WALKS + [(-502 + i * 62 - 5, -204, -502 + i * 62 + 5, -129.5) for i in range(6)]:
+            lo, hi, u, v = (r[0], r[2], r[1], r[3]) if along else (r[1], r[3], r[0], r[2])
+            if u < line < v and hi > a and lo < b:
+                ways.append((max(a, lo), min(b, hi), 0.5 if r in WALKS else 0.3))
+        at, some = a, []
+        for lo, hi, z in sorted(ways):
+            if lo > at:
+                some.append((at, lo, 0))
+            some.append((max(lo, at), hi, z))
+            at = max(at, hi)
+        if at < b:
+            some.append((at, b, 0))
+        for lo, hi, z in some:
+            n = max(1, round((hi - lo) / 40))
+            for i in range(n):
+                p, q = lo + (hi - lo) * i / n, lo + (hi - lo) * (i + 1) / n
+                if along:
+                    g.box("plate", p, line - 0.8, z - 0.1, q, line + 0.8, z + 0.05)
+                else:
+                    g.box("plate", line - 0.8, p, z - 0.1, line + 0.8, q, z + 0.05)
+
+
+def cables(k):
+    """From the transformers to every building, under the ground."""
+    k = k.of("Zanjas")
+    north, south = 24.9, -17
+    trench(k, (245, 74.6), (245, north))
+    trench(k, (-480, north), (435, north))
+    for x in (325, 435, -480, -340):
+        trench(k, (x, north), (x, 28.4))
+    trench(k, (-206, north), (-206, 63.4))  # Control tower
+    k.put("Conduit", -206, 64, 0, 0)
+    for x in (225, 365):
+        trench(k, (x, north), (x, -13.4))
+    trench(k, (80.67, north), (80.67, -22.6))  # Main building
+    k.put("Conduit", 80.67, -23.5, 0, 180)
+    trench(k, (-182, north), (-182, south), (-490, south))
+    for i in range(6):
+        trench(k, (-490 + i * 62, south), (-490 + i * 62, -33.6))
+    for x in (-467, -343, -219):  # Between the barracks, to what they share.
+        trench(k, (x, south), (x, -141.6))
+    for x in (-467, -343, -219):
+        k.put("Conduit", x, -143.9, 0.5, 180)
+
+
+def fire_point(k, x, y, yaw):
+    """Two extinguishers on a post, outside."""
+    q = k.to(x, y, 0, yaw)
+    for s in (-1, 1):
+        q.block("steel_red", s * 1.9, 0.15, 0, 0.3, 0.3, 7.4)
+    q.box("steel_red", -2.05, 0, 2.2, 2.05, 0.2, 6.2)
+    for s in (-1, 1):
+        q.put("Extinguisher", s * 0.98, 0, 2.6)
+    parts.sign(q, "FIRE POINT", 0, 0, 7.0, 4.1, 0.9, 0, "steel_red")
+
+
 def power(k):
     """Generators, transformers and containers, at the east of the arena."""
     k = k.of("Central eléctrica")
@@ -491,6 +560,44 @@ def power(k):
         k.put("Generator", x, y, 0.4, a)
         k.box("coping", x - 13, y - 6, 0, x + 13, y + 6, 0.4)
         g.pipe("rubber", [(x - 8, y - 4.6 if a == 0 else y + 4.6, 2.4), (x - 8, y - 6.4 if a == 0 else y + 6.4, 0.3), (212, y - 6.4 if a == 0 else y + 6.4, 0.3), (212, 76, 0.3), (222, 76, 0.3)], 0.3, 6)
+    # Their fuel: a tank lying on its feet, inside of a low wall that would hold it, and the pipe that goes to the four under a plate.
+    b0, c0, b1, c1 = 158.8, 31, 170.2, 57
+    for a, b in (((b0, c0), (b1, c0)), ((b1, c0), (b1, c1)), ((b1, c1), (b0, c1)), ((b0, c1), (b0, c0))):
+        k.wall("wall", a, b, 0, 2.6, 0.9)
+    for x, y in ((b0, c0), (b1, c0), (b1, c1), (b0, c1)):
+        k.block("wall", x, y, 0, 0.9, 0.9, 2.6)
+    k.box("smooth", b0, c0, 0, b1, c1, 0.1)
+    x, r = 164.5, 3.6
+    for y in (37.6, 50.4):
+        g.prism("smooth", [(x - 3.2, 0.1), (x + 3.2, 0.1), (x + 2.9, 3.0), (x + 1.8, 2.05), (x, 1.62), (x - 1.8, 2.05), (x - 2.9, 3.0)], "y", y - 0.7, y + 0.7)
+    m = np.array([[1, 0, 0, x], [0, 0, 1, 44], [0, -1, 0, 1.5 + r], [0, 0, 0, 1]], float)
+    m[:3, 1] = (0, 0, 1)
+    m[:3, 0] = (-1, 0, 0)
+    t = g.tilt(m)
+    t.lathe("tank_plate", 0, 0, [(0, -10.6), (2.2, -10.3), (3.3, -9.6), (r, -8.8), (r, 8.8), (3.3, 9.6), (2.2, 10.3), (0, 10.6)], 28)
+    for y in (-8.8, 0, 8.8):
+        t.lathe("steel_light", 0, 0, [(r, y - 0.12), (r + 0.1, y - 0.12), (r + 0.1, y + 0.12), (r, y + 0.12)], 28)
+    k.collide(x - r, 33.8, 0.1, x + r, 54.2, 1.5 + 2 * r)
+    top = 1.5 + 2 * r
+    g.rod("steel_dark", (x, 44, top - 0.2), (x, 44, top + 0.7), 0.9, sides=16)
+    g.rod("steel_dark", (x, 44, top + 0.7), (x, 44, top + 0.85), 1.05, sides=16)
+    g.pipe("steel_light", [(x, 39, top - 0.2), (x, 39, top + 2.2), (x + 0.9, 39, top + 2.2), (x + 0.9, 39, top + 1.7)], 0.16, 8)
+    parts.sign(k.to(x + r + 0.05, 44, 0, 90), "DIESEL", 0, 0, 1.5 + r, 6, 1.6, 0, "steel_yellow", "paint_black")
+    parts.sign(k, "NO SMOKING", x, c0 - 0.45, 1.35, 6, 1.1, 0, "steel_red")
+    g.pipe("steel_red", [(x, 54.4, 2.4), (x, 55.6, 2.4), (x, 55.6, 0.6), (171.7, 55.6, 0.6), (171.7, 55.6, 0.0)], 0.22, 8)
+    g.rod("steel_dark", (x + 2, 55.6, 0.1), (x + 2, 55.6, 1.3), 0.12, sides=6)
+    g.lathe("steel_red", x + 2, 55.6, [(0, 1.25), (0.5, 1.25), (0.5, 1.4), (0, 1.4)], 12)
+    trench(k, (171.7, 92), (171.7, 36.2), (241.4, 36.2), (241.4, 48))
+    for y in (48, 70, 92):
+        g.pipe("steel_red", [(172.2, y, 0.0), (172.2, y, 1.5), (176.8, y, 1.5)], 0.2, 8)
+    g.pipe("steel_red", [(241.0, 48, 0.0), (241.0, 48, 1.5), (237.2, 48, 1.5)], 0.2, 8)
+    # What they give goes to the transformers, and from these to the ditch.
+    g.pipe("rubber", [(222, 76, 0.3), (224.4, 76, 0.3), (224.4, 83, 0.3), (224.4, 83, 3.0), (228.1, 83, 3.0)], 0.3, 6)
+    g.pipe("rubber", [(224.4, 76, 0.3), (241, 76, 0.3), (241, 83, 0.3), (241, 83, 3.0), (246.1, 83, 3.0)], 0.3, 6)
+    for x in (232, 250):
+        g.pipe("rubber", [(x + 1, 81.1, 2.6), (x + 1, 76.3, 2.6), (x + 1, 76.3, 0.3), (x + 1, 74.6, 0.3), (245, 74.6, 0.3), (245, 74.6, 0.0)], 0.26, 6)
+    fire_point(k, 200.4, 53, 0)
+    fire_point(k, 217.6, 84, 90)
     # Transformers behind a fence.
     for x in (232, 250):
         c = k.to(x, 84)
@@ -584,14 +691,16 @@ def control_tower(k):
     apo = math.cos(math.pi / 8)
     out = (r0 + 3) * apo
     t = out * math.tan(math.pi / 8)
-    parts.plate(c, "smooth", -out, -t, out, t, z - 0.8, z, [(-6, -b + 1.6, a - 1.5, b - 1.6)])
+    parts.plate(c, "smooth", -out, -t, out, t, z - 0.8, z, [(-6, -b + 1.6, 8.6, b - 1.6)])  # Over the last landing there is floor: it is nine below.
     for q in (-1, 1):
         c.box("smooth", -t, min(q * t, q * out), z - 0.8, t, max(q * t, q * out), z)
         for u in (-1, 1):
             corner = [(u * t, q * t), (u * out, q * t), (u * t, q * out)]
             c.prism("smooth", corner if u * q > 0 else corner[::-1], "z", z - 0.8, z)
             c.collide(min(u * t, u * out * 0.72), min(q * t, q * out * 0.72), z - 0.8, max(u * t, u * out * 0.72), max(q * t, q * out * 0.72), z)
-    parts.rail(c, [(-6, -0.4), (-6, -b + 1.5), (a - 1.5, -b + 1.5), (a - 1.5, b - 1.5), (-6, b - 1.5)], z, 3.6)
+            m = (t + out) / 2  # The slanted edge: without this one falls from the corners of the balcony.
+            c.to(u * m, q * m, 0, math.degrees(math.atan2(q, u))).collide(-7, -t, z - 0.8, 0, t, z)
+    parts.rail(c, [(-6, -0.4), (-6, -b + 1.5), (8.7, -b + 1.5), (8.7, b - 1.5), (-6, b - 1.5)], z, 3.6)
     edge = ring(r0 - 1, 0)
     for i in range(8):
         p, q = edge[i], edge[(i + 1) % 8]
@@ -619,10 +728,11 @@ def control_tower(k):
     # Balcony around it.
     walk = ring(r0 + 2.8, z)
     parts.rail(c, [(p[0], p[1]) for p in walk] + [(walk[0][0], walk[0][1])], z, 3.6)
-    for x, y, yaw in ((-13.8, 0, 90), (0, 13.8, 0), (-9.75, 9.75, 45), (-9.75, -9.75, 135)):  # Around, each in front of its glass.
+    # Each in front of its glass. The one of the corner is used standing: there the stairs arrive.
+    for x, y, yaw, seat in ((-13.8, 0, 90, True), (0, 13.8, 0, True), (-9.75, 9.75, 45, False)):
         c.put("Workstation", x, y, z, yaw)
-        q = c.to(x, y, z, yaw)
-        q.put("Armchair", 0, -3.2, 0, 180)
+        if seat:
+            c.to(x, y, z, yaw).put("Armchair", 0, -3.2, 0, 180)
     for x, y in ((-8, 0), (8, 0)):
         c.put("PanelLamp", x, y + 11 * (1 if x > 0 else -1), z + 13)
     lib.load(k.store, "Dish_2")
@@ -630,6 +740,9 @@ def control_tower(k):
     for x, y, h in ((7, 5, 14), (-7, 5, 11), (7, -5, 9)):
         g.rod("steel_light", (x, y, z + 15.5), (x, y, z + 16 + h), 0.16, 0.06, 6)
         g.ball("glow_red", x, y, z + 16 + h, 0.32, 8, 5)
+    c.put("Extinguisher", 0, b - 1.5, 0.4 + 2.6, 0)
+    p, q = edge[5], edge[6]
+    c.to(p[0], p[1], z, math.degrees(math.atan2(q[1] - p[1], q[0] - p[0]))).put("Extinguisher", math.dist(p, q) / 2 + 4.6, 0.8, 2.6, 180)
     parts.sign(g, "TOWER", 6, -b, 12, 11, 3, 0, "steel_green")
     c.box("walk", -13, -b - 6, -0.1, -3, -b, 0.4)
     k.put("Generator", -254, 48, 0, 90)
@@ -661,7 +774,7 @@ def arena(k):
         c.put(f"Container{int(abs(x + y)) % 3}", x, y, 0, a)
     c.put("Container1", -98, -34, 0, 90)
     c.put("Container0", 84, 28, 8.9, 20)
-    for x, y, a in ((-62, 6, 90), (62, -8, 90), (-22, -20, 30), (24, 22, 200), (-58, 34, 0), (56, 36, 15)):
+    for x, y, a in ((-62, 6, 90), (65.5, -8, 90), (-22, -20, 30), (24, 22, 200), (-58, 34, 0), (56, 36, 15)):
         c.put("Sandbags", x, y, 0, a)
     for x, y, a in ((-66, -30, 20), (66, 14, -30), (30, -24, 10)):
         c.put("CratePile", x, y, 0, a)
@@ -910,23 +1023,26 @@ def signs(k):
     for y in (-380, -310):
         for s in (-1, 1):
             k.put("StreetLamp", s * (R + 3), y, 0.5, -90 * s)
-    def post(x, y, yaw, *rows):
+    def post(x, y, yaw, rows, back):
+        """Read from both sides: `back` is for who comes the other way, so its arrows are those of that way."""
         q = k.to(x, y, 0, yaw)
+        n = max(len(rows), len(back))
         for s in (-1, 1):
-            q.block("steel_light", s * 6.4, 0, 0, 0.5, 0.5, 5 + len(rows) * 2.3)
-        for i, words in enumerate(rows):
-            parts.sign(q, words, 0, -0.3, 5.4 + (len(rows) - 1 - i) * 2.3, 14, 2.1, 0, "steel_green")
-    post(R + 9, -300, 0, "HEADQUARTERS  ^".replace("^", ""), "<  BARRACKS", "HANGARS  >")
-    post(V1 - R - 9.5, H2 + 25, 0, "<  BARRACKS 1 - 6", "AIRCRAFT  -  NORTH")
-    post(V2 + R + 9.5, H2 + 25, 0, "TANK HANGARS  >", "HELICOPTERS  -  NORTH")
-    post(-460, H2 - R - 9, 180, "AIR DEFENSE BATTERY")
-    post(400, H2 - R - 9, 180, "FUEL DEPOT")
-    post(V1 - R - 9.5, H1 + 26, 0, "CONTROL TOWER", "<  HANGARS 1 - 2")
-    post(V2 + R + 9.5, H1 + 26, 0, "POWER STATION", "HELI HANGARS  >")
+            q.block("steel_light", s * 6.4, 0, 0, 0.5, 0.5, 5 + n * 2.3)
+        for side, some in ((0, rows), (180, back)):
+            for i, words in enumerate(some):
+                parts.sign(q.to(0, 0, 0, side), words, 0, -0.2, 5.4 + (n - 1 - i) * 2.3, 14, 2.1, 0, "steel_green")
+    post(R + 9, -300, 0, ("HEADQUARTERS", "<  BARRACKS", "<  AIRCRAFT", "TANKS  -  HELICOPTERS  >"), ("VEHICLE GATE", "FUEL  -  MOTOR POOL", "CONTAINERS  >"))
+    post(V1 - R - 9.5, H2 + 25, 0, ("<  BARRACKS 1 - 6", "<  MESS HALL", "AIRCRAFT  -  NORTH"), ("BARRACKS 1 - 6  >", "MESS HALL  >", "<  VEHICLE GATE"))
+    post(V2 + R + 9.5, H2 + 25, 0, ("TANK HANGARS  >", "HELICOPTERS  -  NORTH"), ("VEHICLE GATE  >", "<  TANK HANGARS"))
+    post(-460, H2 - R - 9, 180, ("AIR DEFENSE BATTERY",), ("BARRACKS 1 - 6",))
+    post(400, H2 - R - 9, 180, ("FUEL DEPOT",), ("TANK HANGARS",))
+    post(V1 - R - 9.5, H1 + 26, 0, ("CONTROL TOWER", "<  AIRCRAFT HANGARS"), ("AIRCRAFT HANGARS  >", "<  HEADQUARTERS", "BARRACKS  -  SOUTH"))
+    post(V2 + R + 9.5, H1 + 26, 0, ("POWER STATION", "HELI HANGARS  >"), ("<  HELI HANGARS", "HEADQUARTERS  >", "TANK HANGARS  -  SOUTH"))
     rng = np.random.default_rng(3)
     # Shrubs in the grass between the barracks, in front of the wall and at the sides of the main building.
     spots = [(-471 + i * 62 + d, y) for i in range(5) for y in (-118, -99, -80, -61, -46) for d in (0,)]
-    spots += [(s * 114.0, y) for s in (-1, 1) for y in range(-150, -30, 12) if abs(y + 86 + (8 if s > 0 else 0)) > 10]  # Not before the doors.
+    spots += [(s * 114.0, y) for s in (-1, 1) for y in range(-150, -30, 12) if abs(y + 86 + (8 if s > 0 else 0)) > 10 and not (s < 0 and -137 < y < -76)]  # Not before the doors, nor over the emergency stairs.
     spots += [(x, 420 + rng.random() * 3) for x in range(-540, 560, 38) if abs(abs(x) - 300) > 24 and abs(x - 145) > 22 and abs(x) > 16]
     spots += [(s * (24 + rng.random() * 12), y) for s in (-1, 1) for y in range(-392, -264, 13) if not (s > 0 and abs(y + 300) < 9)]
     for i, (x, y) in enumerate(spots):
@@ -935,6 +1051,10 @@ def signs(k):
     # A path from the road to each barrack.
     for i in range(6):
         k.box("walk", -502 + i * 62 - 5, -204, -0.12, -502 + i * 62 + 5, -129.5, 0.3)
+    # And from these to the porches of what the barracks share.
+    for x in (-471, -347, -223):
+        for s in (-1, 1):
+            k.box("walk", x + s * 26, -141.5, -0.12, x + s * 7.5, -137.5, 0.3)
 
 
 def build(k):
@@ -949,6 +1069,7 @@ def build(k):
     plaza(k)
     fuel(k)
     power(k)
+    cables(k)
     control_tower(k)
     arena(k)
     yards(k)

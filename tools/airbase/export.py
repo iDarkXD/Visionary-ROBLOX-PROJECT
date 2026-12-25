@@ -86,6 +86,12 @@ def look(material):
     return data
 
 
+def digs():
+    """Where the ground has to be taken away: x, y, x, y of the map and how deep. The basement, its other stairs and the way down of the trucks."""
+    out = [(-hq.A - 5, -hq.B - 5, hq.A + 5, hq.B + 5, hq.LOW - 5), (*hq.ESCAPE, hq.LOW - 5), (*hq.RAMP, -hq.DOCK - 3)]
+    return [(x0 - 2, y0 - 92, x1 + 2, y1 - 88, z) for x0, y0, x1, y1, z in out]
+
+
 def movers(store):
     """The leaves that move: the instance, its group and where it goes."""
     out = {}
@@ -206,7 +212,7 @@ def main():
             continue
         extra = {k: (v.item() if hasattr(v, "item") else v) for k, v in data.items()}
         marks.append({"n": name, "z": zone, "f": frame(m[:3, :3], m[:3, 3]), **extra})
-    data = {"version": 1, "meshes": meshes, "zones": zones, "leaves": list(leaves.values()), "marks": marks, "hq": rounded([hq.A, hq.B, hq.LOW])}
+    data = {"version": 1, "meshes": meshes, "zones": zones, "leaves": list(leaves.values()), "marks": marks, "digs": [rounded(q) for q in digs()]}
 
     pack = 0
     for title, some in sorted(files.items()):

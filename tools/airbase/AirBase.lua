@@ -206,7 +206,7 @@ function AirBase.assemble(data: any, meshes: { [string]: BasePart }, at: CFrame,
 end
 
 -- Flat ground, and the hole of the basement. The original is kept.
-local function dig(at: CFrame, half: { number }, keep: Folder)
+local function dig(at: CFrame, holes: { { number } }, keep: Folder)
 	local terrain = workspace.Terrain
 	local a, b = at * Vector3.new(LOW.X, 0, LOW.Y), at * Vector3.new(HIGH.X, 0, HIGH.Y)
 	local low = Vector3.new(math.min(a.X, b.X) - 48, at.Y - 48, math.min(a.Z, b.Z) - 48) // 4
@@ -234,7 +234,11 @@ local function dig(at: CFrame, half: { number }, keep: Folder)
 		local grow = i * 5
 		terrain:FillBlock(at * CFrame.new(middle.X, 80 + i * 4, middle.Y), Vector3.new(size.X + grow * 2, 160, size.Y + grow * 2), Enum.Material.Air)
 	end
-	terrain:FillBlock(at * CFrame.new(0, half[3] / 2 - 2, 90), Vector3.new(half[1] * 2 + 10, -half[3] + 6, half[2] * 2 + 10), Enum.Material.Air)
+	-- x, y, x, y and the bottom, in the axes of the map: its y goes to the north, that here is -Z.
+	for _, hole in holes do
+		local place = CFrame.new((hole[1] + hole[3]) / 2, (hole[5] + 1) / 2, -(hole[2] + hole[4]) / 2)
+		terrain:FillBlock(at * place, Vector3.new(hole[3] - hole[1], 1 - hole[5], hole[4] - hole[2]), Enum.Material.Air)
+	end
 end
 
 -- What was there, but the ground, goes to ServerStorage.
@@ -285,7 +289,7 @@ function AirBase.build(where: CFrame?): Model
 	keep.Name = KEPT
 	keep.Parent = ServerStorage
 	clear(spot, keep)
-	dig(spot, data.hq, keep)
+	dig(spot, data.digs, keep)
 	local doors = script:FindFirstChild("AirBaseDoors")
 	if doors then
 		local copy = doors:Clone();

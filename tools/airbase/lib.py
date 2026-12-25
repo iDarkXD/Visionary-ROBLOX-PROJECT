@@ -10,6 +10,10 @@ from collections import defaultdict
 import bpy
 import numpy as np
 
+import kit
+import mats
+from brackets import TIES
+
 FOLDER = os.environ.get("VISIONARY_LIB", "")
 # Those that the game opens: Studio clones them from InteractiveProps, so their meshes are not exported again.
 INTERACTIVE = {"Locker", "WeaponCabinet", "VendingMachine", "FilingCabinet", "ToolCart", "MilitaryCrate", "WoodenCrate", "AmmoBox", "WallMedkit", "Chair", "Bench", "Sofa", "KeypadPost", "Lever", "Console", "LaunchPanel", "KeypadWall", "BigConsole"}
@@ -26,6 +30,29 @@ def _open(file):
         o.data.transform(Matrix.Translation((0, 0, -min(v.co.z for v in o.data.vertices))))
         o.data.update()
     return {o.name[4:].split(".")[0]: o for o in target.objects}
+
+
+def _no_cross(b):
+    """The wall medkit of the bunker had a red cross, that is a protected emblem: of its two bars only the one that lies
+    is left, as a green label. Gives its material."""
+    import bmesh
+
+    left = set(b.verts)
+    while left:
+        some, new = set(), [left.pop()]
+        while new:
+            v = new.pop()
+            some.add(v)
+            near = {e.other_vert(v) for e in v.link_edges} - some
+            new += near
+            left -= near
+        if max(v.co.y for v in some) < -0.45:  # On the door.
+            if max(v.co.z for v in some) - min(v.co.z for v in some) > 1:
+                bmesh.ops.delete(b, geom=list(some), context="VERTS")
+            else:
+                for v in some:
+                    v.co.y -= 0.03
+    return mats.get("first_aid")
 
 
 def _pieces(ob):
@@ -46,6 +73,8 @@ def _pieces(ob):
         bmesh.ops.delete(b, geom=[f for f in b.faces if f.material_index != i], context="FACES")
         for f in b.faces:
             f.material_index = 0
+        if ob.name == "LIB_WallMedkit" and "B3261E" in material.name:
+            material = _no_cross(b)
         b.to_mesh(one)
         b.free()
         one.materials.clear()
@@ -103,3 +132,9 @@ def load(store, *names):
         if name in INTERACTIVE:
             entry["interactive"] = name
         store.props[name] = entry
+        g = kit.Kit(store, None, None, entry).ghost()
+        for a, b in TIES.get(name, ()):
+            a, b = np.array(a), np.array(b)
+            far = np.linalg.norm(b - a)
+            e = (b - a) / max(far, 1e-6) * 0.1
+            g.rod("steel_dark", a - e, b + e, 0.11 if far > 0.2 else 0.07, sides=6)
