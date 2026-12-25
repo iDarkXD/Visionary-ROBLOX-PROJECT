@@ -135,7 +135,7 @@ def panel(store, name, kind, dead, seed):
         for a, b, c, d in ((-1.0, -0.9, -0.9, 0.9), (0.9, -0.9, 1.0, 0.9), (-1.0, 0.8, 1.0, 0.9), (-1.0, -0.9, 1.0, -0.8)):
             g.box("rust", x + a, face - 0.3, z + b, x + c, face, z + d)
         wires(g, rng, x, face - 0.26, z + 0.3, 6)
-        g.text("paint_red" if seed % 2 else "paint_white", ("9.1 R", "OVER", "!! 40", "120 R/h", "STOP", "8 min")[seed % 6], 0, face - 0.16 if seed % 3 else face - 0.04, 1.4 if seed % 3 else 2.5, 1.15, font="HAND", deep=0.2)
+        g.text("paint_red" if seed % 2 else "paint_white", ("9.1 R", "OVER", "!! 40", "120 R/h", "STOP", "8 min")[seed % 6], 0, face + 0.11, 1.4 if seed % 3 else 2.5, 1.15, font="HAND", deep=0.2)
     if dead and rng.random() < 0.7:  # A sheet that somebody pulled out.
         t = np.eye(4)
         a = math.radians(24)
@@ -268,10 +268,12 @@ def props(store):
     for z in (0.4, 7.4, 14.4):
         for y in (-2.8, -0.2):
             g.beam("steel_yellow", (-6, y, z), (6, y, z), 0.35)
+    g.beam("steel_yellow", (-6, -1.5, 14.4), (6, -1.5, 14.4), 0.35)  # What they hang from.
     for i in range(9):
         x = -4.9 + i * 1.22
         if i == 6:
             continue
+        g.rod("steel_dark", (x, -1.5, 13.3), (x, -1.5, 14.3), 0.1, sides=6)
         g.rod("steel_light", (x, -1.5, 1), (x, -1.5, 13.4), 0.36, sides=8)
         for z in (2.6, 5.2, 7.8, 10.4):
             g.rod("brass", (x, -1.5, z), (x, -1.5, z + 0.3), 0.43, sides=8)

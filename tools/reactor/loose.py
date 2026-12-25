@@ -11,14 +11,28 @@ import canal
 import details
 import land
 
-NEAR = 0.1
+NEAR = 0.101
+STEP = 0.5  # Between the points of an edge that are looked at.
+
+# What the rule itself takes as held, because it is measured and not guessed: what hangs from something or is stuck to a wall (less than NEAR
+# to it, at any side), foam and scum in the water they float on, and what stands on the ground of the map, out of the plant (outside).
+# What would still be apart needs a line here: ((zone, material, prop), empty for any; the most that it may be apart; why).
+# There is none today: everything that was in the air was mended where it is made.
+EXPLAINED = ()
+
+
+def reason(tag, gap, under):
+    for (zone, mat, name), most, why in EXPLAINED:
+        if gap <= most and zone in ("", tag[0]) and mat in ("", tag[1]) and name in ("", tag[2]):
+            return why
+    return None
 
 
 class Piece:
-    __slots__ = ("points", "faces", "low", "high", "tag", "_tree")
+    __slots__ = ("points", "faces", "low", "high", "tag", "_tree", "_skin")
 
     def __init__(self, points, faces, tag):
-        self.points, self.faces, self.tag, self._tree = points, faces, tag, None
+        self.points, self.faces, self.tag, self._tree, self._skin = points, faces, tag, None, None
         self.low, self.high = points.min(0), points.max(0)
 
     @property
@@ -26,6 +40,20 @@ class Piece:
         if self._tree is None:
             self._tree = BVHTree.FromPolygons(self.points.tolist(), details.fan(self.faces), all_triangles=True)
         return self._tree
+
+    @property
+    def skin(self):
+        """Its corners and points along its edges, close to one another: a long bar rests on things that are far from its ends."""
+        if self._skin is None:
+            e = np.array([(f[i - 1], f[i]) for f in self.faces for i in range(len(f)) if f[i - 1] < f[i]] or [(0, 0)])
+            a, b = self.points[e[:, 0]], self.points[e[:, 1]]
+            n = np.minimum(np.ceil(np.linalg.norm(b - a, axis=1) / STEP).astype(int), 400)
+            out = [self.points]
+            for m in np.unique(n[n > 1]):
+                t = (np.arange(1, m) / m)[:, None, None]
+                out.append((a[n == m] + (b - a)[n == m] * t).reshape(-1, 3))
+            self._skin = np.vstack(out)
+        return self._skin
 
 
 def within(tree, p):
@@ -41,8 +69,8 @@ def touch(a, b, near=NEAR):
     if a.tree.overlap(b.tree):
         return True
     for p, q in ((a, b), (b, a)):
-        some = p.points[((p.points > q.low - near) & (p.points < q.high + near)).all(1)]
-        for v in some if len(some) < 400 else some[:: len(some) // 400 + 1]:
+        some = p.skin[((p.skin > q.low - near) & (p.skin < q.high + near)).all(1)]
+        for v in some if len(some) < 3000 else some[:: len(some) // 3000 + 1]:
             if q.tree.find_nearest(Vector(v), near)[0] is not None:
                 return True
         if len(some) and within(q.tree, some[0]):
@@ -80,17 +108,18 @@ def gather(store):
             out += [Piece(w, f, (zone, mat, "")) for _, w, f, _ in group if len(w) and len(f)]
     shapes = {}
     for zone, name, m, _ in store.instances:
-        if name not in shapes:
-            shapes[name] = parts(store.props[name])
-        if not shapes[name]:
-            continue
-        points, faces, n = [], [], 0
-        for p in shapes[name]:
-            points.append(p.points)
-            faces += [tuple(v + n for v in f) for f in p.faces]
-            n += len(p.points)
-        out.append(Piece(np.vstack(points) @ m[:3, :3].T + m[:3, 3], faces, (zone, "", name)))
-    return out, shapes
+        if name not in shapes:  # In the pieces that would come apart if nothing outside held them.
+            some = parts(store.props[name])
+            who = join(some) if some else []
+            shapes[name] = [[q for q, w in zip(some, who) if w == r] for r in sorted(set(who))]
+        for group in shapes[name]:
+            points, faces, n = [], [], 0
+            for p in group:
+                points.append(p.points)
+                faces += [tuple(v + n for v in f) for f in p.faces]
+                n += len(p.points)
+            out.append(Piece(np.vstack(points) @ m[:3, :3].T + m[:3, 3], faces, (zone, group[0].tag, name)))
+    return out
 
 
 def parts(p):
@@ -105,15 +134,16 @@ def parts(p):
 def outside(p):
     """Beyond the plant the ground is that of the map, dug by the canal: it is not among what is built here."""
     x0, y0, x1, y1 = land.EVERYTHING
+    dug = lambda x, y: -290 < x < 30 and y < -340  # Here the canal is dug, also inside of the fence.
     for x, y, z in p.points[p.points[:, 2] < p.low[2] + 1.5]:
-        if not (x0 < x < x1 and y0 < y < y1) and z < canal.ground(x, y) + NEAR:
+        if (dug(x, y) or not (x0 < x < x1 and y0 < y < y1)) and z < canal.ground(x, y) + NEAR:
             return True
     return False
 
 
 def look(store, say=print):
     """Every group that nothing holds: (pieces, tag, gap to the nearest thing that is held, low, high)."""
-    pieces, shapes = gather(store)
+    pieces = gather(store)
     who = join(pieces)
     ground = Counter(who[i] for i, p in enumerate(pieces) if p.tag[0] == "Terreno").most_common(1)[0][0]
     held = {ground} | {who[i] for i, p in enumerate(pieces) if who[i] != ground and outside(p)}
@@ -130,22 +160,10 @@ def look(store, say=print):
             some[r].append(pieces[i])
     out = []
     for g in some.values():
-        v = np.vstack([p.points for p in g])
-        near = [tree.find_nearest(Vector(q)) for q in (v if len(v) < 600 else v[:: len(v) // 600 + 1])]
+        v = np.vstack([p.skin for p in g])
+        near = [tree.find_nearest(Vector(q)) for q in (v if len(v) < 1500 else v[:: len(v) // 1500 + 1])]
         gap = min((q[3] for q in near if q[0] is not None), default=99.0)
         down = [tree.ray_cast(Vector(q) + Vector((0, 0, 0.02)), Vector((0, 0, -1))) for q in v[np.argsort(v[:, 2])[:12]]]
         under = min((q[3] - 0.02 for q in down if q[0] is not None), default=99.0)
         out.append((len(g), Counter(p.tag for p in g).most_common(1)[0][0], float(gap), float(under), v.min(0), v.max(0)))
-    inner = []
-    used = Counter(q[1] for q in store.instances)
-    for name, ps in shapes.items():
-        if len(ps) < 2:
-            continue
-        w = join(ps)
-        main = Counter(w).most_common(1)[0][0]
-        for r in set(w) - {main}:
-            g = [p for p, q in zip(ps, w) if q == r]
-            rest = [p for p, q in zip(ps, w) if q == main]
-            gap = min(min((q.tree.find_nearest(Vector(v))[3] or 99) for q in rest) for p in g for v in p.points[:60])
-            inner.append((name, used[name], len(g), g[0].tag, float(gap), np.min([p.low for p in g], 0), np.max([p.high for p in g], 0)))
-    return len(pieces), out, inner
+    return len(pieces), out

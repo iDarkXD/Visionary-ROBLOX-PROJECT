@@ -571,20 +571,30 @@ def core(k, rng):
         return max(pool, way)
 
     shapes.heap(k, "corium", (-52, -76, 32, 28), height, 2.4, 7, 0.5, 0.45)
+    crust = shapes.over(k.store, k.zone, ("corium",))
+    at = k.m[:3, 3]
+
+    def lay(pts, up):  # On the skin as it is, with its bumps.
+        out = []
+        for q in pts:
+            z = crust(at[0] + q[0], at[1] + q[1])
+            out.append((q[0], q[1], up + (z - at[2] if z is not None else height(q[0], q[1]))))
+        return out
+
     for i in range(120):  # Where it still burns.
         a, r = rng.uniform(0, 2 * math.pi), WELL * 0.86 * math.sqrt(rng.random())
         x, y = math.cos(a) * r, math.sin(a) * r
         s = rng.uniform(0.9, 3.4)
         pts = [(x + math.cos(t) * s * rng.uniform(0.4, 1.1), y + math.sin(t) * s * rng.uniform(0.4, 1.1)) for t in np.linspace(0, 2 * math.pi, 7, endpoint=False)]
         z = height(x, y) + 0.9
-        g.mesh("glow_core", [(*p, z) for p in pts] + [(x, y, z + 0.25)], [(j, (j + 1) % 7, 7) for j in range(7)])
+        g.mesh("glow_core", lay(pts, 0.07) + [(x, y, max(lay([(x, y)], 0.1)[0][2], min(z, float(np.mean([q[2] for q in lay(pts, 0.2)])))))], [(j, (j + 1) % 7, 7) for j in range(7)])
     for y in (-34, -42, -50, -58, -65):
         x = -32 * math.sin((-y - WELL) / 30)
         for _ in range(4):
             u, v, s = x + rng.uniform(-6, 6), y + rng.uniform(-4, 4), rng.uniform(0.5, 1.5)
             z = height(u, v) + 0.75
             pts = [(u + math.cos(t) * s * rng.uniform(0.4, 1.1), v + math.sin(t) * s * rng.uniform(0.4, 1.1), z) for t in np.linspace(0, 2 * math.pi, 6, endpoint=False)]
-            g.mesh("glow_core", pts, [tuple(range(6))])
+            g.mesh("glow_core", lay(pts, 0.07) + lay([(u, v)], 0.14), [(j, (j + 1) % 6, 6) for j in range(6)])
     k.collide(-WELL * 0.7, -WELL * 0.7, 0, WELL * 0.7, WELL * 0.7, 4.6)
     k.light(0, -10, 12, (1, 0.34, 0.03), 1.6, 80)
     k.light(4, -24, 30, (1, 0.34, 0.03), 0.7, 100)
@@ -712,6 +722,7 @@ def fallen(k, rng):
     noise = shapes.Noise(61, (14, 2.4), (6, 1.4))
     way = lambda x, y: max(0, slope(y) * min(1, max(0, (34 + noise(y) * 2 - abs(x - 14)) / 13)) + 0.5 * noise(x * 1.7 + y))
     shapes.heap(k, "rubble", (-24, y0, 54, y1 + 3), way, 3.4, 5, 0.55)
+    skin, o = shapes.over(k.store, k.zone, ("rubble",)), k.m[:3, 3]
     l = math.hypot(HALL + 0.4, y1 - y0)
     e = math.atan2(HALL + 0.4, y1 - y0)
     m = np.eye(4)
@@ -721,7 +732,7 @@ def fallen(k, rng):
     for _ in range(150):  # Over it, small ones where people walk and bigger ones at its sides.
         x, y = rng.uniform(-24, 52), rng.uniform(y0 - 4, y1)
         side = abs(x - 14) > 20
-        shapes.chunk(k, rng, ("rubble", "rubble_dark", "stained_dark")[rng.integers(3)], x, y, max(0, way(x, y)) - 0.2, rng.uniform(2, 7) if side else rng.uniform(0.5, 1.7), side)
+        shapes.chunk(k, rng, ("rubble", "rubble_dark", "stained_dark")[rng.integers(3)], x, y, max(0.0, (skin(o[0] + x, o[1] + y) or o[2]) - o[2]) - 0.2, rng.uniform(2, 7) if side else rng.uniform(0.5, 1.7), side, deep=0.35 if side else 0.9)
     for x, y, w, d, t in ((-20, -98, 19, 13, 2.4), (48, -104, 22, 14, 2.4), (-34, -76, 16, 12, 2.4), (58, -80, 15, 17, 2), (-62, -100, 20, 15, 2.2), (-6, -122, 13, 9, 1.8)):
         shapes.slab_piece(k, rng, "smooth_burnt", x, y, 0, w, d, t)
     for _ in range(70):  # In the hall

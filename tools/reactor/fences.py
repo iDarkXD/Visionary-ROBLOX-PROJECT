@@ -69,7 +69,7 @@ def props(store):
         h = p.to(x, -8.2, 36.6).ghost()
         h.rod("steel_dark", (0, 0, 0), (0, -1.5, -0.5), 0.9, 1.1, 12)
         h.rod("glow", (0, -1.5, -0.5), (0, -1.56, -0.52), 0.95, sides=12)
-        h.beam("steel_dark", (0, 0.4, 0), (0, 2.4, 0.6), 0.3)
+        h.beam("steel_dark", (0, -0.3, 0), (0, 2.4, 0.6), 0.3)
     p.light(0, -10, 36, (1, 0.95, 0.84), 1.8, 60)
     parts_ladder(p)
 

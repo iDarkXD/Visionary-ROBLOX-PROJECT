@@ -69,7 +69,7 @@ def checkpoint(k):
     q = k.to(x, y - 6.8, 0, 90)
     parts.sign(q, "ROAD CLOSED\nALL THROUGH CONTROL", 0, -0.24, 6.2, 11, 3.2, 0, "steel_red")
     q.ghost().box("steel_dark", -5.5, -0.24, 4.6, 5.5, -0.1, 7.8)
-    e = lying(k.to(x - 15, y + 17.6, TOP + 0.16, 188), 86)  # And the other, where the truck left it.
+    e = lying(k.to(x - 15, y + 17.6, TOP + 0.05, 188), 86)  # And the other, where the truck left it.
     leaf(e, 13.4, 10, 0)
     # Before, who comes by the road is told where to go; and the way from the control is closed at its sides.
     b = k.to(56, -174.6, 0, 90)
@@ -105,7 +105,7 @@ def service(k):
     leaf(k.to(x + 15.2, s - 27.4, 0.5, 90), 27, 9.6, 0, True)
     g = k.ghost()
     for v in (s - 20, s - 8):
-        g.box("steel_dark", x + 14.2, v - 0.3, 4, x + 15.0, v + 0.3, 5)
+        g.box("steel_dark", x + 14.0, v - 0.3, 4, x + 15.15, v + 0.3, 5)
     # The barrier, up: its counterweight won when nobody was there.
     b = k.to(x + 30, s - 1.6, 0)
     b.block("steel_yellow", 0, 0, 0, 1.8, 1.8, 4)
@@ -133,7 +133,7 @@ def service(k):
     c.put("FilingCabinet", -6.0, -4.0, 0.06, 180)
     c.mark("Container", -6.0, -4.0, 0.06, 180, prop="FilingCabinet")
     parts.sign(c.to(0, 7.2, 0, 180), "SERVICE ENTRANCE", 0, 0, 12.0, 15, 1.5, 0, "steel_navy")
-    parts.sign(k.to(x - 0.7, s - 4.9, 0, -90), "SERVICE ENTRANCE\nSTOP - SHOW PASS", 0, -0.2, 6, 5.8, 2.6, 0, "steel_navy")
+    parts.sign(k.to(x - 0.02, s - 4.9, 0, -90), "SERVICE ENTRANCE\nSTOP - SHOW PASS", 0, -0.2, 6, 5.8, 2.6, 0, "steel_navy")
     for i, (u, v, a) in enumerate(((x + 6, y - 4, 20), (x + 24, y + 9, 70), (x - 9, y + 2, 130))):
         k.put("Cone", u, v, TOP, a)
     k.mark("Guard", x + 40, y - 18, 0, 90)

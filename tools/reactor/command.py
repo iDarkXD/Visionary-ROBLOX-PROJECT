@@ -153,7 +153,7 @@ def alive(k):
         k.put("ServerRack", x1 - 0.2, y, 0.06, -90)
     for a in range(-30, 31, 10):
         p = np.array([cx + math.cos(math.radians(a)) * (r + 0.4), cy + math.sin(math.radians(a)) * (r + 0.4)])
-        g.pipe("rubber", [(*p, 9), (p[0] + 1.6, p[1], 12.6), (p[0] + 3, p[1], 14)], 0.22, 6)
+        g.pipe("rubber", [(p[0] - 0.35, p[1], 9), (p[0] + 1.6, p[1], 12.6), (p[0] + 3, p[1], 14)], 0.22, 6)
     g.box("grate_dark", cx + r + 2.6, -66, 13.9, cx + r + 5.6, -6, 14.1)
     for y in range(-64, -5, 12):
         g.rod("steel_light", (cx + r + 4.1, y, 14.1), (cx + r + 4.1, y, CLEAR), 0.08, sides=6)
@@ -292,7 +292,7 @@ def dead(k):
             shapes.chunk(k, rng, "rubble", x, y, 0.06, rng.uniform(0.25, 0.7))
     # The walls: paint that fell in sheets, rust, damp under the ceiling, and warnings by hand.
     panes = {58: [(c + 88 - 6.4, c + 88 + 6.4) for c in np.arange(-82.5, -30, 15)], 78: [(EAST - c - w / 2 - 1, EAST - c + w / 2 + 1) for c, w in SEEN[1:]]}
-    for w, long, many in ((k.to(-88, y1 - 0.12), 58, 26), (k.to(x1 - 0.12, y1, 0, -90), 56, 20), (k.to(EAST, y0, 0, 180), 78, 34), (k.to(-87.75, y0 + 1, 0, 90), 25, 14), (k.to(-104.25, 44, 0, -90), 25, 12)):
+    for w, long, many in ((k.to(-88, y1 - 0.12), 58, 26), (k.to(x1 - 0.12, y1, 0, -90), 56, 20), (k.to(EAST, y0, 0, 180), 78, 34), (k.to(-88, y0 + 1, 0, 90), 25, 14), (k.to(-104, 44, 0, -90), 25, 12)):
         for i in range(many):
             x, z = rng.uniform(1.5, max(1.6, long - 1.5)), rng.uniform(0.5, 14)
             if 1.5 < z < 14 and any(a - 1.5 < x < b + 1.5 for a, b in panes.get(long, ())):
@@ -301,8 +301,8 @@ def dead(k):
         for i in range(many // 2):  # Drops that ran down from the ceiling.
             x, l = rng.uniform(1, max(1.1, long - 1)), rng.uniform(2, 7)
             w.ghost().box("grime", x, -0.06, CLEAR - l, x + rng.uniform(0.1, 0.35), -0.03, CLEAR)
-    k.to(-87.75, y0 + 1, 0, 90).text("paint_red", "3 MIN MAX", 12, -0.08, 6.2, 2.0, font="HAND")
-    k.to(-104.25, 44, 0, -90).text("paint_red", "DO NOT STAY", 12.5, -0.08, 6.0, 1.9, font="HAND")
+    k.to(-88, y0 + 1, 0, 90).text("paint_red", "3 MIN MAX", 12, -0.02, 6.2, 2.0, font="HAND")
+    k.to(-104, 44, 0, -90).text("paint_red", "DO NOT STAY", 12.5, -0.02, 6.0, 1.9, font="HAND")
     # The floor: dust, damp, flakes of paint and what the walls dropped at their foot.
     for i in range(46):
         x, y = rng.uniform(-116, -34), rng.uniform(22, 72)

@@ -129,9 +129,18 @@ def skin(g, mat, s, v, rs, rv, seed, up=0.05, rough=0.45, n=20):
     g.mesh(mat, pts, faces)
 
 
-def float_(g, mat, s, v, rs, rv, seed, z, rough=0.45, n=18):
+def wet(s):
+    """Half of the width of the water."""
+    w, b, top, low = T.cut(s)
+    return b + (w - b) * (LAKE - low) / (top - low)
+
+
+def float_(g, mat, s, v, rs, rv, seed, z, rough=0.45, n=18, rim=None):
+    """rim: the height of its edge, if it is a lump of foam and not a skin."""
     ring = ragged(s, v, rs, rv, seed, rough, n)
-    g.mesh(mat, [T.over(s, v, z)] + [T.over(a, c, z) for a, c in ring], [(0, i + 1, (i + 1) % n + 1) for i in range(n)])
+    side = 0 if mat == "water_deep" else max(0, max(abs(c) for _, c in ring) - wet(s) + 0.1) * (-1 if v > 0 else 1)  # It never leaves the water.
+    v, ring = v + side, [(a, c + side) for a, c in ring]
+    g.mesh(mat, [T.over(s, v, z)] + [T.over(a, c, z if rim is None else rim) for a, c in ring], [(0, i + 1, (i + 1) % n + 1) for i in range(n)])
 
 
 def lobe(g, mat, s, v, rs, rv, h, z, seed, rough=0.4, n=18):
@@ -155,13 +164,13 @@ def current(g, mat, rng, s, v, long, wide, z):
         float_(g, mat, x, v + rng.normal(0, 0.42) * wide, r * rng.uniform(1.0, 2.6), r, int(rng.integers(1 << 30)), z + 0.0015 * (i % 9), 0.38, 10)
 
 
-def tuft(g, rng, x, y, z, high, mat="reeds"):
+def tuft(g, rng, x, y, z, high, mat="reeds", root=0.4):
     for i in range(rng.integers(5, 9)):
         a, l = rng.uniform(0, 6.28), high * rng.uniform(0.5, 1)
         d = np.array((math.cos(a), math.sin(a)))
         o = np.array((x, y)) + d * rng.uniform(0, 0.35)
         lean, w = d * l * rng.uniform(0.15, 0.5), np.array((-d[1], d[0])) * 0.09
-        p = [(*(o - w), z - 0.2), (*(o + w), z - 0.2), (*(o + lean * 0.4 + w), z + l * 0.6), (*(o + lean), z + l), (*(o + lean * 0.4 - w), z + l * 0.6)]
+        p = [(*(o - w), z - root), (*(o + w), z - root), (*(o + lean * 0.4 + w), z + l * 0.6), (*(o + lean), z + l), (*(o + lean * 0.4 - w), z + l * 0.6)]
         g.mesh(mat, p, [(0, 1, 2, 3, 4), (4, 3, 2, 1, 0)])
 
 
@@ -378,20 +387,20 @@ def water(k):
         near = rng.random() < 0.72
         side = rng.choice((-1, 1))
         v = side * (half(s) - rng.uniform(0.3, 1.6)) if near else rng.uniform(-0.75, 0.75) * half(s)
-        current(g, "foam_old" if rng.random() < 0.8 else "scum_dark", rng, s, v, rng.uniform(4, 15), rng.uniform(0.25, 1.1) * (1 if near else 0.6), z + 0.04 + 0.0004 * i)
+        current(g, "foam_old" if rng.random() < 0.8 else "scum_dark", rng, s, v, rng.uniform(4, 15), rng.uniform(0.25, 1.1) * (1 if near else 0.6), z + 0.045 + 0.0002 * i)
     for i in range(34):
         s = 5 + abs(rng.normal(0, 13))
-        current(g, "foam_green" if i % 3 else "foam_old", rng, s, rng.uniform(-14, 14) * ease(1, 0.72, (s - 34) / 10), rng.uniform(3, 9), rng.uniform(0.4, 1.5), z + 0.14 + 0.0006 * i)
+        current(g, "foam_green" if i % 3 else "foam_old", rng, s, rng.uniform(-14, 14) * ease(1, 0.72, (s - 34) / 10), rng.uniform(3, 9), rng.uniform(0.4, 1.5), z + 0.08 + 0.0002 * i)
     for v in (-10.4, 0, 10.4):  # Where each pipe falls.
         for i in range(70):
             r = rng.uniform(0.12, 0.6)
-            float_(g, "foam_fall" if i % 5 < 2 else "foam_green" if i % 5 == 2 else "foam_old", 9.6 + abs(rng.normal(0, 2.2)) - 0.8, v + rng.normal(0, 1.7), r * rng.uniform(1, 1.6), r, 4200 + i + int(v * 90), z + 0.2 + 0.003 * i, 0.35, 10)
+            float_(g, "foam_fall" if i % 5 < 2 else "foam_green" if i % 5 == 2 else "foam_old", 9.6 + abs(rng.normal(0, 2.2)) - 0.8, v + rng.normal(0, 1.7), r * rng.uniform(1, 1.6), r, 4200 + i + int(v * 90), z + 0.2 + 0.003 * i, 0.35, 10, z + 0.06 + 0.0005 * i)
         k.light(*T.over(2.6, v, 0.6), (0.62, 0.95, 0.28), 0.25, 14)
     # Rubbish against the bars, and a few drums half sunk.
     for i in range(16):
         a = rng.uniform(-9, 9)
         s = HEAD - WALLS[1] - 2.2 - rng.uniform(0, 1.5)
-        p = np.array(T.over(s, a, LAKE + rng.uniform(0, 0.4)))
+        p = np.array(T.over(s, a, LAKE + rng.uniform(0, 0.4) * 0.4))
         q = p + (rng.uniform(-2.6, 2.6), rng.uniform(-0.9, 1.2), rng.uniform(-0.1, 0.8))
         g.rod("bark_dead", tuple(p), tuple(q), rng.uniform(0.08, 0.2), 0.05, 5)
     lay = np.eye(4)
@@ -531,6 +540,7 @@ def bridge(k):
         g.pipe("rebar", [(x, w - 0.6, 1.0), (x + rng.uniform(-0.4, 0.4), w - 0.5 + rng.uniform(0, 0.8), 2 + rng.uniform(0, 0.9))], 0.08, 5)
     for x, y, s in ((-4, w + 3, 3.4), (2.5, w + 4.4, 2.6), (5, w + 2.6, 2.0)):
         shapes.chunk(k, rng, "bank", X + x, BRIDGE + y, LAKE - 1.4, s)
+        shapes.footing(k, "bank_wet", X + x, BRIDGE + y, T.z(*T.where(X + x, BRIDGE + y)) - 0.3, LAKE - 1.1, s * 0.8, int(s * 10))
     f.put("Barrier", -0.4, w - 2.4, 1.0, 0)
     for i in range(16):  # Dirt that wheels left, and cracks.
         x, y = rng.uniform(-28, 28), rng.uniform(-6.5, 6.5)
@@ -571,6 +581,12 @@ def mouth(k):
     """Where it opens: the last slabs sank, and there are only rocks, mud, drums and dry trees."""
     g = k.ghost()
     rng = np.random.default_rng(47)
+    slabs = shapes.over(k.store, "Canal", ("bank", "bank_wet", "coping_old"))  # As they sank.
+
+    def bed(x, y):
+        z = slabs(x, y)
+        return ground(x, y) if z is None else max(z, ground(x, y))
+
     for i in range(150):  # Rocks: the big ones by the end of the slabs, fewer the farther.
         side = rng.choice((-1, 1))
         s = T.end - 16 + abs(rng.normal(0, 24))
@@ -582,7 +598,7 @@ def mouth(k):
         if s > T.long:
             _, d, _ = T.at(T.long)
             x, y = x + d[0] * (s - T.long), y + d[1] * (s - T.long)
-        rock(k, rng, x, y, max(ground(x, y), T.z(min(s, T.long), v) if s < T.end else -20), rng.uniform(1.2, 5.4) * (1 if rng.random() < 0.4 else 0.6))
+        rock(k, rng, x, y, bed(x, y), rng.uniform(1.2, 5.4) * (1 if rng.random() < 0.4 else 0.6))
     for i in range(26):  # Mud, wet by the water and dry farther.
         side = rng.choice((-1, 1))
         s = rng.uniform(T.end - 18, T.long - 2)
@@ -603,9 +619,9 @@ def mouth(k):
         s = rng.uniform(T.end - 24, T.long)
         v = side * (T.cut(s)[0] + rng.normal(-2.5, 4))
         x, y, _ = T.over(s, v, 0)
-        z = max(ground(x, y), T.z(s, v) if s < T.end else -20)
+        z = bed(x, y)
         if z > LAKE - 0.8:
-            tuft(g, rng, x, y, z, rng.uniform(1.5, 4.4))
+            tuft(g, rng, x, y, z, rng.uniform(1.5, 4.4), root=1.2)
     for s in (T.end + 10,):
         k.mark("Shore", *T.over(s, 0, LAKE), 0)
 
@@ -663,7 +679,8 @@ def house(k):
         f.put("FeedPump", v, -6, 0.05, -90)
         g.pipe("rust", [(v, -12, 3.1), (v, -20, 3.1), (v, -24, -0.7), (v, -hd - 3, -0.7)], 1.3, 14)
         g.pipe("pipe_white", [(v, -9.1, 7.4), (v, -9.1, 13), (v, 20, 13)], 0.85, 12)
-        g.rod("steel_red", (v, 5, 14.2), (v, 5, 15.6), 0.16, sides=6)
+        g.rod("steel_red", (v, 5, 13.7), (v, 5, 15.6), 0.16, sides=6)
+        shapes.spokes(g, "steel_red", v, 5, 15.53, 1.3)
         g.lathe("steel_red", v, 5, [(1.3, 15.4), (1.5, 15.55), (1.3, 15.7), (1.1, 15.55), (1.3, 15.4)], 18)
     g.pipe("pipe_white", [(-30, 20, 13), (14, 20, 13)], 1.5, 16)
     for x in (-30, -22):
@@ -738,7 +755,7 @@ def pipes(k):
     for i, (mat, q) in enumerate((("spill_dry", 21), ("spill_dry", 17), ("spill", 13.5), ("spill", 9))):  # What came out, that nobody cleaned.
         shapes.disc(k, mat, x + 1, c - 2, q, 0.17 + i * 0.012, 5600 + i, 0.42, 40, 0.85)
     for i in range(40):
-        shapes.disc(k, "foam_green" if i % 3 == 0 else "foam_old", x + rng.normal(0, 3.4), c + rng.normal(-1, 3.6), rng.uniform(0.15, 0.7), 0.23 + 0.002 * i, 5700 + i, 0.35, 12)
+        shapes.disc(k, "foam_green" if i % 3 == 0 else "foam_old", x + rng.normal(0, 3.4), c + rng.normal(-1, 3.6), rng.uniform(0.15, 0.7), 0.215 + 0.001 * i, 5700 + i, 0.35, 12)
     g.mesh("water_fall", [(x - 1, broken[1] - 0.2, low - 1.0), (x + 1, broken[1] - 0.2, low - 1.0), (x + 1.1, broken[1] - 1.7, 1.2), (x - 1.1, broken[1] - 1.7, 1.2), (x + 1.2, broken[1] - 2.2, 0.2), (x - 1.2, broken[1] - 2.2, 0.2)], [(0, 1, 2, 3), (3, 2, 4, 5), (3, 2, 1, 0), (5, 4, 2, 3)])
     k.mark("Hazard", x, c, 0, 0, kind="radiation", radius=14)
     k.light(x, broken[1] + 1.5, low, (0.62, 0.95, 0.28), 0.3, 16)

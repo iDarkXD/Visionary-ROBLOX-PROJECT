@@ -119,7 +119,8 @@ def shaft(k, box, levels, roof, doors, at, w, h, words, load, fill, t=1.0):
             g.rod("steel_yellow", (cx, y, z0 + 0.3 + i * 0.36), (cx, y, z0 + 0.5 + i * 0.36), 0.6, sides=14)
         g.rod("steel_dark", (cx, y, z0 + 0.3), (cx, y, z0 + 2.4), 0.4, sides=12)
         k.collide(cx - 0.6, y - 0.6, z0, cx + 0.6, y + 0.6, z0 + 2.4)
-    shapes.stain(k.to(cx, Y1, z0, 0), "bank_damp", 0, 3, 3, 3, 9100, -0.02)
+    if not any(s == "n" for s, _ in doors.values()):  # There the wall has a door.
+        shapes.stain(k.to(cx, Y1, z0, 0), "bank_damp", 0, 3, 3, 3, 9100, -0.02)
     # The cabin, and its counterweight as low as that is high.
     z = levels[at - 1]
     deep = Y1 - 0.68 - (y0 + 0.75)

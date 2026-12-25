@@ -153,6 +153,7 @@ def inside(k):
         g.rod("plastic_blue", (x, 11.6, z), (x, 12.6, z), 1.05, sides=14)
         g.pipe("pipe_white", [(x, 7.1, 7.4), (x, 7.1, 13), (x, -8, 13)], 0.85, 12)
         g.rod("steel_red", (x, 2, 13.7), (x, 2, 15.2), 0.14, sides=6)
+        shapes.spokes(g, "steel_red", x, 2, 15.13, 1.1)
         g.lathe("steel_red", x, 2, [(1.1, 15.0), (1.3, 15.15), (1.1, 15.3), (0.9, 15.15), (1.1, 15.0)], 18)
     g.pipe("pipe_white", [(-20, -8, 13), (W / 2 + 0.6, -8, 13)], R, 18)
     for x in (-11, 3, 20):

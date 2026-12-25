@@ -216,7 +216,7 @@ def gallery(k):
         q.put("Conduit", 0, 0, 0)
     for i in range(16):
         a = 2 * math.pi * (i + 0.5) / 16
-        f = k.to(math.cos(a) * 53.9, math.sin(a) * 53.9, 67.6, math.degrees(a) - 90)
+        f = k.to(math.cos(a) * 54.07, math.sin(a) * 54.07, 67.6, math.degrees(a) - 90)
         f.ghost().box("steel_dark", -2.6, -1.3, 0, 2.6, 0, 0.9)
         f.ghost().box("glow", -2.4, -1.32, 0.12, 2.4, -1.3, 0.78)
         if i % 2:
@@ -299,8 +299,8 @@ def booth(k):
     for i in range(3):
         b.put("ServerRack", x0 + 3 + i * 3.1, y0 + 0.1, 0.1, 180)
     b.put("Bookcase", x0 + 17, y0 + 0.1, 0.1, 180)
-    b.put("Whiteboard", x0 + 27, y0 + 0.1, 4.0, 180)
-    b.put("WallMedkit", x1 - 12, y0 + 0.75, 4.4, 180)
+    b.put("Whiteboard", x0 + 39.5, y0 + 0.1, 4.0, 180)
+    b.put("WallMedkit", x1 - 8.3, y0 + 0.75, 4.4, 180)
     for x in (-50, -35, -20):
         b.put("PanelLamp", x, (y0 + y1) / 2, tall - 0.12)
 

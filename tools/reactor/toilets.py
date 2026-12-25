@@ -61,7 +61,7 @@ def cabins(f, x, y, yaw, n, swings=(70, 0, 96, 24)):
             e = d.to(1.86, 0, 0, s)
             foot(e.ghost(), 1.84, -0.075, 8200 + i * 2 + s)
         d.ghost().rod("alloy", (3.3, -0.16, 3.0), (3.3, 0.16, 3.0), 0.14, sides=8)
-        g.rod("ceramic", ((i + 0.5) * W + 1.7, -0.9, 3.2), ((i + 0.5) * W + 2.3, -0.9, 3.2), 0.32, sides=12)
+        g.rod("ceramic", ((i + 0.5) * W + 1.7, -0.9, 3.2), ((i + 0.5) * W + 2.42, -0.9, 3.2), 0.32, sides=12)
 
 
 def room(f, x0, y0, x1, y1, mat="tile"):

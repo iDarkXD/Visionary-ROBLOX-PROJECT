@@ -120,7 +120,7 @@ def bar(k, rng, p, q, up=(0, 0, 1), long=(0.8, 3.2), r=0.09):
     p, q, up = np.array(p, float), np.array(q, float), np.array(up, float)
     at = p + (q - p) * rng.uniform(0.2, 0.8)
     l = rng.uniform(*long)
-    a = at - up * 1.2
+    a = at - up * 2.2
     b = at + up * l * 0.5 + rng.normal(0, 0.12, 3)
     c = b + up * l * 0.45 + rng.normal(0, 0.3 * l, 3)
     k.rod("rebar", a, b, r, sides=5)
@@ -292,14 +292,15 @@ def heap(k, mat, outline, height, step=4.0, seed=0, rough=0.5, z=0.0):
         k.ghost().mesh(mat, pts, faces)
 
 
-def chunk(k, rng, mat, x, y, z, size, solid=False, sink=0.1, flatness=0.7):
-    """A piece of concrete on a floor at z."""
+def chunk(k, rng, mat, x, y, z, size, solid=False, sink=0.1, flatness=0.7, deep=0.0):
+    """A piece of concrete on a floor at z. deep: how much of its size its base goes under, for the slopes."""
     s = size * rng.uniform(0.55, 1.0, 3) * (1, 1, flatness)
     p = np.array([[a, b, c] for c in (-1, 1) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], float) * s / 2
     p *= rng.uniform(0.62, 1.12, p.shape)
     tilt, spin = rng.uniform(5, 28), rng.uniform(0, 360)
     p = p @ base.breakage.rotation(rng.normal(size=3), tilt).T @ base.breakage.rotation((0, 0, 1), spin).T
     p += (x, y, z - p[:, 2].min() - sink * size)
+    p[:4, 2] = np.minimum(p[:4, 2], z - max(0.04, deep * size))  # Its whole lower side is in the ground: on one corner it looked in the air.
     k.mesh(mat, p, kit.BOX)
     if solid:
         k.collide(*(p.min(0) * 0.88 + p.mean(0) * 0.12), *(p.max(0) * 0.88 + p.mean(0) * 0.12))
@@ -319,7 +320,7 @@ def slab_piece(k, rng, mat, x, y, z, w, d, t, tilt=None, solid=True, bars=5):
     a = rng.uniform(0, 2 * math.pi)
     m[:3, :3] = base.breakage.rotation((0, 0, 1), rng.uniform(0, 360)) @ base.breakage.rotation((math.cos(a), math.sin(a), 0), tilt)
     low = min((m[:3, :3] @ np.array([*p, 0]))[2] for p in pts)
-    m[:3, 3] = (x, y, z - low - 0.12 * max(w, d) * math.sin(math.radians(tilt)) - 0.1)
+    m[:3, 3] = (x, y, z - low - 0.2 * max(w, d) * math.sin(math.radians(tilt)) - 0.1)  # Its low end is well in the ground.
     f = k.tilt(m)
     flat(f.ghost(), mat, pts, 0, t, under="broken")
     for _ in range(bars):
@@ -336,6 +337,9 @@ def slab_piece(k, rng, mat, x, y, z, w, d, t, tilt=None, solid=True, bars=5):
         across = np.array([-high[1], high[0]])
         reach = 0.27 / max(abs(high[0]) / w, abs(high[1]) / d)
         wide = 0.27 / max(abs(across[0]) / w, abs(across[1]) / d)
+        for s in (-0.8, 0.1, 0.9):  # What it pushed up where it went in.
+            p = m[:3, :3] @ (*(-high * reach * 1.3 + across * wide * s), 0) + m[:3, 3]
+            chunk(k, own, "rubble", p[0], p[1], z, own.uniform(1.4, 2.8))
         for s in (-1, -0.2, 0.7):
             p = high * reach * own.uniform(0.8, 1) + across * wide * s
             at = m[:3, :3] @ (*p, 0) + m[:3, 3]
@@ -346,6 +350,42 @@ def slab_piece(k, rng, mat, x, y, z, w, d, t, tilt=None, solid=True, bars=5):
                 pts[:4, 2], pts[4:, :2] = -0.3, pts[4:, :2] * 0.7
                 pts[4:] = [(q[0], q[1], (m[:3, :3] @ (*(p + (m[:3, :3].T @ (q[0], q[1], 0))[:2]), 0))[2] + m[2, 3] - z + 0.25) for q in pts[4:]]
                 k.ghost().mesh("rubble", pts + (at[0], at[1], z), kit.BOX)
+
+
+def spokes(g, mat, x, y, z, r, n=2, w=0.09):
+    """What joins the wheel of a valve with its stem."""
+    for i in range(n):
+        c, s = math.cos(math.pi * i / n) * r, math.sin(math.pi * i / n) * r
+        g.beam(mat, (x - c, y - s, z), (x + c, y + s, z), w)
+
+
+def footing(k, mat, x, y, z0, z1, r, seed=0):
+    """A block of rubble from the ground to what rests on it."""
+    own = np.random.default_rng(seed)
+    p = np.array([[a, b, c] for c in (0, 1) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], float) * (r, r, 1) * own.uniform(0.8, 1.15, (8, 3))
+    p[4:, :2] *= 0.62
+    p[:4, 2], p[4:, 2] = z0, z1 + own.uniform(-0.05, 0.25, 4)
+    k.ghost().mesh(mat, p + (x, y, 0), kit.BOX)
+    k.collide(x - r * 0.7, y - r * 0.7, z0, x + r * 0.7, y + r * 0.7, z1)
+
+
+def over(store, zone, mats):
+    """The height of a surface that is already built: z(x, y), or nothing out of it."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    pts, faces = [], []
+    for mat in mats:
+        for _, w, f, _ in store.solids[zone].get(mat, ()):
+            faces += [tuple(v + len(pts) for v in q) for q in f]
+            pts += w.tolist()
+    tree = BVHTree.FromPolygons(pts, faces)
+
+    def z(x, y):
+        hit = tree.ray_cast(Vector((x, y, 500)), Vector((0, 0, -1)))[0]
+        return None if hit is None else hit[2]
+
+    return z
 
 
 def soot(k, x, y, r, z=0.05, mat="soot", seed=0, stretch=1.0):

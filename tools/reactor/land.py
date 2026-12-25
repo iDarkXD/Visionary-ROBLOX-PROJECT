@@ -102,7 +102,7 @@ def scars(k):
         a = 2 * math.pi * i / 26 + rng.uniform(-0.1, 0.1)
         r = rng.uniform(95, 330)
         x, y = bx + math.cos(a) * r, by + math.sin(a) * r
-        shapes.soot(k, x, y, rng.uniform(26, 62), 0.14 + 0.05 * (i % 3), "grime" if r > 190 else "soot", 90 + i)
+        shapes.soot(k, x, y, rng.uniform(26, 62), 0.14 + 0.035 * (i % 3), "grime" if r > 190 else "soot", 90 + i)
     shapes.soot(k, bx, by - 110, 70, 0.3, "soot", 200, 0.7)
 
 

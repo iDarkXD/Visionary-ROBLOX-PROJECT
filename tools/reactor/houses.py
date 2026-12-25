@@ -144,7 +144,7 @@ def restricted(f, x, y, yaw):
     """The armoured door of what matters, with its keypad. The hole is of 10 x 9.6, and -y is outside."""
     d = f.to(x, y, 0, yaw)
     parts.frame(d, 10, 9.6, 1.0, "steel_yellow", 0.35, 0.3)
-    d.ghost().box("steel_dark", -5.2, 0.55, 11.05, 12.4, 1.75, 11.6)
+    d.ghost().box("steel_dark", -5.2, 0.38, 11.05, 12.4, 1.75, 11.6)
     d.put("ArmorLeaf", 7.4, 1.2, 0.02, 0, tag="door")
     d.mark("ArmoredDoor", 0, 1.2, 0, 0, width=9, height=10.6, slides=9)
     d.put("KeypadWall", -6.7, -0.9, 3.2, 0)
@@ -226,7 +226,7 @@ def control(k):
     f.put("SupplyRack", -14, 38.9, UP, 0)
     f.put("SupplyRack", 14, 38.9, UP, 0)
     f.put("Extinguisher", -40, 0.4, 3.4, 180)
-    f.put("Extinguisher", 45, -0.4, 3.4, 0)
+    f.put("Extinguisher", 48, -0.4, 3.4, 0)
     f.put("Lever", 27, 1.4, UP, 180)
     f.mark("Lever", 27, 1.4, UP, 180, does="vehicle wash")
     parts.sign(f.to(0, 0.45, 0, 180), "STOP ENGINE  -  WINDOWS CLOSED", 20, 0, 12, 24, 2, 0, "steel_red")
@@ -316,7 +316,7 @@ def medical(k):
         f.put("InstrumentCart", x + 6, 22, UP, 70)
         f.put("Monitor", x - 5.4, 27, UP, 40)
         f.put("OxygenTanks", x + 6, 43.7, UP, 0)
-        f.put("Sinks", x - 6, 43.7, UP, 0)
+        f.put("SinksWindow", x - 6, 44.18, UP, 0)
     row(f, "MedShelf", ((-63.4, 18), (-34, 34)), 90, (0,))
     row(f, "Shower", ((-1, 43.6), (5, 43.6), (11, 43.6)), 0)
     toilets.cabins(f, -4.6, 20, 90, 3, (80, 0, 20))
@@ -354,7 +354,7 @@ def medical(k):
     z.put("Plant", 61, -11, UP)
     # the laboratory of tests,
     row(z, "LabBench", ((-52, 26), (-30, 26)), 0)
-    row(z, "Sinks", ((-58, 43.6), (-47, 43.6)), 0)
+    row(z, "SinksWindow", ((-58, 44.18), (-47, 44.18)), 0)
     row(z, "Centrifuge", ((-36, 41.6), (-30, 41.6)), 0)
     z.put("Autoclave", -20, 41.6, UP, 0)
     row(z, "MedShelf", ((-63.4, 16),), 90, (0,))
@@ -440,8 +440,8 @@ def fire(k):
     row(f, "Locker", [(-24 - i * 2.6, 28) for i in range(8)], 0, (1, 5))
     row(f, "SupplyRack", ((0, -28.9), (-12, -28.9)), 180)
     f.put("ToolCart", 9.6, -24, UP, -90)
-    for i in range(5):  # Hoses on their reels, on the wall.
-        c = f.to(-44 + i * 5.4, -29.0, 9).tilt(np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1.0]])).ghost()
+    for i in range(5):  # Hoses on their reels, on the wall, under the windows.
+        c = f.to(-44 + i * 5.4, -29.18, 6.6).tilt(np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1.0]])).ghost()
         c.lathe("flag_red" if i % 2 else "linen", 0, 0, [(0.5, 0), (1.9, 0), (2.0, 0.35), (1.9, 0.7), (0.5, 0.7), (0.5, 0)], 20)
     split(f, "two_tone", (12.4, -9.4), (54.2, -9.4), (), 14.6)
     split(f, "two_tone", (12.4, 9.4), (54.2, 9.4), (20,), 14.6)
@@ -603,7 +603,7 @@ def fuel(k):
         shapes.plaque(f, x, y, z, yaw, 3.4)
     worn(f, 181, -66, -34, -20, -20, 5, 6, ("HardHat0", "GasMask", "Dosimeter"))
     worn(f, 182, 34, -46, 68, -34, 3, 4, ("GasMask", "Dosimeter", "BoxOpen"))
-    for x, y, a in ((-69.2, 4, 90), (30, 49, 0), (31.5, -46, -90)):
+    for x, y, a in ((-69.2, 4, 90), (30, 49.18, 0), (31.5, -46, -90)):
         f.put("Extinguisher", x, y, 3.4, a)
     k.mark("SpentFuel", cx, cy, 0, 0)
 
@@ -669,7 +669,7 @@ def workshop(k):
     for x in (-88, -54, -20, 44, 78):
         for y in (-20, 20) if x < 0 else ():
             f.box("steel", x - 0.7, y - 0.7, 0, x + 0.7, y + 0.7, 29.6)
-        g.steel("steel", (x, -54, 33.6), (x, 54, 33.6), 1.2, 2.2)
+        g.steel("steel", (x, -54.3, 33.6), (x, 54.3, 33.6), 1.2, 2.2)  # From wall to wall.
     # The hall of machines. A crane, and under it the rotor that was being mended.
     for y in (-20, 20):
         g.steel("steel_yellow", (-119, y, 30.6), (9, y, 30.6), 1.4, 2.0)
@@ -710,7 +710,7 @@ def workshop(k):
     row(f, "OfficeDesk", ((-110, 38), (-99, 38)), 0)
     row(f, "Chair", ((-110, 42), (-99, 42)), 180)
     row(f, "FilingCabinet", ((-117.6, 52.6), (-115, 52.6), (-112.4, 52.6)), 0, (1,))
-    f.put("Whiteboard", -101, 54, 4, 0)
+    f.put("Whiteboard", -101, 54.18, 4, 0)
     # The stores: racks to the ceiling, and a cage for what is worth more.
     for i, x in enumerate((25, 46)):
         for y in (-40, -28, 28, 40) if i else (-40, -28, 40):
@@ -736,7 +736,7 @@ def workshop(k):
     worn(f, 192, 14, -20, 112, 12, 9, 8, ("HardHat0", "HardHat1"))
     for x, y, z, a in ((60, -10, 0.6, 24), (36, 5, 0.6, 14), (117.8, 27, 0, 88), (117.9, 30.2, 0, 94), (14.4, -13.4, 0, 90), (14.4, -16.8, 0, 86)):  # Boxes: over the pallets, and against the walls.
         f.put("BoxOpen", x, y, UP + z, a)
-    for x, y, a in ((-84, -54, 180), (-28, 54, 0), (100, -54, 180), (14, 54, 0)):
+    for x, y, a in ((-84, -54.18, 180), (-28, 54.18, 0), (100, -54.18, 180), (14, 54.18, 0)):
         f.put("Extinguisher", x, y, 3.4, a)
     k.mark("Workshop", cx, cy, 0, 0)
 

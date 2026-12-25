@@ -237,7 +237,7 @@ def first(k, rng):
     SPOTS.append((-38, -74, -23, -46))
     parts.stairs(k.to(x, a - 9, UP), 6, 5, 7, "smooth")
     SPOTS.append((x - 9, a - 12, x + 9, b + 4))
-    g.text("paint_white", "TG-3", x + 4.95, a + 64, z - 1, 2.4, 90, font="STENCIL")
+    g.text("paint_white", "TG-3", x + 4.81, a + 64, z - 1, 2.4, 90, font="STENCIL")
     floors.loot(k, "ToolCart", x + 5.6, b - 0.4, 90, top)
 
 
@@ -267,7 +267,7 @@ def second(k, rng):
         q.rod("steel_dark", (0, -9.4 + i * 1.7, 4.9), (0, -9.05 + i * 1.7, 4.9), 4.85, sides=26)
     q.rod("steel_yellow", (0, 10.5, 4.9), (0, 13.6, 4.9), 2.4, sides=18)
     q.rod("steel_dark", (0, -14, 4.9), (0, -10.5, 4.9), 0.75, sides=12)
-    q.text("paint_white", "TG-4", 4.95, 2, 4, 2.4, 90, font="STENCIL")
+    q.text("paint_white", "TG-4", 4.81, 2, 4, 2.4, 90, font="STENCIL")
     # The casing, on its side: what was its foot looks to the east.
     f = k.to(-17, 52, UP + 5.9, 12).tilt(turned((0, 1, 0), 98))
     c = f.ghost()

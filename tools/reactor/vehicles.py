@@ -79,7 +79,7 @@ def car(store, name, mat, kind, seed):
                 g.box("plastic_dark", s * 3.70, y - 0.03, 1.3, s * 3.77, y + 0.03, top)
         for y in (0.9, 4.6):
             if y < b0:
-                g.box("steel_light", s * 3.72, y, 2.95, s * 3.82, y + 0.45, 3.05)
+                g.box("steel_light", s * 3.55, y, 2.95, s * 3.82, y + 0.45, 3.05)
         g.box("plastic_dark", s * 3.6, -2.7, 3.4, s * 4.2, -2.4, 3.85, 0.05)
         g.box("plastic_white", s * 2.0, -8.68, 1.85, s * 3.0, -8.3, 2.35, 0.05)
         g.box("plastic_red", s * 2.3, 8.4, 2.2, s * 3.2, 8.76, 2.75, 0.05)
@@ -216,7 +216,7 @@ def fire_engine(store):
     g.box("steel_light", -W - 0.05, -4.6, 1.6, W + 0.05, -4.2, 9.2)
     g.box("plate", -W + 0.1, -4.2, 8.8, W - 0.1, 14, 8.95)
     g.box("steel_dark", -2.4, -14.72, 2.2, 2.4, -14.5, 4.9)
-    g.text("paint_white", "FIRE", 0, -14.75, 5.0, 0.7)
+    g.text("paint_white", "FIRE", 0, -14.64, 5.0, 0.7)
     for a in (90, -90):
         g.to(0, 0, 0, a).text("paint_white", "FIRE  RESCUE", 5.0 if a > 0 else -5.0, -W - 0.06, 9.0 - 0.78, 0.55)
     for z, y in ((1.5, -15.3), (1.5, 14)):
@@ -292,7 +292,7 @@ def ambulance(store):
             arch(g, s * (W + 0.02), y, 1.5)
             wheel(g, s * (W + 0.08), y, 1.5, 1.1, "steel_light")
         g.box("plastic_white", s * 2.4, -10.68, 2.6, s * 3.4, -10.3, 3.3, 0.05)
-        g.box("plastic_dark", s * 3.9, -6.6, 5.6, s * 4.7, -6.3, 6.6, 0.05)
+        g.box("plastic_dark", s * 3.55, -6.6, 5.6, s * 4.7, -6.3, 6.6, 0.05)
         q = g.to(s * (W - 0.05), 10.4, 0, s * 105 - (0 if s > 0 else 0))  # Its doors, open.
         x = -1 if s > 0 else 1
         q.box(M, 0, -0.08, 2.0, x * 3.9, 0.08, 9.6)
@@ -308,7 +308,7 @@ def ambulance(store):
     g.box("glow_cold", -0.8, 1, 9.5, 0.8, 7, 9.6)
     p.light(0, 5, 8.6, (0.9, 0.97, 1), 0.4, 14)
     for a in (90, -90):
-        g.to(0, 0, 0, a).text("steel_navy", "AMBULANCE", 4.2 if a > 0 else -4.2, -W - 0.05, 7.4, 1.1)
+        g.to(0, 0, 0, a).text("steel_navy", "AMBULANCE", 4.2 if a > 0 else -4.2, -W, 7.4, 1.1)
     g.box("plastic_dark", -W + 0.2, -10.95, 1.1, W - 0.2, -10.5, 1.9, 0.08)
     g.box("steel_dark", -W, 10.4, 1.2, W, 11.2, 1.7)
     p.collide(-W + 0.2, -10.6, 0, W - 0.2, -2.2, 8.2)
@@ -335,6 +335,8 @@ def forklift(store):
     for z in (0.8, 2.6):
         g.box("steel_dark", -1.6, -2.45, z, 1.6, -2.2, z + 0.35)
     g.box("steel_dark", -1.3, -2.3, 8.3, 1.3, -1.8, 8.6)
+    for s in (-1, 1):  # Its roof: two rails on the posts, and the bars.
+        g.box("steel_dark", s * 1.6 - 0.11, -1.15, 7.66, s * 1.6 + 0.11, 3.1, 7.8)
     for i in range(6):
         g.box("steel_dark", -1.7, -1.1 + i * 0.8, 7.75, 1.7, -0.9 + i * 0.8, 7.9)
     g.box("plastic_orange", -0.3, 3.0, 7.9, 0.3, 3.5, 8.4, 0.08)

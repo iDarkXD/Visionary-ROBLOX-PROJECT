@@ -32,6 +32,8 @@ def props(store):
     p.box("steel_yellow", -0.55, -0.3, 0, 0.55, 0.3, 0.5, 0.06)
     p.box("plastic_white", -0.3, -0.24, 0.5, 0.2, 0.1, 0.53)
     p.rod("steel_dark", (-0.4, 0, 0.72), (0.4, 0, 0.72), 0.06, sides=6)
+    for x in (-0.34, 0.34):
+        p.box("steel_dark", x - 0.05, -0.05, 0.48, x + 0.05, 0.05, 0.72)
     p.pipe("rubber", [(0.55, 0, 0.3), (0.9, 0.2, 0.08), (1.3, 0.1, 0.08)], 0.05, 6)
     p.rod("steel_light", (1.3, 0.1, 0.1), (2.0, -0.1, 0.1), 0.1, sides=8)
     p = kit.prop(store, "WireCoil").ghost()  # Razor wire on the ground: 10 long.
@@ -46,7 +48,7 @@ def props(store):
             g.beam("steel_light", (x, s * 1.1, 0), (x, 0, 3.7), 0.24)
     for i in range(6):
         g.box("paint_red" if i % 2 else "paint_white", -4.2 + i * 1.4, -0.16, 2.5, -2.8 + i * 1.4, 0.16, 3.5)
-    g.box("steel_yellow", -1.8, -0.22, 0.9, 1.8, 0.1, 2.3)
+    g.box("steel_yellow", -1.8, -0.22, 0.9, 1.8, 0.1, 2.55)
     g.text("paint_black", "MILITARY\nCHECKPOINT", 0, -0.24, 1.75, 0.5)
     p.collide(-4.2, -0.6, 0, 4.2, 0.6, 3.6)
     for name, words, mat, ink in (("BoardEvacuate", "EVACUATION ROUTE\n<  <  <  <", "steel_navy", "paint_white"), ("BoardRadiation", "HIGH RADIATION\nMASK REQUIRED", "steel_yellow", "paint_black")):

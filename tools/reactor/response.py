@@ -47,7 +47,7 @@ def tent(store, name, mat, w, d, star=False, end="canvas_grey"):
         for i in range(n + 1):  # Posts, with their ropes.
             v = -y + d * i / n
             g.rod("steel_light", (s * (x - 0.2), v, 0), (s * (x - 0.2), v, e), 0.12, sides=8)
-            g.beam("steel_light", (s * (x - 0.2), v, e), (0, v, h - 0.15), 0.18)
+            g.beam("steel_light", (s * (x - 0.2), v, e - 0.35), (0, v, h - 0.2), 0.18)
             g.rod("linen", (s * (x + 0.9), v, e - 0.45), (s * (x + 4), v, 0.2), 0.035, sides=4)
             g.rod("steel_dark", (s * (x + 4.1), v, 0), (s * (x + 3.9), v, 0.7), 0.08, sides=6)
         g.box(mat, s * (x - 2.4), -y - 0.12, 0, s * x, -y + 0.12, e)  # The flaps of the door, tied.
@@ -57,13 +57,14 @@ def tent(store, name, mat, w, d, star=False, end="canvas_grey"):
         g.mesh(mat, [(-x, v - 0.05, e), (x, v - 0.05, e), (0, v - 0.05, h), (-x, v + 0.05, e), (x, v + 0.05, e), (0, v + 0.05, h)], [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)])
     p.box(mat, -x, y - 0.06, 0, x, y + 0.06, e)
     g.box("canvas_grey", -x + 0.1, -y, 0, x - 0.1, y - 0.1, 0.05)
+    g.beam("steel_light", (0, -y, h - 0.15), (0, y, h - 0.15), 0.18)  # The ridge, from which the lamp hangs.
     g.rod("steel_dark", (0, 0, h - 0.2), (0, 0, 9.8), 0.05, sides=6)
     g.box("steel_dark", -0.4, -2.2, 9.5, 0.4, 2.2, 9.8)
     g.box("glow", -0.3, -2.0, 9.42, 0.3, 2.0, 9.5)
     p.light(0, 0, 9, (1, 0.9, 0.72), 0.7, max(w, d) * 0.9)
     if star:
         for f in (g.to(0, -y - 0.06, 9.4), g.to(-x - 0.07, 0, 4.4, -90), g.to(x + 0.07, 0, 4.4, 90)):
-            f.text("steel_navy", "MEDICAL", 0, -0.06, 0 if f.m[2, 3] > 9 else 0.4, 1.0 if f.m[2, 3] > 9 else 2.2)
+            f.text("steel_navy", "MEDICAL", 0, -0.01, 0 if f.m[2, 3] > 9 else 0.4, 1.0 if f.m[2, 3] > 9 else 2.2)
 
 
 def props(store):

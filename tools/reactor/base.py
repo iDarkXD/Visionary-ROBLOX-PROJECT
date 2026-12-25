@@ -167,6 +167,9 @@ def library(store):
     parts.library(store)
     grounds.small_props(store)
     furniture.build(store)
+    import steady
+
+    steady.base(store)
     kits = store.props["MedkitShelf"]["solids"]
     kits["first_aid"] = kits.pop("plastic_red")
     for p in store.props.values():

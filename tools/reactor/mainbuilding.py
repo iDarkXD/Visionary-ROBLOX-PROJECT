@@ -135,6 +135,9 @@ def props(store):
     g.box("alloy", -w / 2 - 0.4, -0.35, h, w / 2 + 0.4, 0.4, h + 0.4)
     for s in (-1, 1):
         g.box("alloy", s * w / 2, -0.35, 0, s * (w / 2 + 0.4), 0.4, h)
+    g.box("alloy", -w / 2 + 0.2, 1.0, h - 0.3, w / 2 - 0.2, 1.66, h - 0.02)  # The box of its blind, on the frame, and the tapes that hold the slats.
+    for s in (-1, 1):
+        g.box("alloy", s * w * 0.3 - 0.05, 1.42, h - 3.2, s * w * 0.3 + 0.05, 1.48, h - 0.3)
     for i in range(7):  # Its blind, that somebody left half way.
         z = h - 0.5 - i * 0.45
         g.hexa("shell", [(-w / 2 + 0.3, 1.3, z), (w / 2 - 0.3, 1.3, z), (w / 2 - 0.3, 1.6, z + 0.2), (-w / 2 + 0.3, 1.6, z + 0.2)], [(-w / 2 + 0.3, 1.3, z + 0.05), (w / 2 - 0.3, 1.3, z + 0.05), (w / 2 - 0.3, 1.6, z + 0.25), (-w / 2 + 0.3, 1.6, z + 0.25)])
@@ -539,6 +542,8 @@ def roof(k):
     r.put("Dish_0", 104, -30, 0.1, 150)
     r.put("Dish_1", 40, 56, 0.1, 20)
     base.hq_mast(r.to(-104, -26), 50)
+    for z in (45, 47.4):  # The clamps of its boxes
+        r.ghost().box("steel_white", -105.5, -26.25, z, -102.5, -25.75, z + 0.5)
     g.box("grate", -44, -36, 0.12, 90, -31, 0.35)
     g.box("grate", 86, -36, 0.12, 91, 8, 0.35)
 
@@ -575,7 +580,7 @@ def machines(m):
     m.mark("Container", -42.9, -1.5, 0.16, 90, prop="SupplyRack")
     m.put("ToolCart", 14, -12, 0.16, 70)
     m.mark("Container", 14, -12, 0.16, 70, prop="ToolCart")
-    m.put("Extinguisher", 32.9, -6, 3.4, 90 - 180)
+    m.put("Extinguisher", 33.0, -6, 3.4, 90 - 180)
     parts.sign(m.to(34.4, -14, 0, 90), "AIR AND WATER\nAUTHORISED STAFF", 0, 0, 11.6, 7.4, 2, 0, "steel_navy")
     for x in (-24, 6, 24):
         for y in (-8,):
@@ -629,6 +634,7 @@ def bridge(k):
         g.rod("steel_dark", (b - 1.6, y, 40), (b - 0.6, y, 40), 4, sides=20)
         r.collide(a, y - 2.3, 37.7, b, y + 2.3, 42.3)
         g.rod("steel_red", (a + 14, y, 40), (a + 14, y, 45.6), 0.4, sides=8)
+        shapes.spokes(g, "steel_red", a + 14, y, 45.5, 1.4, w=0.2)
         g.lathe("steel_red", a + 14, y, [(1.4, 45.4), (1.7, 45.6), (1.4, 45.9), (1.1, 45.6), (1.4, 45.4)], 16)
     for y in (-18, 18):
         g.rod("rust" if y < 0 else "steel_yellow", (reactors.H, y, 36.3), (x1 + 1, y, 36.3), 0.7, sides=10)

@@ -15,6 +15,7 @@ import pumps
 import reactors
 import response
 import ruinhall
+import steady
 import towers
 
 
@@ -35,4 +36,5 @@ def build(k):
     gates.build(k)
     houses.age(k)
     aftermath.build(k)
+    steady.tie(k.store)
     details.settle(k.store)

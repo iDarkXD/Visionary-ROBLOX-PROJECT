@@ -53,8 +53,8 @@ def basin(k, x, y, water="water", wrecked=False):
                 a, b = r + 8.2 + sign * (1.4 + i * 1.5), r + 8.2 + sign * (2.9 + i * 1.5)
                 s.box("grate", min(a, b), -3.5, 0 if i == 3 else 2.7 - i, max(a, b), 3.5, 3.9 - i * 1.0)
         s.box("plate", r + 6.6, -3.5, 3.9, r + 9.9, 3.5, 4.1)
-        for e in (-3.6, 3.6):
-            parts.rail(s, [(r + 5, e), (r + 11.4, e)], 3.9, 3.2, bars=2, solid=False)
+        for e in (-3.4, 3.4):
+            parts.rail(s, [(r + 6.7, e), (r + 9.8, e)], 4.1, 3.2, bars=2, solid=False)
     legs = []
     for i in range(LEGS):
         a = 2 * math.pi * i / LEGS
@@ -148,7 +148,7 @@ def streaks(g, x, y, top, n, seed, mat="grime", long=(30, 150)):
         if z1 - z0 < 8:
             continue
         w = rng.uniform(0.8, 3.6)
-        for f, off in ((1, 0.16), (0.55, 0.24)):
+        for f, off in ((1, 0.1), (0.55, 0.16)):
             zs = np.linspace(z0 + (z1 - z0) * (1 - f), z1, 6)
             pts = []
             for i, z in enumerate(zs):
@@ -195,7 +195,15 @@ def inside(k, x, y):
         half = math.sqrt(max(0, r * r - j * j)) - 2
         if abs(j % step) < 1.5:
             continue
-        g.rod("pipe_white", (x - half, y + j, 36.2), (x + half, y + j, 36.2), 0.42, sides=6)
+        g.rod("pipe_white", (x - half, y + j, 35.75), (x + half, y + j, 35.75), 0.42, sides=6)
+    for i in range(-5, 6):  # What holds the slats, on posts over the columns.
+        half = math.sqrt(max(0, r * r - (i * step) ** 2))
+        if half < 1:
+            continue
+        g.box("stained", x + i * step - 0.4, y - half, 37.3, x + i * step + 0.4, y + half, 38.05)
+        for j in range(-5, 6):
+            if abs(j * step) < half - 4 and (i or j):
+                g.box("stained", x + i * step - 0.4, y + j * step - 0.4, 35.3, x + i * step + 0.4, y + j * step + 0.4, 37.4)
     for j in np.arange(-r + 4, r, 3.0):  # Slats
         half = math.sqrt(max(0, r * r - j * j))
         g.hexa("plastic_dark", [(x - half, y + j, 38), (x + half, y + j, 38), (x + half, y + j + 0.2, 38), (x - half, y + j + 0.2, 38)], [(x - half, y + j + 1.6, 40), (x + half, y + j + 1.6, 40), (x + half, y + j + 1.8, 40), (x - half, y + j + 1.8, 40)])

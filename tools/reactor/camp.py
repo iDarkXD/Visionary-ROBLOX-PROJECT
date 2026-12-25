@@ -77,12 +77,13 @@ def shack(k, rng, w, d, front=9.4, back=7.8, floor=True):
     for u in (-x, 0, x) if w > 16 else (-x, x):
         g.box("wood_old", u - 0.25, -y - 0.25, 0, u + 0.25, -y + 0.25, front)
         k.collide(u - 0.25, -y - 0.25, 0, u + 0.25, -y + 0.25, front)
-        g.beam("wood_old", (u, -y - 1.2, front + 0.2), (u, y + 0.6, back), 0.4)
+        rise = (back - front) / d
+        g.beam("wood_old", (u, -y - 1.2, front + 0.2 - 1.2 * rise), (u, y + 0.6, back + 0.2 + 0.6 * rise), 0.4)  # As steep as the sheets that lie on it.
     g.beam("wood_old", (-x - 0.4, -y, front - 0.15), (x + 0.4, -y, front - 0.15), 0.4)
     u, rise = -x - 0.8, (back - front) / d
     while u < x + 0.7:
         q = min(rng.uniform(3.4, 5.4), x + 0.8 - u)
-        a, b, t = -y - rng.uniform(1.2, 2.6), y + rng.uniform(0.6, 1.4), rng.uniform(0.42, 0.56)
+        a, b, t = -y - rng.uniform(1.2, 2.6), y + rng.uniform(0.6, 1.4), rng.uniform(0.42, 0.56) - 0.06
         z = lambda v: front + (v + y) * rise + t
         g.hexa(SHEETS[rng.integers(4)], [(u - 0.2, a, z(a)), (u + q, a, z(a)), (u + q, b, z(b)), (u - 0.2, b, z(b))], [(u - 0.2, a, z(a) + 0.1), (u + q, a, z(a) + 0.1), (u + q, b, z(b) + 0.1), (u - 0.2, b, z(b) + 0.1)])
         u += q
@@ -92,10 +93,10 @@ def shack(k, rng, w, d, front=9.4, back=7.8, floor=True):
     k.collide(-x, -y - 1, -0.1, x, y + 0.5, 0.2, m)
     for _ in range(3):  # Tyres and stones, so that the wind does not take it.
         v = rng.uniform(-y + 1, y - 1)
-        shapes.chunk(g, rng, "coping_old", rng.uniform(-x + 1, x - 1), v, front + (v + y) * rise + 0.7, rng.uniform(0.5, 0.9))
+        shapes.chunk(g, rng, "coping_old", rng.uniform(-x + 1, x - 1), v, front + (v + y) * rise + 0.5, rng.uniform(0.5, 0.9))
     if floor:
         g.box("canvas_grey", -x + 0.5, -y + 0.4, 0, x - 0.5, y - 0.6, 0.05)
-    g.rod("steel_dark", (0, 0, front - 0.6), (0, 0, front - 1.6), 0.05, sides=5)
+    g.rod("steel_dark", (0, 0, (front + back) / 2 + 0.42), (0, 0, front - 1.6), 0.05, sides=5)
     g.ball("glow", 0, 0, front - 1.9, 0.32, 10, 6)
     k.light(0, 0, front - 2.3, (1, 0.75, 0.45), 0.6, max(w, d) * 1.1)
 
@@ -324,7 +325,7 @@ def chief(k, rng):
         for y in (3.6, 7.9):
             k.put("Pallet", x + 1, y, 0, 0)
     k.put("Armchair", 0, 6.4, PALLET - 0.12, 0)
-    banner(k.to(0, 10.4, 9.9), 10, 7.4, "cloth_teal")
+    banner(k.to(0, 10.66, 9.9), 10, 7.4, "cloth_teal")
     k.put("FieldTable", 8.4, 7.6, 0, 0)
     k.put("FieldRadio", 8.4, 7.8, 2.95, 0)
     response.loot(k, "MilitaryCrate", -7.6, 8.4, 0, 0)
@@ -416,6 +417,10 @@ def table(k, rng):
     k.put("Cans", 4.9, 0.75, 2.95, 90)
     k.put("FireBarrel", 0, 11.6)
     k.mark("Fire", 0, 11.6, 3, 0, size=2)
+    for u in (-0.55, 0.55):  # Two bars over the drum, and the pot on them.
+        g.rod("steel_dark", (u, 10.2, 4.3), (u, 13.0, 4.3), 0.1, sides=6)
+        for v in (10.6, 12.6):
+            g.rod("steel_dark", (u, v, 3.5), (u, v, 4.3), 0.08, sides=6)
     g.lathe("burnt_dark", 0, 11.6, [(0, 4.4), (1.0, 4.4), (1.2, 5.6), (1.1, 5.6), (0.9, 4.6), (0, 4.6)], 14)
     response.loot(k, "WoodenCrate", 7.4, 11.4, 0, 0)
     k.put("BarrelRust", -7, 11.6, 0)

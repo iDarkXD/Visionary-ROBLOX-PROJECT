@@ -47,7 +47,8 @@ def props(store):
     for s in (-1, 1):  # Radiators at both ends.
         for y in np.arange(-3, 3.1, 0.75):
             g.box("steel_slate", s * 6.4, y - 0.14, 2, s * 8.6, y + 0.14, 10)
-        for z in (2.6, 9.4):
+        for z in (2.6, 9.4):  # The pipes of its oil
+            g.rod("steel_slate", (s * 5.6, 0, z), (s * 7.6, 0, z), 0.3, sides=8)
             g.rod("steel_slate", (s * 7.5, -3.3, z), (s * 7.5, 3.3, z), 0.3, sides=8)
         for y in (-1.7, 1.7):
             g.rod("steel_dark", (s * 8.6, y, 5.6), (s * 8.95, y, 5.6), 1.4, sides=16)
@@ -94,6 +95,7 @@ def props(store):
         for i in range(6):
             g.lathe("ceramic", x, 0, [(0, 24 + i * 0.7), (0.7, 24.1 + i * 0.7), (0.65, 24.25 + i * 0.7), (0, 24.5 + i * 0.7)], 10)
         g.rod("steel_dark", (x, 0, 23.6), (x, 0, 28.6), 0.07, sides=5)
+        g.box("steel_light", x - 0.2, -0.95, 28.5, x + 0.2, 0.95, 28.8)  # From one beam to the other: the chain hangs from it.
     p = kit.prop(store, "Pylon")  # Of the line that goes to the city.
     g = p.ghost()
     shapes.lattice(g, 6, 1.2, 0, 86, 12, ("steel_light", "steel_light"), 0.6, 0.28)
@@ -132,17 +134,17 @@ def substation(k):
         k.put("Gantry", x, 488, 0, 0, 1)
         k.put("Breaker", x, 508, 0, 0)
         for i in (-1, 0, 1):
-            k.put("PostInsulator", x + i * 6, 530, 0)
+            k.put("PostInsulator", x + i * 6, 530 + 2 * i, 0)  # Each phase under its own bar.
             wire(g, (x + i * 3.8, 441.8, 16.4), (x + i * 6, 470.4, 11), 0.6)
             wire(g, (x + i * 6, 473.6, 11), (x + i * 14, 488, 23.6), -0.4)
             wire(g, (x + i * 14, 488, 23.6), (x + i * 6, 506.4, 11), -0.4)
-            wire(g, (x + i * 6, 509.6, 11), (x + i * 6, 530, 11.9), 0.8)
+            wire(g, (x + i * 6, 509.6, 11), (x + i * 6, 530 + 2 * i, 11.9), 0.8)
     for i, y in enumerate((528, 530, 532)):  # The bars that join them all.
         g.rod("alloy", (470, y, 12.2), (692, y, 12.2), 0.22, sides=8)
     for n, x in enumerate((520, 640)):
         k.put("Gantry", x, 552, 0, 0)
         for i in (-1, 0, 1):
-            wire(g, (x + i * 6, 530, 12.2), (x + i * 14, 552, 23.6), 0.6)
+            wire(g, (x + i * 6, 530 + 2 * i, 12.2), (x + i * 14, 552, 23.6), 0.6)
         k.put("Pylon", x, 586, 0, 0)
         for i, (z, w) in enumerate(((58, 17), (70, 13), (82, 9))):
             wire(g, (x + (i - 1) * 14, 552, 23.6), (x + w * (1 if n else -1), 586, z - 4), 2)
@@ -155,7 +157,7 @@ def substation(k):
     h = houses.house(k, 480, 582, 44, 26, 15, {"s": [(-10, 6, 0, 9.4, "door"), (4, 7, 5, 4, "win"), (14, 7, 5, 4, "win")], "w": [(0, 7, 5, 4, "win")], "e": [(0, 7, 5, 4, "win")]}, "two_tone", "steel_white", {"s": "RELAY ROOM"}, ())
     houses.floor(h, "tech_floor", -21.2, -12.2, 21.2, 12.2, None, 14.9, (2, 1), 0.4, 201)
     houses.row(h, "Switchgear", ((-14, 11.6), (-2, 11.6), (10, 11.6)), 0)
-    h.put("Extinguisher", 21, -8, 3.4, -90)
+    h.put("Extinguisher", 21.18, -8, 3.4, -90)
     h.put("Lever", 18, 10.4, UP, 0)
     h.mark("Lever", 18, 10.4, UP, 0, does="substation")
     h.put("OfficeDesk", 12, -7.6, UP, 0)
@@ -165,7 +167,7 @@ def substation(k):
     # One of them blew up when everything went off at once.
     shapes.soot(k, 482, 440, 15, 0.05, "soot", 210)
     shapes.disc(k, "sludge", 486, 431, 8, 0.03, 211, 0.4, 26)
-    for x, y, yaw in ((553, 389.6, 0), (439.6, 470, -90)):
+    for x, y, yaw in ((553, 389.78, 0), (439.78, 470, -90)):
         s = k.to(x, y, 5.6, yaw)
         s.ghost().box("steel_yellow", -3, -0.12, -1.6, 3, 0, 1.6)
         s.text("paint_black", "DANGER\nHIGH VOLTAGE", 0, -0.14, 0.2, 0.8)
@@ -194,7 +196,7 @@ def tanks(k):
             q = k.to(x, y, 0, a * 22.5)
             q.collide(-r, -r * 0.2, 0, r, r * 0.2, h)
         shapes.round_rail(k, x, y, r - 1, h + 0.3, 3.4, 9, gaps=[(4, 14)] if i == 0 else ())  # Open where the stairs arrive.
-        k.text("steel_navy", f"W-{i + 1}", x, y - r - 0.42, 15, 6.4)
+        k.text("steel_navy", f"W-{i + 1}", x, y - r - 0.34, 15, 6.4)
         q = k.to(x, y).ghost()
         rng = np.random.default_rng(220 + i)
         for j in range(16):  # Rust that runs down.
@@ -219,6 +221,7 @@ def tanks(k):
         k.box("coping", m - 2, 637, -0.5, m + 2, 648, 1.6)
         g.rod("steel_dark", (m - 1, 640, 3), (m + 1, 640, 3), 1.7, sides=16)
         g.rod("steel_red", (m, 640, 4), (m, 640, 6.4), 0.2, sides=6)
+        shapes.spokes(g, "steel_red", m, 640, 6.33, 1.3)
         g.lathe("steel_red", m, 640, [(1.3, 6.2), (1.5, 6.35), (1.3, 6.5), (1.1, 6.35), (1.3, 6.2)], 18)
         k.collide(a + 14, 638.6, 0, b - 14, 646.2, 4.2)
     g.pipe("pipe_white", [(460, 641, 3), (460, 628, 3), (400, 628, 3), (400, 628, -1)], 1.1, 14)  # To the plant, under the ground.

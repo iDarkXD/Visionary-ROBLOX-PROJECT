@@ -37,9 +37,9 @@ def exhausts(k):
         c = g.to(x, OUT + 2.6, TOP + 13)
         c.lathe("steel_light", 0, 0, [(1.25, -0.4), (1.5, 0), (1.5, 0.6), (1.1, 0.6)], 16)
         for a in (0.5, 2.6, 4.7):
-            c.rod("steel_dark", (math.cos(a) * 1.2, math.sin(a) * 1.2, 0.5), (math.cos(a) * 1.2, math.sin(a) * 1.2, 2), 0.1, sides=5)
+            c.rod("steel_dark", (math.cos(a) * 1.2, math.sin(a) * 1.2, 0.5), (math.cos(a) * 1.2, math.sin(a) * 1.2, 2.35), 0.1, sides=5)
         c.lathe("steel_light", 0, 0, [(0, 3.1), (2.2, 2), (2.1, 1.9), (0, 2.7)], 16)  # So that rain does not go in.
-        shapes.stain(g.to(x, OUT, 0, 180), "rust_run", 0, z - 6, 1.6, 5, 5100 + i, -0.12)
+        shapes.stain(g.to(x, OUT, 0, 180), "rust_run", 0, z - 6, 1.6, 5, 5100 + i, -0.05)
 
 
 def fuel(k):
@@ -175,7 +175,7 @@ def hatch(k):
     d.collide(-w / 2, -T / 2 - 0.3, 0, w / 2, -T / 2 + 0.3, h)
     d.mark("Shutter", 0, -T / 2, 0, 0, width=w, height=h, open=0)
     g.box("steel_slate", -7, -T / 2 - 0.36, 5.0, 7, -T / 2, 7.2)
-    d.text("paint_yellow", "TURBINE HATCH", 0, -T / 2 - 0.4, 5.4, 1.9, font="STENCIL")
+    d.text("paint_yellow", "TURBINE HATCH", 0, -T / 2 - 0.36, 5.4, 1.9, font="STENCIL")
     parts.hatch(d, "paint_yellow", -w / 2 + 0.6, 0.6, w / 2 - 0.6, 5.4, UP + 0.02, 5, 1.4)
     g.box("coping", -w / 2 - 1.4, -T - 1.0, -1.2, w / 2 + 1.4, -T, -0.1)
     # The rails go out through the wall, so that the hook gets to the truck below.

@@ -281,6 +281,7 @@ def props(store):
         g.rod("steel_dark", (x, s * 1.5, 3.36), (x, s * 1.5, 3.38), 0.6, sides=14)
         g.pipe("alloy", [(x, s * 0.7, 3.35), (x, s * 0.7, 4.5), (x, s * 1.3, 4.4)], 0.08, 6)
     furniture.screen(g, "screen_plant_radiation", 1.8, 1.1, 0.8, -1.2, 4.2, 0, 0)
+    g.box("steel_dark", 0.5, -1.15, 3.33, 1.1, -0.95, 3.7)
     p.collide(-7, -2.5, 0, 7, 2.5, 3.35)
 
     p, g = new("FumeHood")  # 7 x 3.4 x 11 on a wall: what gives off gas is handled behind its glass.
@@ -431,6 +432,7 @@ def props(store):
     g.box("steel_dark", -1, -1.9, 3.2, 1.2, -0.4, 4.6, 0.08)
     g.box("glass_dark", -0.85, -1.95, 3.4, 0.6, -1.9, 4.4)
     g.box("steel_white", 4.2, -2.8, 0, 7, 0, 8.4, 0.12)
+    g.box("clad_light", 3.9, -1.4, 6.5, 4.3, 0, 8.3)  # Between the cupboards and the refrigerator.
     g.box("steel_dark", 4.2, -2.84, 5.2, 7, -2.8, 5.28)
     for z in (3.4, 5.8):
         g.box("alloy", 4.5, -3.0, z, 4.65, -2.8, z + 1.4)
@@ -606,7 +608,7 @@ def one(f):
         f.put("Armchair", 28 + i * 10, B - 6.4, UP, 180)
     c = f.to(55.4, 58, 0, 0)  # The counter of the whole body, by the wall.
     c.put("OperatingTable", 0, 0, UP, 90)
-    c.ghost().box("steel_white", -2, -2.4, 6.2, 2, 2.4, 7.6, 0.2)
+    c.ghost().box("steel_white", -2, -2.4, 6.2, 2.4, 2.4, 7.6, 0.2)
     c.box("steel_white", 2.2, -0.8, 0.06, 4.1, 0.8, 7.6, 0.1)
     f.put("MedShelf", 0.4, 60, UP, 90)
     f.put("MedShelf", 0.4, 68.4, UP, 90)
@@ -728,7 +730,7 @@ def two(f):
     for i in range(3):
         f.put("MedShelf", 50 + i * 8.3, S, UP, 0)
     f.put("MedkitShelf", 98, S, UP, 0)
-    f.put("Sinks", 109, S, UP, 0)
+    f.put("Sinks", 109, S + 0.48, UP, 0)
     f.put("OperatingTable", 107, -17, UP, 90)
     f.put("SurgeryLamp", 107, -17, CLEAR)
     f.put("InstrumentCart", 113.6, -13, UP, 15)
@@ -786,7 +788,7 @@ def two(f):
     f.put("Lever", 14, N + 0.9, UP, 180)
     f.mark("Lever", 14, N + 0.9, UP, 180, does="cells")
     k = f.to(16.3, 74.95)
-    k.text("paint_black", "3 DAYS", 8.4, -0.02, 6.4, 1.3, font="HAND")
+    k.text("paint_black", "3 DAYS", 8.4, 0.04, 6.4, 1.3, font="HAND")
     for i in range(11):
         g.box("paint_black", 34 + i * 0.4, 74.94, 5.6, 34.08 + i * 0.4, 74.99, 6.8)
     # ---- Archive
@@ -863,7 +865,7 @@ def three(f):
         x = -74 + i * 15
         f.put("FeedPump", x, 62, UP, 90)  # Its outlet, at +y.
         g.pipe("plastic_blue", [(x, 65.1, 7.4), (x, 65.1, 12.4), (x, 70, 12.4)], 0.8, 12)
-        g.rod("steel_red", (x - 0.9, 65.1, 9.6), (x - 1.8, 65.1, 9.6), 1.0, sides=14)
+        g.rod("steel_red", (x - 0.7, 65.1, 9.6), (x - 1.8, 65.1, 9.6), 1.0, sides=14)
         g.rod("plastic_blue", (x, 68.2, 3.1), (x, B, 3.1), 0.85, sides=12)
     for x in range(-100, 10, 22):
         g.box("steel_dark", x - 0.2, 69.8, 13.8, x + 0.2, 70.2, CLEAR)

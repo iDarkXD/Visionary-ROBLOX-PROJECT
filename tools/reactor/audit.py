@@ -14,28 +14,12 @@ import base
 import build
 import details
 import kit
+import loose
 import plan
 import shapes
 
 FIXED = {"FenceBay", "FenceInner", "FenceZone", "SignFence", "SignZone", "PlantWindow", "SlitWindow", "TurbineLouver", "GasMask", "Flare"}
 WET = {"scum", "murk", "toxic_water", "glow_lake", "soot", "grime", "crack"}  # Skins over something else.
-
-
-def bounds(store):
-    """Low and high of each solid, and whose it is."""
-    low, high, tag = [], [], []
-    for zone, mats in store.solids.items():
-        for mat, group in mats.items():
-            for _, world, _, _ in group:
-                low.append(world.min(0)), high.append(world.max(0)), tag.append((zone, mat, ""))
-    for zone, name, m, _ in store.instances:
-        c, h = LOCAL[name]
-        if not len(c):
-            continue
-        r = np.abs(m[:3, :3])
-        at, half = c @ m[:3, :3].T + m[:3, 3], h @ r.T
-        low.append((at - half).min(0)), high.append((at + half).max(0)), tag.append((zone, "", name))
-    return np.array(low), np.array(high), tag
 
 
 def local(p):
@@ -49,19 +33,18 @@ def local(p):
 
 
 def floating(store):
-    low, high, tag = bounds(store)
-    who = shapes.groups(low, high)
-    ground = Counter(who[i] for i, t in enumerate(tag) if t[0] == "Terreno").most_common(1)[0][0]
-    loose = defaultdict(list)
-    for i, r in enumerate(who):
-        if r != ground:
-            loose[r].append(i)
-    print("solids", len(low), "FLOATING", len(loose))
-    for some in sorted(loose.values(), key=len, reverse=True)[:60]:
-        t = Counter(tag[i] for i in some).most_common(1)[0][0]
-        if t[1] in WET:
-            continue
-        print("  ", len(some), t, np.round(low[some].min(0), 1).tolist(), np.round(high[some].max(0), 1).tolist())
+    """Nothing in the air, with the true shapes. What is left has to have its reason in loose.EXPLAINED."""
+    many, some = loose.look(store)
+    why, bad = Counter(), []
+    for q in some:
+        reason = loose.reason(*q[1:4])
+        if reason:
+            why[reason] += 1
+        else:
+            bad.append(q)
+    print("pieces", many, "LOOSE", len(some), "explained", dict(why), "FLOATING", len(bad))
+    for n, tag, gap, under, low, high in sorted(bad, key=lambda q: -q[2])[:60]:
+        print("  ", n, tag, "gap", round(gap, 2), "over what is below", round(under, 2), np.round(low, 1).tolist(), np.round(high, 1).tolist())
 
 
 def depth(ca, ra, ha, cb, rb, hb):

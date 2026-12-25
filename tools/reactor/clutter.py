@@ -166,6 +166,10 @@ def emptied(store, name, big, keep=0.25, seed=1, drop=(), stay=lambda lo, hi, ma
     rng = np.random.default_rng(seed + 50)
     gone = {w for w in dict.fromkeys(who.tolist()) if rng.random() > keep}
     out = {(t[0], t[1]) for t, w in zip(things, who) if w in gone}
+    left = [t for t in flat if (t[0], t[1]) not in out and t[0] not in drop]  # What was over something that is gone, or on a door that is gone, went with it.
+    held = shapes.groups(np.array([t[2] for t in left]), np.array([t[3] for t in left]), 0.06)
+    most = np.bincount(held).argmax()
+    out |= {(t[0], t[1]) for t, w in zip(left, held) if w != most and (t[3] - t[2]).max() <= big and t[2][2] > 0.1 and t[3][1] < -0.05}
     solids = {m: [q for i, q in enumerate(g) if (m, i) not in out] for m, g in old["solids"].items() if m not in drop}
     store.props[new] = {**old, "solids": {m: g for m, g in solids.items() if g}}
     return new

@@ -373,7 +373,7 @@ class Neglect:
 
 
 def hand(f, words, x, y, z, yaw, size, mat="paint_red"):
-    f.to(x, y, 0, yaw).text(mat, words, 0, -0.06, z, size, font="HAND")
+    f.to(x, y, 0, yaw).text(mat, words, 0, -0.02, z, size, font="HAND")
 
 
 def evacuation(v):
@@ -391,7 +391,7 @@ def evacuation(v):
         floors.papers(f, rng, x0, y0, x1, y1, 14)
     for x in (-70, -8, 58):  # Arrows to the door, painted in a minute.
         w = f.to(x, 17.5, 0, 0)
-        w.text("paint_red", "OUT", 0, -0.06, 5.2, 2.0, font="HAND")
+        w.text("paint_red", "OUT", 0, -0.02, 5.2, 2.0, font="HAND")
         s = 1 if x < 8 else -1
         g = w.ghost()
         g.beam("paint_red", (-3 * s, -0.05, 4.4), (3 * s, -0.05, 4.4), 0.04, 0.4)
