@@ -114,7 +114,6 @@ mats.TABLE.update({
     "spill": ("VidrioVentana_Verdoso", "4C5A20", 9),
     "spill_dry": ("ConcretoPulido_BlancoTotal", "5A5A34", 9),
     "glass_lead": ("VidrioTemplado_Gris", "B7A24A", 9),
-    "first_aid": ("PlasticoIndustrial_BlancoTotal", "2F7A4F", 5),  # Never the red cross, that is a protected emblem.
     "ruin_ply": ("MaderaEnvejecida_Gris", None, 7),
 })
 _whole = lib._pieces
@@ -129,10 +128,6 @@ def _smooth(ob):
             mesh.materials.clear()
             mesh.materials.append(material)
             name = material.name
-        if ob.name == "LIB_WallMedkit" and "B3261E" in name:
-            name = "first_aid"
-            mesh.materials.clear()
-            mesh.materials.append(mats.get(name))
         out.append((name, mesh))
     return out
 
@@ -170,8 +165,6 @@ def library(store):
     import steady
 
     steady.base(store)
-    kits = store.props["MedkitShelf"]["solids"]
-    kits["first_aid"] = kits.pop("plastic_red")
     for p in store.props.values():
         for old, new in OWN.items():
             if old in p["solids"]:

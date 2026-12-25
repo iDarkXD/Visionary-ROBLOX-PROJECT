@@ -1,5 +1,5 @@
-"""What holds the pieces of props that were in the air: those of the air base are mended here, because its generator is not touched from
-the plant, and those that come cut out of the library get a bracket from the loose piece to the nearest place of the rest."""
+"""What holds the pieces of props that were in the air. The air base mends its own and those of the library (brackets.py); here is the
+helicopter that fell, that is cut in two in the plant: each loose piece gets a bracket to the nearest place of the rest."""
 
 from collections import Counter, defaultdict
 
@@ -9,10 +9,7 @@ from mathutils import Vector
 import kit
 import loose
 
-TIED = {  # name: (material of the bracket, its radius)
-    "HeliBody": ("burnt_dark", 0.05), "HeliTail": ("burnt_dark", 0.12), "Helicopter_0": ("steel_dark", 0.12),
-    "ArmoredCar_0 abierto": ("steel_dark", 0.12), "ArmoredCar_1 quemado": ("burnt_dark", 0.12), "ArmoredCar_0": ("steel_dark", 0.12),
-}
+TIED = {"HeliBody": ("burnt_dark", 0.05), "HeliTail": ("burnt_dark", 0.12)}  # name: (material of the bracket, its radius)
 
 
 GONE = (  # Irons, cracks and dirt that chance left over a hole or outside of what they were on: (zone, material, low, high).
@@ -35,17 +32,6 @@ def more(store, name):
 
 def base(store):
     """Before anything is made from them."""
-    g = more(store, "Shower")  # Its pipe hung from nothing where the wall is not just behind.
-    g.box("tile", -2.4, -0.12, 0, 2.4, 0, 7.6)
-    g = more(store, "OperatingTable")  # The rests for the arms
-    for s in (-1, 1):
-        g.box("alloy", min(s * 1.2, s * 1.9), 0.95, 2.86, max(s * 1.2, s * 1.9), 1.15, 3.04)
-    g = more(store, "VestStand")  # The pole reaches the helmet.
-    g.rod("steel_dark", (0, 0, 5.2), (0, 0, 6.12), 0.1, sides=8)
-    g.box("steel_olive", -0.3, -0.62, 5.25, 0.3, -0.5, 5.4)
-    g = more(store, "PartsWall")  # The board stands on the bench.
-    for x in (-4.8, 4.8):
-        g.box("steel_dark", x - 0.15, -0.2, 3.25, x + 0.15, 0, 3.7)
     p = kit.prop(store, "SinksWindow")  # The ones under a window: a mirror would hang in the air before the glass.
     sinks = store.props["Sinks"]
     for mat, some in sinks["solids"].items():
@@ -63,7 +49,7 @@ def tie(store):
             continue
         some = loose.parts(store.props[name])
         who = loose.join(some)
-        main = Counter(who).most_common(1)[0][0] if name.startswith("Heli") else max(set(who), key=lambda w: sum(np.prod(p.high - p.low) for p, q in zip(some, who) if q == w))
+        main = Counter(who).most_common(1)[0][0]
         body = [p for p, w in zip(some, who) if w == main]
         g = None
         for w in sorted(set(who) - {main}):
