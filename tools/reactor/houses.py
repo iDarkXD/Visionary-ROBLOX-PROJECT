@@ -23,7 +23,7 @@ from land import SLAB
 
 UP = floors.UP
 ROOMS = []  # Every floor that was laid: its frame, its box, the height of its ceiling, and whether that hangs. For age().
-OLD = {"Control radiactivo": 1, "Combustible gastado": 1, "Talleres": 0, "Bomberos": 0, "Zona médica": 0, "Subestación": 0, "Residuos": 1}
+OLD = {"Control radiactivo": 1, "Combustible gastado": 1, "Talleres": 0, "Bomberos": 0, "Zona médica": 0, "Subestación": 0, "Residuos": 1, "Casa de bombas 1": 0}
 
 
 # ------------------------------------------------------------------------------- Tools
@@ -408,7 +408,7 @@ def fire(k):
     _, _, cx, cy, w, d, _, _ = plan.BUILDINGS["fire"]
     y = cy - d / 2 + 31
     f = house(k, cx, y, w, 60, 25, {
-        "w": [(v, 15, 0, 16, "up") for v in (-19, 0, 19)], "e": [(0, 6, 0, 9.4, "door"), (-18, 9, 5, 5, "win"), (18, 9, 5, 5, "win")],
+        "w": [(v, 15, 0, 16, "up") for v in (-19, 0, 19)], "e": [(0, 6, 0, 9.4, "door"), (-14, 6, 5, 5, "win"), (18, 9, 5, 5, "win")],
         "s": windows(7, w, 9, 9, 6), "n": [(36, 6, 0, 9.4, "door"), *windows(7, w, 13, 9, 5)]}, "bunker", "steel_red", {"w": "FIRE STATION", "s": "FIRE STATION"}, ((0.75, 0.5),), hole=SHAFT)
     g = f.ghost()
     floor(f, "epoxy", -54.2, -29.2, 11.6, 29.2, None, 24.8, (3, 3), 0.3, 71)

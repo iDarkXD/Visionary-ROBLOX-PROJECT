@@ -137,7 +137,7 @@ def ways(store):
     lo, hi = np.array([b[0] for b in blocks]), np.array([b[1] for b in blocks])
     ax, ay = plan.BUILDINGS["arena"][2:4]
     for title, x0, y0, x1, y1 in (
-        ("free lane of the avenue", 328, -540, 340, -190), ("free lane to reactor 2", -300, -212, 300, -201), ("road inside", 285, -180, 295, 715),
+        ("free lane of the avenue", 328, -540, 340, -190), ("free lane to the zone", -76, -212, 300, -201), ("by the rammed gate", -108, -198, -76, -188), ("free lane to reactor 2", -300, -212, -92, -201), ("road inside", 285, -180, 295, 715),
         ("walk to the main door", 460, -180, 480, 20), ("middle of the boss zone", ax - 60, ay - 50, ax + 60, ay + 50), ("way into the boss zone", ax - 9, -190, ax + 9, ay),
     ):
         hit = np.nonzero((lo[:, 0] < x1) & (hi[:, 0] > x0) & (lo[:, 1] < y1) & (hi[:, 1] > y0) & (lo[:, 2] < 9) & (hi[:, 2] > 1.2))[0]

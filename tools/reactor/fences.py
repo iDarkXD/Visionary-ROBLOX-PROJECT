@@ -100,6 +100,7 @@ def around(k, rect, name, gaps, rng=None, broken=0.0, signs=None, flip=False):
                 continue
             far = math.hypot(mx - plan.BLAST[0], my - plan.BLAST[1])
             down = rng is not None and rng.random() < broken * max(0, 1.15 - far / 560)
+            down = down and not (name == "FenceZone" and mx > plan.EXCLUSION[2] - 1 and my < 30)  # By the control it stands, or nobody would go in there.
             f = k.to(x, y, 0, yaw)
             if down:  # The wave laid it on the ground, away from the reactor.
                 d = np.array([mx - plan.BLAST[0], my - plan.BLAST[1]])

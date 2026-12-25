@@ -38,15 +38,15 @@ def cabins(f, x, y, yaw, n, swings=(70, 0, 96, 24)):
     g = k.ghost()
     for i in range(n + 1):
         u = min(max(i * W, 0.1), n * W - 0.1)
-        k.box("steel_green", u - 0.1, -D, 0.6, u + 0.1, -0.02, HIGH)
+        k.box("panel", u - 0.1, -D, 0.6, u + 0.1, -0.02, HIGH)
         g.box("alloy", u - 0.14, -D - 0.14, 0, u + 0.14, -D + 0.14, HIGH + 0.2)
     g.box("alloy", 0, -D - 0.12, HIGH, n * W, -D + 0.12, HIGH + 0.24)
     for i in range(n):
         k.put("WC", (i + 0.5) * W, 0, 0)
         a = swings[i % len(swings)]
-        k.box("steel_grey", i * W + 0.14, -D - 0.08, 0.6, i * W + 1.0, -D + 0.08, HIGH)
+        k.box("plastic_white", i * W + 0.14, -D - 0.08, 0.6, i * W + 1.0, -D + 0.08, HIGH)
         d = k.to((i + 1) * W - 0.16, -D, 0.6, 180 + a)  # The leaf, that opens outwards.
-        d.box("steel_white", 0.02, -0.07, 0, 3.7, 0.07, HIGH - 0.6)
+        d.box("plastic_white", 0.02, -0.07, 0, 3.7, 0.07, HIGH - 0.6)
         d.ghost().rod("alloy", (3.3, -0.16, 3.0), (3.3, 0.16, 3.0), 0.14, sides=8)
         g.rod("ceramic", ((i + 0.5) * W + 1.7, -0.9, 3.2), ((i + 0.5) * W + 2.3, -0.9, 3.2), 0.32, sides=12)
 

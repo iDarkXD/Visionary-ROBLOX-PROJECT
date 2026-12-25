@@ -179,8 +179,8 @@ def first_convoy(k):
         k.put("CratePile", x, -181.5, 0.08, a)
     cargo(k, -48, -191.4, 90, 5)
     # The checkpoint that they put where the fence of the zone opens.
-    for x, y, a in ((-84, -186.0, 90), (-84, -215.4, 90)):
-        k.put("Barrier", x, y + (1.0 if y > -200 else -4.6), TOP if y > -200 else 0, a)
+    for x, y, a in ((-84, -178.4, 90), (-84, -220.0, 90)):
+        k.put("Barrier", x, y, 0, a)
     k.put("BoardRadiation", -76, -220, 0, 90)
     k.put("BoardRadiation", -70, -180.4, 0, 90)
     for x, y, a in ((-60, -222, 0), (-49, -222, 2), (-102, -219.6, 0)):

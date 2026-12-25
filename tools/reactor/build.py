@@ -5,11 +5,13 @@ import camp
 import canal
 import details
 import fences
+import gates
 import houses
 import land
 import mainbuilding
 import military
 import outdoors
+import pumps
 import reactors
 import response
 import towers
@@ -27,6 +29,8 @@ def build(k):
     camp.build(k)
     houses.build(k)
     outdoors.build(k)
+    pumps.build(k)
+    gates.build(k)
     houses.age(k)
     aftermath.build(k)
     details.settle(k.store)

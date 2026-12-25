@@ -863,6 +863,13 @@ def three(f):
         g.box("steel_dark", x - 0.2, 69.8, 13.8, x + 0.2, 70.2, CLEAR)
     for i in range(2):
         f.put("MainPump", -108 + i * 0.0, 38 + i * 14, UP, 0) if i else None
+    hot = plan.COOLING["hot"]  # What comes back from the condensers, to the tower.
+    g.pipe("plastic_blue", [(-A - 1, hot, 5), (-114, hot, 5), (-114, hot, 12.4)], 1.4, 16)
+    cold = plan.COOLING["cold"]
+    g.pipe("plastic_blue", [(-A - 1, cold, 5), (-110, cold, 5)], 1.4, 16)
+    f.collide(-A, cold - 1.5, 3.4, -112, cold + 1.5, 6.6)
+    g.rod("plastic_red", (-118.4, hot, 5), (-117, hot, 5), 1.55, sides=16)
+    f.collide(-A, hot - 1.5, 3.4, -112.4, hot + 1.5, 14)
     parts.rail(f, [(-81, 52.4), (-62, 52.4)], 0, 3.6)
     parts.rail(f, [(-52, 52.4), (6, 52.4)], 0, 3.6)
     for i, name in enumerate(("PanelDials", "PanelMimic", "PanelSwitches")):

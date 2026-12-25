@@ -95,6 +95,8 @@ def bays(key, n):
                 kind = {True: "window", False: "blind", None: "louver"}[r[6]]
         if key == "e" and Y0 - 2 < y < Y1 + 2:
             kind = "stair"
+        if key == "w" and n == 3 and y > 45:  # The water of the condensers goes through here.
+            kind = "blind"
         if key == "e" and n == 3 and 16 < y < 30:  # The wall between the corridor and the generators arrives here.
             kind = "blind"
         if n == 5 and key in "sn" and abs(x + 7.5) < 1:  # The wall of the command arrives here.
@@ -329,13 +331,28 @@ def dock(k):
     k.collide(-12.2, -T, 6.4, 12.2, 0, 14.4)
     k.box("walk", -17, -T - 14, 0, 17, -T, 1.0)
     for s in (-1, 1):
-        g.box("rubber", s * 14.6 - 0.8, -T - 0.9, 1, s * 14.6 + 0.8, -T, 5)
         k.drum("steel_yellow", s * 15.6, -T - 12.6, 1, 0.55, 4, 12)
         k.put("BunkerLamp", s * 14.6, -T, 13)
     k.box("steel_grey", -17, -T - 12, 17.6, 17, -T, 18.4)
     for s in (-1, 1):
         g.beam("steel", (s * 16, -T - 11.5, 18), (s * 16, -T, 24), 0.4)
-    parts.hatch(k, "paint_yellow", -13, -T - 13, 13, -T - 1, 1.02, 5, 1.6)
+    parts.hatch(k, "paint_yellow", 4.6, -T - 13, 13, -T - 1, 1.02, 5, 1.6)
+    # A truck does not fit across: it backs along the wall, from the east (-x), to an end as high as its bed, with a ramp to the door.
+    y0, y1 = -T - 12, -T - 4
+    k.box("walk", -17, y0, 1, -9, y1, 4.2)
+    k.hexa("walk", [(-9, y0, 1), (4, y0, 1), (4, y1, 1), (-9, y1, 1)], [(-9, y0, 4.2), (4, y0, 1.1), (4, y1, 1.1), (-9, y1, 4.2)])
+    g.box("paint_yellow", -17, y0, 4.2, -16.2, y1, 4.24)
+    for y in (y0, y1 - 0.5):
+        g.box("paint_yellow", -16.2, y, 4.2, -9, y + 0.5, 4.24)
+    for y in (y0 + 0.6, y1 - 1.8):
+        g.box("rubber", -17.7, y, 1.4, -17, y + 1.2, 4)
+    parts.rail(k, [(-16.4, y0 + 0.2), (-9, y0 + 0.2)], 4.2, 3.4, "steel_yellow")
+    for y in (-T - 2.7, -T - 13.6):
+        parts.line(k.ghost(), "paint_yellow", (-18, y), (-46, y), 0.6, 0.12)
+    parts.hatch(g, "paint_yellow", -20.4, -T - 13, -18, -T - 3.3, 0.12, 2.4, 0.9)
+    k.box("rubber", -21.4, -T - 12, 0.05, -20.6, -T - 4.4, 0.7)
+    g.box("steel_dark", -17.6, -T - 12.1, 16.6, -16.9, -T - 1.9, 19.0)
+    parts.sign(k.to(-17.6, -T - 7, 0, -90), "TRUCKS  -  REVERSE", 0, 0, 17.8, 10, 2.2, 0, "steel_yellow", "paint_black")
     g.box("steel_dark", -7.4, -T - 12.5, 16.4, 7.4, -T - 11.6, 19.2)  # At the edge of its roof.
     parts.sign(k, "LOADING BAY", 0, -T - 12.5, 17.8, 14, 2.4, 0, "steel_yellow", "paint_black")
 
@@ -544,8 +561,8 @@ def machines(m):
     g.pipe("plastic_blue", [(-18, -15.4, 2.6), (-22, -15.4, 2.6), (-22, -14, 2.6)], 0.5, 10)
     for i, name in enumerate(("PanelDials", "PanelSwitches")):
         m.put(name, 11 + i * 17.8, 20.98, 0.16)
-    m.put("SupplyRack", -7, -20.9, 0.16, 180)
-    m.mark("Container", -7, -20.9, 0.16, 180, prop="SupplyRack")
+    m.put("SupplyRack", -42.9, -1.5, 0.16, 90)
+    m.mark("Container", -42.9, -1.5, 0.16, 90, prop="SupplyRack")
     m.put("ToolCart", 14, -12, 0.16, 70)
     m.mark("Container", 14, -12, 0.16, 70, prop="ToolCart")
     m.put("Extinguisher", 32.9, -6, 3.4, 90 - 180)

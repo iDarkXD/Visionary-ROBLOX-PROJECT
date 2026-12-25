@@ -23,7 +23,7 @@ LOW, HIGH = 1.7, 9
 PLACES = {
     "crossroads": (334, -207), "loading dock": (598, 204), "fire station": (618, 61), "medical": (580, -110), "workshop": (430, 225), "workshop, west": (368, 285), "fuel store": (92, -90), "reactor 1, gate": (182, 38), "substation": (580, 384),
     "substation, inside": (580, 400), "tanks": (560, 615), "wash, clean side": (48, -100), "waste": (-592, -90), "pump house 2": (-105, -330), "graveyard": (-640, 515), "staff parking": (560, -310), "visitors": (200, -320), "helipad": (636, 134), "main door": (470, 20), "ring, north": (200, 735),
-    "ring, west": (-815, 300), "service gate": (-845, -200), "camp": (-790, 360), "zone of the boss": (-330, -120), "tower 1": (130, 340),
+    "ring, west": (-815, 300), "service gate": (-845, -200), "camp": (-790, 360), "zone of the boss": (-330, -120), "tower 1": (130, 340), "pump house 1": (252, 330), "out by the service gate": (-868, -193), "beyond the checkpoint": (-108, -193),
 }
 
 
@@ -110,7 +110,7 @@ if __name__ == "__main__":
     if os.environ.get("RASTER"):
         np.save(os.environ["RASTER"], b)
     for wide in (8, 11, 14):
-        seen = flood(~grown(b, wide / 2), 330, -500)
+        seen = flood(~grown(b, wide / 2), 332, -500)
         print(f"a vehicle {wide} wide does not get to:", [n for n, (x, y) in PLACES.items() if not near(seen, x, y)] or "it gets to all")
     print("zone of the boss")
     arena(b)
