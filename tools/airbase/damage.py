@@ -1,7 +1,7 @@
 """What the war left on the base. It runs over what is already built, always in the same way (its dice are fixed).
 
-The bomb fell on the Dead City, at the south-east, behind the mountains: what got here broke glass, tore sheets and bent
-poles, more on the sides that look there. The rest is from the Juggernaut, that lives in the yard of the middle: broken
+The explosion was that of the power plant, right to the east, behind the mountains: what got here broke glass, tore
+sheets and bent poles, more on the sides that look there. The rest is from the Juggernaut, that lives in the yard of the middle: broken
 walls, sunk ground, crushed barricades and burnt vehicles. AIRBASE_DAMAGE=0 builds the base as new.
 
 Cracks, soot, rubble and dust are in zones of their own ("Daños ..."), that can be hidden in Studio.
@@ -21,7 +21,7 @@ import kit
 import mats
 
 ON = os.environ.get("AIRBASE_DAMAGE", "1") == "1"
-WAVE = np.array([-0.5, 0.866])  # Where the blast went to, seen from above.
+WAVE = np.array([-1.0, 0.0])  # Where the blast went to, seen from above: from the power plant, to the west.
 GLASS = ("glass", "glass_armor", "glass_dark")
 METAL = ("steel", "corrugated", "armor", "rust", "alloy", "vent", "plate", "mesh", "grate", "duct")
 HY = -90  # The middle of the main building.
@@ -72,6 +72,7 @@ def sheets(r, mat, x0, x1, y0, y1, z0, pitch, deep, thick, rise, seed, rate=0.09
     """A roof of corrugated sheets, each one apart: some are gone and others are lifted at the eaves. x runs along the
     roof and y goes up to the ridge. Returns the edges of the strips, those of the rows, and which cells are missing."""
     rng = np.random.default_rng(seed)
+    rate *= 0.45 + 1.3 * (exposure(-r.m[:3, 1]) > 0.5)  # More on the slope that goes down to the blast.
     count = max(1, round((x1 - x0) / pitch))
     step = (x1 - x0) / count
     wide = 4
@@ -720,6 +721,8 @@ class Damage:
                         if not flat(solid):
                             new.append(solid)
                             continue
+                        if name.startswith("Barrack"):  # They all look to the same side.
+                            bad = rate(solid[1]) * 1.15
                         glass, lines, (cols, rows, w, h) = self.shatter(solid, bad)
                         new += glass
                         q["solids"]["frost"] += lines
@@ -747,7 +750,7 @@ class Damage:
         for i, (zone, name, m, tag) in enumerate(store.instances):
             if name == "HqWindow":
                 e = exposure(-m[:3, 1])
-                bad = (0.1 + 0.55 * e) * (0.7 + 0.12 * (m[2, 3] // hq.FLOOR))
+                bad = (0.14 + 0.55 * e) * (0.7 + 0.12 * (m[2, 3] // hq.FLOOR))
                 if rng.random() < bad:
                     v = 1 + int(rng.choice(3, p=(0.35, 0.4, 0.25) if e > 0.6 else (0.7, 0.25, 0.05)))
                     store.instances[i] = (zone, f"{name} roto {v}", m, tag)
@@ -823,7 +826,7 @@ def walls(d):
         d.bullets("HQ fachada", on_wall(x, face, 0, 180), 0, z, n, s, d.rng.normal(0, 0.12))
     # The parapets and corners that look to the blast.
     south, top = HY - hq.B - 1.5, hq.level(5)
-    for x, y, yaw, r in ((72, south, 0, 5.2), (-34, south, 0, 3.6), (111.5, HY - 48, 90, 4.8), (111.5, HY + 10, 90, 3.4)):
+    for x, y, yaw, r in ((111.5, HY - 46, 90, 5.4), (111.5, HY + 8, 90, 4.6), (111.5, HY + 46, 90, 3.6), (78, south, 0, 3.4)):
         f = on_wall(x, y, top + 5, yaw)
         d.bite(f, r, r * 0.75, 2.6, ["HQ fachada"], opening=True, sides="lrb", high=-1.4)
         out = f[:3, 2] * 4
@@ -833,7 +836,7 @@ def walls(d):
     f = on_wall(25.5, south - 19, 16.6, 0)  # A corner of the canopy.
     d.bite(f, 3.6, 3.0, 3.6, ["HQ fachada"], sides="l", high=0.8)
     d.rubble("HQ fachada", 25, south - 21, 0, 4.4, 22, 1.5)
-    for x, y, yaw, z, r in ((-21, south - 17, 0, 4.6, 1.3), (11, south - 17, 0, 9.5, 1.1), (110, south - 1.4, 0, 14, 1.9), (-110, south - 1.4, 0, 30, 2.0), (66, south - 1.4, 0, 44, 1.8), (111.5 + 1.4, HY - 63, 90, 22, 2.0)):
+    for x, y, yaw, z, r in ((-21, south - 17, 0, 4.6, 1.3), (11, south - 17, 0, 9.5, 1.1), (110, south - 1.4, 0, 14, 1.9), (111.5 + 1.4, HY + 21.7, 90, 31, 2.0), (111.5 + 1.4, HY - 21.7, 90, 45, 1.8), (111.5 + 1.4, HY - 63, 90, 22, 2.0)):
         d.bite(on_wall(x, y, z, yaw), r, r * 1.5, 0.75, ["HQ fachada"])
     for yaw, x, y, wide in ((0, 0, south, 100), (90, 111.5, HY, 58), (180, 0, face, 100), (-90, -111.5, HY, 58)):
         f = on_wall(x, y, 0, yaw)
@@ -855,7 +858,7 @@ def walls(d):
             d.crack(zone, f, r * math.cos(math.radians(a)), r * math.sin(math.radians(a)), a, r * 1.4, 0.2, limits=(-8, -z + 0.3, 8, 8), forks=1)
         d.rubble(zone, x + f[0, 2] * 2, y + f[1, 2] * 2, 0, r * 1.3, 18, 1.2)
     # The cornice of the outer wall: only its edge, one still walks over it.
-    for x, y, yaw, r, side in ((215, -440, 0, 5.5, 1), (-160, -440, 0, 4.0, 1), (590, -235, 90, 5.5, 1), (590, 120, 90, 3.8, 1), (110, 440, 180, 4.2, -1), (-215, -440, 0, 4.4, -1)):
+    for x, y, yaw, r, side in ((590, -235, 90, 5.5, 1), (590, 120, 90, 5.0, 1), (590, -60, 90, 4.0, 1), (590, 300, 90, 4.2, 1), (330, -440, 0, 3.8, 1), (-590, -190, -90, 4.4, -1)):
         m = d.bake("WallBay", x, y, 30)
         f = on_wall(m[0, 3], m[1, 3], 33.6, yaw if side > 0 else yaw + 180)
         f[:3, 3] += f[:3, 2] * 8.2 + f[:3, 0] * 5.5
