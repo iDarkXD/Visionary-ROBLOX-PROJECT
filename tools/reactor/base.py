@@ -90,7 +90,7 @@ mats.CLEAR["scum"] = 0.45
 mats.CLEAR["pool_water"] = 0.55
 mats.CLEAR["murk"] = 0.72
 mats.CLEAR["wire_mesh"] = 0.5
-mats.GLOW.update({"glow_core": ("FF7A26", 9), "glow_toxic": ("A6FF3C", 5), "glow_lake": ("3A840C", 0.55), "glow_pool": ("1C7CE6", 1.3)})
+mats.GLOW.update({"glow_core": ("FF6A10", 2.2), "glow_ember": ("FF5A00", 0.95), "glow_toxic": ("A6FF3C", 5), "glow_lake": ("3A840C", 0.55), "glow_pool": ("1C7CE6", 1.3)})
 
 
 def library(store):

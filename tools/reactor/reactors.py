@@ -348,7 +348,7 @@ def standing(key):
     n = shapes.Noise({"s": 31, "e": 32, "n": 33, "w": 34}[key], (24, 6), (9, 4), (3.4, 2.4), (1.5, 1.0))
     shape = {  # (along, height)
         "s": [(0, 36), (18, 30), (34, 12), (48, 2), (122, 1), (138, 10), (152, 26), (170, 40)],
-        "e": [(0, 40), (24, 28), (52, 24), (84, 38), (110, 49), (140, 58), (170, 62)],
+        "e": [(0, 40), (24, 28), (46, 20), (62, 17), (96, 18), (110, 36), (124, 50), (140, 58), (170, 62)],
         "n": [(0, 62), (30, 60), (62, 50), (92, 30), (118, 24), (146, 38), (170, 44)],
         "w": [(0, 44), (22, 34), (50, 15), (86, 11), (118, 20), (150, 34), (170, 36)],
     }[key]
@@ -576,10 +576,10 @@ def core(k, rng):
             pts = [(u + math.cos(t) * s * rng.uniform(0.4, 1.1), v + math.sin(t) * s * rng.uniform(0.4, 1.1), z) for t in np.linspace(0, 2 * math.pi, 6, endpoint=False)]
             g.mesh("glow_core", pts, [tuple(range(6))])
     k.collide(-WELL * 0.7, -WELL * 0.7, 0, WELL * 0.7, WELL * 0.7, 4.6)
-    k.light(0, -10, 12, (1, 0.42, 0.12), 3.4, 80)
-    k.light(4, -14, 36, (1, 0.45, 0.16), 1.6, 100)
-    k.light(-40, 0, 28, (1, 0.45, 0.16), 3, 60)  # What it paints on the walls around.
-    k.light(44, 6, 28, (1, 0.45, 0.16), 3, 60)
+    k.light(0, -10, 12, (1, 0.34, 0.03), 1.6, 80)
+    k.light(4, -24, 30, (1, 0.34, 0.03), 0.7, 100)
+    k.light(-40, 0, 28, (1, 0.32, 0.07), 5, 70)  # What it paints on the walls around.
+    k.light(44, 6, 28, (1, 0.32, 0.07), 5, 70)
     k.mark("CoreGlow", 0, 0, HALL, 0, radius=WELL, color="FF7A26")  # In the game: a column of light and sparks.
     for i in range(26):  # Fire in the wall of the shaft and in the edge of the hall.
         a = math.radians(rng.uniform(-60, 240))
@@ -614,12 +614,12 @@ def lid(k, rng):
     m = kit.turn(-14, (4.0, 21.0, 27.5)) @ m
     f = k.tilt(m)
     g = f.ghost()
-    g.rod("steel_slate", (0, 0, -t / 2), (0, 0, t / 2), r, sides=56)
+    g.rod("burnt", (0, 0, -t / 2), (0, 0, t / 2), r, sides=56)
     for z in (-t / 2 + 0.2, t / 2 - 0.9):
         g.rod("burnt_dark", (0, 0, z), (0, 0, z + 0.7), r + 0.5, sides=56)
     g.rod("burnt_dark", (0, 0, t / 2), (0, 0, t / 2 + 0.04), 23.4, sides=48)
-    low = [(math.cos(a) * 23, math.sin(a) * 23, t / 2 + 0.06) for a in np.radians(np.linspace(200, 340, 25))]
-    g.mesh("glow_core", low, [tuple(range(25))])  # Its lower part is still hot: one sees it between the heads.
+    low = [(math.cos(a) * 23, math.sin(a) * 23, t / 2 + 0.06) for a in np.radians(np.linspace(166, 374, 33))]
+    g.mesh("glow_ember", low, [tuple(range(33))])  # Its lower part is still hot: one sees it between the heads.
     i = 0
     for x in np.arange(-22, 22.1, 2.5):  # The heads of its channels, in the colours of the third reference.
         for y in np.arange(-22, 22.1, 2.5):
@@ -627,11 +627,11 @@ def lid(k, rng):
                 continue
             i += 1
             dice = rng.random()
-            if dice < 0.16:
-                if y > -8:  # The upper ones are cold, and the lower ones are holes with fire.
+            if dice < 0.2:
+                if y > 5:  # The upper ones are cold, and the lower ones are holes with fire.
                     g.box("burnt_dark", x - 1.25, y - 1.25, t / 2, x + 1.25, y + 1.25, t / 2 + 0.12)
                 continue
-            mat = ("burnt_dark", "steel_dark", "steel_grey")[i % 3] if dice < 0.74 else "paint_red" if dice < 0.82 else "paint_yellow" if dice < 0.9 else "plastic_blue" if dice < 0.94 else "steel_dark"
+            mat = ("burnt_dark", "steel_dark", "burnt", "steel_slate")[i % 4] if dice < 0.74 else "paint_red" if dice < 0.82 else "paint_yellow" if dice < 0.9 else "plastic_blue" if dice < 0.94 else "steel_dark"
             h = 0.35 if dice < 0.94 else 0.9
             g.box(mat, x - 1.12, y - 1.12, t / 2, x + 1.12, y + 1.12, t / 2 + h)
     for _ in range(120):  # Torn tubes, that hang from its lower side and some from the upper one.
