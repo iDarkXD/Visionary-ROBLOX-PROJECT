@@ -370,6 +370,8 @@ def medical(k):
         for i, q in enumerate(some):
             worn(f.to(0, 0, 17 * n), 120 + n * 20 + i, *q, 5, 5, ("Pills", "BoxOpen", "GasMask", "Backpack0", "Pills"))
     lifts.medical(k, f)
+    parts.ladder(f, 48.75, 47.35, 0, 37, 180)  # To the roof, where the motor of the lift is. It goes up by a pillar.
+    f.mark("Ladder", 48.75, 47.35, 0, 180, height=37, width=2.2)
     f.put("Stretcher", -22, 3.6, UP, 84)
     f.put("Wheelchair", 6, -4.4, UP, 60)
     z.put("Wheelchair", -36, 4.6, UP, 200)
