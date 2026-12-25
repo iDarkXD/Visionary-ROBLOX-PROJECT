@@ -277,6 +277,40 @@ def dead(k):
             q.box("plastic_white", -0.4, -0.55, 0, 0.4, 0.55, 0.012)
         else:
             shapes.chunk(k, rng, "rubble", x, y, 0.06, rng.uniform(0.25, 0.7))
+    # The walls: paint that fell in sheets, rust, damp under the ceiling, and warnings by hand.
+    panes = {58: [(c + 88 - 6.4, c + 88 + 6.4) for c in np.arange(-82.5, -30, 15)], 78: [(EAST - c - w / 2 - 1, EAST - c + w / 2 + 1) for c, w in SEEN[1:]]}
+    for w, long, many in ((k.to(-88, y1 - 0.12), 58, 26), (k.to(x1 - 0.12, y1, 0, -90), 56, 20), (k.to(EAST, y0, 0, 180), 78, 34), (k.to(-87.75, y0 + 1, 0, 90), 25, 14), (k.to(-104.25, 44, 0, -90), 25, 12)):
+        for i in range(many):
+            x, z = rng.uniform(1.5, max(1.6, long - 1.5)), rng.uniform(0.5, 14)
+            if 1.5 < z < 14 and any(a - 1.5 < x < b + 1.5 for a, b in panes.get(long, ())):
+                continue
+            shapes.stain(w, ("stained_dark", "stained_dark", "rust", "grime", "concrete_burnt")[i % 5], x, z, rng.uniform(1.2, 5), rng.uniform(1, 4.2), 400 + i + int(long) * 40, -0.03 - 0.004 * (i % 5))
+        for i in range(many // 2):  # Drops that ran down from the ceiling.
+            x, l = rng.uniform(1, max(1.1, long - 1)), rng.uniform(2, 7)
+            w.ghost().box("grime", x, -0.06, CLEAR - l, x + rng.uniform(0.1, 0.35), -0.03, CLEAR)
+    k.to(-87.75, y0 + 1, 0, 90).text("paint_red", "3 MIN MAX", 12, -0.08, 6.2, 2.0, font="HAND")
+    k.to(-104.25, 44, 0, -90).text("paint_red", "DO NOT STAY", 12.5, -0.08, 6.0, 1.9, font="HAND")
+    # The floor: dust, damp, flakes of paint and what the walls dropped at their foot.
+    for i in range(46):
+        x, y = rng.uniform(-116, -34), rng.uniform(22, 72)
+        s = rng.uniform(2.5, 7)
+        if stairs[0] - s < x < stairs[2] + s and y < stairs[3] + s or x + s > x1 or not y0 + s < y < y1 - s:
+            continue
+        shapes.disc(k, ("grime", "grime", "ashes")[i % 3], x, y, s, 0.062 + 0.0012 * i, 900 + i, 0.5, 30)
+    for i in range(420):
+        side = rng.integers(4)
+        e = abs(rng.normal(0, 2.6)) + 0.3
+        x, y = ((rng.uniform(-118, -30), y1 - e), (rng.uniform(-86, -30), y0 + e), (-87.4 + e, rng.uniform(20, 43)), (rng.uniform(-110, -34), rng.uniform(22, 72)))[side]
+        if stairs[0] - 0.5 < x < stairs[2] and y < stairs[3] + 0.5:
+            continue
+        s = rng.uniform(0.15, 0.6)
+        k.to(x, y, 0.13 + rng.uniform(0, 0.03), rng.uniform(0, 360)).ghost().mesh(("mint_dead", "ceiling_dead", "concrete_burnt")[i % 3], [(-s, -s * 0.6, 0), (s * 0.7, -s, 0.03), (s, s * 0.5, 0), (-s * 0.4, s, 0.05)], [(0, 1, 2, 3)])
+    for u, v, w, t in ((-78, 72.5, 5, 1.5), (-68, 72.8, 4, 1.1), (-51, 73, 3.6, 1.2), (-85.5, 38, 3.4, 1.2), (-52, 20.6, 4.2, 1.2), (-30, 20.8, 4.6, 1.7), (-38, 21, 3, 1.0), (-117.4, 42, 2.8, 1.0)):
+        shapes.heap(k, "rubble" if t > 1.15 else "rubble_dark", (max(x0, u - w), max(y0, v - w), u + w, min(y1, v + w)), lambda x, y, u=u, v=v, w=w, t=t: max(0, t * (1 - math.hypot(x - u, y - v) / w)), 1.1, int(-u * 3), 0.3)
+        for _ in range(10):
+            a, e = rng.uniform(0, 6.28), rng.uniform(0.2, 1.15) * w
+            x, y = u + math.cos(a) * e, min(y1 - 0.8, max(y0 + 0.8, v + math.sin(a) * e))
+            shapes.chunk(k, rng, ("rubble", "rubble_dark", "ceiling_dead")[rng.integers(3)], x, y, max(0.06, t * (1 - e / w)), rng.uniform(0.4, 1.5))
     for x, y, s in ((-70, 30, 7), (-96, 60, 9), (-40, 36, 6), (-112, 36, 8), (-60, 66, 7)):
         shapes.soot(k, x, y, s, 0.07 + s * 0.002, "grime", int(s * 11))
     # Its light: that of the emergency, one lamp that still works, and the red of the alarm.

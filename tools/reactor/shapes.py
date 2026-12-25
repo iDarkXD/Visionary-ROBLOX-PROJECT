@@ -337,6 +337,18 @@ def soot(k, x, y, r, z=0.05, mat="soot", seed=0, stretch=1.0):
         disc(k, mat, x, y, r * f, z + 0.012 * i, seed + i, 0.35, 28, stretch)
 
 
+def stain(k, mat, x, z, w, h, seed=0, y=-0.03, rough=0.55):
+    """A patch with an uneven edge on a wall: what is behind the paint that fell, rust or dirt. The wall is at +y."""
+    noise = Noise(seed, (3.1, 0.8), (1.1, 0.5), around=20)
+    n = 22
+    pts = []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        q = 1 + rough * noise(20 * i / n)
+        pts.append((x + math.cos(a) * w / 2 * q, y, max(0.02, z + math.sin(a) * h / 2 * q)))
+    k.ghost().mesh(mat, [(x, y, z), *pts], [(0, i + 1, (i + 1) % n + 1) for i in range(n)])
+
+
 def groups(low, high, near=0.08):
     """Which boxes touch each other: a number for each one, the same for all those of a group."""
     root = np.arange(len(low))

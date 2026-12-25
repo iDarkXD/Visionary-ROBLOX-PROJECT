@@ -39,22 +39,22 @@ ROOMS = [
     (1, "Lobby", -30, -75, 45, 2, True),
     (1, "Locker rooms", -120, -75, -30, 2, True),
     (1, "Security control", 45, -75, 120, 2, True),
-    (1, "Decontamination", -88, 18, 0, 75, True),
+    (1, "Decontamination", -120, 18, 0, 75, True),
     (1, "Dosimetry", 0, 18, 60, 75, True),
     (1, "Loading bay", 60, 18, 120, 75, False),
-    (2, "Camera room", -120, -75, -50, 2, True),
-    (2, "Guards", -50, -75, 40, 2, True),
-    (2, "Radiation infirmary", 40, -75, 120, 2, True),
-    (2, "Guard armory", -88, 18, 0, 75, False),
-    (2, "Cells", 0, 18, 70, 75, False),
-    (2, "Archive", 70, 18, 120, 75, True),
+    (2, "Camera room", -120, -75, -45, 2, True),
+    (2, "Guards", -45, -75, 45, 2, True),
+    (2, "Radiation infirmary", 45, -75, 120, 2, True),
+    (2, "Guard armory", -120, 18, 0, 75, False),
+    (2, "Cells", 0, 18, 75, 75, False),
+    (2, "Archive", 75, 18, 120, 75, True),
     (3, "Turbine hall", -120, -75, 120, 2, None),
-    (3, "Pumps", -88, 18, 20, 75, None),
-    (3, "Generators", 20, 18, 120, 75, None),
-    (4, "Laboratory", -40, -75, 120, 2, True),
-    (4, "Uranium fuel", -120, -75, -40, 2, False),
-    (4, "Radioactive waste", -88, 18, 20, 75, False),
-    (4, "Hot cells", 20, 18, 120, 75, True),
+    (3, "Pumps", -120, 18, 15, 75, None),
+    (3, "Generators", 15, 18, 120, 75, None),
+    (4, "Laboratory", -45, -75, 120, 2, True),
+    (4, "Uranium fuel", -120, -75, -45, 2, False),
+    (4, "Radioactive waste", -120, 18, 15, 75, False),
+    (4, "Hot cells", 15, 18, 120, 75, False),
     (5, "Command of reactor 1", -120, -75, -10, 2, True),
     (5, "Command of reactor 2", -88, 18, -10, 75, True),
     (5, "Crisis room", -10, -75, 60, 2, True),
@@ -95,6 +95,8 @@ def bays(key, n):
                 kind = {True: "window", False: "blind", None: "louver"}[r[6]]
         if key == "e" and Y0 - 2 < y < Y1 + 2:
             kind = "stair"
+        if n == 5 and key in "sn" and abs(x + 7.5) < 1:  # The wall of the command arrives here.
+            kind = "blind"
         if key in "n" and WEST[0] - 2 < x < WEST[2] + 2:
             kind = "blind"
         out.append((c, kind))
@@ -152,6 +154,9 @@ def build(k):
     import command
 
     command.build(b)
+    import floors
+
+    floors.build(b)
 
 
 def structure(k):

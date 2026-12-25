@@ -81,16 +81,26 @@ mats.TABLE.update({
     "key_grey": ("PlasticoIndustrial_BlancoTotal", "A7ABA3", 5),
     "key_green": ("PlasticoIndustrial_BlancoTotal", "3F7A4C", 5),
     "key_yellow": ("PlasticoIndustrial_BlancoTotal", "D8B23A", 5),
+    "glass_lead": ("VidrioTemplado_Gris", "B7A24A", 9),
     "ruin_ply": ("MaderaEnvejecida_Gris", None, 7),
 })
 mats.CLEAR["sludge"] = 0.12
 mats.CLEAR["toxic_water"] = 0.42
 mats.CLEAR["glass_clear"] = 0.9
 mats.CLEAR["scum"] = 0.45
+mats.CLEAR["glass_lead"] = 0.6
 mats.CLEAR["pool_water"] = 0.55
 mats.CLEAR["murk"] = 0.72
 mats.CLEAR["wire_mesh"] = 0.5
 mats.GLOW.update({"glow_core": ("FF6A10", 2.2), "glow_ember": ("FF5A00", 0.95), "glow_toxic": ("A6FF3C", 5), "glow_lake": ("3A840C", 0.55), "glow_pool": ("1C7CE6", 1.3)})
+
+
+mats.PICTURES = os.path.join(HERE, "pictures", "screens")
+kit.FONTS["HAND"] = "C:/Windows/Fonts/segoeprb.ttf"
+OWN = {  # The screens of the air base that its furniture has, and what they show here: see pictures.py.
+    "pic_screen_status": "pic_screen_plant_status", "pic_screen_text": "pic_screen_plant_text", "pic_screen_radar": "pic_screen_plant_core",
+    "pic_screen_gates": "pic_screen_plant_gates", "pic_screen_medical": "pic_screen_plant_medical", "pic_board": "pic_plant_board", "pic_map": "pic_plant_map",
+}
 
 
 def library(store):
@@ -98,3 +108,7 @@ def library(store):
     parts.library(store)
     grounds.small_props(store)
     furniture.build(store)
+    for p in store.props.values():
+        for old, new in OWN.items():
+            if old in p["solids"]:
+                p["solids"][new] = p["solids"].pop(old)

@@ -65,7 +65,8 @@ def glazing(d):
                     continue
                 glass, lines, (cols, rows, _, _) = d.shatter(one, min(0.9, bad))
                 new += glass
-                s.solids[zone]["frost"] += lines
+                if lines:
+                    s.solids[zone]["frost"] += lines
                 d.open_window(zone, w, cols, rows)
             if new:
                 s.solids[zone][mat] = new

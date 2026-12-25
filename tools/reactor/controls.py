@@ -9,6 +9,7 @@ import numpy as np
 
 import kit
 import parts
+import shapes
 
 W = 6.0  # Of a panel and of a desk.
 
@@ -123,7 +124,19 @@ def panel(store, name, kind, dead, seed):
                 g.rod("key_grey" if (i + j) % 4 else "plastic_red", (x, face - 0.05, z - 0.14), (x, face - 0.24, z - 0.14), 0.13, sides=8)
                 on = not dead and rng.random() < 0.7
                 g.box(("glow_green", "glow_amber", "glow_cold")[(i * j) % 3] if on else "plastic_dark", x - 0.12, face - 0.1, z + 0.08, x + 0.12, face - 0.05, z + 0.24)
-    if dead and rng.random() < 0.5:  # A sheet that somebody pulled out.
+    if dead:  # Rust that runs, paint that fell, and what somebody read here with a meter.
+        for i in range(7):
+            x, z = rng.uniform(-2.6, 2.6), rng.uniform(0.9, 9.8)
+            shapes.stain(g, ("rust", "burnt", "burnt_dark")[i % 3], x, z, rng.uniform(0.5, 1.7), rng.uniform(0.5, 1.6), seed * 10 + i, face - 0.035)
+            if i % 2:
+                g.box("rust", x - 0.07, face - 0.03, max(0.5, z - rng.uniform(1, 3)), x + 0.07, face, z)
+        x, z = rng.uniform(-1.4, 1.4), rng.uniform(4.6, 6.6)  # A hole through the sheet, with its cables out.
+        g.box("burnt_dark", x - 0.9, face - 0.26, z - 0.8, x + 0.9, face - 0.24, z + 0.8)
+        for a, b, c, d in ((-1.0, -0.9, -0.9, 0.9), (0.9, -0.9, 1.0, 0.9), (-1.0, 0.8, 1.0, 0.9), (-1.0, -0.9, 1.0, -0.8)):
+            g.box("rust", x + a, face - 0.3, z + b, x + c, face, z + d)
+        wires(g, rng, x, face - 0.26, z + 0.3, 6)
+        g.text("paint_red" if seed % 2 else "paint_white", ("3.6 R", "15000", "!! 40", "120 R/h", "STOP", "8 min")[seed % 6], 0, face - 0.16 if seed % 3 else face - 0.04, 1.4 if seed % 3 else 2.5, 1.15, font="HAND", deep=0.2)
+    if dead and rng.random() < 0.7:  # A sheet that somebody pulled out.
         t = np.eye(4)
         a = math.radians(24)
         t[1:3, 1:3] = [[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]]
@@ -241,8 +254,6 @@ def props(store):
     for z in (1.2, 2.6, 4.0, 5.4):
         g.rod("steel_grey", (0, 0, z), (0, 0, z + 0.35), 2.75, sides=24)
     g.box("paint_yellow", -1.0, -2.62, 2.96, 1.0, -2.45, 3.98)
-    import shapes
-
     shapes.plaque(g, 0, -2.6, 3.47, 0, 0.44)
     for s in (-1, 1):
         g.rod("steel_dark", (s * 2.4, 0, 5), (s * 3.2, 0, 5), 0.35, sides=10)
