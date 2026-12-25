@@ -122,6 +122,7 @@ TABLE = {
     "plastic_dark": ("PlasticoIndustrial_GrisOscuro", None, 5),
     "plastic_blue": ("PlasticoIndustrial_AzulContenedor", None, 5),
     "plastic_red": ("PlasticoIndustrial_RojoCaja", None, 5),
+    "first_aid": ("PlasticoIndustrial_BlancoTotal", "2F7A4F", 5),  # Never the red cross, that is a protected emblem.
     "plastic_white": ("PlasticoIndustrial_BlancoTotal", "E6E7E4", 5),
     "plastic_orange": ("PlasticoIndustrial_BlancoTotal", "D8661E", 5),
     "case": ("PlasticoIndustrial_BlancoTotal", "34383D", 5),

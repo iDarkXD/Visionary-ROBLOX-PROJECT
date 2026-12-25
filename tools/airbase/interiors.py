@@ -377,7 +377,7 @@ def floor_two(k):
     r.put("InstrumentCart", 18, 50, 0.06, -15)
     for x in (79, 83, 87, 91):
         loot(r, "WallMedkit", x, CN + 0.7, 5, 180)
-    parts.sign(r, "FIRST AID", 85, CN, 10.6, 12, 2, 180, "steel_red")
+    parts.sign(r, "FIRST AID", 85, CN, 10.6, 12, 2, 180, "steel_green")
     # ---------------------------------------------------------------- Workshop of weapons: x -110..0, y -65..-8
     for i in range(4):
         r.put("PartsWall", -103 + i * 11, CS, 0.06, 0)

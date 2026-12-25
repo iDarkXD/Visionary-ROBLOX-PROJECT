@@ -5,7 +5,7 @@ La base completa, hecha en Blender con las texturas del proyecto. 1 unidad = 1 s
 ## Archivos
 
 - `Base_Militar.blend`: todo el modelo, con las texturas dentro y cada zona en su colección. No está en git porque pesa más de lo que GitHub admite.
-- `mallas/*.fbx`: las 2293 mallas, por zonas. Ninguna pasa de 16.300 triángulos (Roblox admite 20.000).
+- `mallas/*.fbx`: las 2291 mallas, por zonas. Ninguna pasa de 16.300 triángulos (Roblox admite 20.000).
 - `mallas/imagenes/`: las pantallas, los mapas y el emblema.
 - `AirBase.rbxmx`: el módulo que arma la base en Studio, con las posiciones, colisiones, luces, puertas y lugares.
 - `Base_Militar_texturas.txt`: las MaterialVariants que usa.

@@ -648,11 +648,10 @@ def build(store):
     for j, z in enumerate(lv[:-1]):
         for i in range(4):
             x = -3.3 + i * 2.2
-            m_ = "plastic_red" if (i + j) % 3 else "plastic_white"
+            m_ = "first_aid" if (i + j) % 3 else "plastic_white"
             g.box(m_, x - 0.95, -2.1, z, x + 0.95, -0.6, z + 1.4, 0.14)
-            q = "plastic_white" if m_ == "plastic_red" else "plastic_red"
-            g.box(q, x - 0.12, -2.15, z + 0.35, x + 0.12, -2.09, z + 1.05)
-            g.box(q, x - 0.35, -2.15, z + 0.58, x + 0.35, -2.09, z + 0.82)
+            q = "plastic_white" if m_ == "first_aid" else "first_aid"  # A plain label: the red cross is a protected emblem.
+            g.box(q, x - 0.6, -2.15, z + 0.5, x + 0.6, -2.09, z + 0.9)
             g.box("steel_dark", x - 0.3, -1.45, z + 1.4, x + 0.3, -1.25, z + 1.55)
     p.collide(-4.5, -2.4, 0, 4.5, 0, 8.6)
 
