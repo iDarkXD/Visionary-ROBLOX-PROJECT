@@ -266,13 +266,14 @@ def around(k):
         k.put("Cask", 63, y, HALL + 0.05, 20)
         k.mark("Container", 63, y, HALL, 0, prop="Cask")
     for i, name in enumerate(("PanelSwitches", "PanelDials", "PanelMimic", "PanelRecorders", "PanelDials")):
-        k.put(name, 40 + i * 6.02, IN - 0.05, HALL)
+        k.put(name, (24.2, 39.6, 45.6, 60.7, 66.7)[i], IN - 0.05, HALL)  # Between the windows.
     k.put("Lever", 72.4 - 38, IN - 0.85, HALL)
     k.mark("Lever", 34.4, IN - 0.85, HALL, 0, does="crane")
+    k.put("Extinguisher", -42, IN - 0.05, HALL + 3.4)
     for x in (-30, -18):
         k.put("PartsWall", x, IN - 0.05, HALL)
     k.put("ToolCart", -8, IN - 1.4, HALL, 0)
-    k.put("LockerBank", -56, IN - 0.05, HALL)
+    k.put("LockerBank", -63.8, IN - 0.05, HALL)
     for s in (-1, 1):  # The steam: it comes up from the drums, and out to the turbines.
         y = s * 14
         g.pipe("pipe_white", [(IN + 0.2, y, 40), (77.6, y, 40), (77.6, y, HALL - 0.1)], 2.5, 18)
@@ -355,6 +356,7 @@ def low(k):
     f.put("ClothesRail", -75.5, -IN + 1.2, 0, 180)
     f.put("Extinguisher", -40.4, -IN + 0.1, 3.4, 180)
     f.mark("Dosimetry", -77, y - 5, 0, 0)
+    f.put("Extinguisher", 14, y + 0.5, 3.4, 180)
     # The bay: the pieces are lifted from here to the hall.
     x0, y0, x1, y1 = HATCH
     parts.hatch(g, "paint_yellow", x0 + 1, y0 + 4, x1 - 1, y1, 0.07, 5, 0.8)
@@ -385,7 +387,7 @@ def low(k):
         for x in (42, 60):
             g.box("steel_dark", x - 0.3, s * 14 - 0.3, 14.2, x + 0.3, s * 14 + 0.3, top)
     for i, name in enumerate(("PanelDials", "PanelMimic", "PanelSwitches", "PanelRecorders")):
-        f.put(name, IN - 0.05, 60.5 + i * 0 + 6.02 * i, 0.05, -90)
+        f.put(name, 23.6 + 6.02 * i, y + 0.55, 0.05, 180)  # Against the wall of the bay, that has no windows.
     f.put("Lever", IN - 0.85, 44, 0.05, -90)
     f.mark("Lever", IN - 0.85, 44, 0.05, -90, does="pumps")
     for x, y_ in ((-60, -60), (-36, -60), (-12, -60), (-76, -50), (24, -46.5 + 4), (70, -52), (62, -76), (44, 8), (66, 20), (66, 62), (40, 74), (14, 76), (-14, 74), (-36, 30), (-36, -20), (36, -28), (-34, 74), (-76, 40)):

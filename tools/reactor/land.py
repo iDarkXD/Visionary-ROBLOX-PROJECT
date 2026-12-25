@@ -139,6 +139,12 @@ def paint(k):
                 parts.line(p, "paint_white", (x, y - 11), (x, y + 11), 0.4)
 
 
+COVER = {  # From the middle of the zone of the boss: x, y, turn; and of the walls, how long and how high. The burnt truck is in plan.CONVOY_FIRST.
+    "walls": ((-34, 30, 28, 13, 6.2), (40, 34, -24, 14, 5.8), (-60, -6, 82, 12, 6.4), (-42, -52, -38, 13, 5.6)),
+    "barriers": ((-30, -24, 60), (27, -62, 8), (62, 6, 100)),
+}
+
+
 def arena(k):
     """In front of the broken wall of reactor 2: wide and clear, with cover only around it."""
     x, y, w, d = plan.BUILDINGS["arena"][2:6]
@@ -156,6 +162,21 @@ def arena(k):
         else:
             for j in (-1, 1):
                 c.put("Barrier", u + j * -math.sin(a) * 6 + rng.uniform(-1, 1), v + j * math.cos(a) * 6, SLAB, math.degrees(a) + 90 + rng.uniform(-14, 14))
+    # What one hides behind: pieces that fell in front of the wall, with 18 studs or more between them for who is big. None is in the
+    # middle, nor between the way in, at the south, and the core, that has to be seen from there.
+    seeds = np.random.default_rng(1703)
+    for u, v, yaw, long, high in COVER["walls"]:
+        c_ = c.to(u, v, 0, yaw)
+        n = shapes.Noise(int(abs(u * 3 + v)), (5, 0.8), (2, 0.4))
+        top = lambda s, n=n, h=high, l=long: h + n(s) - 1.6 * max(0, s / l - 0.72) / 0.28
+        shapes.broken_wall(c_, "smooth_burnt", (-long / 2, 0), (long / 2, 0), -0.4, top, 1.8, rebar=0.5)
+        for i in range(9):  # What came off it, at its foot.
+            shapes.chunk(c_, seeds, ("rubble", "rubble_dark")[i % 2], seeds.uniform(-long / 2 - 1, long / 2 + 1), seeds.choice((-1, 1)) * seeds.uniform(1.4, 3.4), SLAB, seeds.uniform(0.6, 1.8))
+        c.mark("Cover", u, v, SLAB, yaw, width=long)
+    for u, v, yaw in COVER["barriers"]:
+        c.put("Barrier", u, v, SLAB, yaw)
+        c.put("Barrier", *(np.array([u, v]) + 10.4 * np.array([math.cos(math.radians(yaw + 24)), math.sin(math.radians(yaw + 24))])), SLAB, yaw + 38)
+        c.mark("Cover", u, v, SLAB, yaw, width=18)
     for i in range(20):
         a, r = rng.uniform(0, 2 * math.pi), rng.uniform(20, 74)
         shapes.chunk(c, rng, "rubble", math.cos(a) * r, math.sin(a) * r, SLAB, rng.uniform(0.5, 1.4))

@@ -26,7 +26,7 @@ BUILDINGS = {
     "arena": (8, "Zona del jefe", -330, -90, 200, 170, 0, "ruin"),
     "control": (9, "Control radiactivo y descontaminación", -10, -120, 100, 80, 26, "hit"),
     "medical": (10, "Zona médica", 660, -110, 130, 90, 36, "ok"),
-    "fire": (11, "Bomberos y helipuerto", 686, 90, 110, 120, 30, "ok"),
+    "fire": (11, "Bomberos y helipuerto", 686, 95, 110, 130, 30, "ok"),
     "fuel": (12, "Almacén de combustible gastado", 170, -90, 140, 100, 32, "ok"),
     "workshop": (13, "Talleres y bodega", 500, 285, 240, 110, 42, "ok"),
     "substation": (14, "Subestación eléctrica", 580, 500, 280, 220, 40, "ok"),
@@ -43,6 +43,7 @@ BUILDINGS = {
 GATES = {"main": (340, -420), "service": (-850, -200), "breach": (-850, 360)}
 CHECKPOINT = (-90, -200)  # Where the road goes through the fence of the exclusion zone.
 OPENINGS = [CHECKPOINT, (-780, -200), (-780, 360)]  # All those of that fence: the others are towards the service gate and the breach.
+WASH_GATE = (-90, -100)  # Another one, of a single bay: trucks go by it straight to the wash of the control.
 BRIDGE = ((235, 130), (350, 130), 2 * FLOOR + 17)  # From reactor 1 to the main building, and its height.
 ROADS = [
     [(340, -520), (340, -200)],
@@ -83,6 +84,23 @@ MILITARY = {
 }
 CANAL = [(-160, -360), (-160, -560), (-118, -618)]  # To the shore of the lake, as the ground of the map has it.
 LAKE = (70, -720, 230)  # ToxicLake, which stays as it is.
+
+
+# ---- What the review of the plant (pictures/revision) asks for, decided before any of it is built, so that nothing undoes the rest.
+# In the axes of the main building (its middle is the origin), where nothing else is said.
+LIFT = (61.0, 18.5, 76.0, 36.0)  # Shaft of the freight lift, from the first floor to the roof: x0, y0, x1, y1 with its walls. Its doors open to the
+# corridor (south) from the second floor up, and only to the loading bay (north) on the first one: it never opens behind an armored door.
+LIFT_ENTRIES = {3: 85, 4: 85, 5: 45}  # Where the doors of generators, hot cells and servers go, that had it in their way.
+MED_LIFT = (38.4, 8.4, 50.4, 21.0)  # Of stretchers, in the axes of the medical building: between the x-ray and the rooms to sleep. It opens to the corridor.
+EXHAUSTS = (45, 75, 105)  # x of the pipes of the generators on the north wall, between windows. They end over the roof; the old stacks go away.
+RISERS = (-107.2, -105.8)  # Where the two pipes that were at 44 and 46 go.
+BUSBARS = (-45, 15)  # x of those of each turbine on the north wall: over the corridor inside, up to a gantry at the edge of the roof, and over the workshops.
+FUEL_TANK = (-34, 81, 0, 89)  # Diesel, on the ground at the north, at the west of the dock; its pipe goes up by the pillar of x = 30.
+HATCH = (-46, 22, 13.4)  # Of the turbines, in the east wall of the third floor, in line with their axis: middle in y, width and height.
+WC = {"lockers A": (-119.5, -43, -112.5, -13), "lockers B": (-38, -43, -30.9, -13), "direction": (104, -10.4, 119.4, 1.5)}  # Of each floor. The others are in houses.py.
+PUMPS1 = (215, 290, 60, 40)  # Pump house 1, in the axes of the plant: middle, width and depth. Between tower 1 and reactor 1.
+COOLING = {"cold": 50, "hot": 62}  # y of the pipes of the condensers in the west wall of the third floor.
+DOCK_SIDE = "e"  # Trucks back up to the dock from the east, along the wall: at the north there are 18 studs.
 
 
 def rect(key):

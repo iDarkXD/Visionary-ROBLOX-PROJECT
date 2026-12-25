@@ -243,7 +243,7 @@ def line(k):
         k.put("Barrier", x + 30, 60 + i * 3.2, 0, 0)
     k.put("Barrier", x + 30, 61.6, 4.4, 1)
     k.put("Barrier", x + 30, 64.8, 4.4, -1)
-    n = k.to(x + 11, -96, 0, -90)  # A nest that looks to the reactor.
+    n = k.to(x + 11, -120, 0, -90)  # A nest that looks to the reactor, between the way of the trucks and that of the people.
     n.put("GunNest_0", 0, 0, 0.08)
     loot(n, "AmmoBox", -4, 6, 0, 10)
     loot(n, "AmmoBox", -1, 6.4, 0, -20)

@@ -219,6 +219,8 @@ def control(k):
         shapes.disc(g, "foam_old", x, y, r, UP + 0.04 + 0.002 * i, 60 + i, 0.5, 26)
     f.put("SupplyRack", -14, 38.9, UP, 0)
     f.put("SupplyRack", 14, 38.9, UP, 0)
+    f.put("Extinguisher", -40, 0.4, 3.4, 180)
+    f.put("Extinguisher", 45, -0.4, 3.4, 0)
     f.put("Lever", 27, 1.4, UP, 180)
     f.mark("Lever", 27, 1.4, UP, 180, does="vehicle wash")
     parts.sign(f.to(0, 0.45, 0, 180), "STOP ENGINE  -  WINDOWS CLOSED", 20, 0, 12, 24, 2, 0, "steel_red")
@@ -294,7 +296,7 @@ def medical(k):
     restricted(f, W + 98, -8, 180)
     parts.sign(f.to(W + 98, -7.55, 0, 180), "PHARMACY  -  STAFF ONLY", 0, 0, 12.7, 15, 1.3, 0, "steel_red")
     row(f, "MedkitShelf", ((27, -43.6), (38, -43.6), (49, -43.6)), 180, (0, 1, 2))
-    row(f, "MedShelf", ((63.4, -36), (63.4, -26)), -90, (0, 1))
+    row(f, "MedShelf", ((63.4, -36), (63.4, -17)), -90, (0, 1))
     row(f, "MedShelf", ((44, -26), (54, -26)), 0)
     f.put("OfficeDesk", 26, -26, UP, 90)
     for x, a in ((-49.6, 8), (-20, -6)):
@@ -356,6 +358,8 @@ def medical(k):
     f.put("Stretcher", -22, 3.6, UP, 84)
     f.put("Wheelchair", 6, -4.4, UP, 60)
     z.put("Wheelchair", -36, 4.6, UP, 200)
+    f.put("Extinguisher", -4, 7.6, 3.4, 0)
+    z.put("Extinguisher", -14, 7.6, 3.4, 0)
     k.mark("Medical", cx, cy, 0, 0)
 
 
@@ -402,6 +406,8 @@ def fire(k):
     f.put("Workstation", 38, 6, UP, 0)
     f.put("Chair", 38, 2, UP, 170)
     floors.screen(f, "status", 23.2, 8.9, 7, 8, 4.6)
+    for x, y, a in ((11.5, -14, -90), (12.5, 3.6, 90)):
+        f.put("Extinguisher", x, y, 3.4, a)
     f.put("Lever", 46, -7.8, UP, 180)
     f.mark("Lever", 46, -7.8, UP, 180, does="fire siren")
     f.put("Kitchen", 46.6, 28.6, UP, 0)
@@ -423,7 +429,7 @@ def fire(k):
     t.ghost().rod("steel_light", (0, 0, 27), (0, 0, 36), 0.15, 0.08, 6)
     t.ghost().ball("glow_red", 0, 0, 36, 0.4, 8, 6)
     # The pad: raised, with its ramp, its lights and one that did not take off.
-    p = k.to(cx, cy + 33).of("Helipuerto")
+    p = k.to(cx, cy + 39).of("Helipuerto")
     r = 25
     p.prism("smooth", [(math.cos(math.radians(22.5 + 45 * i)) * r / math.cos(math.radians(22.5)), math.sin(math.radians(22.5 + 45 * i)) * r / math.cos(math.radians(22.5))) for i in range(8)], "z", -1, 2.4)
     p.collide(-r, -r * 0.42, -1, r, r * 0.42, 2.4)
@@ -443,8 +449,8 @@ def fire(k):
     m[:3, 3] = (-r - 7, 0, 1.25)
     p.collide(-7.2, -7, -1, 7.2, 7, 0, m)
     lib.load(k.store, "Helicopter_0")
-    p.put("Helicopter_0", 0, -4, 2.44, 24)
-    p.mark("Vehicle", 0, -4, 2.44, 24, model="Helicopter_0", state="ok")
+    p.put("Helicopter_0", 0, 0, 2.44, 24)
+    p.mark("Vehicle", 0, 0, 2.44, 24, model="Helicopter_0", state="ok")
     for i in range(2):
         p.box("smooth", r + 2 * i, -13, -1, r + 2 + 2 * i, -6, 1.6 - 0.8 * i)
     p.put("FuelPump", 29, 14, SLAB, -90)
@@ -541,6 +547,8 @@ def fuel(k):
         shapes.plaque(f, x, y, z, yaw, 3.4)
     worn(f, 181, -66, -34, -20, -20, 5, 6, ("HardHat0", "GasMask", "Dosimeter"))
     worn(f, 182, 34, -46, 68, -34, 3, 4, ("GasMask", "Dosimeter", "BoxOpen"))
+    for x, y, a in ((-69.2, 4, 90), (30, 49, 0), (31.5, -46, -90)):
+        f.put("Extinguisher", x, y, 3.4, a)
     k.mark("SpentFuel", cx, cy, 0, 0)
 
 
@@ -672,6 +680,8 @@ def workshop(k):
     worn(f, 192, 14, -20, 112, 12, 9, 8, ("HardHat0", "HardHat1"))
     for x, y, z, a in ((60, -10, 0.6, 24), (36, 5, 0.6, 14), (117.8, 27, 0, 88), (117.9, 30.2, 0, 94), (14.4, -13.4, 0, 90), (14.4, -16.8, 0, 86)):  # Boxes: over the pallets, and against the walls.
         f.put("BoxOpen", x, y, UP + z, a)
+    for x, y, a in ((-84, -54, 180), (-28, 54, 0), (100, -54, 180), (14, 54, 0)):
+        f.put("Extinguisher", x, y, 3.4, a)
     k.mark("Workshop", cx, cy, 0, 0)
 
 

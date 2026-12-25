@@ -201,7 +201,11 @@ def line(k):
     y = -166.0
     i = 0
     while y < 40:
-        k.put("Barrier", x, y, 0, 90 + rng.uniform(-1.2, 1.2))
+        a = 90 + rng.uniform(-1.2, 1.2)
+        if abs(y - plan.WASH_GATE[1]) < 15:  # Trucks go by here to the wash.
+            y, i = y + 10.6, i + 1
+            continue
+        k.put("Barrier", x, y, 0, a)
         if y < -20 and i % 2 == 0:
             k.put("WireCoil", x + 0.0, y + 2, 4.3, 90)
         y += 10.6

@@ -95,7 +95,7 @@ def fence(rect, mat, high, gaps):
             box(mat, min(s[0], t[0]) - 0.4, min(s[1], t[1]) - 0.4, 0, max(s[0], t[0]) + 0.4, max(s[1], t[1]) + 0.4, high)
 
 
-gaps = [*plan.GATES.values(), *plan.OPENINGS]
+gaps = [*plan.GATES.values(), *plan.OPENINGS, plan.WASH_GATE]
 fence(plan.FENCE, steel, 13, gaps)
 fence((x0 + 14, y0 + 14, x1 - 14, y1 - 14), steel, 11, [(g[0] + (14 if g[0] < -800 else 0), g[1] + (14 if g[1] < -400 else 0)) for g in gaps])
 fence(plan.EXCLUSION, yellow, 11, gaps)

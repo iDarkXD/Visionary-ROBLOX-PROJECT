@@ -132,7 +132,11 @@ def wounds(d):
 def torched(d):
     """The vehicles of the convoys, as the plan says that they ended."""
     s, rng = d.store, d.rng
-    for name, x, y, yaw, state in plan.CONVOY_FIRST + plan.CONVOY_GATE:
+    x, y = plan.BUILDINGS["arena"][2:4]
+    last = ("Truck_1", x + 44, y - 20, 58, "burnt")  # One that got as far as the reactor. Today one hides behind it.
+    d.k.of("Zona del jefe").put(*last[:3], TOP, last[3])
+    d.k.of("Zona del jefe").mark("Cover", *last[1:3], TOP, last[3], width=25)
+    for name, x, y, yaw, state in [*plan.CONVOY_FIRST, *plan.CONVOY_GATE, last]:
         if state in ("ok", "left"):
             continue
         i = d.find(name, x, y, 3)

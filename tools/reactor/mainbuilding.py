@@ -95,6 +95,8 @@ def bays(key, n):
                 kind = {True: "window", False: "blind", None: "louver"}[r[6]]
         if key == "e" and Y0 - 2 < y < Y1 + 2:
             kind = "stair"
+        if key == "e" and n == 3 and 16 < y < 30:  # The wall between the corridor and the generators arrives here.
+            kind = "blind"
         if n == 5 and key in "sn" and abs(x + 7.5) < 1:  # The wall of the command arrives here.
             kind = "blind"
         if key in "n" and WEST[0] - 2 < x < WEST[2] + 2:
@@ -138,6 +140,17 @@ def props(store):
         p.hexa("steel_slate", [(-5.8, -1.0, z), (5.8, -1.0, z), (5.8, -0.4, z + 0.45), (-5.8, -0.4, z + 0.45)], [(-5.8, -1.0, z + 0.12), (5.8, -1.0, z + 0.12), (5.8, -0.4, z + 0.6), (-5.8, -0.4, z + 0.6)])
     for x in (-6.1, 0, 5.8):
         p.box("steel_dark", x, -1.1, 0, x + 0.3, -0.3, 11)
+
+
+    p = kit.prop(store, "LouverInside").ghost()  # The same one seen from the room: its frame and slats on the inner face, that is y = 0 and looks to -y.
+    p.box("steel_dark", -5.7, -0.1, 0.4, 5.7, 0, 10.6)
+    for i in range(12):
+        z = 0.7 + i * 0.81
+        p.hexa("steel_slate", [(-5.6, -0.12, z), (5.6, -0.12, z), (5.6, -0.1, z + 0.45), (-5.6, -0.1, z + 0.45)], [(-5.6, -0.42, z + 0.42), (5.6, -0.42, z + 0.42), (5.6, -0.1, z + 0.57), (-5.6, -0.1, z + 0.57)])
+    for a, b in ((-6, -5.6), (5.6, 6), (-0.15, 0.15)):
+        p.box("steel_grey", a, -0.5, 0.2, b, 0, 10.8)
+    for z in (0.2, 10.4):
+        p.box("steel_grey", -6, -0.5, z, 6, 0, z + 0.4)
 
 
 def build(k):
@@ -186,6 +199,8 @@ def structure(k):
 
                 begin = command.DOOR_X
                 ways = [q for q in ways if q[0] - A > -20 or q[3] == 12] + command.glazed(f, own)
+                if own == "s":
+                    ways.append((command.ESCAPE - 3 + A, command.ESCAPE + 3 + A, 0, 9.4))
                 ways = [(a - A - begin, b - A - begin, c, e) for a, b, c, e in ways]
             f.wall(mats[0], (begin, y), (EAST, y), 0, CLEAR + 0.2, 1.0, ways)
         for i in range(7):
@@ -214,7 +229,7 @@ def stairs(c, n, up, way_out):
         parts.stairs(c.to(8, 4, FLOOR / 2, -90), 6.8, FLOOR / 2, 12, "smooth", rails=(True, False))
         c.put("BunkerLamp", 16, 7.5, FLOOR - 1.6, 0)
     else:
-        parts.rail(c, [(20, -7.5), (20, 7.5)], 0, 3.6)
+        parts.rail(c, [(20, -7.5), (20, 0.3)], 0, 3.6)  # Only over the hole: at the other half the flight arrives.
     c.text("paint_white", str(n), 23, -7.5, 4.5, 4, 180, font="STENCIL")
 
 
@@ -242,6 +257,7 @@ def facade(k):
                     f.put("PlantWindow", c, -T, z + WIN[2])
                 elif kind == "louver":
                     f.put("TurbineLouver", c, -T, z + 2.4)
+                    f.put("LouverInside", c, 0, z + 2.4, 180)
                 elif kind == "stair":
                     parts.window(f.to(c, -T / 2, z + 9.5), 3.6, 5, 1, 2, "steel_dark", "glass", 0.3, 0.5)
                 else:  # Sheets, where there is no window.

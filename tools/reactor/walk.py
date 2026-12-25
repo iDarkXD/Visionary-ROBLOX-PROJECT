@@ -27,6 +27,7 @@ ROOMS = (  # Floor, name, and a place of each room, from the middle of the main 
     (5, "crisis room", 45, -20), (5, "secretary", 85, -15), (5, "director", 80, -50), (5, "servers, consoles", 50, 25), (5, "servers", 50, 60),
 )
 TALL, STEP, HALF = 5.4, 1.6, 2
+THIN = 0.75  # What is thinner than a cell could fall between two of its middles: rails, fences and glass are taken as this wide.
 
 
 def columns(store, BOX=BOX):
@@ -34,7 +35,7 @@ def columns(store, BOX=BOX):
     nx, ny = int((BOX[2] - BOX[0]) / CELL), int((BOX[3] - BOX[1]) / CELL)
     cols = [[] for _ in range(nx * ny)]
     for zone, c, r, s in emit.every_collider(store):
-        c, r, h = np.asarray(c), np.asarray(r), np.asarray(s) / 2
+        c, r, h = np.asarray(c), np.asarray(r), np.maximum(np.asarray(s), THIN) / 2
         e = np.abs(r) @ h
         i0, i1 = max(0, int((c[0] - e[0] - BOX[0]) / CELL)), min(nx, int((c[0] + e[0] - BOX[0]) / CELL) + 1)
         j0, j1 = max(0, int((c[1] - e[1] - BOX[1]) / CELL)), min(ny, int((c[1] + e[1] - BOX[1]) / CELL) + 1)
@@ -193,7 +194,7 @@ ZONES = {  # The same, with the height of the place where it is not the ground.
     "medical": ((580, -170, 735, -50), (588, -110), {
         "corridor": (640, -110), "wait": (610, -128), "ward": (662, -130), "pharmacy": (700, -140), "surgery 1": (618, -94), "surgery 2": (640, -96), "wash": (668, -92), "x-ray": (690, -90), "east door": (728, -110),
         "upper corridor": (640, -110, UP2), "isolation": (640, -128, UP2), "doctors": (671, -128, UP2), "director": (714, -128, UP2), "laboratory": (620, -94, UP2), "staff": (655, -96, UP2), "beds": (700, -84, UP2)}),
-    "fire": ((605, 20, 750, 160), (612, 61), {"engines": (660, 61), "gear": (716, 36), "alarms": (722, 60), "canteen": (716, 86), "helipad": (690, 140, 2.4)}),
+    "fire": ((605, 20, 750, 172), (612, 61), {"engines": (660, 61), "gear": (716, 36), "alarms": (722, 60), "canteen": (716, 86), "helipad": (700, 146, 2.4)}),
     "fuel": ((80, -155, 260, -25), (90, -114), {"hall": (122, -125), "casks": (126, -78), "deck, north": (190, -50, 5.3), "deck, south": (200, -108, 5.3), "control": (222, -128), "east door": (238, -126)}),
     "workshop": ((365, 215, 640, 355), (372, 275), {"machines": (420, 262), "rotor": (440, 273), "office": (391, 325), "stores": (560, 290), "racks": (612, 296), "south gate": (430, 234)}),
     "substation": ((430, 375, 730, 620), (580, 382), {"transformers": (482, 456), "north": (580, 570), "relays": (478, 580), "pickup": (540, 402)}),

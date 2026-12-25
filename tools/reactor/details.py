@@ -27,7 +27,8 @@ HUNG = {  # What has no wall behind on purpose: looked at one by one. Words of t
     "1": "on the bars of a cell", "2": "on the bars of a cell", "3": "on the bars of a cell", "4": "on the bars of a cell", "5": "on the bars of a cell",
     "Puente del canal": "on a post", "Interior piso 4": "over the door of the uranium, on its transom", "Reactor 1": "on the armored gate, that is shut",
 }
-RESTS = {  # What rests in another way than on a flat face, looked at one by one.
+RESTS = {
+    ("Truck_1 quemado", "Zona del jefe"): "on its rims, sunk in the ground",  # What rests in another way than on a flat face, looked at one by one.
     ("GasMask", "Campamento muro"): "hangs from a rope", ("Helmet", "Campamento muro"): "hangs from a rope", ("GasMask", "Campamento centro"): "hangs from a rope",
     "Helicopter_0": "on its wheels", "Mrap_0 quemado": "overturned, sunk in the ground", "HeliBody": "fell, sunk in its mound", "HeliTail": "fell, sunk in the ground", "PanelRecordersDead2": "leans on the desks",
 }
@@ -427,7 +428,7 @@ def resting(store, world, say=print):
     found, held, count = defaultdict(list), defaultdict(int), 0
     for i, (zone, name, m, tag) in enumerate(store.instances):
         v = world.props[name][0]
-        if not len(v) or tag == "door" or name.startswith(FIXED) or name in RESTS or (name, zone) in RESTS and m[2, 3] > 13 or zone in WATER and name.startswith("Barrel"):
+        if not len(v) or tag == "door" or name.startswith(FIXED) or name in RESTS or (name, zone) in RESTS and (m[2, 3] > 13 or "quemado" in name) or zone in WATER and name.startswith("Barrel"):
             continue
         count += 1
         w = v @ m[:3, :3].T + m[:3, 3]

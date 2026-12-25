@@ -18,6 +18,7 @@ import shapes
 A, B, CLEAR, Y0, Y1, Z = 120, 75, 15.2, 2, 18, 1 + 17 * 4
 DOOR_X = -106  # The end of the corridor, with the armored door.
 EAST = -10  # Where both rooms end.
+ESCAPE = -20  # The emergency exit of the control, behind the great panel: from there to the corridor, and never the other way.
 OUT = A
 SEEN = ((-78, 14), (-58, 14), (-32, 14))  # Panes of the corridor, to see both rooms: (middle, width).
 
@@ -81,9 +82,20 @@ def entry(k):
     parts.sign(k.to(x + 1, mid, 0, 90), "COMMAND CENTRE", 0, 0, 13.4, 12, 1.5, 0, "steel_navy")
     parts.sign(k.to(x + 1, mid, 0, 90), "AUTHORISED PERSONNEL ONLY", 0, 0, 11.9, 12, 0.9, 0, "steel_red")
     k.put("RedLamp", x + 1.05, mid + 6.4, 11.4, 90)
+    # The way out if that door does not open. It has a bar at the side of the control and nothing to open it from the corridor.
+    d = k.to(ESCAPE, Y0, 0, 180)
+    parts.doorway(d, 6, 9.4, 1.0, "DoorGrey", 0, "steel_green")
+    k.store.marks[-1][3].update(opens="from the control", emergency=True)
+    q = k.to(ESCAPE, Y0, 0, 0).ghost()  # Its -y looks to the control.
+    q.box("steel_red", -2.0, -0.62, 3.6, 2.0, -0.42, 3.95)
+    for u in (-1.9, 1.6):
+        q.box("steel_dark", u, -0.5, 3.5, u + 0.3, -0.1, 4.05)
+    parts.sign(k.to(ESCAPE, Y0 - 0.5, 0, 0), "EMERGENCY EXIT", 0, 0, 10.6, 7.4, 1.2, 0, "steel_green")
+    k.light(ESCAPE, Y0 - 3, 11, (0.6, 1, 0.7), 0.35, 12)
+    parts.sign(d, "EMERGENCY EXIT\nNO ENTRY", 0, -0.5, 11.0, 7.4, 2.0, 0, "steel_red")
     # Floor and ceiling between the rooms.
     parts.plate(g, "mint_floor", -A, Y0, x, Y1, 0.06, 0.1)
-    parts.sign(k.to(x - 1, Y0 + 1.6, 0, -90), "< REACTOR 1", 0, 0, 7.6, 3.0, 0.9, 0, "steel_navy") 
+    parts.sign(k.to(x - 1, Y0 + 1.6, 0, -90), "REACTOR 1 >", 0, 0, 7.6, 3.0, 0.9, 0, "steel_navy")  # Who looks at it has that room at the right.
 
 
 def arc(k, cx, cy, r, deg):
@@ -112,6 +124,7 @@ def alive(k):
         for i, name in enumerate(kinds):
             arc(k, cx, cy, r, s * (first + i * step)).put(name, 0, 0, 0.06)
     end = first + 4.5 * step
+    parts.sign(k, "EMERGENCY EXIT  >", -44, y1, 11.4, 8.4, 1.3, 0, "steel_green")
     for s in (-1, 1):  # Its ends
         f = arc(k, cx, cy, r, s * (end + 1.0))
         f.ghost().box("mint_dark", -0.3, -1.7, 0, 0.3, 0.1, 15.1)

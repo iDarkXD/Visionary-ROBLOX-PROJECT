@@ -64,7 +64,7 @@ def fence(r, color, gap):
 
 fence(plan.FENCE, (235, 235, 228), 50)
 fence(plan.EXCLUSION, (240, 190, 40), 40)
-for x, y in (*plan.GATES.values(), *plan.OPENINGS):
+for x, y in (*plan.GATES.values(), *plan.OPENINGS, plan.WASH_GATE):
     a, b = at(x, y)
     d.rectangle((a - 20, b - 20, a + 20, b + 20), fill=(58, 58, 60), outline=(255, 255, 255), width=3)
 

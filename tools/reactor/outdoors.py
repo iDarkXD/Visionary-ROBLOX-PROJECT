@@ -155,6 +155,7 @@ def substation(k):
     h = houses.house(k, 480, 582, 44, 26, 15, {"s": [(-10, 6, 0, 9.4, "door"), (4, 7, 5, 4, "win"), (14, 7, 5, 4, "win")], "w": [(0, 7, 5, 4, "win")], "e": [(0, 7, 5, 4, "win")]}, "two_tone", "steel_white", {"s": "RELAY ROOM"}, ())
     houses.floor(h, "tech_floor", -21.2, -12.2, 21.2, 12.2, None, 14.9, (2, 1), 0.4, 201)
     houses.row(h, "Switchgear", ((-14, 11.6), (-2, 11.6), (10, 11.6)), 0)
+    h.put("Extinguisher", 21, -8, 3.4, -90)
     h.put("Lever", 18, 10.4, UP, 0)
     h.mark("Lever", 18, 10.4, UP, 0, does="substation")
     h.put("OfficeDesk", 12, -7.6, UP, 0)

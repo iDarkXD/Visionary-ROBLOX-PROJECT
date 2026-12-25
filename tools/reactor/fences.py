@@ -188,7 +188,7 @@ def build(k):
     around(f, plan.FENCE, "FenceBay", gaps, rng, 0.0, "SignFence")
     around(f, (x0 + 14, y0 + 14, x1 - 14, y1 - 14), "FenceInner", [(g[0] + (14 if g[0] < -800 else 0), g[1] + (14 if g[1] < -400 else 0), g[2]) for g in gaps])
     z = k.of("Cerca de exclusión")
-    around(z, plan.EXCLUSION, "FenceZone", [(*q, 22) for q in plan.OPENINGS], rng, 0.55, "SignZone")
+    around(z, plan.EXCLUSION, "FenceZone", [*[(*q, 22) for q in plan.OPENINGS], (*plan.WASH_GATE, 11)], rng, 0.55, "SignZone")
     t = k.of("Torres de vigilancia")
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     for x, y, a in ((x0 + 7, y0 + 7, -45), (cx, y0 + 7, 0), (x1 - 7, y0 + 7, 45), (x1 - 7, cy, 90), (x1 - 7, y1 - 7, 135), (cx, y1 - 7, 180), (x0 + 7, y1 - 7, -135), (x0 + 7, cy + 40, -90)):

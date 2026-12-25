@@ -1112,6 +1112,26 @@ def five(f):
             g.box("glow_blue", x - 4, y - 0.15, CLEAR - 0.12, x + 4, y + 0.15, CLEAR)
 
 
+def undress(f):
+    """Floor 4, where the bridge arrives: who comes from the reactor leaves there what may be dirty, and goes by the portals."""
+    x = -109.4
+    for y in (6.7, 13.5):
+        f.put("Portal", x, y, UP, 90)
+    for a, b in ((Y0 + 0.5, 3.2), (16.9, Y1 - 0.5)):
+        parts.rail(f, [(x, a), (x, b)], 0, 3.8)
+    f.put("Bench", -114.6, 3.8, UP, 180)
+    for u, v in ((-118.2, 16.0), (-115.4, 16.0)):
+        f.put("WasteDrum", u, v, UP, 0)
+    f.put("Bin", -112.6, 16.2, UP, 0)
+    parts.sign(f.to(-114.6, Y0 + 0.5, 0, 180), "GLOVES AND SHOE COVERS\nIN THE DRUMS", 0, 0, 8.2, 8.4, 2.4, 0, "steel_yellow", "paint_black")
+    parts.sign(f.to(-115.6, Y1 - 0.5, 0, 0), "DOSIMETRY CONTROL\nONE AT A TIME", 0, 0, 8.2, 7.4, 2.4, 0, "steel_navy")
+    parts.hatch(f.ghost(), "paint_yellow", x - 2.6, Y0 + 0.6, x - 1.6, Y1 - 0.6, UP + 0.02, 1.6, 0.5)
+    f.mark("Dosimetry", x, (Y0 + Y1) / 2, UP, 90)
+
+
+EXTINGUISHERS = {1: (-40, 44), 2: (-76, 14), 3: (-30, 22), 4: (-72, 14), 5: (-45, 10)}  # x in the corridor, on its north wall.
+
+
 def build(b):
     import vehicles
 
@@ -1121,4 +1141,9 @@ def build(b):
     props(b.store)
     lib.load(b.store, "KeypadWall", "WallMedkit", "Locker", "WeaponCabinet", "VendingMachine", "FilingCabinet", "ToolCart", "MilitaryCrate", "WoodenCrate", "AmmoBox", "Chair", "Bench", "Sofa", "Lever", "Tug_0")
     for n, make in enumerate((one, two, three, four, five), 1):
-        make(b.of(f"Interior piso {n}").to(0, 0, 1 + FLOOR * (n - 1)))
+        f = b.of(f"Interior piso {n}").to(0, 0, 1 + FLOOR * (n - 1))
+        make(f)
+        for x in EXTINGUISHERS[n]:
+            f.put("Extinguisher", x, Y1 - 0.5, 3.4, 0)
+        if n == 4:
+            undress(f)
