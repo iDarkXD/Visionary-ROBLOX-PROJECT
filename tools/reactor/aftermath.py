@@ -60,6 +60,8 @@ def glazing(d):
                 bad = max(force(w.mean(0), n), force(w.mean(0), -n) * 0.4)
                 if mat in ("glass_armor", "glass_clear"):
                     bad *= 0.55
+                if zone.startswith("Interior piso") and zone[-1] in "1234":  # Who came later broke some too.
+                    bad = float(np.interp(w[:, 0].mean(), (350, 590), (0.4, 0.16)))
                 if rng.random() > bad * 1.5:
                     new.append(one)
                     continue
@@ -228,6 +230,9 @@ def sweep(d):
 def build(k):
     if not ON:
         return
+    import neglect
+
+    neglect.build(k)
     d = breakage.Damage(k, 11)
     wounds(d)
     d.part()

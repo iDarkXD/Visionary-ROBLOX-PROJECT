@@ -1,6 +1,6 @@
 """Walks through the buildings as a player would, over the real colliders: which places can be reached from the main door.
 
-walk.py [canal] -- the main building, or the bridge and the ways out of the canal. A person is 5.4 high, needs 2.4 of width and climbs steps of up to 1.6.
+walk.py [canal | yards] -- the main building, the bridge and the ways out of the canal, or the camps in the open. A person is 5.4 high, needs 2.4 of width and climbs steps of up to 1.6.
 """
 
 import os
@@ -177,5 +177,44 @@ def trail():
         print("    ladder at", [round(float(v), 1) for v in m[:3, 3]], d)
 
 
+YARDS = {  # A box, where one starts, and the places to reach.
+    "camp": ((-800, 265, -545, 455), (-560, 360), {
+        "west gate": (-775, 360), "fire": (-680, 353), "chief": (-672, 415), "seat of the chief": (-672, 421), "north-west shack": (-748, 416), "second shack": (-724, 418), "north-east shack": (-614, 416), "south-west shack": (-750, 304),
+        "south shack": (-656, 300), "loot": (-686, 304), "truck": (-701, 318), "workshop": (-610, 302), "kitchen": (-632, 369), "generator": (-622, 326), "foot of the west post": (-749, 336), "foot of the east post": (-610, 384)}),
+    "command": ((-90, -315, 80, -205), (-2, -212), {"tent of the command": (0, -262), "radios": (-12, -262), "tent to sleep": (33, -266), "generator": (-46, -280), "armored car": (40, -248)}),
+    "evacuation": ((60, -380, 280, -215), (170, -222), {"first tent": (124, -330), "second tent": (146, -330), "bus at the front": (166, -256), "far cars": (240, -325), "luggage": (150, -300)}),
+    "triage": ((480, -185, 595, -25), (541, -30), {"tent 1": (520, -158), "tent 2": (520, -122), "tent 3": (520, -86), "immediate": (560, -160), "delayed": (560, -122), "walking": (560, -84), "ambulances": (552, -60)}),
+}
+
+
+def yards():
+    """The places in the open: whether each of their corners can be walked to."""
+    store = kit.Store()
+    base.library(store)
+    build.build(kit.Kit(store, "Planta"))
+    for title, (box, start, places) in YARDS.items():
+        cols, nx, ny = columns(store, box)
+        level = floors(cols)
+        cell = lambda x, y: (int((x - box[0]) / CELL), int((y - box[1]) / CELL))
+        near = lambda i, j, z: any(abs(q - z) <= STEP * 1.7 for q in level[i * ny + j])
+        i, j = cell(*start)
+        seen, todo = {(i, j, level[i * ny + j][0])}, deque([(i, j, level[i * ny + j][0])])
+        while todo:
+            i, j, z = todo.popleft()
+            for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                u, v = i + a, j + b
+                if HALF <= u < nx - HALF and HALF <= v < ny - HALF:
+                    for q in level[u * ny + v]:
+                        if q - z <= STEP and z - q <= 4 and (u, v, q) not in seen and all(near(u + c, v + d, q) for c, d in ((HALF, 0), (-HALF, 0), (0, HALF), (0, -HALF))):
+                            seen.add((u, v, q))
+                            todo.append((u, v, q))
+        got = {(i, j) for i, j, z in seen if z < 3}
+        print(title, "cells", len(seen))
+        for name, (x, y) in places.items():
+            i, j = cell(x, y)
+            if not any((i + a, j + b) in got for a in range(-4, 5) for b in range(-4, 5)):
+                print("    NOT REACHED", name, [round(float(q), 1) for q in level[i * ny + j]])
+
+
 if __name__ == "__main__":
-    trail() if "canal" in sys.argv else main()
+    trail() if "canal" in sys.argv else yards() if "yards" in sys.argv else main()

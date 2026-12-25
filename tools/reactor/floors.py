@@ -332,6 +332,38 @@ def props(store):
             shapes.plaque(g, x, -3.82, z + 1.2, 0, 0.6, "paint_white")
     p.collide(-6, -4, 0, 6, 0, 9)
 
+    p, g = new("WasteCube")  # 5.6 of concrete with its lid and its lugs.
+    g.box("smooth", -2.8, -2.8, 0.5, 2.8, 2.8, 5.0, 0.2)
+    g.box("coping", -2.9, -2.9, 5.0, 2.9, 2.9, 5.6, 0.15)
+    for x in (-1.8, 1.8):
+        g.box("steel_dark", x - 0.5, -2.8, 0, x + 0.5, 2.8, 0.5)
+        for y in (-2, 2):
+            g.pipe("steel_yellow", [(x - 0.3, y, 5.6), (x - 0.3, y, 6.1), (x + 0.3, y, 6.1), (x + 0.3, y, 5.6)], 0.09, 6)
+    for a in (0, 180):
+        shapes.plaque(g.to(0, 0, 0, a), 0, -2.8, 2.8, 0, 1.0)
+    p.collide(-2.8, -2.8, 0, 2.8, 2.8, 5.6)
+
+    p, g = new("Centrifuge")  # On the floor: 4 x 4.
+    g.box("shell", -2, -2, 0.2, 2, 2, 3.6, 0.2)
+    g.box("steel_dark", -1.8, -1.8, 0, 1.8, 1.8, 0.2)
+    g.rod("steel_light", (0, 0.2, 3.6), (0, 0.2, 4.0), 1.6, sides=20)
+    g.rod("steel_dark", (0, 0.2, 4.0), (0, 0.2, 4.03), 1.2, sides=20)
+    g.box("steel_dark", -1.4, -2.05, 2.4, 1.4, -1.98, 3.3)
+    g.box("glow_green", -1.1, -2.1, 2.75, -0.2, -2.04, 3.05)
+    g.rod("steel_red", (0.8, -2.05, 2.9), (0.8, -2.2, 2.9), 0.2, sides=10)
+    p.collide(-2, -2, 0, 2, 2, 4)
+
+    p, g = new("Autoclave")  # A round door in a cabinet of steel: 5 x 4 x 8, its back at y = 1.6.
+    g.box("steel_light", -2.5, -2.4, 0, 2.5, 1.6, 8, 0.1)
+    g.rod("steel_dark", (0, -2.4, 4.2), (0, -2.55, 4.2), 1.75, sides=24)
+    g.rod("alloy", (0, -2.55, 4.2), (0, -2.85, 4.2), 1.55, sides=24)
+    for i in range(3):
+        a = math.pi * i / 3
+        g.beam("steel_dark", (-math.cos(a) * 0.9, -2.95, 4.2 - math.sin(a) * 0.9), (math.cos(a) * 0.9, -2.95, 4.2 + math.sin(a) * 0.9), 0.14)
+    for x in (-1.4, 0, 1.4):
+        g.rod("plastic_white", (x, -2.4, 7.0), (x, -2.5, 7.0), 0.42, sides=12)
+    p.collide(-2.5, -2.4, 0, 2.5, 1.6, 8)
+
     p, g = new("ArchiveRack")  # Shelves of files: 12 x 2.6 x 10, open to both sides.
     rng = np.random.default_rng(31)
     for x in (-6, -2, 2, 6):
@@ -518,6 +550,12 @@ def one(f):
         f.put("Shower", -47.4 + i * 5.2, B, UP, 0)
         f.put("Shower", -47.4 + i * 5.2, N, UP, 180)
     f.box("grate", -49, 42, 0, -24, 50, 0.1)
+    for yy in (32.5, 60):  # Two more rows, on walls that stand in the middle.
+        f.box("tile_mint", -45.2, yy - 0.3, 0, -29.6, yy + 0.3, 8.6)
+        g.box("alloy", -45.3, yy - 0.4, 8.6, -29.5, yy + 0.4, 8.8)
+        for i in range(3):
+            f.put("Shower", -42.6 + i * 5.2, yy - 0.3, UP, 0)
+            f.put("Shower", -42.6 + i * 5.2, yy + 0.3, UP, 180)
     for yy in (43.5, 48.5):
         g.rod("alloy", (-50.2, yy, 11), (-22.8, yy, 11), 0.16, sides=8)
         for i in range(6):
@@ -662,6 +700,15 @@ def two(f):
         f.put("Monitor", A - 2, y - 4.6, UP, -90)
     f.put("Shower", 99, -30.4, UP, 0)
     f.put("Shower", 104.2, -30.4, UP, 0)
+    f.box("tile_mint", 50, -45.3, 0, 84, -44.7, 5.6)  # A second ward, head to head on a low wall that has its oxygen.
+    g.box("alloy", 49.9, -45.4, 5.6, 84.1, -44.6, 5.8)
+    for i in range(3):
+        x = 55 + i * 11
+        for s in (-1, 1):
+            f.put("HospitalBed", x, -45 + s * 0.35, UP, 0 if s < 0 else 180)
+            f.put("Monitor", x + s * 4.0, -45 + s * 2, UP, 0 if s < 0 else 180)
+            f.put("Curtain", x + 5.9, -45 + s * 0.35, UP, 0 if s < 0 else 180)
+            g.box("steel_light", x - 0.6, -45 + s * 0.3, 4.4, x + 0.6, -45 + s * 0.42, 4.9)
     f.put("Reception", 62, -24, UP, 180)
     seats(f, [(58, -26.6, 180), (66, -26.6, 180)])
     for i in range(3):
@@ -851,13 +898,19 @@ def four(f):
     entry(f, 37.5, -1, "LABORATORY", "DoorWhite")
     parts.glazed(f, (62, -B), (62, S), [(39, "CLEAN ROOM")])
     parts.glazed(f, (62, -30), (A, -30), [(42, "SAMPLES")])
-    for i in range(3):
-        for j in range(2):
+    for i in range(4):
+        for j in range(3):
+            if (i, j) == (3, 1):  # The way to the clean room.
+                continue
             f.put("LabBench", -28 + i * 26, -58 + j * 20, UP)
             f.put("Chair", -28 + i * 26 + 4, -58 + j * 20 - 4.2, UP, 180)
             f.put("Chair", -28 + i * 26 - 3, -58 + j * 20 + 4.2, UP, 0)
     for i in range(6):
         f.put("FumeHood", -38 + i * 7.4, S, UP, 0)
+    for x, y in ((41, -36), (47, -36)):
+        f.put("Centrifuge", x, y, UP, 0)
+    f.put("Autoclave", 60.2, -52, UP, -90)
+    f.put("Autoclave", 60.2, -62, UP, -90)
     f.put("Sinks", 18, S, UP, 0)
     f.put("MedShelf", 52, S, UP, 0)
     f.put("Whiteboard", -44.2, -36, 4, 90)
@@ -931,6 +984,12 @@ def four(f):
         parts.hatch(g, "paint_yellow", x - 5.4, 46.6, x + 5.4, 56, UP + 0.02, 4, 0.9, 0.5)
     for y in (42, 50, 58):
         f.put("Cask", 10, y, UP, -90)
+    for i in range(3):  # Blocks of concrete with what cannot go in a drum, and what moves them.
+        for j in range(2):
+            f.put("WasteCube", -99 + i * 7.4, 53 + j * 7.4, UP, 0)
+    parts.hatch(g, "paint_yellow", -104, 48.6, -79.6, 64.8, UP + 0.02, 5, 0.9, 0.5)
+    f.put("Forklift", -51, 47, UP, 60)
+    f.mark("Vehicle", -51, 47, UP, 60, model="Forklift", state="left")
     # A drum fell and what it had is still on the floor.
     q = np.eye(4)
     q[1:3, 1:3] = [[0, -1], [1, 0]]
@@ -1051,8 +1110,11 @@ def five(f):
 
 
 def build(b):
+    import vehicles
+
     controls.props(b.store)
     command.props(b.store)
+    vehicles.props(b.store)
     props(b.store)
     lib.load(b.store, "KeypadWall", "WallMedkit", "Locker", "WeaponCabinet", "VendingMachine", "FilingCabinet", "ToolCart", "MilitaryCrate", "WoodenCrate", "AmmoBox", "Chair", "Bench", "Sofa", "Lever", "Tug_0")
     for n, make in enumerate((one, two, three, four, five), 1):

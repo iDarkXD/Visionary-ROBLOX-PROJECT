@@ -211,8 +211,8 @@ def line(k):
     k.put("Barrier", x + 13.6, 50, 4.4, 8)
     for v in (62, 74):
         k.put("Pallet", x + 5, v, 0, 90 + v)
-    k.put("Sandbags", x + 6, 20, 0, 90)
-    k.put("Sandbags", x + 6, 32, 0, 92)
+    k.put("Sandbags", x + 6, 16, 0, 90)
+    k.put("Sandbags", x + 6, 26.6, 0, 92)
 
 
 def build(k):

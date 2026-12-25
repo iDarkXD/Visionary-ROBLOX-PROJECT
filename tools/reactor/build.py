@@ -1,12 +1,14 @@
 """The whole plant. What is in plan.py and not here is still to be built."""
 
 import aftermath
+import camp
 import canal
 import fences
 import land
 import mainbuilding
 import military
 import reactors
+import response
 import towers
 
 
@@ -18,4 +20,6 @@ def build(k):
     mainbuilding.build(k)
     canal.build(k)
     military.build(k)
+    response.build(k)
+    camp.build(k)
     aftermath.build(k)
