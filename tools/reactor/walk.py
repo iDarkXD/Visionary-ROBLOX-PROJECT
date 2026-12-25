@@ -20,7 +20,7 @@ BOX, CELL = (60, 5, 596, 218), 0.6
 TALL, STEP, HALF = 5.4, 1.6, 2
 
 
-def columns(store):
+def columns(store, BOX=BOX):
     """What is solid over each cell: lists of (low, high, zone)."""
     nx, ny = int((BOX[2] - BOX[0]) / CELL), int((BOX[3] - BOX[1]) / CELL)
     cols = [[] for _ in range(nx * ny)]
@@ -104,5 +104,68 @@ def main():
     return where, nx, ny, level, wide
 
 
+def trail():
+    """The bridge of the canal: whether people and trucks go over it, and whether who falls to the water gets out."""
+    import canal
+
+    store = kit.Store()
+    base.library(store)
+    build.build(kit.Kit(store, "Planta"))
+    box = (-215, -539, -95, -430)
+    cols, nx, ny = columns(store, box)
+    at = lambda i, j: (box[0] + (i + 0.5) * CELL, box[1] + (j + 0.5) * CELL)
+    hx0, hy0, hx1, hy1 = canal.HOLE
+    level = []
+    for n, c in enumerate(cols):
+        x, y = at(n // ny, n % ny)
+        c.append((-20.0, -12.0) if hx0 < x < hx1 and hy0 < y < hy1 else (-20.0, 0.0))
+        c.sort()
+        free, top = [], -20.0
+        for lo, hi in c:
+            if lo - top >= TALL and top > -12:
+                free.append(top)
+            top = max(top, hi)
+        level.append(free + [top])
+    near = lambda i, j, z, s: next((q for q in level[i * ny + j] if abs(q - z) <= s), None)
+    wide = lambda i, j, z: all(near(i + a, j + b, z, STEP * 1.7) is not None for a, b in ((HALF, 0), (-HALF, 0), (0, HALF), (0, -HALF)))
+    cell = lambda x, y: (int((x - box[0]) / CELL), int((y - box[1]) / CELL))
+
+    def flood(x, y, keep):
+        i, j = cell(x, y)
+        z = level[i * ny + j][-1] if keep else level[i * ny + j][0]
+        seen, todo = {(i, j, z)}, deque([(i, j, z)])
+        while todo:
+            i, j, z = todo.popleft()
+            for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                u, v = i + a, j + b
+                if HALF <= u < nx - HALF and HALF <= v < ny - HALF:
+                    for q in level[u * ny + v]:
+                        if q - z <= STEP and z - q <= 4 and (not keep or q > -1) and (u, v, q) not in seen and wide(u, v, q):
+                            seen.add((u, v, q))
+                            todo.append((u, v, q))
+        return seen
+
+    def has(seen, x, y, z):
+        i, j = cell(x, y)
+        return any((i + a, j + b, q) in seen for a in range(-3, 4) for b in range(-3, 4) for q in level[(i + a) * ny + j + b] if abs(q - z) < 1.7)
+
+    dry = flood(-205, canal.BRIDGE, True)
+    print("trail, from west to east without wetting one's feet:", has(dry, -110, canal.BRIDGE, 0))
+    runs = []
+    for i in range(cell(-192, 0)[0], cell(-128, 0)[0]):
+        best = run = 0
+        for j in range(cell(0, canal.BRIDGE - 10)[1], cell(0, canal.BRIDGE + 10)[1]):
+            run = run + 1 if level[i * ny + j][-1] < 1.4 and level[i * ny + j][-1] > -0.3 else 0
+            best = max(best, run)
+        runs.append(best * CELL)
+    print("narrowest free width over the bridge:", round(min(runs), 1), "(a truck is 9 wide)")
+    for y in (-470, -530):
+        wet = flood(canal.X, y, False)
+        x = canal.T.at(canal.T.where(canal.X, y)[0])[0][0]
+        print("from the bed at y =", y, ": out by the west", has(wet, x - 30, y, 0), ", by the east", has(wet, x + 30, y, 0))
+    for name, m, d in ((n, m, d) for z, n, m, d in store.marks if n == "Ladder" and z == "Canal"):
+        print("    ladder at", [round(float(v), 1) for v in m[:3, 3]], d)
+
+
 if __name__ == "__main__":
-    main()
+    trail() if "canal" in sys.argv else main()

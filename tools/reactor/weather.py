@@ -74,31 +74,66 @@ def steam(store):
 
 def around():
     """The land of the map around the plant, from its survey (ground.npz), and the toxic lake. Only for the pictures."""
-    import os
-
+    import canal
     import kit
     import land
     import plan
+    import shapes
 
     store = kit.Store()
-    k = kit.Kit(store, "Entorno (solo imagen)")
-    d = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ground.npz"))
-    h, kind = d["h"], d["land"]
+    k = kit.Kit(store, "Entorno (solo imagen)").ghost()
     x0, y0, x1, y1 = land.EVERYTHING
-    at = lambda i, j: (-2000 + 20 * j, 1500 - 20 * i)
-    for i in range(h.shape[0] - 1):
-        for j in range(h.shape[1] - 1):
-            (a, b), (c, e) = at(i + 1, j), at(i, j + 1)
-            if a >= x0 + 20 and c <= x1 - 20 and b >= y0 + 20 and e <= y1 - 20:
+    wave = shapes.Noise(5, (90, 1.0), (33, 0.6))
+    lx, ly, _ = plan.LAKE
+    shore = lambda x, y, z: z + 2.7 + max(0, math.hypot(x - lx, (y - ly) * 1.15) - 290) * 0.2 + 0.9 * wave(x * 0.9 + 400) + 0.7 * wave(y * 1.1 + 900)
+
+    def tri(p):
+        """The mud by the lake has an edge of its own, that cuts the triangles."""
+        f = [shore(*q) for q in p]
+        for sign, mat in ((1, "land"), (-1, "mud")):
+            out = []
+            for i in range(3):
+                a, b, u, v = p[i], p[(i + 1) % 3], f[i] * sign, f[(i + 1) % 3] * sign
+                if u >= 0:
+                    out.append(a)
+                if u * v < 0:
+                    out.append(a + (b - a) * (u / (u - v)))
+            if len(out) > 2:
+                k.mesh(mat, out, [tuple(range(len(out)))])
+
+    def cell(a, b, c, e, n):
+        for i in range(n):
+            for j in range(n):
+                q = [np.array((a + (c - a) * (i + u) / n, b + (e - b) * (j + v) / n, 0.0)) for u, v in ((0, 0), (1, 0), (1, 1), (0, 1))]
+                for p in q:
+                    edge = x0 + 1 < p[0] < x1 - 1 and y0 + 1 < p[1] < y1 - 1
+                    p[2] = -0.3 if edge else canal.ground(p[0], p[1])
+                tri([q[0], q[1], q[2]])
+                tri([q[0], q[2], q[3]])
+
+    for i in range(150):
+        for j in range(200):
+            a, e = -2000 + 20 * j, 1500 - 20 * i
+            b, c = e - 20, a + 20
+            if a >= x0 and c <= x1 and b >= y0 and e <= y1:
                 continue
-            under = c > x0 and a < x1 and e > y0 and b < y1
-            z = [h[i + 1, j], h[i + 1, j + 1], h[i, j + 1], h[i, j]]
-            z = [min(v - 0.15, -2.2) if under else v - 0.15 for v in z]
-            p = [(a, b, z[0]), (c, b, z[1]), (c, e, z[2]), (a, e, z[3])]
-            mat = "land_burnt" if min(z) < -3.5 else "land_grey" if (i * 7 + j * 13 + (i * j) % 5) % 6 == 0 else "land"
-            k.ghost().mesh(mat, p, [(0, 1, 2), (0, 2, 3)])
-    k.ghost().box("land", -2000, -1500, -40, 2000, 1500, -30)
+            cell(a, b, c, e, 5 if -280 < a < 20 and -760 < b < -500 else 1)
+    k.box("land", -2000, -1500, -40, 2000, 1500, -30)
+    rng = np.random.default_rng(8)
+    for i in range(150):  # Bare earth: patches of any shape that lie on the hills.
+        x, y, r = rng.uniform(-900, 900), rng.uniform(-1000, -560), rng.uniform(7, 26)
+        n, noise = 26, shapes.Noise(800 + i, (r * 0.7, 0.6), (r * 0.22, 0.4), around=6.283 * r)
+        ring = [(math.cos(6.283 * q / n) * (1 + 0.45 * noise(6.283 * q / n * r)), math.sin(6.283 * q / n) * (1 + 0.45 * noise(6.283 * q / n * r))) for q in range(n)]
+        s, v = canal.T.where(x, y)
+        if abs(v) < 26 + r and -10 < s < canal.T.long + 30:
+            continue
+        pts = [(x, y)] + [(x + a * r * t, y + b * r * t) for t in (0.33, 0.66, 1) for a, b in ring]
+        z = [canal.ground(*q) for q in pts]
+        if min(z) < -3 or y + r * 1.6 > y0:
+            continue
+        faces = [(0, q + 1, (q + 1) % n + 1) for q in range(n)] + [(1 + t * n + q, 1 + (t + 1) * n + q, 1 + (t + 1) * n + (q + 1) % n, 1 + t * n + (q + 1) % n) for t in (0, 1) for q in range(n)]
+        k.mesh("land_grey", [(*q, h + 0.22) for q, h in zip(pts, z)], faces)
     x, y, _ = plan.LAKE
-    k.ghost().box("glow_lake", x - 230, y - 190, land.LAKE_WATER - 0.6, x + 230, y + 190, land.LAKE_WATER - 0.5)
-    k.ghost().box("toxic_water", x - 230, y - 190, land.LAKE_WATER - 0.4, x + 230, y + 190, land.LAKE_WATER)
+    k.box("glow_lake", x - 230, y - 190, canal.LAKE - 0.6, x + 230, y + 190, canal.LAKE - 0.5)
+    k.box("toxic_water", x - 230, y - 190, canal.LAKE - 0.4, x + 230, y + 190, canal.LAKE)
     emit.emit(store, "Entorno (solo imagen)")

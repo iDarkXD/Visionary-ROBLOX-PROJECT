@@ -81,6 +81,34 @@ mats.TABLE.update({
     "key_grey": ("PlasticoIndustrial_BlancoTotal", "A7ABA3", 5),
     "key_green": ("PlasticoIndustrial_BlancoTotal", "3F7A4C", 5),
     "key_yellow": ("PlasticoIndustrial_BlancoTotal", "D8B23A", 5),
+    # The canal
+    "bank": ("ConcretoArmado_Gris", "A8A496", 16),
+    "bank_wet": ("ConcretoArmado_Oscuro", "5E5F48", 16),
+    "bank_mark": ("ConcretoDesgastado_Oscuro", "3C3F2C", 9),
+    "bank_damp": ("ConcretoDesgastado_Oscuro", "6C6A58", 9),
+    "bank_joint": ("ConcretoPulido_Grafito", "3A382F", 9),
+    "coping_old": ("ConcretoDesgastado_Gris", "A9A595", 12),
+    "moss": ("Pasto_Seco", "55642E", 7),
+    "rust_run": ("ConcretoDesgastado_Oscuro", "8A4E2A", 7),
+    "mud": ("TierraSeca_Gris", "5F543F", 14),
+    "mud_dry": ("TierraSeca_Gris", "8F7F62", 14),
+    "rock": ("ConcretoRoto_Gris", "8A877C", 9),
+    "rock_wet": ("ConcretoRoto_Oscuro", "6A6C58", 9),
+    "reeds": ("Pasto_Seco", "8C9684", 6),
+    "bark_dead": ("MaderaEnvejecida_Gris", "8F877B", 6),
+    "pit_dark": ("ConcretoPulido_Grafito", "16180F", 9),
+    "pipe_old": ("AceroCorten_BlancoTotal", "8F9288", 9),
+    "water_0": ("VidrioVentana_Verdoso", "3B3D1C", 16),
+    "water_1": ("VidrioVentana_Verdoso", "3B421B", 16),
+    "water_film": ("VidrioVentana_Verdoso", "3F4A22", 14),
+    "water_deep": ("VidrioVentana_Verdoso", "22260F", 16),
+    "water_fall": ("VidrioVentana_Verdoso", "7C8747", 7),
+    "foam_fall": ("ConcretoPulido_BlancoTotal", "C3CC9A", 7),
+    "foam_old": ("ConcretoPulido_BlancoTotal", "8D8A62", 8),
+    "foam_green": ("ConcretoPulido_BlancoTotal", "8FB03F", 8),
+    "scum_dark": ("ConcretoPulido_BlancoTotal", "4A4E28", 8),
+    "spill": ("VidrioVentana_Verdoso", "4C5A20", 9),
+    "spill_dry": ("ConcretoPulido_BlancoTotal", "5A5A34", 9),
     "glass_lead": ("VidrioTemplado_Gris", "B7A24A", 9),
     "ruin_ply": ("MaderaEnvejecida_Gris", None, 7),
 })
@@ -89,11 +117,16 @@ mats.CLEAR["toxic_water"] = 0.42
 mats.CLEAR["glass_clear"] = 0.9
 mats.CLEAR["scum"] = 0.45
 mats.CLEAR["glass_lead"] = 0.6
+mats.CLEAR.update({"water_film": 0.34, "water_0": 0.24, "water_deep": 0.6, "water_fall": 0.35, "foam_fall": 0.5, "foam_old": 0.6, "foam_green": 0.5, "scum_dark": 0.4,
+    "spill": 0.3, "spill_dry": 0.5, "bank_damp": 0.45, "rust_run": 0.4, "bank_mark": 0.2, "moss": 0.12})
 mats.CLEAR["pool_water"] = 0.55
 mats.CLEAR["murk"] = 0.72
 mats.CLEAR["wire_mesh"] = 0.5
 mats.GLOW.update({"glow_core": ("FF6A10", 2.2), "glow_ember": ("FF5A00", 0.95), "glow_toxic": ("A6FF3C", 5), "glow_lake": ("3A840C", 0.55), "glow_pool": ("1C7CE6", 1.3)})
 
+for _i in range(8):  # From the dark water of the canal to the colour of the lake.
+    _t = _i / 7
+    mats.GLOW[f"glow_canal_{_i}"] = ("%02X%02X%02X" % tuple(round(p + (q - p) * _t) for p, q in zip((0x30, 0x38, 0x16), (0x3A, 0x84, 0x0C))), 0.02 + 0.35 * _t**2)
 
 mats.PICTURES = os.path.join(HERE, "pictures", "screens")
 kit.FONTS["HAND"] = "C:/Windows/Fonts/segoeprb.ttf"
