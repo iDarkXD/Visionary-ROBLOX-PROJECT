@@ -49,7 +49,7 @@ def slits(key):
 
 DOOR = (1.5 * BAY - 6, 1.5 * BAY + 6, 0, 11)  # Along the south side.
 GATE = (5.5 * BAY - 17, 5.5 * BAY + 17, 0, 27)
-SERVICE = (6.5 * BAY - 3, 6.5 * BAY + 3, 0, 9)  # Along the east side.
+SERVICE = (6.5 * BAY - 3, 6.5 * BAY + 3, 0, 9.5)  # Along the east side.
 
 
 def holes(key):
@@ -82,7 +82,7 @@ def props(store):
             g.beam("steel_light", (s * 4 - math.cos(a) * 2.9, -math.sin(a) * 2.9, 7.95), (s * 4 + math.cos(a) * 2.9, math.sin(a) * 2.9, 7.95), 0.12)
 
 
-def one(k):
+def one(k, inside=True):
     _, _, x, y, *_ = plan.BUILDINGS["reactor1"]
     k = k.of("Reactor 1").to(x, y)
     g = k.ghost()
@@ -96,12 +96,15 @@ def one(k):
     n = 64
     aa = np.linspace(0, 2 * math.pi, n + 1)
     shapes.around_hole(g, "gravel", "bunker_dark", "smooth", lambda a: R - 2, lambda a: shapes.square(H, a), DECK - 2, top, aa)
-    for u0, v0, u1, v1 in ((-H, -H, H, -40), (-H, 40, H, H), (-H, -40, -40, 40), (40, -40, H, 40)):
+    for u0, v0, u1, v1 in ((-H, -H, H, -R), (-H, R, H, H), (-H, -R, -R, R), (R, -R, H, R)):
         k.collide(u0, v0, DECK - 2, u1, v1, top)
     for i in range(n):  # The rest of the roof, that is not in those four.
         a = 360 * (i + 0.5) / n
         q = k.to(0, 0, 0, a)
         w = R * math.pi / n + 0.1
+        far = R / max(abs(math.cos(math.radians(a))), abs(math.sin(math.radians(a))))
+        if far > R + 1:
+            q.collide(R - 1.8, -w * far / R, DECK - 2, far, w * far / R, top)
         if not (75 <= a <= 105):
             q.collide(R - 1.6, -w, DECK, R, w, DRUM)
     door = [i for i in range(n) if abs((360 * (i + 0.5) / n + 180) % 360 - 180) < 8.5]  # At the east: the bridge.
@@ -109,6 +112,10 @@ def one(k):
     dome(k)
     roof(k)
     duct(k)
+    if inside:
+        import hall
+
+        hall.build(k)
 
 
 def face(f, key):
@@ -158,7 +165,7 @@ def face(f, key):
             for z in (8, 18, 27):
                 g.box("steel_dark", x - r - 0.3, -4.6, z, x + r + 0.3, 0, z + 0.5)
     if key == "e":
-        parts.doorway(f.to((SERVICE[0] + SERVICE[1]) / 2, T / 2, 0.5), 6, 8.5, T, "DoorGrey", 0)
+        parts.doorway(f.to((SERVICE[0] + SERVICE[1]) / 2, T / 2, 0.5), 6, 9, T, "DoorGrey", 0)
         f.put("BunkerLamp", (SERVICE[0] + SERVICE[1]) / 2, 0, 11)
         parts.sign(f, "PUMP ROOM", (SERVICE[0] + SERVICE[1]) / 2, 0, 13.6, 8, 1.6, 0, "steel_navy")
         for s in (-1, 1):  # Where the steam goes out.
@@ -288,9 +295,9 @@ def roof(k):
     top = DECK + 0.5
     r = k.to(0, 0, top)
     g = r.ghost()
-    r.put("Chiller", -66, -66, 0, 0)
-    r.put("Chiller", 64, 66, 0, 90)
-    r.put("Chiller", 64, -68, 0, 0)
+    r.put("Chiller", -72.5, 14, 0, 90)
+    r.put("Chiller", 72.5, 62, 0, 90)
+    r.put("Chiller", 72.5, 42, 0, 90)
     for x, y, a in ((-70, 52, 0), (-70, 64, 0)):
         r.box("clad_light", x - 5, y - 4, 0, x + 5, y + 4, 6, 0.15)
         g.box("vent", x - 4.4, y - 4.06, 1, x + 4.4, y - 4, 5.2)
@@ -554,10 +561,10 @@ def core(k, rng):
         return max(pool, way)
 
     shapes.heap(k, "corium", (-52, -76, 32, 28), height, 2.4, 7, 0.5, 0.45)
-    for i in range(46):  # Where it still burns.
+    for i in range(120):  # Where it still burns.
         a, r = rng.uniform(0, 2 * math.pi), WELL * 0.86 * math.sqrt(rng.random())
         x, y = math.cos(a) * r, math.sin(a) * r
-        s = rng.uniform(0.7, 2.6)
+        s = rng.uniform(0.9, 3.4)
         pts = [(x + math.cos(t) * s * rng.uniform(0.4, 1.1), y + math.sin(t) * s * rng.uniform(0.4, 1.1)) for t in np.linspace(0, 2 * math.pi, 7, endpoint=False)]
         z = height(x, y) + 0.9
         g.mesh("glow_core", [(*p, z) for p in pts] + [(x, y, z + 0.25)], [(j, (j + 1) % 7, 7) for j in range(7)])
@@ -569,8 +576,20 @@ def core(k, rng):
             pts = [(u + math.cos(t) * s * rng.uniform(0.4, 1.1), v + math.sin(t) * s * rng.uniform(0.4, 1.1), z) for t in np.linspace(0, 2 * math.pi, 6, endpoint=False)]
             g.mesh("glow_core", pts, [tuple(range(6))])
     k.collide(-WELL * 0.7, -WELL * 0.7, 0, WELL * 0.7, WELL * 0.7, 4.6)
-    k.light(0, -4, 13, (1, 0.45, 0.14), 6, 60)
-    k.light(6, 12, 22, (1, 0.5, 0.2), 4, 60)
+    k.light(0, -10, 12, (1, 0.42, 0.12), 3.4, 80)
+    k.light(4, -14, 36, (1, 0.45, 0.16), 1.6, 100)
+    k.light(-40, 0, 28, (1, 0.45, 0.16), 3, 60)  # What it paints on the walls around.
+    k.light(44, 6, 28, (1, 0.45, 0.16), 3, 60)
+    k.mark("CoreGlow", 0, 0, HALL, 0, radius=WELL, color="FF7A26")  # In the game: a column of light and sparks.
+    for i in range(26):  # Fire in the wall of the shaft and in the edge of the hall.
+        a = math.radians(rng.uniform(-60, 240))
+        r0, r1 = WELL + 2.05, WELL + rng.uniform(4, 11)
+        d = np.array([math.cos(a), math.sin(a)])
+        e = np.array([-d[1], d[0]])
+        w = rng.uniform(0.25, 0.7)
+        m = d * (r0 + r1) / 2 + e * rng.uniform(-1.4, 1.4)
+        if r1 < edge_of_hall(a if a < math.pi else a - 2 * math.pi) - 3:
+            g.mesh("glow_core", [(*(d * r0 - e * w), HALL + 0.04), (*(m - e * w), HALL + 0.04), (*(d * r1), HALL + 0.04), (*(m + e * w * 0.6), HALL + 0.04), (*(d * r0 + e * w), HALL + 0.04)], [(0, 1, 2, 3, 4)])
     k.light(-18, -50, 8, (1, 0.45, 0.14), 2.4, 40)
     for _ in range(90):  # Graphite of the core
         a, r = rng.uniform(0, 2 * math.pi), abs(rng.normal(0, 26)) + 5
@@ -585,18 +604,22 @@ def core(k, rng):
 
 
 def lid(k, rng):
-    """The upper shield, of two thousand tons in the real one: it flew and came back to rest on its edge."""
+    """The upper shield, of two thousand tons in the real one: it flew and came back to rest on its edge. It leans on the
+    back of the shaft, for the fire to be in front of it and to light its face, as seen from the slope and from the arena."""
     r, t = 24.5, 5.0
     m = np.eye(4)
-    e = math.radians(68)
+    e = math.radians(66)
     c, s = math.cos(e), math.sin(e)
-    m[:3, 0], m[:3, 2] = (c, 0, s), (-s, 0, c)
-    m = kit.turn(28, (3.5, 5.0, 22.5)) @ m
+    m[:3, 1], m[:3, 2] = (0, c, s), (0, -s, c)
+    m = kit.turn(-14, (4.0, 21.0, 27.5)) @ m
     f = k.tilt(m)
     g = f.ghost()
     g.rod("steel_slate", (0, 0, -t / 2), (0, 0, t / 2), r, sides=56)
     for z in (-t / 2 + 0.2, t / 2 - 0.9):
         g.rod("burnt_dark", (0, 0, z), (0, 0, z + 0.7), r + 0.5, sides=56)
+    g.rod("burnt_dark", (0, 0, t / 2), (0, 0, t / 2 + 0.04), 23.4, sides=48)
+    low = [(math.cos(a) * 23, math.sin(a) * 23, t / 2 + 0.06) for a in np.radians(np.linspace(200, 340, 25))]
+    g.mesh("glow_core", low, [tuple(range(25))])  # Its lower part is still hot: one sees it between the heads.
     i = 0
     for x in np.arange(-22, 22.1, 2.5):  # The heads of its channels, in the colours of the third reference.
         for y in np.arange(-22, 22.1, 2.5):
@@ -605,9 +628,10 @@ def lid(k, rng):
             i += 1
             dice = rng.random()
             if dice < 0.16:
-                g.rod("burnt_dark", (x, y, t / 2), (x, y, t / 2 + 0.06), 0.8, sides=8)
+                if y > -8:  # The upper ones are cold, and the lower ones are holes with fire.
+                    g.box("burnt_dark", x - 1.25, y - 1.25, t / 2, x + 1.25, y + 1.25, t / 2 + 0.12)
                 continue
-            mat = "steel_light" if dice < 0.74 else "paint_red" if dice < 0.82 else "paint_yellow" if dice < 0.9 else "plastic_blue" if dice < 0.94 else "steel_dark"
+            mat = ("burnt_dark", "steel_dark", "steel_grey")[i % 3] if dice < 0.74 else "paint_red" if dice < 0.82 else "paint_yellow" if dice < 0.9 else "plastic_blue" if dice < 0.94 else "steel_dark"
             h = 0.35 if dice < 0.94 else 0.9
             g.box(mat, x - 1.12, y - 1.12, t / 2, x + 1.12, y + 1.12, t / 2 + h)
     for _ in range(120):  # Torn tubes, that hang from its lower side and some from the upper one.

@@ -18,7 +18,7 @@ from land import TOP
 
 ON = os.environ.get("REACTOR_DAMAGE", "1") == "1"
 B = np.array(plan.BLAST, float)
-GLASS = ("glass", "glass_armor", "glass_dark")
+GLASS = ("glass", "glass_armor", "glass_dark", "glass_clear")
 breakage = base.breakage
 
 
@@ -58,7 +58,7 @@ def glazing(d):
                     continue
                 n = n / np.linalg.norm(n)
                 bad = max(force(w.mean(0), n), force(w.mean(0), -n) * 0.4)
-                if mat == "glass_armor":
+                if mat in ("glass_armor", "glass_clear"):
                     bad *= 0.55
                 if rng.random() > bad * 1.5:
                     new.append(one)

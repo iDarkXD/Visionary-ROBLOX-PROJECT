@@ -13,6 +13,7 @@ import shapes
 R = plan.ROAD / 2
 TOP = 0.12  # The roads are over the ash, for them to be seen.
 SLAB = 0.08
+LAKE_WATER = -4.1  # Of ToxicLake, in the map.
 X0, Y0, X1, Y1 = plan.FENCE
 EVERYTHING = (X0 - plan.MARGIN, Y0 - plan.MARGIN, X1 + plan.MARGIN, Y1 + plan.MARGIN)
 
@@ -139,7 +140,8 @@ def paint(k):
 
 
 def canal(k):
-    """The water of the pumps comes from the toxic lake: a trench between two banks of concrete."""
+    """From the pumps to the toxic lake: a trench between two banks of concrete. In the map, the water of the lake is at
+    LAKE_WATER and its shore, where the canal arrives, around plan.CANAL_MOUTH: there it goes down over some steps."""
     k = k.of("Canal")
     w = 17
     path = [np.array(p, float) for p in plan.CANAL]
@@ -159,9 +161,57 @@ def canal(k):
             l = float(np.hypot(*d))
             f.box("stained", -0.8, -1.6, -2, l + 0.8, 1.6, 2.6)
             f.ghost().box("coping", -0.8, -2, 2.6, l + 0.8, 2, 3.1)
-    for i in range(len(path) - 1):
-        k.ghost().mesh("sludge", [(*sides[0][i], 1.1), (*sides[0][i + 1], 1.1), (*sides[1][i + 1], 1.1), (*sides[1][i], 1.1)], [(0, 1, 2, 3)])
-        k.ghost().mesh("land_burnt", [(*sides[0][i], 0.05), (*sides[0][i + 1], 0.05), (*sides[1][i + 1], 0.05), (*sides[1][i], 0.05)], [(0, 1, 2, 3)])
+    g = k.ghost()
+    rng = np.random.default_rng(5)
+    level = 1.15
+    for i in range(len(path) - 1):  # The bed, that shines, and the dirty water over it.
+        q = (sides[0][i], sides[0][i + 1], sides[1][i + 1], sides[1][i])
+        g.mesh("glow_lake", [(*p, 0.45) for p in q], [(0, 1, 2, 3)])
+        g.mesh("toxic_water", [(*p, level) for p in q], [(0, 1, 2, 3)])
+        a, b = path[i], path[i + 1]
+        long = float(np.hypot(*(b - a)))
+        f = k.to(*a, 0, math.degrees(math.atan2(*(b - a)[::-1]))).ghost()
+        f_ = k.to(*a, 0, math.degrees(math.atan2(*(b - a)[::-1]))).ghost()
+        for j in range(int(long / 9)):  # Darker currents,
+            r = rng.uniform(5, 10)
+            shapes.disc(f_, "murk", rng.uniform(8, long - 8), rng.uniform(r - w, w - r), r, level + 0.015 + 0.001 * j, 500 + j, 0.55, 22, 0.45)
+        for j in range(int(long / 1.6)):  # and foam, that gathers by the banks.
+            side = rng.choice((-1, 1))
+            r = rng.uniform(0.4, 1.9)
+            v = side * max(0, w - 1.7 - r - abs(rng.normal(0, 2.6)))
+            shapes.disc(f_, "scum", rng.uniform(4, long - 4), v, r, level + 0.05 + 0.0006 * j, 700 + j, 0.5, 11, 0.75)
+        for s in (-1, 1):  # How high it was, on the banks.
+            f.box("murk", 0, s * (w - 1.64), level, long, s * (w - 1.6), level + 0.9)
+    # Where it is born: a wall with the three pipes of the plant.
+    a, b = path[0], path[1]
+    f = k.to(*a, 0, math.degrees(math.atan2(*(b - a)[::-1])))
+    f.box("stained", -4, -w - 1.6, -2, 0, w + 1.6, 11, 0.2)
+    f.ghost().box("coping", -4.4, -w - 2, 11, 0.4, w + 2, 11.8)
+    parts.rail(f, [(-2, -w - 1.4), (-2, w + 1.4)], 11.8, 3.6)
+    for v in (-10, 0, 10):
+        f.ghost().rod("rust", (-0.2, v, 5), (2.6, v, 5), 3.4, sides=20)
+        f.ghost().rod("glow_lake", (2.6, v, 5), (2.64, v, 5), 2.7, sides=20)
+        p = [(2.6, 4.4), (4.2, 3.6), (5.2, 1.2)]
+        f.ghost().mesh("toxic_water", [(x, v + y, z) for x, z in p for y in (-2, 2)], [(0, 1, 3, 2), (2, 3, 5, 4)])
+    parts.sign(f.to(0, 0, 0, 90), "CONTAMINATED WATER", 0, 0, 9.6, 20, 2, 0, "steel_yellow", "paint_black")
+    # Where it ends: the banks open, and the water goes down the steps to the lake.
+    a, b = path[-2], path[-1]
+    f = k.to(*b, 0, math.degrees(math.atan2(*(b - a)[::-1])))
+    n, drop, far = 5, level - LAKE_WATER, 30
+    for i in range(n):
+        x0, x1 = far * i / n, far * (i + 1) / n
+        z = level - drop * (i + 1) / n
+        o = w + 1.6 * i
+        f.box("stained_dark", x0, -o - 1.6, -9, x1, o + 1.6, z - 0.35)
+        f.ghost().box("glow_lake", x0, -o, z - 0.35, x1, o, z - 0.2)
+        f.ghost().box("toxic_water", x0, -o, z - 0.2, x1, o, z)
+        f.ghost().box("scum", x0 - 0.1, -o, z, x0 + 0.5, o, z + drop / n + 0.04)
+        for s in (-1, 1):
+            f.box("stained", x0, s * o, -9, x1, s * (o + 2), 3.1 - i * 1.1, 0.12)
+    for u, v, a in ((far + 6, -9, 20), (far + 11, 7, 75), (far - 3, 15, 130)):  # Drums that came down with it.
+        m = np.eye(4)
+        m[1:3, 1:3] = [[0, -1], [1, 0]]
+        f.to(u, v, LAKE_WATER + 0.5, a).tilt(m).put("Barrel", 0, 0, -1.8)
 
 
 def arena(k):

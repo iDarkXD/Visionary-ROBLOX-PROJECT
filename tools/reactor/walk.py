@@ -1,0 +1,108 @@
+"""Walks through the buildings as a player would, over the real colliders: which places can be reached from the main door.
+
+walk.py [picture.png] -- a person is 5.4 high, needs 2.4 of width and climbs steps of up to 1.6.
+"""
+
+import os
+import sys
+from collections import deque
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np
+
+import base  # noqa: F401
+import build
+import emit
+import kit
+import plan
+
+BOX, CELL = (60, 5, 596, 218), 0.6
+TALL, STEP, HALF = 5.4, 1.6, 2
+
+
+def columns(store):
+    """What is solid over each cell: lists of (low, high, zone)."""
+    nx, ny = int((BOX[2] - BOX[0]) / CELL), int((BOX[3] - BOX[1]) / CELL)
+    cols = [[] for _ in range(nx * ny)]
+    for zone, c, r, s in emit.every_collider(store):
+        c, r, h = np.asarray(c), np.asarray(r), np.asarray(s) / 2
+        e = np.abs(r) @ h
+        i0, i1 = max(0, int((c[0] - e[0] - BOX[0]) / CELL)), min(nx, int((c[0] + e[0] - BOX[0]) / CELL) + 1)
+        j0, j1 = max(0, int((c[1] - e[1] - BOX[1]) / CELL)), min(ny, int((c[1] + e[1] - BOX[1]) / CELL) + 1)
+        if i0 >= i1 or j0 >= j1:
+            continue
+        x, y = np.meshgrid(BOX[0] + (np.arange(i0, i1) + 0.5) * CELL - c[0], BOX[1] + (np.arange(j0, j1) + 0.5) * CELL - c[1], indexing="ij")
+        lo, hi = np.full(x.shape, -1e9), np.full(x.shape, 1e9)
+        for a in range(3):  # The vertical line of each cell against the three pairs of faces.
+            u, d = r[0, a] * x + r[1, a] * y, r[2, a]
+            if abs(d) < 1e-6:
+                lo[np.abs(u) > h[a]] = 1e9
+            else:
+                p, q = (-h[a] - u) / d, (h[a] - u) / d
+                lo, hi = np.maximum(lo, np.minimum(p, q)), np.minimum(hi, np.maximum(p, q))
+        for i, j in zip(*np.nonzero(hi - lo > 1e-3)):
+            cols[(i + i0) * ny + j + j0].append((lo[i, j] + c[2], hi[i, j] + c[2]))
+    return cols, nx, ny
+
+
+def floors(cols):
+    out = []
+    for c in cols:
+        c.append((-5.0, 0.0))
+        c.sort()
+        free, top = [], -5.0
+        for lo, hi in c:
+            if lo - top >= TALL and top >= 0:
+                free.append(top)
+            top = max(top, hi)
+        free.append(top)
+        out.append(free)
+    return out
+
+
+def main():
+    store = kit.Store()
+    base.library(store)
+    build.build(kit.Kit(store, "Planta"))
+    cols, nx, ny = columns(store)
+    level = floors(cols)
+    near = lambda n, z, s: next((q for q in level[n] if abs(q - z) <= s), None)
+
+    def wide(i, j, z):
+        return all(near((i + a) * ny + j + b, z, STEP * 1.7) is not None for a, b in ((HALF, 0), (-HALF, 0), (0, HALF), (0, -HALF)))
+
+    cell = lambda x, y: (int((x - BOX[0]) / CELL), int((y - BOX[1]) / CELL))
+    mx, my = plan.BUILDINGS["main"][2:4]
+    start = cell(mx, my - 86)
+    z0 = near(start[0] * ny + start[1], 1, 3)
+    seen, todo = {(*start, z0)}, deque([(*start, z0)])
+    while todo:
+        i, j, z = todo.popleft()
+        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            u, v = i + a, j + b
+            if not (HALF <= u < nx - HALF and HALF <= v < ny - HALF):
+                continue
+            for q in level[u * ny + v]:
+                if q - z <= STEP and z - q <= 4 and (u, v, q) not in seen and wide(u, v, q):
+                    seen.add((u, v, q))
+                    todo.append((u, v, q))
+    where = {}
+    for i, j, z in seen:
+        where.setdefault((i, j), []).append(z)
+    print("cells", len(seen))
+    rx, ry = plan.BUILDINGS["reactor1"][2:4] if "reactor1" in plan.BUILDINGS else (150, 130)
+    five = 69
+    for title, x, y, z in (
+        ("floor 5, corridor", mx - 30, my + 10, five), ("antechamber", mx - 113, my + 8, five), ("gallery of the great window", mx - 104, my - 36, five),
+        ("control of reactor 1", mx - 75, my - 36.5, five), ("behind the green panel", mx - 26, my - 36, five), ("ruined control", mx - 66, my + 47, five), ("behind the ruined panel", mx - 20, my + 30, five),
+        ("bridge", (rx + 82 + mx - 120) / 2, my + 10, 52), ("ring over the core", rx + 49, ry - 5, 52), ("ring, other side", rx - 49, ry, 52), ("hall", rx + 40, ry - 30, 18), ("over the core", rx + 6, ry + 4, 18.4),
+        ("supervision of the hall", rx - 35, ry - 75, 18), ("pumps", rx + 40, ry + 8, 0.5), ("dosimetry", rx - 40, ry - 55, 0.5), ("equipment bay", rx + 40, ry - 60, 0.5),
+    ):
+        i, j = cell(x, y)
+        ok = any(abs(q - z) < 2 for a in range(-4, 5) for b in range(-4, 5) for q in where.get((i + a, j + b), ()))
+        print("   ", title, ":", "reached" if ok else "NOT REACHED", "" if ok else [round(float(q), 1) for q in level[i * ny + j]])
+    return where, nx, ny, level, wide
+
+
+if __name__ == "__main__":
+    main()

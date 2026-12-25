@@ -39,6 +39,9 @@ if os.environ.get("FLOOR", "0") == "1":
 emit.add_lights(store, float(os.environ.get("LAMPS", "1")))
 import weather
 
+if os.environ.get("AROUND", "0") == "1":
+    weather.around()
+
 sun = weather.sky()
 if os.environ.get("STEAM", "0") == "1":
     weather.steam(store)

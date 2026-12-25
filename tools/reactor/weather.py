@@ -70,3 +70,35 @@ def steam(store):
             ob.rotation_euler = rng.uniform(0, 6.283, 3)
             ob.visible_shadow = i % 3 == 0
             where.objects.link(ob)
+
+
+def around():
+    """The land of the map around the plant, from its survey (ground.npz), and the toxic lake. Only for the pictures."""
+    import os
+
+    import kit
+    import land
+    import plan
+
+    store = kit.Store()
+    k = kit.Kit(store, "Entorno (solo imagen)")
+    d = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ground.npz"))
+    h, kind = d["h"], d["land"]
+    x0, y0, x1, y1 = land.EVERYTHING
+    at = lambda i, j: (-2000 + 20 * j, 1500 - 20 * i)
+    for i in range(h.shape[0] - 1):
+        for j in range(h.shape[1] - 1):
+            (a, b), (c, e) = at(i + 1, j), at(i, j + 1)
+            if a >= x0 + 20 and c <= x1 - 20 and b >= y0 + 20 and e <= y1 - 20:
+                continue
+            under = c > x0 and a < x1 and e > y0 and b < y1
+            z = [h[i + 1, j], h[i + 1, j + 1], h[i, j + 1], h[i, j]]
+            z = [min(v - 0.15, -2.2) if under else v - 0.15 for v in z]
+            p = [(a, b, z[0]), (c, b, z[1]), (c, e, z[2]), (a, e, z[3])]
+            mat = "land_burnt" if min(z) < -3.5 else "land_grey" if (i * 7 + j * 13 + (i * j) % 5) % 6 == 0 else "land"
+            k.ghost().mesh(mat, p, [(0, 1, 2), (0, 2, 3)])
+    k.ghost().box("land", -2000, -1500, -40, 2000, 1500, -30)
+    x, y, _ = plan.LAKE
+    k.ghost().box("glow_lake", x - 230, y - 190, land.LAKE_WATER - 0.6, x + 230, y + 190, land.LAKE_WATER - 0.5)
+    k.ghost().box("toxic_water", x - 230, y - 190, land.LAKE_WATER - 0.4, x + 230, y + 190, land.LAKE_WATER)
+    emit.emit(store, "Entorno (solo imagen)")

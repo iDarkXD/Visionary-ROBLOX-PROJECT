@@ -17,6 +17,7 @@ import plan
 import shapes
 
 FIXED = {"FenceBay", "FenceInner", "FenceZone", "SignFence", "SignZone", "PlantWindow", "SlitWindow", "TurbineLouver", "GasMask", "Flare"}
+WET = {"scum", "murk", "toxic_water", "glow_lake", "soot", "grime", "crack"}  # Skins over something else.
 
 
 def bounds(store):
@@ -57,6 +58,8 @@ def floating(store):
     print("solids", len(low), "FLOATING", len(loose))
     for some in sorted(loose.values(), key=len, reverse=True)[:60]:
         t = Counter(tag[i] for i in some).most_common(1)[0][0]
+        if t[1] in WET:
+            continue
         print("  ", len(some), t, np.round(low[some].min(0), 1).tolist(), np.round(high[some].max(0), 1).tolist())
 
 
@@ -104,7 +107,7 @@ def clashes(store):
     print("PROPS INSIDE PROPS", sum(map(len, found.values())))
     for key, q in sorted(found.items(), key=lambda q: -len(q[1]))[:40]:
         print("  ", len(q), key, q[:3])
-    walls = [(w.min(0), w.max(0), z, m) for z, mats in store.solids.items() for m, g in mats.items() for _, w, _, _ in g if len(w) == 8 and z != "Terreno"]
+    walls = [(w.min(0), w.max(0), z, m) for z, mats in store.solids.items() for m, g in mats.items() for _, w, _, _ in g if len(w) == 8 and z not in ("Terreno", "Canal") and m not in WET]
     walls = [w for w in walls if np.prod(w[1] - w[0]) > 6 and min(w[1] - w[0]) > 0.15]
     a, b = np.array([w[0] for w in walls]), np.array([w[1] for w in walls])
     found = defaultdict(list)

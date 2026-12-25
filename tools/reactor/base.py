@@ -66,13 +66,31 @@ mats.TABLE.update({
     "yard": ("ConcretoDesgastado_Gris", "C9C2B2", 30),
     "asphalt_burnt": ("Pavimento_Negro", "8E8480", 22),
     "sludge": ("VidrioVentana_Verdoso", "77703C", 9),
+    "toxic_water": ("VidrioVentana_Verdoso", "5E7A3A", 14),
+    "scum": ("ConcretoPulido_BlancoTotal", "C6CF93", 10),
+    "murk": ("ConcretoPulido_BlancoTotal", "1E3A12", 10),
+    "glass_clear": ("VidrioTemplado_Gris", "5A6264", 9),  # Of the lookout: both reactors have to be seen through it.
+    # The rooms of control, after the pictures of the user: mint panels that run, and the same ones dead.
+    "mint": ("BunkerAceroNegro_BlancoTotal", "A9C4A6", 7),
+    "mint_dark": ("BunkerAceroNegro_BlancoTotal", "6F8C74", 7),
+    "mint_dead": ("BunkerAceroNegro_BlancoTotal", "76816C", 7),
+    "mint_floor_dead": ("Terrazo_Claro", "77796A", 10),
+    "ceiling_dead": ("ConcretoEncofrado_BlancoTotal", "8C8B80", 12),
+    "pool_water": ("VidrioVentana_Azulado", "3F86C4", 9),
+    "mint_floor": ("Terrazo_Claro", "B7C4AE", 10),
+    "key_grey": ("PlasticoIndustrial_BlancoTotal", "A7ABA3", 5),
+    "key_green": ("PlasticoIndustrial_BlancoTotal", "3F7A4C", 5),
+    "key_yellow": ("PlasticoIndustrial_BlancoTotal", "D8B23A", 5),
     "ruin_ply": ("MaderaEnvejecida_Gris", None, 7),
 })
 mats.CLEAR["sludge"] = 0.12
+mats.CLEAR["toxic_water"] = 0.42
+mats.CLEAR["glass_clear"] = 0.9
+mats.CLEAR["scum"] = 0.45
+mats.CLEAR["pool_water"] = 0.55
+mats.CLEAR["murk"] = 0.72
 mats.CLEAR["wire_mesh"] = 0.5
-mats.GLOW.update({"glow_core": ("FF7A26", 9), "glow_toxic": ("A6FF3C", 5)})
-mats.PICTURES = os.path.join(HERE, "pictures")
-os.makedirs(mats.PICTURES, exist_ok=True)
+mats.GLOW.update({"glow_core": ("FF7A26", 9), "glow_toxic": ("A6FF3C", 5), "glow_lake": ("3A840C", 0.55), "glow_pool": ("1C7CE6", 1.3)})
 
 
 def library(store):

@@ -27,7 +27,7 @@ WEST = (-104, 18, -88, 44)  # and those of the west open to the corridor from th
 WIN = (10.6, 7.8, 4.0)  # Width, height and sill of a window.
 VIEW = (-B + 6, B - 6, 3.0, 13.4)  # The great window of the command: from y to y, and its heights over the floor.
 CAB = 16  # How high the second floor of the lookout is over the command.
-LOOKOUT = -B - 24  # It goes on past the corner, up to here: from there, and from its second floor, reactor 1 does not hide the core of reactor 2.
+LOOKOUT = -B - 44  # It goes on past the corner, up to here: from there, and from its second floor, reactor 1 does not hide the core of reactor 2.
 
 
 def level(n):
@@ -111,7 +111,7 @@ def holes(key, n):
         c = along("s", ENTRY[0], -B)
         out.append((c - ENTRY[1] / 2, c + ENTRY[1] / 2, 0, ENTRY[2]))
     if key == "w" and n == 5:
-        out.append((along("w", -A, VIEW[1]), along("w", -A, VIEW[0]), VIEW[2], VIEW[3]))
+        out.append((along("w", -A, VIEW[1]), along("w", -A, VIEW[0]), 0, VIEW[3]))
     return out
 
 
@@ -149,6 +149,9 @@ def build(k):
     view(b.of("Edificio principal ventanal"))
     roof(b.of("Edificio principal azotea"))
     bridge(b.of("Puente"))
+    import command
+
+    command.build(b)
 
 
 def structure(k):
@@ -172,9 +175,16 @@ def structure(k):
                     ways.append((c - w / 2 + A, c + w / 2 + A, 0, 12.5 if w > 10 else 9.6))
             if own == "n":
                 ways.append((WEST[0] + 0.7 + A, WEST[2] - 0.7 + A, 0, 12))
-            f.wall(mats[0], (-A, y), (EAST, y), 0, CLEAR + 0.2, 1.0, ways)
+            begin = -A
+            if n == FLOORS:  # The command is not entered from the corridor, but by its end: see command.py.
+                import command
+
+                begin = command.DOOR_X
+                ways = [q for q in ways if q[0] - A > -20 or q[3] == 12] + command.glazed(f, own)
+                ways = [(a - A - begin, b - A - begin, c, e) for a, b, c, e in ways]
+            f.wall(mats[0], (begin, y), (EAST, y), 0, CLEAR + 0.2, 1.0, ways)
         for i in range(7):
-            f.put("PanelLamp", -105 + i * 31, (Y0 + Y1) / 2, CLEAR)
+            f.put("PanelLamp", -113 if n == FLOORS and not i else -105 + i * 31, (Y0 + Y1) / 2, CLEAR)
         stairs(f.to(A, (Y0 + Y1) / 2, 0, 180), n, n < FLOORS + 1, n == 1)
         if n < FLOORS:
             stairs(f.to((WEST[0] + WEST[2]) / 2, WEST[3], 0, -90), n, True, False)
@@ -338,7 +348,7 @@ def entrance(k):
         k.put("BunkerLamp", s * 13.6, y, 12)
 
 
-def panes(k, line, z, low, high):
+def panes(k, line, z, low, high, glass="glass_clear"):
     """Glass from corner to corner, between a band of sheets below and another one above. Outside is at the right of the line."""
     for (ax, ay), (bx, by) in zip(line, line[1:]):
         long = math.hypot(bx - ax, by - ay)
@@ -349,7 +359,7 @@ def panes(k, line, z, low, high):
         n = max(1, round(long / 9.5))
         for i in range(n):
             a, b = long * i / n, long * (i + 1) / n
-            parts.window(w.to((a + b) / 2, 0, low), b - a, high - low, 2, 1, "steel_dark", "glass_armor", 0.35, 0.5, 0.2)
+            parts.window(w.to((a + b) / 2, 0, low), b - a, high - low, 2, 1, "steel_dark", glass, 0.35, 0.5, 0.2)
         w.ghost().box("clad", -0.2, -0.55, -1.9, long + 0.2, 0.2, 0.1)
         w.ghost().box("clad", -0.2, -0.55, high + 0.8, long + 0.2, 0.2, high + 3)
 
@@ -383,7 +393,7 @@ def view(k):
     cap = [(x1 + 0.8, north + 0.8), (x1 + 0.8, south - 0.8), (x0 + e, south - 0.8), (x0 - 0.8, south + e), (x0 - 0.8, north + 0.8)]
     shapes.flat(g, "steel_slate", cap, up + 12.2, up + 13.6, under="ceiling_dark")
     k.collide(x0, south, up + 12.2, x1, north, up + 13.6)
-    for y in (south + 9, north - 8):
+    for y in (south + 9, south + 29, north - 8):
         k.put("PanelLamp", x0 + 5, y, up + 12.2, 90)
     for x, y in ((x0 + 1, south + e + 1), (x1 - 0.5, north - 0.5)):
         g.rod("steel_dark", (x, y, up + 13.6), (x, y, up + 21), 0.18, sides=8)
@@ -392,11 +402,23 @@ def view(k):
         if -10 < y < 30:  # The bridge goes there.
             continue
         g.prism("steel", [(x1 + 0.2, z - 1.8), (x0 + 1.5, z - 1.8), (x0 + 1.5, z - 2.8), (x1 + 0.2, z - 12)][::-1], "y", y - 0.6, y + 0.6)
-    for x, y in ((x0 + 2, south + 7), (x1 - 0.8, south + 2)):  # And the lookout, from the corner.
-        g.beam("steel", (x1 + 1, -B - T + 1, z - 26), (x, y, z - 2.2), 1.5)
+    # And the lookout, on a tower of its own: four legs with their braces, and a block of concrete under each one.
+    legs = [(x, y) for x in (x0 + 1.4, x1 - 1.4) for y in (south + 7, south + 21)]
+    for x, y in legs:
+        k.block("coping", x, y, 0, 3.4, 3.4, 1.6, 0.2)
+        g.box("steel", x - 0.9, y - 0.9, 1.6, x + 0.9, y + 0.9, z - 1.8)
+        k.collide(x - 0.9, y - 0.9, 0, x + 0.9, y + 0.9, z - 1.8)
+    for i in range(4):
+        h0_, h1_ = 1.6 + (z - 3.4) * i / 4, 1.6 + (z - 3.4) * (i + 1) / 4
+        for a, b in ((0, 1), (2, 3), (0, 2), (1, 3)):
+            p, q = legs[a], legs[b]
+            g.beam("steel_slate", (*p, h1_), (*q, h1_), 0.8)
+            if i or a != b - 1:  # One goes under it along the building.
+                g.beam("steel_slate", (*p, h0_), (*q, h1_), 0.5)
+                g.beam("steel_slate", (*q, h0_), (*p, h1_), 0.5)
     g.beam("steel", (x0 + 2, -B - T, z - 2.4), (x0 + 2, south + 4, z - 2.4), 1.1)
     g.beam("steel", (x1 - 0.8, -B - T, z - 2.4), (x1 - 0.8, south + 0.5, z - 2.4), 1.1)
-    for y in (south + 11, *np.arange(y0 + 16, y1 - 8, 19.5)):
+    for y in (south + 11, south + 31, *np.arange(y0 + 16, y1 - 8, 19.5)):
         k.put("PanelLamp", (x0 + x1) / 2, y, z + 14.2, 90)
     k.mark("Overlook", x0 + 4, south + 8, up, -90, sees="reactors")
 
@@ -473,6 +495,7 @@ def bridge(k):
     g = r.ghost()
     r.box("steel_slate", x0, -w - 0.6, z - 1.6, x1, w + 0.6, z)
     g.box("tech_floor", x0, -w, z, x1, w, z + 0.06)
+    r.box("steel_slate", x1, -w, z - 1.6, x1 + T + 0.3, w, z)  # Under the door, through the wall.
     r.box("steel_slate", x0, -w - 0.8, z + h, x1, w + 0.8, z + h + 1)
     g.box("ceiling_dark", x0, -w, z + h - 0.15, x1, w, z + h)
     g.box("clad", x0, -w - 1.0, z + h - 0.6, x1, -w - 0.8, z + h + 1.3)

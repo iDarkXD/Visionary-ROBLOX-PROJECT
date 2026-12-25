@@ -81,7 +81,7 @@ MILITARY = {
     "triage": (494, -176, 584, -30),  # Of the evacuation, next to the medical building.
     "helicopter": (-196, 350, -110, 440),  # It fell while it was putting out the fire.
 }
-CANAL = [(-160, -360), (-160, -560), (-70, -650)]
+CANAL = [(-160, -360), (-160, -560), (-118, -618)]  # To the shore of the lake, as the ground of the map has it.
 LAKE = (70, -720, 230)  # ToxicLake, which stays as it is.
 
 
