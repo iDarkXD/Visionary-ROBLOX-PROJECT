@@ -1,7 +1,7 @@
 """One sheet for each floor of the main building: seen from above, with the name of each room, and three of its rooms.
 
 sheets.py <folder with the pictures plan_N.jpg and room_N_M.jpg> <folder of the sheets>
-sheets.py <folder with pictures> <folder of the sheets> militar | zonas -- for those of GROUPS, by pairs. For the Python of the computer, with PIL.
+sheets.py <folder with pictures> <folder of the sheets> militar | zonas | lago -- for those of GROUPS, by pairs. For the Python of the computer, with PIL.
 """
 
 import sys
@@ -46,6 +46,12 @@ GROUPS = {
         "6_Subestacion_y_tanques": ("Subestación eléctrica y tanques de agua", (("s1", "La subestación y sus líneas"), ("s2", "Un transformador, entre muros contra incendio"), ("s3", "Los tres tanques; al primero se puede subir"), ("s4", "Las tuberías que los unen"))),
         "7_Residuos_vehiculos_y_autos": ("Residuos, vehículos de los liquidadores y parqueadero", (("w1", "Residuos: bóvedas, zanjas y barriles regados"), ("w2", "Lo que se derramó"), ("w3", "Los vehículos contaminados, en filas"), ("w4", "Entre las filas"), ("w5", "El parqueadero del turno de noche"), ("w6", "Nadie volvió por los autos"))),
         "8_Arreglos": ("Lo que se corrigió", (("x1", "El helicóptero, con ventanas, puertas y estructura a la vista"), ("x3", "Una de sus palas, clavada en el suelo"), ("x2", "La parte trasera del camión de bomberos"), ("x4", "Los postes, de acero liso"))),
+    },
+    "lago": {
+        "1_Antes_y_despues": ("El lago tóxico: antes y después", (("antes_E", "Antes, desde arriba"), ("E", "Ahora: orilla con bandas, fondo oscuro y mancha del canal"), ("antes_A", "Antes, desde el sur"), ("A", "Ahora"), ("antes_B", "Antes, visto desde el canal"), ("B", "Ahora"))),
+        "2_Antes_y_despues": ("El lago tóxico: antes y después", (("antes_D", "Antes, desde el este"), ("D", "Ahora: la estación, el muelle y la orilla seca"), ("antes_F", "Antes, desde el suroeste"), ("F", "Ahora: la cerca, con los avisos hacia afuera"))),
+        "3_Muelle_y_estacion": ("El muelle de muestras y la estación de medición", (("p1", "La estación, el muelle y la regla del nivel"), ("p2", "El muelle cedió por la punta; el bote se hundió"), ("p4", "Los frascos de agua que nadie recogió"), ("p3", "Adentro de la estación, con cosas para saquear"))),
+        "4_Camion_canal_y_orilla": ("El camión atascado, la boca del canal y la orilla", (("t1", "El camión de los liquidadores, hundido en el barro"), ("t2", "Rompió la cerca; se ven los surcos y el cable"), ("o2", "El lodo que trajo el canal y las boyas de contención rotas"), ("o1", "Lo mismo, desde la orilla norte"), ("v2", "Barro agrietado, juncos secos y una boya varada"), ("w1", "La cerca y sus avisos"))),
     },
 }
 type_ = lambda size: ImageFont.truetype("C:/Windows/Fonts/bahnschrift.ttf", size)

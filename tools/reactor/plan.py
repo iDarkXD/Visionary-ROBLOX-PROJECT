@@ -83,7 +83,7 @@ MILITARY = {
     "helicopter": (-196, 350, -110, 440),  # It fell while it was putting out the fire.
 }
 CANAL = [(-160, -360), (-160, -560), (-118, -618)]  # To the shore of the lake, as the ground of the map has it.
-LAKE = (70, -720, 230)  # ToxicLake, which stays as it is.
+LAKE = (70, -720, 230)  # ToxicLake, which is redone in lake.py; its piece ToxicWater stays.
 
 
 # ---- What the review of the plant (pictures/revision) asks for, decided before any of it is built, so that nothing undoes the rest.
