@@ -132,7 +132,7 @@ def cargo(k, x, y, yaw, seed):
     rng = np.random.default_rng(seed)
     c = k.to(x, y, TOP, yaw)
     lib.load(k.store, "MilitaryCrate", "AmmoBox", "WoodenCrate")
-    for i, (u, v, z, a, name) in enumerate(((-1.8, 0, 0, 4, "MilitaryCrate"), (-1.7, 0.1, 2.8, -7, "MilitaryCrate"), (3.4, 0.6, 0, 88, "MilitaryCrate"), (3.4, -3.6, 0, 20, "AmmoBox"), (-4.0, 3.4, 0, 60, "AmmoBox"))):
+    for i, (u, v, z, a, name) in enumerate(((-1.8, 0, 0, 4, "MilitaryCrate"), (-1.7, 0.1, 2.8, -7, "MilitaryCrate"), (8.2, 0.6, -TOP, 88, "MilitaryCrate"), (8.2, 4.8, -TOP, 20, "AmmoBox"), (-4.0, 3.4, 0, 60, "AmmoBox"))):
         c.put(name, u, v, z, a + rng.uniform(-4, 4))
         c.mark("Container", u, v, z, a, prop=name)
 
@@ -154,7 +154,7 @@ def gate_convoy(k):
         k.put("Barrel", x, y)
     # They closed the avenue behind them: the police barriers are at both sides of the free lane.
     for x, y, a in ((329.0, -212, 0), (354.5, -212, 6)):
-        k.put("RoadBlock", x - (6 if x < 335 else 0), y, 0 if x < 330 else TOP, a)
+        k.put("RoadBlock", x - (6 if x < 335 else 0), y, TOP, a)
     k.put("BoardEvacuate", 321, -238, 0, 0)
     k.put("BoardRadiation", 320.5, -352, 0, 0)
     k.put("BoardEvacuate", 319, -470, 0, 0)
@@ -165,8 +165,8 @@ def gate_convoy(k):
         k.put("Cone", lane + 0.2, y, TOP, i * 13)
     for x, y, a in ((341.2, -250, 20), (339, -291, 100), (341, -333, 200), (338.4, -366, 310), (341.4, -462, 60), (339.6, -495, 150)):
         k.put("Flare", x, y, TOP, a)
-    for name, x, y, a in (("Helmet", 356.6, -250, 0), ("GasMask", 355.8, -290.5, 40), ("Dosimeter", 355.6, -325.4, -30), ("GasMask", 357.2, -360, 190), ("Helmet", 361.8, -346, 80), ("Helmet", 356.4, -494, 10), ("GasMask", 326, -214.4, 250)):
-        k.put(name, x, y, TOP if x < 353 else 0, a)
+    for name, x, y, a in (("Helmet", 356.6, -250, 0), ("GasMask", 355.8, -290.5, 40), ("Dosimeter", 355.6, -325.4, -30), ("GasMask", 357.2, -360, 190), ("Helmet", 358.8, -346, 80), ("Helmet", 356.4, -494, 10), ("GasMask", 324.2, -214.4, 250)):
+        k.put(name, x, y, TOP if 328 < x < 353 else 0, a)
     for y in (-464, -496):
         k.put("Sandbags", 364, y, 0, 90)
 
@@ -180,7 +180,7 @@ def first_convoy(k):
     cargo(k, -48, -191.4, 90, 5)
     # The checkpoint that they put where the fence of the zone opens.
     for x, y, a in ((-84, -186.0, 90), (-84, -215.4, 90)):
-        k.put("Barrier", x, y + (1.0 if y > -200 else -3.2), TOP, a)
+        k.put("Barrier", x, y + (1.0 if y > -200 else -4.6), TOP if y > -200 else 0, a)
     k.put("BoardRadiation", -76, -220, 0, 90)
     k.put("BoardRadiation", -70, -180.4, 0, 90)
     for x, y, a in ((-60, -222, 0), (-49, -222, 2), (-102, -219.6, 0)):
@@ -190,7 +190,7 @@ def first_convoy(k):
     for x, y, a in ((-10, -201, 0), (-46, -202, 120), (-118, -200.6, 40), (-160, -203, 280)):
         k.put("Flare", x, y, TOP, a)
     for name, x, y, a in (("GasMask", -40, -184.4, 20), ("Helmet", -150, -184.6, 0), ("Dosimeter", -120, -191, 60), ("Helmet", -196, -204, 0), ("GasMask", -232, -206, 120), ("Helmet", -270, -203.4, 0)):
-        k.put(name, x, y, TOP, a)
+        k.put(name, x, y, 0 if x == -150 else TOP, a)  # That one is out of the road.
 
 
 def line(k):
@@ -208,7 +208,7 @@ def line(k):
         i += 1
     for j, (u, v, a) in enumerate(((x + 4, 54, 74), (x + 13, 47, 10), (x + 14.5, 53, 4))):
         k.put("Barrier", u, v, 0, a)
-    k.put("Barrier", x + 13.6, 50, 4.4, 8)
+    k.put("Barrier", x + 13.8, 50, 4.4, 97)
     for v in (62, 74):
         k.put("Pallet", x + 5, v, 0, 90 + v)
     k.put("Sandbags", x + 6, 16, 0, 90)

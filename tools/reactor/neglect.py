@@ -437,7 +437,7 @@ def barricade(v):
         t = np.eye(4)
         t[:3, 0], t[:3, 1], t[:3, 2] = (1, 0, 0), (0, 0, 1), (0, -1, 0)
         v.d.bullets("piso 2", w.m @ t, -3, 0, 9, 0.8, 0.05, 0.5)
-    hand(f, "HOLD THE LINE", X - 22, 17.5, 6.4, 0, 1.7)
+    hand(f, "HOLD THE LINE", X - 18.6, 17.5, 6.4, 0, 1.7)
 
 
 def looters(v):

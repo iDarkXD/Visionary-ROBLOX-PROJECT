@@ -92,7 +92,7 @@ def props(store):
     g.box("glow_amber", -1.0, -0.8, 1.05, 0.2, -0.75, 1.35)
     g.rod("steel_dark", (1.2, 0.6, 1.7), (1.2, 0.6, 3.9), 0.04, sides=5)
     p = kit.prop(store, "MapSheet")  # The plant, with the rings of the dose drawn on it.
-    p.ghost().picture("pic_plant_map", 5.6, 2.6, (0, 1.3, 0), 0, -90, 0.0)
+    p.ghost().picture("pic_plant_map", 5.6, 2.6, (0, -1.3, 0), 0, -90, 0.0)
     p = kit.prop(store, "Tape")  # 14 of tape between two stakes, along x from the origin.
     g = p.ghost()
     g.rod("steel_yellow", (0, 0, -0.3), (0, 0, 4.2), 0.1, sides=6)
@@ -159,7 +159,7 @@ def command(k):
     c.put("TentCommand", 0, 0)
     c.put("MeetingTable", 0, 2, 0.05, 90)
     for s in (-1, 1):
-        c.put("MapSheet", 0, 2 + s * 3.4, 3.44, 90)
+        c.put("MapSheet", 0, 2 + s * 3.4, 3.13, 90)
     for y, s, a in ((-3, -1, -80), (3, -1, -95), (8, -1, -90), (0, 1, 88), (6, 1, 110)):
         c.put("Chair", s * 5.4, y, 0.05, a + 180 if s > 0 else a + 180)
     for y in (-8, 0, 8):
@@ -244,7 +244,7 @@ def line(k):
     k.put("Barrier", x + 30, 61.6, 4.4, 1)
     k.put("Barrier", x + 30, 64.8, 4.4, -1)
     n = k.to(x + 11, -96, 0, -90)  # A nest that looks to the reactor.
-    n.put("GunNest_0", 0, 0, 1.0)
+    n.put("GunNest_0", 0, 0, 0.08)
     loot(n, "AmmoBox", -4, 6, 0, 10)
     loot(n, "AmmoBox", -1, 6.4, 0, -20)
     n.put("Helmet", 3, 5.6, 0, 0)

@@ -33,16 +33,21 @@ def props(store):
     for i, (x, y, a, m) in enumerate(((-0.6, 0.2, 10, "blue_cloth"), (0.7, -0.2, -20, "flag_red"), (0.1, 0.4, 40, "towel"), (-1.9, -1.8, 25, "ballistic_grey"), (1.3, -2.1, 70, "linen"))):
         g.to(x, y, 0.4 if i < 3 else 0.0, a).box(m, -0.6, -0.4, 0, 0.6, 0.4, 0.28 if i < 3 else 0.1, 0.1)
     for i, m in enumerate(("ballistic_black", "blue_cloth")):
-        p, g = new(f"Backpack{i}")
-        g.box(m, -0.75, -0.45, 0, 0.75, 0.45, 1.9, 0.25)
-        g.box(m, -0.55, -0.8, 0.15, 0.55, -0.4, 1.0, 0.15)
-        for x in (-0.4, 0.4):
-            g.pipe("ballistic_grey", [(x, 0.42, 1.7), (x, 0.75, 1.2), (x, 0.42, 0.4)], 0.07, 5)
+        p, g = new(f"Backpack{i}")  # Lying on its back, with its straps out at the sides and its pocket up.
+        g.box(m, -0.75, -0.95, 0, 0.75, 0.95, 0.55, 0.1)
+        g.box(m, -0.68, -0.88, 0.45, 0.68, 0.86, 0.88, 0.2)
+        g.box(m, -0.52, -0.78, 0.8, 0.52, 0.1, 1.12, 0.12)
+        g.box("ballistic_grey", -0.4, -0.8, 0.92, 0.4, -0.76, 0.99)
+        for s in (-1, 1):
+            u = 1.18 if (s > 0) == (i > 0) else 0.98
+            g.pipe("ballistic_grey", [(s * 0.62, 0.72, 0.07), (s * u, 0.35, 0.07), (s * (u - 0.06), -0.35, 0.07), (s * 0.62, -0.72, 0.07)], 0.07, 5)
+        g.pipe("ballistic_grey", [(-0.2, 0.92, 0.5), (-0.14, 1.12, 0.42), (0.14, 1.12, 0.42), (0.2, 0.92, 0.5)], 0.05, 5)
     p, g = new("Duffel")
     g.rod("ballistic", (-1.6, 0, 0.62), (1.6, 0, 0.62), 0.65, sides=12)
+    g.box("ballistic", -1.5, -0.58, 0, 1.5, 0.58, 0.5, 0.12)  # Its weight makes it flat below.
     for x in (-0.7, 0.7):
         g.rod("ballistic_black", (x - 0.07, 0, 0.62), (x + 0.07, 0, 0.62), 0.68, sides=12)
-    g.pipe("ballistic_black", [(-0.7, 0, 1.28), (-0.3, 0.1, 1.6), (0.3, 0.1, 1.6), (0.7, 0, 1.28)], 0.06, 5)
+    g.pipe("ballistic_black", [(-0.7, 0.3, 1.2), (-0.35, 0.62, 0.98), (0.35, 0.62, 0.98), (0.7, 0.3, 1.2)], 0.06, 5)
     for i, m in enumerate(("paint_white", "steel_yellow")):
         p, g = new(f"HardHat{i}")
         g.ball(m, 0, 0, 0, 0.6, 14, 5, low=0, squash=0.9)
@@ -94,6 +99,7 @@ def props(store):
     g.box("card", -1, -0.8, 0, 1, 0.8, 0.06)
     for s in (-1, 1):
         g.hexa("card", [(-0.95, s * 0.78 - 0.03, 1.08), (0.95, s * 0.78 - 0.03, 1.08), (0.95, s * 0.78 + 0.03, 1.08), (-0.95, s * 0.78 + 0.03, 1.08)], [(-0.95, s * 1.3 - 0.03, 0.72), (0.95, s * 1.3 - 0.03, 0.72), (0.95, s * 1.3 + 0.03, 0.75), (-0.95, s * 1.3 + 0.03, 0.75)])
+    g.lathe("grime", 0, 0, [(0, 0.012), (1.75, 0.012)], 16)  # The dust around it.
     p, g = new("Cans")  # Food, eaten here.
     for i, (x, y, r) in enumerate(((0, 0, 0), (0.7, 0.2, 1), (-0.5, 0.6, 0), (0.3, -0.7, 1), (-0.8, -0.4, 0))):
         if r:

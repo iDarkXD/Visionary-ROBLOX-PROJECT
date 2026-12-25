@@ -41,7 +41,7 @@ def slits(key):
         for z in (8.5, 24.0):
             if key == "s" and (i in (4, 5, 6) or i == 1 and z < 20):
                 continue
-            if key == "e" and i in (3, 4) and z > 20:
+            if key == "e" and (i in (3, 4) and z > 20 or i == 6 and z < 20):  # The bridge, and the door of the pumps.
                 continue
             out.append((c - SLIT[0] / 2, c + SLIT[0] / 2, z, z + SLIT[1]))
     return out
@@ -189,8 +189,8 @@ def front(f):
     g.text("paint_white", "REACTOR 1", c, -13.6, 13.4, 1.25)
     for x in (-6, 6):
         d.put("PanelLamp", x, -7, 13)
-    shapes.plaque(f, c + 16, -0.4, 9, 0, 2.2)
-    parts.sign(f, "CONTROLLED AREA\nDOSIMETER REQUIRED", c - 17.5, 0, 9, 10, 3, 0, "steel_yellow", "paint_black")
+    shapes.plaque(f, c + BAY, 0, 19.4, 0, 2.8)  # Both over the windows at the sides of the door.
+    parts.sign(f, "CONTROLLED AREA\nDOSIMETER REQUIRED", c - BAY, 0, 19.4, 10, 3, 0, "steel_yellow", "paint_black")
     # The gate: two leaves of armor, shut, with the sign over both.
     a, b, _, h = GATE
     m = (a + b) / 2

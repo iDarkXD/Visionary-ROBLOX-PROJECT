@@ -315,7 +315,8 @@ def dock(k):
     for s in (-1, 1):
         g.beam("steel", (s * 16, -T - 11.5, 18), (s * 16, -T, 24), 0.4)
     parts.hatch(k, "paint_yellow", -13, -T - 13, 13, -T - 1, 1.02, 5, 1.6)
-    parts.sign(k, "LOADING BAY", 0, -T - 0.4, 21.4, 14, 2.6, 0, "steel_yellow", "paint_black")
+    g.box("steel_dark", -7.4, -T - 12.5, 16.4, 7.4, -T - 11.6, 19.2)  # At the edge of its roof.
+    parts.sign(k, "LOADING BAY", 0, -T - 12.5, 17.8, 14, 2.4, 0, "steel_yellow", "paint_black")
 
 
 def entrance(k):

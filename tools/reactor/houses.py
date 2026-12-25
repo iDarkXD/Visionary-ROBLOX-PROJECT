@@ -192,7 +192,7 @@ def control(k):
     f.put("Scanner", 42, -35, UP, 0)
     f.put("StationGates", 40, -4.6, UP, 0)
     f.put("Chair", 40, -8.4, UP, 200)
-    floors.screen(f, "radiation", 30, -0.6, 7.5, 5, 3)
+    floors.screen(f, "radiation", 36.7, -0.6, 12.7, 4.8, 2.7)  # Over the window.
     worn(f, 91, -48, -38, -23, -2, 6, 6, ("GasMask", "Backpack1", "HardHat0", "BoxOpen"))
     worn(f, 92, 34, -30, 48, -8, 3, 3)
     # The wash of vehicles: arches of water, drains and what they mixed with it.
@@ -401,7 +401,7 @@ def fire(k):
     f.put("Chair", 48, 2.4, UP, 190)
     f.put("Workstation", 38, 6, UP, 0)
     f.put("Chair", 38, 2, UP, 170)
-    floors.screen(f, "status", 26, 8.9, 7, 8, 4.6)
+    floors.screen(f, "status", 23.2, 8.9, 7, 8, 4.6)
     f.put("Lever", 46, -7.8, UP, 180)
     f.mark("Lever", 46, -7.8, UP, 180, does="fire siren")
     f.put("Kitchen", 46.6, 28.6, UP, 0)
@@ -537,8 +537,8 @@ def fuel(k):
     row(f, "FeedPump", ((-40, -2), (-40, 13)), 90)
     for y in (-2, 13):
         g.pipe("pipe_white", [(-37, y, 3), (-34.6, y, 3), (-34.6, y, 9), (x0 + 3, y, 9), (x0 + 3, y, 5)], 0.7, 12)
-    for x, y, yaw in ((-69.18, 20, 90), (0, 49.18, 0)):
-        shapes.plaque(f, x, y, 14, yaw, 3.4)
+    for x, y, z, yaw in ((-69.18, 20, 14, 90), (7.8, 49.18, 10.4, 0)):  # The second, under the windows.
+        shapes.plaque(f, x, y, z, yaw, 3.4)
     worn(f, 181, -66, -34, -20, -20, 5, 6, ("HardHat0", "GasMask", "Dosimeter"))
     worn(f, 182, 34, -46, 68, -34, 3, 4, ("GasMask", "Dosimeter", "BoxOpen"))
     k.mark("SpentFuel", cx, cy, 0, 0)
@@ -669,7 +669,9 @@ def workshop(k):
     floors.loot(c, "SupplyRack", 17, 16.4, 0)
     floors.loot(c, "ToolCart", 2.6, 8, 90)
     worn(f, 191, -114, -46, 4, 24, 14, 12, ("HardHat0", "HardHat1", "Cans", "BoxOpen", "Jerrycan"))
-    worn(f, 192, 14, -20, 112, 12, 9, 8, ("BoxOpen", "HardHat0", "BoxOpen"))
+    worn(f, 192, 14, -20, 112, 12, 9, 8, ("HardHat0", "HardHat1"))
+    for x, y, z, a in ((60, -10, 0.6, 24), (36, 5, 0.6, 14), (117.8, 27, 0, 88), (117.9, 30.2, 0, 94), (14.4, -13.4, 0, 90), (14.4, -16.8, 0, 86)):  # Boxes: over the pallets, and against the walls.
+        f.put("BoxOpen", x, y, UP + z, a)
     k.mark("Workshop", cx, cy, 0, 0)
 
 

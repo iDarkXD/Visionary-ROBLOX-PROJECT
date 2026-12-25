@@ -410,6 +410,7 @@ def props(store):
     p.collide(-4.5, -2, 0, 4.5, 2, 2.95)
 
     p, g = new("Kitchen")  # 14 x 2.6 on a wall, with a refrigerator at its right.
+    g.box("steel_dark", -6.9, -2.1, 0, 3.9, 0, 0.3)  # Its plinth.
     g.box("clad_light", -7, -2.4, 0.3, 4, 0, 3.0)
     g.box("steel_light", -7, -2.5, 3.0, 4, 0, 3.2)
     g.box("clad_light", -7, -1.5, 6.4, 4, 0, 9.4)
@@ -459,7 +460,9 @@ def one(f):
     parts.rail(f, [(24.6, y), (27.8, y)], 0, 3.8)
     f.put("Reception", -17.5, -40, UP)
     seats(f, [(-21.5, -37.4, 0), (-14.5, -37.4, 0)])
-    parts.sign(g, "ALL PASSES MUST BE SHOWN", -18, y - 0.25, 10, 16, 1.4, 0, "steel_navy")
+    parts.sign(g, "ALL PASSES MUST BE SHOWN", -18, y - 0.25, 12.6, 16, 1.4, 0, "steel_navy")  # It hangs over the glass.
+    for x in (-24.6, -11.4):
+        g.rod("steel_dark", (x, y - 0.15, 12.6), (x, y - 0.15, CLEAR), 0.09, sides=6)
     f.mark("Checkpoint", 0.6, y, 0, 0)
     for yy in (-68, -59):
         f.put("Bench", -27.9, yy, UP, 90)
@@ -472,7 +475,7 @@ def one(f):
     loot(f, "VendingMachine", -27.4, -14, 90)
     f.put("Sofa", 42.6, -14, UP, -90)
     f.put("Sofa", 42.6, -25, UP, -90)
-    f.put("Extinguisher", -24, S, 3.4, 0)
+    f.put("Extinguisher", -26.2, S, 3.4, 0)
     screen(f, "radiation", 36, S - 0.45, 8, 8, 5)
     screen(f, "gates", -20.5, S - 0.45, 8, 8, 5)
     for x in (-12.5, 27.5):
@@ -521,7 +524,7 @@ def one(f):
     for yy in (-52, -61.5):
         f.put("Workstation", 47.6, yy, UP, 90)
         f.put("Armchair", 51.4, yy, UP, 90)
-    screen(f, "cameras", 45.85, -57, 10.2, 13, 7.6, 90)
+    screen(f, "cameras", 45.85, -57, 10.7, 13, 7.6, 90)
     f.put("MeetingTable", 67, -61, UP, 90)
     seats(f, [(62, -66, 90), (62, -58, 90), (72, -66, -90), (72, -58, -90)])
     loot(f, "WeaponCabinet", 47.4, -44, 90)
@@ -1052,7 +1055,7 @@ def five(f):
     for s in (-1, 1):
         f.put("Armchair", 25 + s * 13.6, -44, UP, 90 if s < 0 else -90)
     for i, p in enumerate(("radiation", "core", "cameras")):
-        screen(f, p, -9.2, -60 + i * 16, 8.4, 13.4, 8.2, 90)
+        screen(f, p, -9.2, -60 + i * 16, 10.4, 13.4, 8.2, 90)
     for i in range(3):
         f.put("Workstation", -6.9, -60 + i * 16, UP, 90)
         f.put("Armchair", -2.8, -60 + i * 16, UP, 90 - 180 + 180)

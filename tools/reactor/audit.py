@@ -12,6 +12,7 @@ import numpy as np
 
 import base
 import build
+import details
 import kit
 import plan
 import shapes
@@ -146,6 +147,7 @@ def ways(store):
 if __name__ == "__main__":
     store = kit.Store()
     base.library(store)
+    details.watch()
     build.build(kit.Kit(store, "Planta"))
     LOCAL = {n: local(p) for n, p in store.props.items()}
     print("plan:", plan.check() or "nothing collides")
@@ -153,3 +155,6 @@ if __name__ == "__main__":
     clashes(store)
     print("WAYS")
     ways(store)
+    world = details.World(store)
+    details.walls(store, world)
+    details.resting(store, world)

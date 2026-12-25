@@ -187,9 +187,9 @@ def props(store):
     p.collide(-1.1, -1.1, 0, 1.1, 1.1, 3.6)
     p.light(0, 0, 5, (1, 0.5, 0.18), 1.4, 26)
     p = kit.prop(store, "Log")  # To sit on: 8 long.
-    p.ghost().rod("bark_dead", (-4, 0, 0.95), (4, 0, 0.95), 1.0, 0.9, 10)
+    p.ghost().rod("bark_dead", (-4, 0, 0.95), (4, 0, 0.95), 1.0, sides=12)
     for x in (-4, 4):
-        p.ghost().rod("wood_light", (x, 0, 0.95), (x + 0.02 * (1 if x > 0 else -1), 0, 0.95), 0.85, sides=10)
+        p.ghost().rod("wood_light", (x, 0, 0.95), (x + 0.02 * (1 if x > 0 else -1), 0, 0.95), 0.85, sides=12)
     p.collide(-4, -0.9, 0, 4, 0.9, 1.8)
     p = kit.prop(store, "CarSeat")  # Taken from a car: it is lower than a chair.
     g = p.ghost()
@@ -223,8 +223,8 @@ def around(k, rng):
             u += long
 
     bus, red, blue = vehicles.charred(s, "Bus0"), vehicles.charred(s, "Car1"), "Car2"
-    run(-W, -D, 0, 22, (bus, 43, 90), 16, ("Container0", 21, 0, ("Container2", 8.62, 0.3)), 24, ("Container1", 21, 0), 29)
-    run(W, D, 180, 30, ("Container2", 21, 0), 26, ("Container0", 21, 0, ("Container1", 8.62, -0.3)), 34, ("Bus1", 43, -90), 1)
+    run(-W, -D, 0, 22, (bus, 43, 90), 16, ("Container0", 21, 0, ("Container2", 8.9, 0.3)), 24, ("Container1", 21, 0), 29)
+    run(W, D, 180, 30, ("Container2", 21, 0), 26, ("Container0", 21, 0, ("Container1", 8.9, -0.3)), 34, ("Bus1", 43, -90), 1)
     run(W, -D, 90, 18, ("Container1", 21, 0), D - GATE - 39)
     run(W, GATE, 90, D - GATE - 40, (red, 19, 90), 21)
     run(-W, D, -90, 24, ("Container2", 21, 0), D - GATE - 45)
@@ -242,8 +242,8 @@ def around(k, rng):
         g.box("rust", -GATE - 1, -0.4, 16.6, GATE + 1, 0.4, 17.4)
         banner(g.to(0, 0, 16.4), 7.4, 5.8, "cloth_teal")
         for u in (-9, 9):
-            g.ghost().pipe("steel_dark", [(u, 0, 16.6), (u, 0, 14.4)], 0.05, 5)
-            g.put("GasMask" if u < 0 else "Helmet", u, 0.2 if u < 0 else 0, 13.6, 0)
+            g.ghost().pipe("steel_dark", [(u, 0, 16.6), (u, 0, 14.1)], 0.05, 5)
+            g.put("GasMask" if u < 0 else "Helmet", u, 0, 13.6, 0)
         g.mark("Gate", 0, 0, 0, 0, width=2 * GATE)
     # Trenches of tyres and wire before the gates, that make one go in slowly.
     for s_ in (-1, 1):
@@ -282,8 +282,8 @@ def heart(k, rng):
     m.ghost().rod("wood_old", (-6, -0.4, 24.6), (6, -0.4, 24.6), 0.25, sides=8)
     banner(m.to(0, -0.75, 24.4), 9, 11)
     for i, x in enumerate((-5.6, 5.6)):
-        m.ghost().rod("linen", (x, -0.4, 24.4), (x, -0.4, 21.6), 0.04, sides=4)
-        m.put("GasMask", x, -0.2, 20.7, 0)
+        m.ghost().rod("linen", (x, -0.4, 24.4), (x, -0.4, 21.2), 0.04, sides=4)
+        m.put("GasMask", x, -0.4, 20.7, 0)
 
 
 def homes(k, rng):
@@ -323,15 +323,15 @@ def chief(k, rng):
     for x in (-3.3, 1.3):
         for y in (3.6, 7.9):
             k.put("Pallet", x + 1, y, 0, 0)
-    k.put("Armchair", 0, 6.4, PALLET, 0)
+    k.put("Armchair", 0, 6.4, PALLET - 0.12, 0)
     banner(k.to(0, 10.4, 9.9), 10, 7.4, "cloth_teal")
     k.put("FieldTable", 8.4, 7.6, 0, 0)
     k.put("FieldRadio", 8.4, 7.8, 2.95, 0)
     response.loot(k, "MilitaryCrate", -7.6, 8.4, 0, 0)
-    k.put("MilitaryCrate", -7.6, 8.4, 3.0, 6)
+    k.put("MilitaryCrate", -7.6, 8.4, 2.81, 6)
     response.loot(k, "AmmoBox", -8.6, 4.6, 0, 80)
-    k.put("DiningTable", -6.0, -3.4, 0, 90)
-    k.to(-6.0, -3.4, 0, 90).put("MapSheet", 0, -1.3, 3.36, 0)
+    k.put("FieldTable", -6.0, -3.4, 0, 90)
+    k.to(-6.0, -3.4, 0, 90).put("MapSheet", 0, 0, 2.92, 0)
     for s in (-1, 1):
         k.put("Chair", -6 + s * 3.9, -3.4, 0, 90 * s)
     for s in (-1, 1):
@@ -349,7 +349,7 @@ def stolen(k, rng):
     k.mark("Vehicle", -30, -44, 0, 180, model="Truck_2", state="ok", convoy="stolen")
     s = k.to(-6, -56, 0, 180)
     shack(s, rng, 26, 16, 10.6, 8.8)
-    for x, y, z, a in ((-10, 5.4, 0, 0), (-4.4, 5.6, 0, 4), (-10, 5.4, 3.0, 5), (-4.6, 5.6, 3.0, -4), (1.4, 5.6, 0, 0)):
+    for x, y, z, a in ((-10, 5.4, 0, 0), (-4.4, 5.6, 0, 4), (-10, 5.4, 2.81, 5), (-4.6, 5.6, 2.81, -4), (1.4, 5.6, 0, 0)):
         if z:
             s.put("MilitaryCrate", x, y, z + 0.05, a)
         else:
@@ -412,8 +412,8 @@ def table(k, rng):
         k.put("DiningTable", x, 0, 0, 0)
         for y in (-3.6, 3.6):
             k.put("Bench", x, y, 0, 0 if y > 0 else 180)
-    k.put("Cans", -4, 0, 3.36, 0)
-    k.put("Cans", 5, 0.2, 3.36, 90)
+    k.put("Cans", -4.4, 0.75, 2.95, 0)
+    k.put("Cans", 4.9, 0.75, 2.95, 90)
     k.put("FireBarrel", 0, 11.6)
     k.mark("Fire", 0, 11.6, 3, 0, size=2)
     g.lathe("burnt_dark", 0, 11.6, [(0, 4.4), (1.0, 4.4), (1.2, 5.6), (1.1, 5.6), (0.9, 4.6), (0, 4.6)], 14)

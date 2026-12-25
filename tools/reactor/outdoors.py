@@ -252,7 +252,7 @@ def waste(k):
         v.ghost().box("steel_yellow", -20.4, -16.1, 14.2, 20.4, -16, 14.8)
         parts.sign(v, f"VAULT {i + 1}", 0, -16.0, 15.9, 12, 1.8, 0, "steel_yellow", "paint_black")
         for j in range(5 if i != 2 else 3):
-            for z in (0, 3.66):
+            for z in (0, 3.6):
                 if rng.random() < 0.86 or z == 0:
                     v.put("WasteDrum", -14 + j * 3, 11, z, rng.uniform(0, 360))
                     if z == 0:

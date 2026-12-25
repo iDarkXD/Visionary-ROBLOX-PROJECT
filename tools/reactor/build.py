@@ -3,6 +3,7 @@
 import aftermath
 import camp
 import canal
+import details
 import fences
 import houses
 import land
@@ -28,3 +29,4 @@ def build(k):
     outdoors.build(k)
     houses.age(k)
     aftermath.build(k)
+    details.settle(k.store)

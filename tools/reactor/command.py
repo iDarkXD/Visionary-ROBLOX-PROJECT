@@ -220,7 +220,7 @@ def dead(k):
     for s in (-1, 1):
         for i, name in enumerate(("DeskScramDead" if s < 0 else "DeskRodsDead", "DeskKeysDead")):
             arc(k, cx, cy, d, s * (16 + i * wide)).put(name, 0, 0, 0.06)
-    for x, y, a, over in ((-54.6, 38.6, 200, False), (-60, 56, 70, True), (-72, 47, 300, True)):  # Chairs, as they were left.
+    for x, y, a, over in ((-54.6, 38.6, 200, False), (-65, 48, 70, True), (-72, 47, 300, True)):  # Chairs, as they were left.
         t = np.eye(4)
         if over:
             t[1:3, 1:3] = [[0, -1], [1, 0]]
