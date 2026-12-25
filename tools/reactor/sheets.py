@@ -1,6 +1,7 @@
 """One sheet for each floor of the main building: seen from above, with the name of each room, and three of its rooms.
 
-sheets.py <folder with the pictures plan_N.jpg and room_N_M.jpg> <folder of the sheets>. For the Python of the computer, with PIL.
+sheets.py <folder with the pictures plan_N.jpg and room_N_M.jpg> <folder of the sheets>
+sheets.py <folder with pictures> <folder of the sheets> militar | zonas -- for those of GROUPS, by pairs. For the Python of the computer, with PIL.
 """
 
 import sys
@@ -27,6 +28,15 @@ FLOORS = {
     5: ("Piso 5 · Centro de mando y dirección", [
         ("Mando del reactor 1", -75, -20), ("Mando del reactor 2 (en ruinas)", -62, 56), ("Galería", -112, -36), ("Puerta blindada", -99, 9.6), ("Sala de crisis", 25, -22), ("Secretaría", 84, -14), ("Dirección", 84, -44), ("Servidores", 55, 60), ("Control de servidores", 55, 28), ("Escalera", -96, 25), ("Escalera", 107, 5)],
         ("La sala de crisis", "El mando del reactor 2, en ruinas", "La sala de servidores")),
+}
+GROUPS = {
+    "militar": {
+        "1_Puesto_de_mando_y_contencion": ("Puesto de mando y línea de contención", (("m1", "El puesto de mando, junto al control radiactivo"), ("m2", "Adentro: el plano de la planta, las radios y la última orden"), ("m3", "La línea de contención, con su nido de sacos"), ("m4", "Donde se quedó: solo estacas y cinta"))),
+        "2_Helicoptero_y_bomberos": ("El helicóptero caído y los bomberos", (("h1", "Cayó junto a la chimenea 2, con el balde de agua al lado"), ("h2", "Quemado, partido en dos y con el surco que abrió"), ("h3", "Uno de los camiones, con las mangueras tendidas"), ("h4", "Otro de los camiones, calcinado"))),
+        "3_Evacuacion_y_triaje": ("La evacuación que falló y el triaje", (("e1", "El primer bus quedó atravesado y nadie más pudo salir"), ("e2", "Las filas, el registro y el equipaje abandonado"), ("e3", "El triaje junto a la zona médica, por colores"), ("e4", "Una de las carpas"))),
+        "4_Campamento_de_los_Visionarios": ("El campamento de los Visionarios", (("c1", "Muro de láminas, contenedores, autos y buses"), ("g2", "La entrada del este"), ("c3", "Desde arriba"), ("c4", "La fogata y el estandarte del ojo"), ("c5", "El sitio del jefe"), ("c6", "Lo que se llevaron del convoy"))),
+        "5_Pisos_abandonados": ("Los pisos 1 a 4, abandonados y saqueados", (("a1", "Piso 1: la evacuación apurada"), ("a3", "Piso 1: el pasillo"), ("a4", "Piso 1: vestidor saqueado"), ("b1", "Piso 2: la barricada a medio hacer"), ("b3", "Piso 2: enfermería"), ("b4", "Piso 2: sala de cámaras"), ("f3", "Piso 3: bombas"), ("d2", "Piso 4: laboratorio"))),
+    },
 }
 type_ = lambda size: ImageFont.truetype("C:/Windows/Fonts/bahnschrift.ttf", size)
 
@@ -59,5 +69,19 @@ def main(source, target):
         print(n, out.size)
 
 
+def pairs(source, target, group):
+    w, h, bar, dark = 1000, 562, 34, (18, 22, 26)
+    for name, (title, some) in GROUPS[group].items():
+        out = Image.new("RGB", (2 * w + 6, 84 + (len(some) + 1) // 2 * (h + bar)), dark)
+        d = ImageDraw.Draw(out)
+        d.text((28, 42), title, font=type_(42), fill="white", anchor="lm")
+        for i, (key, words) in enumerate(some):
+            x, y = i % 2 * (w + 6), 84 + i // 2 * (h + bar)
+            out.paste(Image.open(f"{source}/{key}.jpg").convert("RGB").resize((w, h), Image.LANCZOS), (x, y))
+            d.text((x + 12, y + h + bar // 2), words, font=type_(21), fill="white", anchor="lm")
+        out.save(f"{target}/{name}.jpg", quality=82, optimize=True)
+        print(name, out.size)
+
+
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    pairs(*sys.argv[1:4]) if len(sys.argv) > 3 else main(*sys.argv[1:3])

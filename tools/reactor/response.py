@@ -269,6 +269,8 @@ def broken_helicopter(store):
             bmesh.ops.bisect_plane(b, geom=everything(), plane_co=(0, 13, 0), plane_no=(0, 0.93, 0.36), clear_outer=side < 0, clear_inner=side > 0)
             if side < 0:
                 bmesh.ops.bisect_plane(b, geom=everything(), plane_co=(0, 0, 14.2), plane_no=(0, 0, 1), clear_outer=True)
+                for s in (-1, 1):  # Its blades broke near the hub.
+                    bmesh.ops.bisect_plane(b, geom=everything(), plane_co=(s * 8, 0, 0), plane_no=(s, 0, 0), clear_outer=True)
             if len(b.faces):
                 new = mesh.copy()
                 b.to_mesh(new)

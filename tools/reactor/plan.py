@@ -24,7 +24,7 @@ BUILDINGS = {
     "stack": (6, "Torre de ventilación a rayas", -20, 250, 26, 26, 300, "hit"),
     "turbines2": (7, "Nave de turbinas del reactor 2, en ruinas", -560, 110, 90, 240, 60, "ruin"),
     "arena": (8, "Zona del jefe", -330, -90, 200, 170, 0, "ruin"),
-    "control": (9, "Control radiactivo y descontaminación", -20, -120, 120, 80, 26, "hit"),
+    "control": (9, "Control radiactivo y descontaminación", -10, -120, 100, 80, 26, "hit"),
     "medical": (10, "Zona médica", 660, -110, 130, 90, 36, "ok"),
     "fire": (11, "Bomberos y helipuerto", 690, 90, 110, 120, 30, "ok"),
     "fuel": (12, "Almacén de combustible gastado", 170, -90, 140, 100, 32, "ok"),
