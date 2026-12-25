@@ -16,6 +16,7 @@ import numpy as np
 
 import emit
 import grounds
+import held
 import hq
 import kit
 import mats
@@ -831,6 +832,7 @@ def build(k):
     rooms(d, broken)
     lamps(d)
     d.tidy()
+    print("in the air: taken away, tied:", held.settle(k.store))
 
 
 def walls(d):
@@ -862,7 +864,7 @@ def walls(d):
         d.bullets("HQ fachada", on_wall(x, face, 0, 180), 0, z, n, s, d.rng.normal(0, 0.12))
     # The parapets and corners that look to the blast.
     south, top = HY - hq.B - 1.5, hq.level(5)
-    for x, y, yaw, r in ((111.5, HY - 46, 90, 6.6), (111.5, HY - 18, 90, 4.4), (78, south, 0, 4.6), (22, south, 0, 3.2)):
+    for x, y, yaw, r in ((111.5, HY - 46, 90, 6.6), (111.5, HY - 18, 90, 4.4), (59, south, 0, 4.6), (22, south, 0, 3.2)):
         f = on_wall(x, y, top + 5, yaw)
         d.bite(f, r, r * 0.75, 2.6, ["HQ fachada"], opening=True, sides="lrb", high=-1.4)
         out = f[:3, 2] * 4
@@ -971,7 +973,7 @@ def blast(d):
             n[:3, 3] = m[:3, 3] + m[:3, :3] @ (pin - turn @ pin)
             s.instances[i] = (zone, name, n, tag)
     # What burnt behind some windows.
-    for x, y, n, yaw in ((111.5, 43, 3, 90), (111.5, -14, 3, 90), (111.5, 58, 2, 90), (111.5, 29, 3, 90)):
+    for x, y, n, yaw in ((111.5, 14.4, 3, 90), (111.5, -14, 3, 90), (111.5, 58, 2, 90), (111.5, 29, 2, 90)):
         f = on_wall(x, HY + y, hq.level(n) + hq.PANE[2] + hq.PANE[1] + 1.5, yaw)
         d.soot("HQ fachada", f, 0, 0, 3.0, 0.8)
     # Hangars: the last ones took it on their side.

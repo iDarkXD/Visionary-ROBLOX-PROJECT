@@ -1,6 +1,8 @@
 # Revisión lógica de la base militar
 
-Hecha el 25 de diciembre de 2026 sobre la versión dañada (3e52093). **No se cambió nada de la base.** Las medidas están en studs, con el centro de la base en (0, 0). Los números de las imágenes de `Revision_base_militar.jpg` son los de esta lista.
+**Los 20 puntos están corregidos desde el 25 de diciembre de 2026.** Lo que se hizo está al final, en «Cómo quedó». Las tablas describen la base como estaba antes.
+
+Revisión hecha el mismo día sobre la versión dañada (3e52093). Las medidas están en studs, con el centro de la base en (0, 0). Los números de las imágenes de `Revision_base_militar.jpg` son los de esta lista.
 
 Tamaño del arreglo: **pequeño** (mover o quitar piezas), **mediano** (añadir una instalación o rehacer parte de una sala), **grande** (un edificio o un cambio de planta).
 
@@ -54,3 +56,29 @@ Tamaño del arreglo: **pequeño** (mover o quitar piezas), **mediano** (añadir 
 Se recorrió con una persona de 5,4 de alto y 2,4 de ancho, contando las barandas finas como sólidas. Lo que flota se midió con la forma real de cada pieza: 123 grupos sueltos, y 65 en la versión sin daños. El tanque de oxígeno, los tornos, la cortina, la planta y la barrera de los puntos 18 y 20 los midió el hilo de la central nuclear.
 
 No se probó en Roblox Studio, no se comprobó la subida por las escaleras de mano de las torres, y los pasos de vehículos se midieron en plano, sin simular los giros.
+
+## Cómo quedó
+
+| Nº | Arreglo |
+|---|---|
+| 1 | La baranda protege el hueco y la llegada a la azotea queda libre. |
+| 2 | La torre tiene tres puestos en vez de cuatro. Se sale de la escalera a la cabina y se da la vuelta completa al balcón, cuyas esquinas además no tenían suelo firme. |
+| 3 | Un bloque de hormigón cierra el extremo norte del portón de aviones. |
+| 4 | Baños junto a los lockers, en la enfermería y en la sala de sargentos, y dos bloques de baños y duchas al sur de los barracks. |
+| 5 | Comedor con 12 mesas, cocina, mostrador de servicio y despensa, al sur de los barracks. |
+| 6 | Montacargas del piso 1 al 4, averiado y parado en el piso 1. |
+| 7 | Escalera de emergencia en el extremo oeste del subsuelo. Su puerta solo se abre desde dentro: la compuerta sigue siendo la única entrada. |
+| 8 | Segunda puerta en el campo de tiro y en las salas grandes de los pisos 2, 3 y 4. |
+| 9 | Tanque de diésel con su cubeto y tubería a los cuatro generadores. |
+| 10 | Los cables llegan a los transformadores y salen por zanjas con tapa hasta todos los edificios. |
+| 11 | Dos ductos con ventilador en el campo de tiro y salida por la fachada oeste. |
+| 12 | Extintores en los pisos 2 y 3, la torre, la central eléctrica y los edificios nuevos. |
+| 13 | Las dos ventanas de detrás de la pantalla están cerradas con acero. |
+| 14, 15 | No queda ninguna pieza en el aire, ni con los daños ni sin ellos. |
+| 16 | Muelle de carga con rampa, camión y persiana atascada, junto al montacargas. |
+| 17 | Los postes de los cruces se leen por las dos caras y separan aviones, tanques y helicópteros. |
+| 18 | Banderas, tornos, tanque de oxígeno, cortina y plantas están en los tramos de pared. |
+| 19 | El letrero STOP tiene su propio poste. |
+| 20 | La barrera y los sacos ya no se tocan. |
+
+Se repitieron las mismas mediciones: con la compuerta abierta se llega a pie a todas las salas, con ella cerrada y la puerta de emergencia cerrada no se entra al subsuelo, y con los dos portones cerrados no se entra a la base. Sigue sin probarse en Roblox Studio.

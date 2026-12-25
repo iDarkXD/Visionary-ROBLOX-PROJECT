@@ -420,6 +420,7 @@ def build(store):
     g.box("steel_dark", -5, -2.6, 3.0, 5, 0, 3.3)
     for x in (-4.8, 4.8):
         g.box("steel_dark", x - 0.15, -2.5, 0, x + 0.15, 0, 3)
+        g.box("steel_dark", x - 0.15, -0.2, 3.25, x + 0.15, 0, 3.7)  # The board stands on the bench.
     for i in range(6):
         g.box("plastic_blue" if i % 2 else "plastic_red", -4.8 + i * 1.62, -2.3, 3.3, -3.4 + i * 1.62, -0.6, 4.3)
         g.box("steel_dark", -4.7 + i * 1.62, -2.2, 4.1, -3.5 + i * 1.62, -0.7, 4.32)
@@ -467,7 +468,8 @@ def build(store):
         g.box("ballistic_black", -0.75 + i * 0.52, -0.82, 2.75, -0.3 + i * 0.52, -0.5, 3.5, 0.06)
     g.box("ballistic_black", -0.6, -0.68, 3.75, 0.6, -0.5, 4.25, 0.05)
     g.lathe("steel_olive", 0, 0, [(0.62, 5.2), (0.66, 5.35), (0.6, 5.75), (0.36, 6.05), (0, 6.15)], 14)
-    g.box("steel_olive", -0.35, -0.72, 5.25, 0.35, -0.55, 5.4)
+    g.box("steel_olive", -0.35, -0.72, 5.25, 0.35, -0.5, 5.4)
+    g.rod("steel_dark", (0, 0, 5.2), (0, 0, 6.12), 0.1, sides=8)  # What holds the helmet.
     p.collide(-1, -0.7, 0, 1, 0.6, 6.1)
 
     p, g = new("GearShelf")  # Helmets, boots, folded clothes and packs: 10 wide.
@@ -533,6 +535,7 @@ def build(store):
     for x in (-2.5, 2.4):
         g.box("tile", x, -5, 0, x + 0.1, 0, 7.6)
         p.collide(x, -5, 0, x + 0.1, 0, 7.6)
+    g.box("tile", -2.4, -0.12, 0, 2.4, 0, 7.6)  # Its back, that holds the pipe.
     g.rod("alloy", (0, -0.2, 3), (0, -0.2, 7.6), 0.08, sides=6)
     g.rod("alloy", (0, -0.2, 7.6), (0, -1.4, 7.4), 0.08, sides=6)
     g.rod("alloy", (0, -1.4, 7.42), (0, -1.42, 7.25), 0.4, sides=12)
@@ -542,6 +545,32 @@ def build(store):
     for i in range(8):
         x = 0.4 + i * 0.27
         g.box("linen", x, -4.9 - 0.1 * (i % 2), 0.8, x + 0.27, -4.8 - 0.1 * (i % 2), 7.2)
+
+    for name, open_ in (("ToiletStall", 0), ("ToiletStallOpen", 72)):  # A cabin of 4.2 x 6.2 with its back at y = 0; its door is at -y.
+        p, g = new(name)
+        for x in (-2.1, 2.0):
+            p.box("plastic_white", x, -6.0, 0.7, x + 0.1, 0, 7.2)
+            for y in (-5.8, -0.2):
+                g.box("alloy", x - 0.02, y - 0.12, 0, x + 0.12, y + 0.12, 7.3)
+        g.box("alloy", -2.1, -6.1, 7.2, 2.1, -5.9, 7.45)
+        for a, b in ((-2.1, -1.5), (1.5, 2.1)):
+            p.box("plastic_white", a, -6.05, 0.7, b, -5.95, 7.2)
+        d = p.to(-1.5, -6.0, 0, open_)
+        d.box("locker_grey", 0.03, -0.05, 0.8, 2.96, 0.05, 7.0)
+        for z in (1.6, 6.2):
+            g.rod("alloy", (-1.5, -6.0, z - 0.2), (-1.5, -6.0, z + 0.2), 0.09, sides=6)
+        d.ghost().box("alloy", 2.5, -0.16, 3.6, 2.8, 0.16, 3.9)
+        # The toilet, with its tank, and the paper.
+        g.box("ceramic", -0.85, -0.8, 1.7, 0.85, 0, 3.5, 0.12)
+        g.box("ceramic", -0.95, -0.85, 3.5, 0.95, 0, 3.7, 0.06)
+        g.box("alloy", -0.2, -0.45, 3.7, 0.2, -0.2, 3.76)
+        oval = lambda w, a, b, z: [(w * math.cos(t), (a + b) / 2 + (b - a) / 2 * math.sin(t), z) for t in (i * math.pi / 8 for i in range(16))]
+        g.loft("ceramic", [oval(0.55, -1.9, -0.5, 0), oval(0.5, -1.8, -0.5, 0.7), oval(0.88, -2.6, -0.5, 1.55), oval(0.92, -2.7, -0.5, 1.7)])
+        g.loft("plastic_white", [oval(0.94, -2.74, -0.62, 1.7), oval(0.94, -2.74, -0.62, 1.86)])
+        g.box("ceramic", -0.5, -0.8, 0.6, 0.5, 0, 1.75)
+        g.rod("linen", (2.0, -2.0, 2.6), (1.62, -2.0, 2.6), 0.26, sides=12)
+        p.collide(-0.95, -2.7, 0, 0.95, 0, 1.86)
+        p.collide(-0.95, -0.85, 1.86, 0.95, 0, 3.7)
 
     p, g = new("Sinks")  # Three sinks with their mirror: 10 wide.
     g.box("ceramic", -5, -2, 2.6, 5, 0, 3.0, 0.08)
@@ -664,6 +693,7 @@ def build(store):
     g.box("towel", -1.55, -3.6, 3.3, 1.55, 0.8, 3.42)
     for s in (-1, 1):
         g.box("leather", s * 1.6, 0.6, 3.0, s * 2.6, 1.5, 3.25, 0.08)
+        g.box("alloy", s * 1.2, 0.95, 2.86, s * 1.9, 1.15, 3.04)  # The arm of its rest
     p.collide(-1.5, -4.2, 0, 1.5, 4.2, 3.4)
 
     p, g = new("SurgeryLamp")  # Hangs from a ceiling that is at z = 0; its head is at -6.6.

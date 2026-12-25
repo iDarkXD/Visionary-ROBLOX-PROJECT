@@ -10,7 +10,9 @@ from collections import defaultdict
 import bpy
 import numpy as np
 
+import kit
 import mats
+from brackets import TIES
 
 FOLDER = os.environ.get("VISIONARY_LIB", "")
 # Those that the game opens: Studio clones them from InteractiveProps, so their meshes are not exported again.
@@ -130,3 +132,9 @@ def load(store, *names):
         if name in INTERACTIVE:
             entry["interactive"] = name
         store.props[name] = entry
+        g = kit.Kit(store, None, None, entry).ghost()
+        for a, b in TIES.get(name, ()):
+            a, b = np.array(a), np.array(b)
+            far = np.linalg.norm(b - a)
+            e = (b - a) / max(far, 1e-6) * 0.1
+            g.rod("steel_dark", a - e, b + e, 0.11 if far > 0.2 else 0.07, sides=6)

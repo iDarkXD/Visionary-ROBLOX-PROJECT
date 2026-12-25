@@ -82,6 +82,7 @@ Pavimento_Negro_0
 PlacaYeso_Blanco_0
 PlacaYeso_Crema_0
 PlacaYeso_GrisAzulado_0
+PlanchaDiamantada_Acero_0
 PlanchaDiamantada_Acero_1
 PlanchaDiamantada_Amarilla_0
 PlasticoIndustrial_AzulContenedor_0

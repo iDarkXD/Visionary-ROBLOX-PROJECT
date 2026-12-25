@@ -5,7 +5,7 @@ La base completa, hecha en Blender con las texturas del proyecto. 1 unidad = 1 s
 ## Archivos
 
 - `Base_Militar.blend`: todo el modelo, con las texturas dentro y cada zona en su colección. No está en git porque pesa más de lo que GitHub admite.
-- `mallas/*.fbx`: las 2291 mallas, por zonas. Ninguna pasa de 16.300 triángulos (Roblox admite 20.000).
+- `mallas/*.fbx`: las 2488 mallas, por zonas. Ninguna pasa de 16.300 triángulos (Roblox admite 20.000).
 - `mallas/imagenes/`: las pantallas, los mapas y el emblema.
 - `AirBase.rbxmx`: el módulo que arma la base en Studio, con las posiciones, colisiones, luces, puertas y lugares.
 - `Base_Militar_texturas.txt`: las MaterialVariants que usa.
@@ -15,12 +15,13 @@ La base completa, hecha en Blender con las texturas del proyecto. 1 unidad = 1 s
 
 | Lugar | Contenido |
 | --- | --- |
-| Piso 1 | Lobby, campo de tiro, lockers, 2 vestíbulos, control de seguridad y sala de la compuerta del subsuelo (extremo este, área restringida) |
+| Piso 1 | Lobby, campo de tiro con extracción de humo, lockers con duchas y baños, 2 vestíbulos, control de seguridad, sala de la compuerta del subsuelo (extremo este, área restringida) y muelle de carga |
 | Piso 2 | Armería principal, sala médica principal, taller de armas y mini bodega de recursos |
 | Piso 3 | Sala de comando (abre la compuerta), mapa estratégico, general, coronel, comandantes y sargentos |
 | Piso 4 | Control de Phalanx, Patriot, Rheinmetall, puertas de toda la base, y radar y servidores |
-| Subsuelo | Piezas de vehículos, piezas de armas, munición, equipaje militar, chalecos y cascos, medicinas, 2 quirófanos, accesorios de armas y bodega general |
-| Exterior | 6 barracks, 2 hangares de aviones, 2 de helicópteros, 2 de tanques, torre de control, pista, combustible, generadores, Patriots, patio de contenedores, pista de obstáculos y zona del Juggernaut |
+| Subsuelo | Piezas de vehículos, piezas de armas, munición, equipaje militar, chalecos y cascos, medicinas, 2 quirófanos, accesorios de armas y bodega general. Escalera de emergencia en el extremo oeste, que solo se abre desde dentro |
+| Entre pisos | 2 escaleras y un montacargas averiado, del piso 1 al 4 |
+| Exterior | 6 barracks, comedor con cocina, 2 bloques de baños y duchas, 2 hangares de aviones, 2 de helicópteros, 2 de tanques, torre de control, pista, combustible, generadores con su tanque de diésel, Patriots, patio de contenedores, pista de obstáculos y zona del Juggernaut |
 
 ## Daños
 
@@ -62,7 +63,8 @@ Las imágenes de `mallas/imagenes` se suben aparte y su id se escribe en `AirBas
 - `AirBase.Places`: `BossSpawn` (Juggernaut, radio 40), `Container`, `Defense` (Phalanx, Patriot, Rheinmetall), `Guard`, `Door` y `Control`.
 - Las puertas de la base empiezan abiertas. La compuerta y la puerta blindada de su sala empiezan cerradas y se abren juntas, con el grupo `Hatch`. Se mueven desde los puestos del piso 4, y la compuerta también desde el piso 3. Dos palancas de emergencia, una al pie de la bajada y otra en la sala de la compuerta, solo la abren y solo desde dentro. Desde otro script del servidor: `workspace.AirBase.Doors.Move:Fire("Hatch", true)`. Grupos: `Vehicles`, `Aircraft`, `Hangars` y `Hatch`.
 - Los puestos de Phalanx, Patriot y Rheinmetall solo avisan, con el evento `Used` (jugador, sistema). Lo que hacen las defensas lo decide el juego.
-- Las puertas de las salas no se mueven todavía: `Places` marca cada una con `Door`, su ancho y su alto.
+- Las puertas de las salas no se mueven todavía: `Places` marca cada una con `Door`, su ancho y su alto. La de la escalera de emergencia lleva además `exit_only`: el juego debe abrirla solo desde dentro, porque si no se entra al subsuelo sin la compuerta.
+- El montacargas no funciona: `Places` marca su cabina (`Lift`) y la puerta de cada piso (`LiftDoor`), por si más adelante se quiere reparar.
 
 ## Volver a generarla
 

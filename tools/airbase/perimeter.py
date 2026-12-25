@@ -138,7 +138,7 @@ def tower(store, name, openings, door=True, low=False):
     p.collide(-hole, -inner + 5, deck - 1, hole, 15.5, deck)
     p.collide(-11, -15.5, deck - 1, 11, -inner, deck)
     p.collide(-11, 11.5, deck - 1, 11, 15.5, deck)
-    g.loft("steel", [octagon(16, deck - 0.5), octagon(16, deck)], caps=False)
+    g.loft("steel", [octagon(15.68, deck - 0.5), octagon(15.68, deck)], caps=False)
     ring = [(q[0] * 0.985, q[1] * 0.985) for q in octagon(15.6, 0)]
     parts.rail(p, ring + ring[:1], deck, 3.6, bars=3, every=7)
     # The cabin: a low wall, slanted glass, and the roof.
@@ -324,7 +324,8 @@ def vehicle_gate(k):
         k.put("Floodlight", s * 24, 24, 0, 180)
         k.mark("Guard", s * 24, -20, 0, 0)
     parts.hatch(k, "paint_yellow", -R + 1.4, -22, R - 1.4, -14, pitch=5, w=1.6)
-    parts.sign(g, "STOP", -6.6, -38.1, 10, 5, 2.4, 0, "steel_red")
+    k.block("steel_light", 0, -42.4, 0.7, 0.35, 0.35, 10.2)  # On the island of the booth, on its own post.
+    parts.sign(g, "STOP", 0, -42.6, 9.7, 5, 2.4, 0, "steel_red")
 
 
 def booth(k):
@@ -368,6 +369,9 @@ def aircraft_gate(k, width):
         k.block("coping", x, 21, 0, 2.4, 2.4, 0.8)
         for y in (9.8, 12.4):
             g.rod("steel_light", (x, y - 0.8, high + 0.2), (x, y + 0.8, high + 0.2), 0.35, sides=10)
+    # The leaves run in front of the towers: at the north, where the last one ends, a block closes what is left between both.
+    k.box("smooth", -half - 3.4, 8, 0, -half - 0.25, 14.6, high + 1.6, 0.15)
+    g.box("plate_yellow", -half - 3.5, 14.55, 0.2, -half - 0.15, 14.7, 6)
     for s in (-1, 1):
         tail = g.to(s * (half + 1.2), -9, 0)
         tail.box("plate_yellow", -0.7, 0, 0, 0.7, 0.8, 14)

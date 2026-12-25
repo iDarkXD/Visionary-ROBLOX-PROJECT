@@ -21,6 +21,13 @@ LOW = -21
 WELL = 97  # Middle of the stairs of the basement: under a closed room at the east end, far from the lobby.
 HATCH = (WELL - 8, 14, WELL + 8, 36)  # The hole in the floor of that room.
 CORE = 86  # The stairs are from here to the end, as wide as the corridor.
+LIFT = (69, -23, 83, -8)  # The shaft of the freight lift, that stands against the corridor,
+LIFT_X, LIFT_W, LIFT_H = 76, 8, 10  # and the middle and size of its doors.
+GATE_X, GATE_W, GATE_H = 95.3, 16, 11.5  # The roller shutter of the loading bay,
+STAFF_X = 81.6  # and the door at its side.
+DOCK = 4.3  # From the ground where a truck stops to the floor of the bay, as high as its bed.
+RAMP = (84.4, -119, 106.2, -66.5)  # The way down to it, from the road.
+ESCAPE = (-120.4, -41.9, -111.5, 0.5)  # The stairs of the other end of the basement, outside of the building.
 
 
 def level(n):
@@ -35,7 +42,8 @@ ROOMS = [
     (1, "Security checkpoint", 70, 8, 84, 65, "two_tone", "epoxy_dark", "ceiling_dark", (1, 4), False),
     (1, "Hatch chamber", 84, 8, 110, 65, "blast", "smooth", "bunker_dark", (2, 3), False),
     (1, "Vestibule west", -110, -65, -40, -8, "two_tone", "epoxy", "ceiling", (4, 3), True),
-    (1, "Vestibule east", 40, -65, 110, -8, "two_tone", "epoxy", "ceiling", (4, 3), True),
+    (1, "Vestibule east", 40, -65, 70, -8, "two_tone", "epoxy", "ceiling", (2, 3), True),
+    (1, "Loading bay", 70, -65, 110, -8, "bunker", "smooth", "ceiling_dark", (3, 3), False),
     (1, "Corridor 1", -86, -8, 86, 8, "two_tone", "epoxy_dark", "ceiling", (9, 1), False),
     (2, "Main armory", -110, 8, 0, 65, "blast", "tech_floor", "ceiling_dark", (6, 3), False),
     (2, "Main infirmary", 0, 8, 110, 65, "tile_mint", "epoxy_white", "ceiling", (6, 3), True),
@@ -73,7 +81,11 @@ DOORS = [
     (1, "x", -65, 0, 16, 11, None, False, 0, None),
     (1, "x", -8, 0, 44, 12.5, None, False, 0, None),
     (1, "x", -8, -75, 10, 9, "Door", True, 80, "VESTIBULE A"),
-    (1, "x", -8, 75, 10, 9, "Door", True, 80, "VESTIBULE B"),
+    (1, "x", -8, 55, 10, 9, "Door", True, 80, "VESTIBULE B"),
+    (1, "y", 70, -42, 10, 9.6, "DoorGrey", True, 80, "LOADING BAY"),
+    (1, "x", -65, GATE_X, GATE_W, GATE_H, None, False, 0, None),
+    (1, "x", -65, STAFF_X, 5.6, 8.6, None, False, 0, None),
+    (1, "y", 14, 41.4, 5.6, 9, "DoorGrey", False, 78, "LOCKER ROOM"),
     (1, "y", -40, -50, 10, 9, None, False, 0, None),
     (1, "y", 40, -50, 10, 9, None, False, 0, None),
     (1, "x", 8, -4, 10, 9, "DoorGrey", True, 80, "SHOOTING RANGE"),
@@ -81,20 +93,34 @@ DOORS = [
     (1, "x", 8, 77, 10, 9, "DoorGrey", True, 80, "RESTRICTED AREA"),
     (1, "y", 84, 48, 10, 9.6, None, False, 0, "BUNKER ACCESS"),
     (2, "x", 8, -55, 10, 9.6, "DoorGrey", True, 75, "MAIN ARMORY"),
+    (2, "x", 8, -76, 5.6, 9, "DoorGrey", False, 75, "MAIN ARMORY"),
     (2, "x", 8, 55, 10, 9.6, "DoorWhite", True, 75, "INFIRMARY"),
+    (2, "x", 8, 10, 10, 9.6, "DoorWhite", True, 75, "INFIRMARY"),
     (2, "x", -8, -55, 10, 9.6, "Door", True, 75, "WEAPONS WORKSHOP"),
+    (2, "x", -8, -12, 5.6, 9, "Door", False, 75, "WEAPONS WORKSHOP"),
     (2, "x", -8, 55, 10, 9.6, "Door", True, 75, "SUPPLIES"),
+    (2, "x", -8, 18, 10, 9.6, "Door", True, 75, "SUPPLIES"),
     (3, "x", 8, -48, 10, 9.6, "DoorGrey", True, 75, "COMMAND ROOM"),
+    (3, "x", 8, -9, 10, 9.6, "DoorGrey", True, 75, "COMMAND ROOM"),
     (3, "x", 8, 62, 10, 9.6, "DoorWood", True, 75, "STRATEGIC MAP"),
+    (3, "x", 8, 19.4, 5.6, 9, "DoorWood", False, 75, "STRATEGIC MAP"),
     (3, "x", -8, -72, 5.6, 9, "DoorWood", False, 75, "GENERAL"),
     (3, "x", -8, -36, 5.6, 9, "DoorWood", False, 75, "COLONEL"),
     (3, "x", -8, 16, 5.6, 9, "DoorWood", False, 75, "COMMANDERS"),
-    (3, "x", -8, 66, 5.6, 9, "DoorWood", False, 75, "SERGEANTS"),
+    (3, "x", -8, 33, 5.6, 9, "DoorWood", False, 75, "BRIEFING ROOM"),
+    (3, "x", -8, 51.5, 5.6, 9, "DoorWood", False, 75, "SERGEANTS"),
+    (3, "x", -8, 64.6, 5.6, 9, "DoorWood", False, 75, "SERGEANTS"),
     (4, "x", 8, -61, 10, 9.6, "DoorGrey", True, 75, "PHALANX CIWS"),
+    (4, "x", 8, -42, 5.6, 9, "DoorGrey", False, 75, "PHALANX CIWS"),
     (4, "x", 8, 0, 10, 9.6, "DoorGrey", True, 75, "PATRIOT"),
+    (4, "x", 8, 22.5, 5.6, 9, "DoorGrey", False, 75, "PATRIOT"),
     (4, "x", 8, 61, 10, 9.6, "DoorGrey", True, 75, "RHEINMETALL"),
+    (4, "x", 8, 42, 5.6, 9, "DoorGrey", False, 75, "RHEINMETALL"),
     (4, "x", -8, -55, 10, 9.6, "DoorGrey", True, 75, "GATE CONTROL"),
+    (4, "x", -8, -10, 5.6, 9, "DoorGrey", False, 75, "GATE CONTROL"),
     (4, "x", -8, 55, 10, 9.6, "DoorGrey", True, 75, "RADAR AND SERVERS"),
+    (4, "x", -8, 14, 5.6, 9, "DoorGrey", False, 75, "RADAR"),
+    (0, "y", -A, -4, 5.6, 8.4, None, False, 0, None),
     (0, "x", 8, WELL, 14, 13, None, False, 0, None),
     (0, "x", -8, 0, 10, 9.6, "DoorGrey", True, 80, "BODY ARMOR"),
     (0, "x", 8, -80, 12, 11, "DoorGrey", True, 80, "VEHICLE PARTS"),
@@ -107,6 +133,7 @@ DOORS = [
     (0, "x", -8, 34, 10, 9.6, "DoorGrey", True, 80, "ACCESSORIES"),
     (0, "x", -8, 85, 10, 9.6, "DoorGrey", True, 80, "MAIN STORAGE"),
 ]
+DOORS += [(_n, "x", -8, LIFT_X, LIFT_W, LIFT_H, None, False, 0, "FREIGHT LIFT") for _n in (1, 2, 3, 4)]
 for _n in (1, 2, 3, 4):  # From the corridors to the stairs, and the way out under them.
     DOORS += [(_n, "y", -CORE, 0, 14.6, 12, None, False, 0, None), (_n, "y", CORE, 0, 14.6, 12, None, False, 0, None)]
 DOORS += [(1, "y", -A, 4, 5.6, 7.4, "DoorGrey", False, 0, None), (1, "y", A, -4, 5.6, 7.4, "DoorGrey", False, 0, None)]
@@ -122,7 +149,7 @@ def windows():
         for sgn in (-1, 1):
             for i in range(BAYS_X):
                 x = -A + (i + 0.5) * 2 * A / BAYS_X
-                if sgn < 0 and (n == 1 and abs(x) < 16 or n == 2 and abs(x) < 3):
+                if sgn < 0 and (n == 1 and (abs(x) < 16 or x > STAFF_X) or n == 2 and abs(x) < 3):
                     continue
                 for r in ROOMS:
                     if r[0] == n and r[2] + 5 < x < r[4] - 5 and (r[3] == -B if sgn < 0 else r[5] == B):
@@ -132,7 +159,7 @@ def windows():
                     out.append((n, "x", sgn * B, x, False))
             for i in range(BAYS_Y):
                 y = -B + (i + 0.5) * 2 * B / BAYS_Y
-                if abs(y) < 13:
+                if abs(y) < 13 or (n == 1 and sgn < 0 and ESCAPE[1] - 4 < y < -20):  # Nor behind the hood of the emergency stairs.
                     continue
                 for r in ROOMS:
                     if r[0] == n and r[3] < y < r[5] and (r[2] == -A if sgn < 0 else r[4] == A):
@@ -142,7 +169,7 @@ def windows():
 
 
 # Bays closed with steel, for the rooms whose lockers or racks stand against that wall: level, line, from y to y.
-CLOSED = [(4, -A, -50, -22), (1, -A, -B, 0), (1, A, -B, 0), (2, -A, -B, 0), (2, A, -B, 0)]
+CLOSED = [(4, -A, -50, -22), (3, A, 26, 46), (1, -A, -B, 0), (1, A, -B, 0), (2, -A, -B, 0), (2, A, -B, 0)]
 WINDOWS = [(n, axis, line, c, glass and not (axis == "y" and any(n == q[0] and line == q[1] and q[2] < c < q[3] for q in CLOSED))) for n, axis, line, c, glass in windows()]
 
 
@@ -181,7 +208,12 @@ def room(k, n, x0, y0, x1, y1, wall, floor, ceiling, lamps, floor_holes=(), ceil
     nx, ny = lamps
     for i in range(nx):
         for j in range(ny):
-            r.put("PanelLamp", x0 + (x1 - x0) * (i + 0.5) / nx, y0 + (y1 - y0) * (j + 0.5) / ny, clear)
+            x, y = x0 + (x1 - x0) * (i + 0.5) / nx, y0 + (y1 - y0) * (j + 0.5) / ny
+            if n and LIFT[0] - 3.2 < x < LIFT[2] + 3.2 and LIFT[1] - 1.7 < y < LIFT[3]:  # Beside the shaft, not in it.
+                x = LIFT[0] - 3.6 if x < LIFT_X else LIFT[2] + 3.6
+                if not x0 + 3 < x < x1 - 3:
+                    continue
+            r.put("PanelLamp", x, y, clear)
 
 
 def small_props(store):
@@ -268,15 +300,17 @@ def structure(k):
     # Slabs
     parts.plate(k, "bunker_dark", -A - 1.5, -B - 1.5, A + 1.5, B + 1.5, LOW - 1.2, LOW)
     parts.plate(k, "smooth", -A - 1.4, -B - 1.4, A + 1.4, B + 1.4, LOW + CLEAR + 0.2, 1, [HATCH])
+    shaft = (LIFT[0] + 1, LIFT[1] + 1, LIFT[2] - 1, LIFT[3])
     for n in (2, 3, 4):
-        parts.plate(k, "smooth", -A, -B, A, B, level(n) - FLOOR + CLEAR + 0.2, level(n), stairs)
+        parts.plate(k, "smooth", -A, -B, A, B, level(n) - FLOOR + CLEAR + 0.2, level(n), stairs + [shaft])
     parts.plate(k, "smooth", -A, -B, A, B, level(4) + CLEAR + 0.2, top, stairs[1:])
     parts.plate(g, "gravel", -A + 0.5, -B + 0.5, A - 0.5, B - 0.5, top, top + 0.1, [(CORE - 1.6, -9.6, A - 0.5, 9.6), (-CORE - 24, -9, -CORE, 9)])
     # Rooms
     for r in ROOMS:
         n, name, x0, y0, x1, y1, wall, floor, ceiling, lamps, _ = r
         q = k.of("HQ " + ("subsuelo" if n == 0 else f"piso {n}"))
-        room(q, n, x0, y0, x1, y1, wall, floor, ceiling, lamps, [HATCH] if name == "Hatch chamber" else (), base="steel_dark" if n in (0, 1, 2) else "wood_dark" if n == 3 else "steel_dark")
+        well = [shaft] if n and x0 < LIFT_X < x1 and y1 == -8 else []
+        room(q, n, x0, y0, x1, y1, wall, floor, ceiling, lamps, [HATCH] if name == "Hatch chamber" else well if n > 1 else (), well, base="steel_dark" if n in (0, 1, 2) else "wood_dark" if n == 3 else "steel_dark")
     for d in DOORS:
         n, axis, line, c, w, h, leaf, both, swing, title = d
         q = k.of("HQ " + ("subsuelo" if n == 0 else f"piso {n}"))
@@ -298,6 +332,9 @@ def structure(k):
     facade(k)
     basement_shell(k)
     hatch(k)
+    lift(k)
+    dock(k)
+    escape(k)
 
 
 def cores(k):
@@ -432,8 +469,8 @@ def basement_shell(k):
     q = k.of("HQ subsuelo")
     g = q.ghost()
     # What holds the ground, seen by nobody but closing it all.
-    for a, b in (((-A - 0.75, -B), (-A - 0.75, B)), ((A + 0.75, -B), (A + 0.75, B)), ((-A - 1.5, -B - 0.75), (A + 1.5, -B - 0.75)), ((-A - 1.5, B + 0.75), (A + 1.5, B + 0.75))):
-        q.wall("bunker_dark", a, b, LOW, LOW + CLEAR + 0.4, 1.5)
+    for a, b, h in (((-A - 0.75, -B), (-A - 0.75, B), [(B - 6.8, B - 1.2, LOW, LOW + 8.4)]), ((A + 0.75, -B), (A + 0.75, B), ()), ((-A - 1.5, -B - 0.75), (A + 1.5, -B - 0.75), ()), ((-A - 1.5, B + 0.75), (A + 1.5, B + 0.75), ())):
+        q.wall("bunker_dark", a, b, LOW, LOW + CLEAR + 0.4, 1.5, h)
     # The well of the stairs, from the room of the hatch. Seen from it: the hatch is at -y and the corridor at y = -8.
     q = q.to(WELL, 0, 0, 180)
     g = q.ghost()
@@ -496,6 +533,205 @@ def hatch(k):
         g.box("steel", x - 0.3, 0.3, 10.9, x + 0.3, 1.0, 11.3)
 
 
+def lift(k):
+    """The freight lift, out of order: the blast left its cabin on the ground floor, with both doors open to the loading bay.
+    Upstairs its doors are shut. It does not go down to the basement, that has only the hatch."""
+    q = k.of("HQ montacargas")
+    g = q.ghost()
+    x0, y0, x1, y1 = LIFT
+    top, c, h = level(5), LIFT_X, LIFT_H
+    a, b = x0 + 1, x1 - 1
+    for x in (x0, b):
+        q.box("bunker", x, y0, level(1), x + 1, y1 - 0.5, top)
+    south = [(c - a - LIFT_W / 2, c - a + LIFT_W / 2, level(n), level(n) + h) for n in (1, 2)]
+    q.wall("bunker", (a, y0 + 0.5), (b, y0 + 0.5), level(1), top, 1.0, south)
+    for n in (1, 2, 3, 4):
+        for yaw, y, t in ((180, -8.5, 0), (0, y0 + 1, 1.0)):  # From inside of the shaft: +y is into it.
+            if yaw == 0 and n > 2:
+                continue
+            f = q.to(c, y, level(n), yaw)
+            fg = f.ghost()
+            for s in (-1, 1):
+                for i in (0, 1):  # Two leaves at each side: open, one hides behind the other.
+                    u = LIFT_W / 4 * i + (LIFT_W / 2 * (1 - i / 2) if n == 1 else 0)
+                    u = min(u, b - c - LIFT_W / 4 - 0.05)
+                    lo, hi = sorted((s * u, s * (u + LIFT_W / 4 + 0.06)))
+                    f.box("steel_grey", lo, 0.1 + i * 0.22, 0.08, hi, 0.26 + i * 0.22, h)
+                    fg.box("steel_dark", lo + 0.2, 0.06 + i * 0.22, 3.2, hi - 0.2, 0.1 + i * 0.22, 3.5)
+            fg.box("steel_dark", -5.9, 0.0, h, 5.9, 0.6, h + 0.7)  # What they hang from
+            fg.box("plate", -LIFT_W / 2, -1.0 if t else -0.5, 0.0, LIFT_W / 2, 0.5, 0.08)
+            # Outside: its button, the floor where it stopped and what everybody asks.
+            w = f.to(0, -t if t else -1.0)
+            if t:
+                parts.frame(f.to(0, -0.5), LIFT_W, h, 1.0, "steel", 0.4)
+                parts.sign(w, "FREIGHT LIFT", 0, -0.06, h + 1.3, 9, 1.5, 0, "steel_navy")
+            wg = w.ghost()
+            wg.box("alloy", 5.0, -0.12, 3.4, 5.9, 0, 5.6)
+            wg.rod("steel_dark", (5.45, -0.2, 4.0), (5.45, -0.1, 4.0), 0.2, sides=10)
+            wg.box("steel_dark", 5.1, -0.15, 4.5, 5.8, -0.1, 5.4)
+            wg.text("glow_red", "1", 5.45, -0.17, 4.65, 0.6)
+            parts.hatch(w, "paint_yellow", -LIFT_W / 2, -2.6, LIFT_W / 2, -0.7, 0.07, 2.0, 0.7)
+            if n > 1:
+                parts.sign(f, "OUT OF ORDER", 0, 0.06, 5.6, 5, 1.3, 0, "steel_yellow", "paint_black")
+            q.mark("LiftDoor", c, y, level(n), yaw, width=LIFT_W, height=h, open=n == 1, floor=n, works=False)
+    # The cabin, from door to door.
+    z, s0, s1 = level(1) + 0.06, y0 + 1.75, -9.25
+    q.box("plate", a + 0.4, s0, z - 0.06, b - 0.4, s1, z + 0.04)
+    for x, s in ((a + 0.4, 1), (b - 0.4, -1)):
+        q.box("alloy", x, s0, z, x + s * 0.2, s1, z + 11)
+        for u, v in ((0.6, 1.3), (3.0, 3.7)):  # What trolleys hit
+            g.box("wood_old", x + s * 0.2, s0 + 0.1, z + u, x + s * 0.32, s1 - 0.1, z + v)
+    q.box("alloy", a + 0.4, s0, z + 11, b - 0.4, s1, z + 11.3)
+    for y in (s0, s1 - 0.2):
+        g.box("alloy", a + 0.6, y, z + h + 0.1, b - 0.6, y + 0.2, z + 11)
+    q.put("PanelLamp", c, (s0 + s1) / 2, z + 11, 90)
+    parts.sign(q.to(a + 0.6, (s0 + s1) / 2, z, 90), "MAX LOAD 5000 KG", 0, 0, 7.4, 7, 1.3, 0, "steel_navy")
+    g.box("steel_yellow", a + 0.2, (s0 + s1) / 2 - 0.5, z + 11.3, b - 0.2, (s0 + s1) / 2 + 0.5, z + 12.2)
+    for x in (a, b):  # Its rails, and the ropes up to the machine.
+        s = 1 if x == a else -1
+        g.box("steel_light", x, (s0 + s1) / 2 - 0.4, level(1), x + s * 0.3, (s0 + s1) / 2 + 0.4, top)
+    for x in (-0.4, 0, 0.4):
+        g.rod("steel_dark", (c + x, (s0 + s1) / 2, z + 12), (c + x, (s0 + s1) / 2, top + 1.2), 0.07, sides=5)
+    q.mark("Lift", c, (s0 + s1) / 2, z, 0, floor=1, works=False)
+    # The house of its machine, on the roof.
+    r = k.of("HQ azotea").to(0, 0, top)
+    r.box("wall", x0 - 0.5, y0 - 0.5, 0, x1 + 0.4, y1 - 0.6, 8)
+    rg = r.ghost()
+    rg.box("coping", x0 - 0.9, y0 - 0.9, 8, x1 + 0.8, y1 - 0.2, 8.6)
+    rg.box("band", x0 - 0.62, y0 - 0.62, 5.6, x1 + 0.52, y1 - 0.48, 7)
+    w = r.to(x0 - 0.5, (y0 + y1) / 2, 0, -90)
+    w.ghost().box("vent", -5.6, -0.12, 1.6, -1.2, 0, 4.8)
+    parts.frame(w.to(3, 0.2), 5.6, 7.4, 0.4, "steel", 0.4)
+    w.put("DoorGrey", 0.6, -0.1, 0, 0, 0.86)
+    parts.sign(w, "LIFT MACHINE", 3, -0.13, 6.3, 6, 1.1, 0, "steel_navy")
+
+
+def dock(k):
+    """The loading bay: its shutter, stuck half way, the door of the staff and, outside, the way down for the trucks."""
+    q = k.of("HQ muelle")
+    g = q.ghost()
+    z, face = level(1), -B - 1.5
+    d = q.to(GATE_X, face, z)
+    dg = d.ghost()
+    w, h = GATE_W, GATE_H
+    low = 7.4
+    # The curtain, its rails and the drum, that is inside, over the hole. One end came down more than the other.
+    slats = 6
+    for i in range(slats):
+        u, v = low + (h + 0.4 - low) * i / slats, low + (h + 0.4 - low) * (i + 1) / slats
+        t = 0.5 * (1 - i / slats)
+        dg.hexa("steel_grey", [(-w / 2 + 0.2, 1.5, u + t), (w / 2 - 0.2, 1.5, u - t), (w / 2 - 0.2, 1.75, u - t), (-w / 2 + 0.2, 1.75, u + t)], [(-w / 2 + 0.2, 1.5, v + t * 0.8 - 0.05), (w / 2 - 0.2, 1.5, v - t * 0.8 - 0.05), (w / 2 - 0.2, 1.75, v - t * 0.8 - 0.05), (-w / 2 + 0.2, 1.75, v + t * 0.8 - 0.05)])
+    d.collide(-w / 2, 1.4, low - 0.3, w / 2, 1.85, h)
+    dg.hexa("steel_yellow", [(-w / 2 + 0.2, 1.4, low + 0.1), (w / 2 - 0.2, 1.4, low - 0.9), (w / 2 - 0.2, 1.85, low - 0.9), (-w / 2 + 0.2, 1.85, low + 0.1)], [(-w / 2 + 0.2, 1.4, low + 0.6), (w / 2 - 0.2, 1.4, low - 0.4), (w / 2 - 0.2, 1.85, low - 0.4), (-w / 2 + 0.2, 1.85, low + 0.6)])
+    for s in (-1, 1):
+        dg.box("steel_dark", s * w / 2, 1.2, 0, s * (w / 2 - 0.3), 2.3, h + 1.4)
+        dg.box("smooth", s * w / 2, -0.3, -DOCK, s * (w / 2 + 1.2), 0, h + 1.2)
+        d.box("rubber", s * (w / 2 - 0.4), -0.9, -2.0, s * (w / 2 - 1.8), 0, -0.3, 0.08)  # What trucks hit
+        dg.box("glow_red" if s > 0 else "steel_dark", s * (w / 2 + 2.0), -0.35, 5.2, s * (w / 2 + 2.7), 0, 5.9)
+        dg.box("steel_dark", s * (w / 2 + 1.8), -0.2, 4.0, s * (w / 2 + 2.9), 0, 6.1)
+    dg.box("smooth", -w / 2 - 1.2, -0.3, h, w / 2 + 1.2, 0, h + 1.2)
+    d.box("steel_dark", -w / 2 - 0.4, 2.0, h, w / 2 + 0.4, 3.5, h + 1.5, 0.15)
+    dg.box("plate_yellow", -5, -0.5, -0.06, 5, 4, 0.1)  # The plate that joins the floor with the bed of a truck.
+    dg.box("steel_dark", -w / 2, -0.12, -0.35, w / 2, 1.5, 0.02)
+    dg.wavy("corrugated", -w / 2 - 2, w / 2 + 2, -6, 0, lambda x: h + 2.2, 1.6, 0.3, 0.12, rise=0.9)
+    for x in (-w / 2 - 1.6, 0, w / 2 + 1.6):
+        dg.beam("steel_dark", (x, 0, h + 0.8), (x, -5.6, h + 2.1), 0.3)
+        dg.beam("steel_dark", (x, 0, h + 2.9), (x, -5.8, h + 2.05), 0.3)
+    parts.sign(q, "LOADING BAY", GATE_X, face, z + h + 4.3, 14, 2.2, 0, "steel_navy")
+    q.mark("SlidingGate", GATE_X, face, z, 0, gate="Loading bay", closed=0.4, works=False)
+    # The door of the staff, with its steps.
+    e = q.to(STAFF_X, -B - 0.5, z)
+    parts.doorway(e, 5.6, 8.6, 2.0, "DoorGrey", 70)
+    for i in (0, 1):
+        q.box("slab", STAFF_X - 3.4, face - 5 - i * 1.2, 0, RAMP[0] + 0.6, face, 1 - i * 0.5)
+    parts.sign(q, "STAFF", STAFF_X, face, z + 9.6, 4.6, 1.1, 0, "steel_navy")
+    q.put("BunkerLamp", STAFF_X - 3.9, face, z + 8.4)
+    # The way down: from the road to a flat place as long as a truck, between two walls.
+    x0, y0, x1, y1 = RAMP
+    p = q.to(0, 0, 0)
+    pg = p.ghost()
+    deep, flat = 1 - DOCK, y1 - 28
+    p.box("slab", x0 + 0.9, flat, deep - 1.2, x1 - 0.9, y1, deep)
+    run = flat - y0
+    pg.hexa("slab", [(x0 + 0.9, y0, -1.2), (x1 - 0.9, y0, -1.2), (x1 - 0.9, flat, deep - 1.2), (x0 + 0.9, flat, deep - 1.2)], [(x0 + 0.9, y0, 0), (x1 - 0.9, y0, 0), (x1 - 0.9, flat, deep), (x0 + 0.9, flat, deep)])
+    c, s = run / math.hypot(run, deep), deep / math.hypot(run, deep)
+    m = np.eye(4)
+    m[1:3, 1:3] = [[c, -s], [s, c]]
+    m[1, 3] = y0
+    p.collide(x0 + 0.9, 0, -1.2, x1 - 0.9, math.hypot(run, deep), 0, m)
+    for x, s in ((x0, 1), (x1, -1)):
+        a, b = sorted((x, x + s * 0.9))
+        p.box("wall", a, y0 + 5.5, deep - 1.2, b, y1, 0.9)
+        pg.box("coping", a - 0.12, y0 + 5.4, 0.9, b + 0.12, y1, 1.2)
+
+        parts.rail(p, [(x + s * 0.45, y0 + 6), (x + s * 0.45, y1 - (7.4 if s > 0 else 0.4))], 1.2, 3.0, bars=2, mat="steel_yellow")
+        parts.line(pg, "paint_yellow", (GATE_X + (-6.4 if s > 0 else 6.4), flat + 1), (GATE_X + (-6.4 if s > 0 else 6.4), y1 - 1), 0.4, deep + 0.03)
+    pg.box("grate_dark", x0 + 1.4, flat + 0.4, deep, x1 - 1.4, flat + 1.6, deep + 0.05)  # Where the rain goes
+    lib.load(k.store, "Truck_1")
+    q.put("Truck_1", GATE_X, y1 - 13.4, deep, 0)
+
+
+def escape(k):
+    """The other way out of the basement: stairs outside of its west end, under a hood of concrete. Its door only opens from inside."""
+    q = k.of("HQ salida de emergencia")
+    g = q.ghost()
+    x0, y0, x1, y1 = ESCAPE
+    a, b, t = x0 + 0.8, x1 - 2.4, 0.5  # Inside: from a to b.
+    top = t
+    foot, head, rise = -8.4, -36.4, top - LOW - 0.06
+    slope = rise / (foot - head)
+    over = lambda y: min(10.6, max(top, LOW + (foot - y) * slope + 10.2))  # Under what is over the stairs.
+    first = foot - (top - LOW - 10.2) / slope  # Where the hood comes out of the ground.
+    flat = foot - (10.6 - LOW - 10.2) / slope
+    # Walls, as tall as the hood.
+    q.box("bunker_dark", x0, y0, LOW - 1, a, y1, 0)
+    for s, e in ((x0, a), (b, b + 0.8)):
+        g.prism("wall", [(first, 0), (first, over(first)), (flat, 10.6), (y0, 10.6), (y0, 0)], "x", s, e)
+        q.collide(s, flat, 0, e, first - 3, 4)
+        q.collide(s, y0, 0, e, flat, 10.6)
+        q.collide(s, flat, 4, e, (first + flat) / 2, 7)
+    q.box("bunker_dark", a, y1 - 0.8, LOW - 1, b, y1, 0)
+
+    q.box("bunker_dark", a, foot - 1, LOW - 1.2, b, y1 - 0.8, LOW)
+    g.box("epoxy_dark", a, foot - 0.2, LOW, b + 2.5, y1 - 0.8, LOW + 0.06)
+    # What closes the hole between it and the wall of the basement, around the way through.
+    for y in (-7.6, -1.2):
+        q.box("bunker_dark", b, y, LOW - 1, x1, y + 0.8, LOW + 9.2)
+    q.box("bunker_dark", b, -6.8, LOW + 8.4, x1, -1.2, LOW + 9.2)
+    f = q.to(b + 0.4, y0, 0, 90)
+    f.wall("bunker_dark", (0, 0), (y1 - y0, 0), LOW - 1, 0, 0.8, [(-6.8 - y0, -1.2 - y0, LOW, LOW + 8.4)])
+    parts.stairs(q.to((a + b) / 2, foot, LOW + 0.06, 180), b - a, rise, foot - head, "smooth", rails=(True, True))
+    # Over the lower part, the ground: a slab that one walks on.
+    q.box("walk", x0, first, -1.0, x1 - 0.0, y1, top)
+    q.box("walk", x0, y0, -1.0, x1, head, top)
+    q.box("walk", b + 0.8, head, -1.0, x1, first, top)
+    # The hood
+    n = math.hypot(first - flat, 10.6 - over(first))
+    g.hexa("smooth", [(x0 - 0.4, flat, 10.6), (b + 1.2, flat, 10.6), (b + 1.2, first + 0.6, over(first) - 0.5), (x0 - 0.4, first + 0.6, over(first) - 0.5)][::1], [(x0 - 0.4, flat, 11.5), (b + 1.2, flat, 11.5), (b + 1.2, first + 0.6, over(first) + 0.5), (x0 - 0.4, first + 0.6, over(first) + 0.5)])
+    c, s = (first - flat) / n, (over(first) - 10.6) / n
+    m = np.eye(4)
+    m[1:3, 1:3] = [[c, -s], [s, c]]
+    m[1, 3], m[2, 3] = flat, 10.6
+    q.collide(x0 - 0.4, 0, 0, b + 1.2, n, 0.8, m)
+    q.box("smooth", x0 - 0.4, y0 - 1.6, 10.6, b + 1.2, flat, 11.5)
+    g.box("band", x0 - 0.12, y0 - 0.12, 8.6, b + 0.92, flat, 10.2)
+    # Its door, to the south.
+    e = q.to((a + b) / 2, y0 + 0.4, top)
+    e.wall("wall", (-(b - a) / 2, 0), ((b - a) / 2, 0), 0, 10.1, 0.8, [((b - a) / 2 - 2.6, (b - a) / 2 + 2.6, 0, 8.6)])
+    parts.frame(e, 5.2, 8.6, 0.8, "steel", 0.4)
+    e.put("DoorGrey", -2.2, 0, 0, 0, 0.9, tag="door")
+    e.mark("Door", -2.2, 0, 0, 0, width=4.4, height=8.2, exit_only=True)
+    eg = e.ghost()
+    eg.box("steel_red", -1.8, 0.2, 3.5, 1.8, 0.62, 3.9)  # The bar that one pushes.
+    parts.sign(e, "EMERGENCY EXIT  -  NO ENTRY", 0, -0.4, 9.4, 6.6, 1.0, 0, "steel_red")
+    parts.sign(e.to(0, 0.4, 0, 180), "EXIT", 0, 0, 9.3, 3, 1.0, 0, "steel_green")
+
+    for y, z in ((-4, LOW + 12), (-17, LOW + 15.5), (-29, 0.5)):
+        q.put("BunkerLamp" if y != -17 else "RedLamp", a, y, z, 90)
+    i = q.to(-A + 0.5, -4, LOW, 90)
+    parts.sign(i, "EMERGENCY EXIT", 0, 0, 9.6, 8.4, 1.3, 0, "steel_green")
+
+
 def roof(k):
     top = level(5)
     r = k.to(0, 0, top)
@@ -512,7 +748,7 @@ def roof(k):
     parts.doorway(c.to(-12.75, 0, 0, -90), 5.6, 9.4, 1.5, "DoorGrey", 80)
     c.put("BunkerLamp", -13.5, 5.4, 8.6, -90)
     c.put("BunkerLamp", 4, 8.0, 8.6, 0)
-    parts.rail(c, [(-6, -7.6), (-6, 0.4)], 0, 3.6)
+    parts.rail(c, [(-6, 0.3), (-6, 7.6)], 0, 3.6)  # Over the first flight: the second one arrives at the other half.
     c.box("smooth", -12, -8, -0.05, -6, 8, 0.06, solid=False)
     # Machines, ducts, tanks, masts and the radars.
     lib.load(k.store, "Dish_0", "Dish_1", "Ciws_0")
@@ -553,6 +789,14 @@ def roof(k):
     g.box("grate", -84, -3, 0.12, 84, 3, 0.3)
     g.box("grate", -3, -44, 0.12, 3, -3, 0.3)
     r.put("Conduit", 84.5, 6.6, 0, -90)
+    f = k.of("HQ fachada").to(-A - 1.5, 36, 0, -90)  # Where the smoke of the shooting range comes out.
+    fg = f.ghost()
+    fg.box("vent", -5, -0.25, 13.95, 5, 0, 15.6)
+    for x in (-5.2, 5.0):
+        fg.box("steel_dark", x, -0.4, 13.8, x + 0.2, 0, 15.7)
+    fg.prism("steel_dark", [(0, 15.75), (-1.6, 15.2), (-1.6, 15.05), (0, 15.6)], "x", -5.3, 5.3)
+    for x in (-3, 3):  # Black of powder, under it.
+        fg.box("grime", x - 1.2, -0.02, 12.9, x + 1.2, 0, 13.8)
 
 
 def mast(k, h):
@@ -574,13 +818,14 @@ def mast(k, h):
     g.box("steel_dark", -0.95, -0.95, h - 0.15, 0.95, 0.95, h + 0.15)
     g.rod("steel_light", (0, 0, h), (0, 0, h + 9), 0.14, 0.06, 6)
     g.ball("glow_red", 0, 0, h + 9.2, 0.4, 8, 5)
-    for z, yaw in ((h * 0.55, 30), (h * 0.72, 150), (h * 0.86, 270)):
-        d = g.to(0, 0, z, yaw)
+    for z, yaw in ((0.55, 30), (0.72, 150), (0.86, 270)):
+        d = g.to(0, 0, at(round(n * z))[1], yaw)  # Where there are bars around, that hold them.
         d.beam("steel_dark", (0, 0, 0), (0, -2.6, 0), 0.25)
         d.rod("steel_white", (0, -2.6, 0), (0, -3.3, 0), 1.4, 1.6, 16)
     for s in (-1, 1):
         for i in range(3):
-            g.box("steel_white", s * 1.4 - 0.25, -0.5, h - 6 + i * 0.1, s * 1.4 + 0.25, 0.5, h - 1.5)
+            g.box("steel_white", s * 1.4 - 0.25, -0.5, h - 6 + i * 0.1, s * 1.4 + 0.25, 0.5, h - 0.05)
+            g.box("steel_dark", s * 0.9, -0.15, h - 0.1, s * 1.6, 0.15, h + 0.1)
             break
 
 
