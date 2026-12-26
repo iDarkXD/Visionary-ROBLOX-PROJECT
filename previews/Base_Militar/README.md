@@ -31,6 +31,18 @@ La base completa, hecha en Blender con las texturas del proyecto. 1 unidad = 1 s
 - Las grietas, los escombros y el polvo están en sus propias zonas (`Daños ...`) y no tienen colisión, salvo los escombros grandes de la muralla.
 - Sin daños: `AIRBASE_DAMAGE=0` al correr `tools/airbase/export.py`.
 
+## En pausa: no exportar todavía
+
+Desde el 2026-12-26 no se sube, importa ni instala nada en Roblox hasta que iDark avise.
+
+`AirBase.rbxmx`, `Base_Militar_texturas.txt`, el zip y `mallas/` son **anteriores** a los cambios por la moderación, y `mallas/imagenes/target.png` todavía es la silueta. Antes de usarlos hay que volver a correr `tools/airbase/export.py`. `Base_Militar.blend` sí está al día; `Base_Militar_anterior.blend` (solo en el PC) es la versión de antes.
+
+Lo que cambió:
+
+- El campo de tiro tiene dianas de círculos, sin siluetas de personas.
+- La malla y las rejillas ya no usan su mapa de metal, que era una cuadrícula en blanco y negro. En Studio serán variantes nuevas, `MallaCentral_Negra_0`, `RejillaCentral_Galvanizada_0` y `RejillaCentral_Negra_0`: las mismas imágenes de `MallaTitanio` y `RejillaMetalica`, sin el mapa Metalness. Si no están, se ven con metal liso.
+- El cobre usa `AceroSolido_Natural_0` teñido, en lugar de `CobrePatina`.
+
 ## Instalar en Studio
 
 Hacerlo primero en una copia del lugar.
@@ -44,7 +56,7 @@ Hacerlo primero en una copia del lugar.
 require(game.ServerStorage.AirBase).build()
 ```
 
-La base queda centrada donde está el aeropuerto. Para otro sitio: `.build(CFrame.new(x, y, z))`, con `y` a la altura del suelo. Después se pueden borrar las mallas importadas.
+La base queda centrada donde está el aeropuerto y girada como el resto del mapa: la pista al norte y la puerta de vehículos al sur. Para otro sitio: `.build(CFrame.new(x, y, z) * CFrame.Angles(0, math.pi / 2, 0))`, con `y` a la altura del suelo. El mapa está girado 90° en el mundo; sin ese giro la base quedaría de lado. Después se pueden borrar las mallas importadas.
 
 `build()` aplana el terreno, cava el subsuelo y guarda lo que había en `ServerStorage.AirBaseOriginal`. Para volver atrás: `require(game.ServerStorage.AirBase).restore()`.
 
