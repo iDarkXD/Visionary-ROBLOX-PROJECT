@@ -60,4 +60,5 @@ if os.environ.get("SAVE"):
         bpy.data.objects.remove(ob)
         if not mesh.users:
             bpy.data.meshes.remove(mesh)
+    bpy.data.orphans_purge(do_recursive=True)
     bpy.ops.wm.save_as_mainfile(filepath=os.environ["SAVE"], compress=True)
