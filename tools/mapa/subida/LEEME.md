@@ -1,6 +1,6 @@
 # Subir el mapa de Visionary a Roblox
 
-Son 381 archivos: 199 modelos y 182 imágenes (614 MB). Todo se sube al grupo 8078665. Otras 334 imágenes ya estaban subidas y se usan por su id.
+Son 381 archivos: 199 modelos y 182 imágenes (621 MB). Todo se sube al grupo 8078665. Otras 334 imágenes ya estaban subidas y se usan por su id.
 
 Esta carpeta no toca la herramienta anterior. No la borres ni la muevas a medias: aquí se apunta lo que ya se ha subido (`subido_mapa_grupo_8078665.jsonl`).
 
