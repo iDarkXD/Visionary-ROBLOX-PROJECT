@@ -44,9 +44,9 @@ def screen(g, picture, w, h, x=0, y=0, z=0, yaw=0, pitch=0, frame="steel_dark", 
 
 # The consoles of the walls, under a big screen: what each post has. (picture, lever, label)
 CONSOLES = {
-    "FireControlCiws": (("screen_ciws", True, None), ("screen_radar", False, None), ("screen_ciws", True, None)),
-    "FireControlPatriot": (("screen_patriot", True, None), ("screen_radar", False, None), ("screen_patriot", True, None)),
-    "FireControlRheinmetall": (("screen_rheinmetall", True, None), ("screen_radar", False, None), ("screen_rheinmetall", True, None)),
+    "FireControlHailguard": (("screen_hailguard", True, None), ("screen_radar", False, None), ("screen_hailguard", True, None)),
+    "FireControlSkyward": (("screen_skyward", True, None), ("screen_radar", False, None), ("screen_skyward", True, None)),
+    "FireControlIrongate": (("screen_irongate", True, None), ("screen_radar", False, None), ("screen_irongate", True, None)),
     "HatchControl": (("screen_status", False, None), (None, True, "BUNKER HATCH"), ("screen_gates", False, None)),
     "GateControl": tuple((None, True, name) for name in ("VEHICLE GATE", "AIRCRAFT GATE", "BUNKER HATCH", "HANGAR DOORS", "LOCKDOWN")),
 }
@@ -209,7 +209,7 @@ def build(store):
     p.light(0, 0, 6, (0.7, 0.85, 1), 0.5, 16)
     p.collide(-11, -7, 0, 11, 7, 3.4)
 
-    for name, pics in (("Workstation", ("screen_text", "screen_radar")), ("StationCiws", ("screen_ciws", "screen_status")), ("StationPatriot", ("screen_patriot", "screen_radar")), ("StationRheinmetall", ("screen_rheinmetall", "screen_status")), ("StationGates", ("screen_gates", "screen_status"))):
+    for name, pics in (("Workstation", ("screen_text", "screen_radar")), ("StationHailguard", ("screen_hailguard", "screen_status")), ("StationSkyward", ("screen_skyward", "screen_radar")), ("StationIrongate", ("screen_irongate", "screen_status")), ("StationGates", ("screen_gates", "screen_status"))):
         p, g = new(name)  # A desk of an operator: 8 wide; who works is at -y and looks to +y.
         g.prism("steel", [(-1.9, 2.7), (1.6, 3.2), (1.6, 0), (1.0, 0), (0.6, 2.4), (-1.9, 2.4)], "x", -4, 4)
         for x in (-4, 3.75):

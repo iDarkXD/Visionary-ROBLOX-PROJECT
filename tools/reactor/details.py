@@ -30,11 +30,11 @@ HUNG = {  # What has no wall behind on purpose: looked at one by one. Words of t
 RESTS = {
     ("Truck_1 quemado", "Zona del jefe"): "on its rims, sunk in the ground",  # What rests in another way than on a flat face, looked at one by one.
     ("GasMask", "Campamento muro"): "hangs from a rope", ("Helmet", "Campamento muro"): "hangs from a rope", ("GasMask", "Campamento centro"): "hangs from a rope",
-    "Helicopter_0": "on its wheels", "Mrap_0 quemado": "overturned, sunk in the ground", "HeliBody": "fell, sunk in its mound", "HeliTail": "fell, sunk in the ground", "PanelRecordersDead2": "leans on the desks",
+    "Helicopter_0": "on its wheels", "Escort_0 quemado": "overturned, sunk in the ground", "HeliBody": "fell, sunk in its mound", "HeliTail": "fell, sunk in the ground", "PanelRecordersDead2": "leans on the desks",
 }
 LOOSE = ("MapSheet", "Cans", "Helmet", "GasMask", "MilitaryCrate", "Barrier", "HardHat", "BoxOpen", "Backpack", "Duffel", "Pills")  # A wall beside them does not hold them.
 MUDDY = ("sludge", "glow", "land", "mud", "scum")  # Things sink a bit there.
-WHEELS = ("Car", "Wagon", "Pickup", "Bus", "Ambulance", "FireEngine", "ArmoredCar", "Truck", "Mrap", "Forklift")  # The arch of their wheels is a whole ring: its lowest part stays under the floor.
+WHEELS = ("Car", "Wagon", "Pickup", "Bus", "Ambulance", "FireEngine", "ArmoredCar", "Truck", "Escort", "Forklift")  # The arch of their wheels is a whole ring: its lowest part stays under the floor.
 WATER = ("Canal agua", "Desembocadura", "Lago vegetación", "Boyas del lago", "Muelle del lago", "Camión del lago", "Cerca del lago")  # Zones where barrels float.
 
 panels, holes = [], []  # (kind, words, zone, matrix, x0, z0, x1, z1, own solids), (matrix, x0, z0, x1, z1) with the wall on the plane y = 0.

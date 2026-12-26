@@ -508,7 +508,7 @@ def floor_three(k):
     big_screen(r, "screen_map", -48, N - 0.1, 9.9, 16, 9.8, 0)
     for x, p in ((-66.5, "screen_radar"), (-29.5, "screen_status"), (-84, "screen_text"), (-12, "screen_gates")):
         big_screen(r, p, x, N - 0.1, 11.6, 11.4, 6.6, 0)
-    for x, p in ((-66.5, "screen_ciws"), (-29.5, "screen_patriot"), (-84, "screen_status"), (-12, "screen_radar")):
+    for x, p in ((-66.5, "screen_hailguard"), (-29.5, "screen_skyward"), (-84, "screen_status"), (-12, "screen_radar")):
         big_screen(r, p, x, N - 0.1, 5.6, 6.6, 4.1, 0)
     for j, y in enumerate((53, 43)):
         for i in range(6):
@@ -631,7 +631,7 @@ def floor_four(k):
         r.put("Extinguisher", x, 7.5, 2.6, 0)
     lib.load(k.store, "KeypadPost")
     # ---------------------------------------------------------------- The three systems
-    for x0, x1, station, picture, title, opens in ((-110, -36, "StationCiws", "screen_ciws", "PHALANX CIWS", "Phalanx"), (-36, 36, "StationPatriot", "screen_patriot", "PATRIOT", "Patriot"), (36, 110, "StationRheinmetall", "screen_rheinmetall", "RHEINMETALL 35 MM", "Rheinmetall")):
+    for x0, x1, station, picture, title, opens in ((-110, -36, "StationHailguard", "screen_hailguard", "HAILGUARD", "Hailguard"), (-36, 36, "StationSkyward", "screen_skyward", "SKYWARD", "Skyward"), (36, 110, "StationIrongate", "screen_irongate", "IRONGATE 35 MM", "Irongate")):
         m = (x0 + x1) / 2
         big_screen(r, picture, m, N - 0.1, 9.35, 14.2, 8.8, 0)
         big_screen(r, "screen_radar", m - 16.5, N - 0.1, 10.4, 11, 6.9, 0)

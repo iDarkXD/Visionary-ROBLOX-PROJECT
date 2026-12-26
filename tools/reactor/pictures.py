@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pictures", "screens")
 FONT = "C:/Windows/Fonts/bahnschrift.ttf"
-G, A, R, B, W, D = (120, 236, 160), (244, 184, 66), (238, 78, 56), (96, 184, 244), (228, 238, 232), (8, 18, 16)
+G, A, R, B, W, D = (120, 236, 160), (250, 196, 84), (255, 122, 96), (134, 204, 255), (236, 240, 226), (40, 74, 80)
 S = 512, 320
 
 
@@ -19,14 +19,24 @@ def font(size, name=FONT):
     return ImageFont.truetype(name, size)
 
 
+def ground(size, color):
+    """What is behind the drawings: a metal of the texture packs, dyed. Never black nor white: moderation takes a drawing over them for a code."""
+    tile = Image.open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "airbase", "background.jpg")).convert("L")
+    im = Image.new("L", size)
+    for x in range(0, size[0], tile.width):
+        for y in range(0, size[1], tile.height):
+            im.paste(tile, (x, y))
+    return Image.merge("RGB", [im.point([min(255, round(c * (0.84 + 0.32 * v / 255))) for v in range(256)]) for c in color])
+
+
 def screen(title, color=G):
-    im = Image.new("RGB", S, D)
+    im = ground(S, D)
     d = ImageDraw.Draw(im)
     for x in range(0, S[0], 32):
-        d.line((x, 0, x, S[1]), fill=(14, 30, 26))
+        d.line((x, 0, x, S[1]), fill=(54, 92, 96))
     for y in range(0, S[1], 32):
-        d.line((0, y, S[0], y), fill=(14, 30, 26))
-    d.rectangle((0, 0, S[0], 38), fill=tuple(c // 5 for c in color))
+        d.line((0, y, S[0], y), fill=(54, 92, 96))
+    d.rectangle((0, 0, S[0], 38), fill=tuple((c + 3 * q) // 5 for c, q in zip(color, D)))
     d.text((14, 6), title, font=font(23), fill=color)
     d.text((S[0] - 14, 9), "NPP UNIT 1", font=font(17), fill=color, anchor="ra")
     d.rectangle((1, 1, S[0] - 2, S[1] - 2), outline=color, width=2)
@@ -60,15 +70,19 @@ def screens():
     d.text((280, 192), "DRUM LEVEL", font=font(14), fill=W)
     curve(d, (274, 212, 494, 298), lambda t: 0.45 + 0.2 * math.sin(t * 7), B)
     save(im, "screen_plant_status")
+    # A grid of squares: in blues, far from black and white, for moderation not to take it for a QR code.
     im, d = screen("CORE MAP  -  CONTROL RODS", A)
+    im.paste(ground((S[0] - 6, S[1] - 42), (50, 92, 132)), (3, 39))
+    d.ellipse((28, 48, 292, 312), fill=(64, 112, 150))
+    coral, amber, mint, blue = (244, 140, 106), (250, 204, 104), (140, 232, 182), (122, 178, 212)
     for i in range(-10, 11):
         for j in range(-10, 11):
             if math.hypot(i, j) < 10.4:
-                c = R if i % 4 == 0 and j % 4 == 0 else G if (i + 2) % 4 == 0 and (j + 2) % 4 == 0 else A if (i * 7 + j * 3) % 11 == 0 else (46, 74, 66)
+                c = coral if i % 4 == 0 and j % 4 == 0 else mint if (i + 2) % 4 == 0 and (j + 2) % 4 == 0 else amber if (i * 7 + j * 3) % 11 == 0 else blue
                 x, y = 160 + i * 12, 180 + j * 12
                 d.rectangle((x - 5, y - 5, x + 4, y + 4), fill=c)
-    for i, (t, v, c) in enumerate((("AUTOMATIC", "12", G), ("MANUAL", "163", R), ("SHORTENED", "32", A), ("EMERGENCY", "24", R), ("REACTIVITY", "+0.02", W))):
-        d.text((318, 56 + i * 48), t, font=font(16), fill=W)
+    for i, (t, v, c) in enumerate((("AUTOMATIC", "12", mint), ("MANUAL", "163", coral), ("SHORTENED", "32", amber), ("EMERGENCY", "24", coral), ("REACTIVITY", "+0.02", (206, 226, 240)))):
+        d.text((318, 56 + i * 48), t, font=font(16), fill=(206, 226, 240))
         d.text((318, 75 + i * 48), v, font=font(21), fill=c)
     save(im, "screen_plant_core")
     im, d = screen("EVENT LOG")
@@ -79,7 +93,7 @@ def screens():
     im, d = screen("ACCESS CONTROL", B)
     for i, (t, s, c) in enumerate((("MAIN GATE", "OPEN", A), ("LOBBY", "OPEN", G), ("GUARD ARMORY", "LOCKED", R), ("FUEL STORE", "LOCKED", R), ("COMMAND CENTRE", "KEY CARD", A), ("REACTOR 1", "OPEN", G), ("REACTOR 2", "NO SIGNAL", R))):
         y = 50 + i * 37
-        d.rectangle((16, y, 496, y + 31), outline=(34, 64, 84))
+        d.rectangle((16, y, 496, y + 31), outline=(84, 130, 142))
         d.ellipse((26, y + 8, 41, y + 23), fill=c)
         d.text((54, y + 6), t, font=font(18), fill=W)
         d.text((482, y + 6), s, font=font(18), fill=c, anchor="ra")
@@ -110,34 +124,34 @@ def screens():
         y = 48 + i * 44
         d.text((18, y), t, font=font(17), fill=W)
         d.text((496, y), s, font=font(17), fill=c, anchor="ra")
-        d.rectangle((18, y + 22, 496, y + 33), outline=(70, 60, 30))
+        d.rectangle((18, y + 22, 496, y + 33), outline=(104, 112, 92))
         d.rectangle((18, y + 22, 18 + 478 * v, y + 33), fill=c)
     save(im, "screen_plant_radiation")
-    im = Image.new("RGB", S, (10, 14, 14))
+    im = ground(S, D)
     d = ImageDraw.Draw(im)
     for n in range(6):  # What the cameras see: four rooms, and two that lost their signal. Never snow: moderation takes it for a QR code.
         x, y = 6 + (n % 3) * 169, 6 + (n // 3) * 156
         if n in (2, 4):
-            d.rectangle((x, y, x + 162, y + 149), fill=(38, 46, 50))
+            d.rectangle((x, y, x + 162, y + 149), fill=(58, 84, 96))
             for a, b in ((34, 26), (96, 32)):
-                d.rectangle((x, y + a, x + 162, y + a + b), fill=(43, 52, 57))
+                d.rectangle((x, y + a, x + 162, y + a + b), fill=(66, 94, 106))
             d.text((x + 81, y + 78), "NO SIGNAL", font=font(24), fill=R, anchor="mm")
         else:
-            c = (52 + n * 5, 74, 66)
+            c = (62 + n * 5, 92, 84)
             d.rectangle((x, y, x + 162, y + 149), fill=c)
             d.polygon([(x, y + 149), (x + 50, y + 80), (x + 112, y + 80), (x + 162, y + 149)], fill=(84, 104, 94))
-            d.polygon([(x, y), (x + 50, y + 34), (x + 112, y + 34), (x + 162, y)], fill=(36, 50, 46))
+            d.polygon([(x, y), (x + 50, y + 34), (x + 112, y + 34), (x + 162, y)], fill=(44, 70, 66))
             d.rectangle((x + 50, y + 34, x + 112, y + 80), outline=(130, 150, 138))
-            d.rectangle((x + 66 + n * 4, y + 50, x + 84 + n * 4, y + 80), fill=(24, 34, 32))
+            d.rectangle((x + 66 + n * 4, y + 50, x + 84 + n * 4, y + 80), fill=(40, 58, 60))
         d.text((x + 6, y + 4), f"CAM {n + 1:02d}", font=font(15), fill=W)
         d.rectangle((x, y, x + 162, y + 149), outline=(120, 140, 130))
     save(im, "screen_plant_cameras")
 
 
 def boards():
-    im = Image.new("RGB", (640, 384), (236, 238, 234))
+    im = Image.new("RGB", (640, 384), (240, 231, 206))
     d = ImageDraw.Draw(im)
-    blue, red, ink, green = (30, 60, 140), (190, 36, 26), (36, 40, 44), (26, 120, 62)
+    blue, red, ink, green = (30, 60, 140), (190, 36, 26), (34, 44, 74), (26, 120, 62)
     d.text((24, 12), "SHIFT 5  -  NIGHT", font=font(34), fill=blue)
     d.line((24, 56, 330, 56), fill=red, width=4)
     for i, (t, c) in enumerate((("UNIT 1: 1760 MWt, HOLD", ink), ("UNIT 2: TURBINE TEST 01:09", ink), ("RODS LEFT IN CORE: 8  !!", red), ("CHECK PUMPS 4 AND 6", ink), ("DOSE LIMIT TODAY: 25 mSv", ink), ("NOBODY GOES TO THE ROOF", red))):
@@ -155,13 +169,13 @@ def boards():
     import plan
 
     w, h = 1024, 640
-    im = Image.new("RGB", (w, h), (16, 34, 40))
+    im = ground((w, h), (40, 74, 80))
     d = ImageDraw.Draw(im)
     P = lambda x, y: (w * (x + 1000) / 1960, h * (1 - (y + 640) / 1500))
     for i in range(0, w, 40):
-        d.line((i, 0, i, h), fill=(24, 48, 54))
+        d.line((i, 0, i, h), fill=(54, 92, 96))
     for i in range(0, h, 40):
-        d.line((0, i, w, i), fill=(24, 48, 54))
+        d.line((0, i, w, i), fill=(54, 92, 96))
     for key, q in plan.BUILDINGS.items():
         x, y, a, b = q[2:6]
         c = R if key in ("reactor2", "arena") else G if key == "main" else B

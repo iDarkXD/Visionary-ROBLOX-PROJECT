@@ -218,9 +218,9 @@ def control(k):
         f.collide(x - 2.4, 33.6, 0, x + 2.4, 38.4, 8.2)
     for y in (13.6, 26.4):
         parts.line(f, "paint_yellow", (-49, y), (49, y), 0.6, UP + 0.02)
-    lib.load(k.store, "Mrap_1")
-    f.put("Mrap_1", 6, 20, UP, -84)
-    f.mark("Vehicle", 6, 20, UP, -84, model="Mrap_1", state="ok", convoy="wash")
+    lib.load(k.store, "Escort_1")
+    f.put("Escort_1", 6, 20, UP, -84)
+    f.mark("Vehicle", 6, 20, UP, -84, model="Escort_1", state="ok", convoy="wash")
     for i, (x, y, r) in enumerate(((-6, 16, 7), (12, 26, 6), (22, 14, 5), (-26, 24, 6))):
         shapes.disc(g, "foam_old", x, y, r, UP + 0.04 + 0.002 * i, 60 + i, 0.5, 26)
     f.put("SupplyRack", -14, 38.9, UP, 0)

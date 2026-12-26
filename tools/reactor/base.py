@@ -126,36 +126,7 @@ mats.TABLE.update({
     "glass_lead": ("VidrioTemplado_Gris", "B7A24A", 9),
     "ruin_ply": ("MaderaEnvejecida_Gris", None, 7),
 })
-PLAIN = {  # The image of the metal of MallaTitanio is a grid of pure black and white, that moderation can take for a QR code: here a number does its work.
-    "wire_mesh": ("MallaCentral_Natural", 0.7),
-    "mesh": ("MallaCentral_Negra", 0.7),
-}
-_get, _full_name = mats.get, mats.full_name
-
-
-def _title(name):
-    title = _full_name(name)
-    return title.replace(mats.TABLE[name][0], PLAIN[name][0]) if name in PLAIN else title
-
-
-def _material(name):
-    if name not in PLAIN or _title(name) in mats.made:
-        return _get(name)
-    material = _get(name)
-    tree = material.node_tree
-    metal = tree.nodes["Principled BSDF"].inputs["Metallic"]
-    for link in list(metal.links):
-        node = link.from_node
-        image = node.image
-        tree.nodes.remove(node)
-        if not image.users:
-            mats.bpy.data.images.remove(image)
-    metal.default_value = PLAIN[name][1]
-    material["roblox_variant"] = PLAIN[name][0] + "_0"
-    return material
-
-
-mats.full_name, mats.get = _title, _material
+mats.PLAIN["wire_mesh"] = ("MallaCentral_Natural", 0.7)  # With the "mesh" and the grates of the base: see mats.PLAIN.
 _whole = lib._pieces
 
 

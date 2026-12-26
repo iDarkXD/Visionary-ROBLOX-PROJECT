@@ -57,7 +57,7 @@ LANE = 12  # What every convoy leaves free of the road, for people and cars to g
 # The army came as soon as it happened. (vehicle, x, y, yaw, state): yaw 0 looks to the south, 180 to the north and -90
 # to the west. state: ok, left (askew), burnt, or how many degrees it was rolled, for those that burnt.
 CONVOY_GATE = [  # The big one, that never got in: it stands in the avenue, in the lane of who arrives.
-    ("Mrap_0", 347.5, -232, 180, "ok"),
+    ("Escort_0", 347.5, -232, 180, "ok"),
     ("Carrier_0", 347.5, -268, 180, "ok"),
     ("Truck_0", 347.5, -304, 180, "ok"),
     ("Truck_3", 348.0, -340, 176, "left"),
@@ -68,13 +68,13 @@ CONVOY_GATE = [  # The big one, that never got in: it stands in the avenue, in t
 ]
 CONVOY_FIRST = [  # And the one that came first, on its way to reactor 2: the nearer, the worse.
     ("Truck_2", 60, -193, -90, "ok"),
-    ("Mrap_1", 18, -193, -90, "ok"),
+    ("Escort_1", 18, -193, -90, "ok"),
     ("Truck_5", -26, -193, -86, "left"),
     ("Truck_0", -136, -192.5, -94, "left"),
     ("Carrier_1", -176, -192, -80, "burnt"),
     ("Truck_1", -214, -190, -112, "burnt"),
     ("ArmoredCar_1", -250, -188, -70, 90),
-    ("Mrap_0", -292, -186.5, -100, 180),
+    ("Escort_0", -292, -186.5, -100, 180),
 ]
 # What else the army left, as (x0, y0, x1, y1).
 MILITARY = {
@@ -137,7 +137,7 @@ def check():
         if any(over(b, (min(p[0], q[0]) - ROAD / 2, min(p[1], q[1]) - ROAD / 2, max(p[0], q[0]) + ROAD / 2, max(p[1], q[1]) + ROAD / 2)) for road in ROADS for p, q in zip(road, road[1:])):
             wrong.append((key, "road"))
     for name, x, y, yaw, state in CONVOY_GATE + CONVOY_FIRST:
-        wide, long = (13, 28) if name[:4] in ("Truc", "Mrap", "Carr") else (12, 24)
+        wide, long = (13, 28) if name[:4] in ("Truc", "Esco", "Carr") else (12, 24)
         a = math.radians(yaw)
         hx, hy = (abs(math.cos(a)) * wide + abs(math.sin(a)) * long) / 2, (abs(math.sin(a)) * wide + abs(math.cos(a)) * long) / 2
         b = (x - hx, y - hy, x + hx, y + hy)

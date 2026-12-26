@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pictures")
 FONT = "C:/Windows/Fonts/bahnschrift.ttf"
-G, A, R, B, W, D = (86, 226, 140), (242, 178, 58), (236, 72, 52), (90, 176, 240), (226, 236, 232), (8, 16, 18)
+G, A, R, B, W, D = (110, 238, 164), (250, 196, 84), (255, 122, 96), (134, 204, 255), (236, 240, 226), (38, 66, 84)
 # From tools/map/MapPlan.lua, in the pixels of the drawing (2576 x 1438).
 PLACES = {"AIRFIELD": (330, 240), "POWER PLANT": (800, 245), "CAMP": (1540, 250), "RADIO TOWER": (1895, 190), "BUNKER": (2320, 200), "DEAD CITY": (645, 700), "TOWN": (1295, 725), "QUARRY": (270, 1200), "RUINS": (840, 1120), "PYRAMID": (1320, 1180), "COLISEUM": (2035, 715), "JUNKYARD": (1800, 1130), "OUTPOST": (2210, 1280), "CAVE": (2390, 1108)}
 
@@ -17,14 +17,24 @@ def font(size):
     return ImageFont.truetype(FONT, size)
 
 
+def ground(size, color):
+    """What is behind the drawings: a metal of the texture packs, dyed. Never black nor white: moderation takes a drawing over them for a code."""
+    tile = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "background.jpg")).convert("L")
+    im = Image.new("L", size)
+    for x in range(0, size[0], tile.width):
+        for y in range(0, size[1], tile.height):
+            im.paste(tile, (x, y))
+    return Image.merge("RGB", [im.point([min(255, round(c * (0.84 + 0.32 * v / 255))) for v in range(256)]) for c in color])
+
+
 def screen(w, h, title, color=G):
-    im = Image.new("RGB", (w, h), D)
+    im = ground((w, h), D)
     d = ImageDraw.Draw(im)
     for x in range(0, w, 32):
-        d.line((x, 0, x, h), fill=(14, 28, 30))
+        d.line((x, 0, x, h), fill=(52, 84, 100))
     for y in range(0, h, 32):
-        d.line((0, y, w, y), fill=(14, 28, 30))
-    d.rectangle((0, 0, w, 38), fill=tuple(c // 5 for c in color))
+        d.line((0, y, w, y), fill=(52, 84, 100))
+    d.rectangle((0, 0, w, 38), fill=tuple((c + 3 * q) // 5 for c, q in zip(color, D)))
     d.text((14, 6), title, font=font(24), fill=color)
     if len(title) < 22:
         d.text((w - 14, 8), "VISIONARY AIR BASE", font=font(18), fill=color, anchor="ra")
@@ -75,15 +85,15 @@ def point(name, w, h):
 
 def maps():
     w, h = 1024, 640
-    im, _ = contours(w, h, 5, (30, 84, 70), (6, 18, 20))
+    im, _ = contours(w, h, 5, (62, 124, 116), (36, 68, 80))
     d = ImageDraw.Draw(im)
     for x in range(0, w, 64):
-        d.line((x, 0, x, h), fill=(18, 44, 44))
+        d.line((x, 0, x, h), fill=(48, 84, 94))
     for y in range(0, h, 64):
-        d.line((0, y, w, y), fill=(18, 44, 44))
+        d.line((0, y, w, y), fill=(48, 84, 94))
     home = point("AIRFIELD", w, h)
     for r in (90, 180, 270):
-        d.ellipse((home[0] - r, home[1] - r, home[0] + r, home[1] + r), outline=(40, 120, 96))
+        d.ellipse((home[0] - r, home[1] - r, home[0] + r, home[1] + r), outline=(84, 176, 150))
     for name, c in (("DEAD CITY", R), ("POWER PLANT", A), ("COLISEUM", R), ("BUNKER", B)):
         x, y = point(name, w, h)
         d.ellipse((x - 46, y - 34, x + 46, y + 34), outline=c, width=2)
@@ -92,7 +102,7 @@ def maps():
             a, b = i / n, (i + 1) / n
             d.line((home[0] + (x - home[0]) * a, home[1] + (y - home[1]) * a, home[0] + (x - home[0]) * b, home[1] + (y - home[1]) * b), fill=c, width=2)
     places(d, w, h, W, G, 17)
-    d.rectangle((0, 0, w, 36), fill=(12, 40, 34))
+    d.rectangle((0, 0, w, 36), fill=(40, 82, 80))
     d.text((14, 6), "STRATEGIC MAP  -  THEATER OF OPERATIONS", font=font(22), fill=G)
     d.text((w - 14, 8), "LIVE", font=font(20), fill=R, anchor="ra")
     save(im, "screen_map")
@@ -146,12 +156,12 @@ def screens():
     im, d = screen(w, h, "AIR SEARCH RADAR")
     c = (190, 180)
     for q in (30, 60, 90, 120):
-        d.ellipse((c[0] - q, c[1] - q, c[0] + q, c[1] + q), outline=(40, 120, 80), width=2)
+        d.ellipse((c[0] - q, c[1] - q, c[0] + q, c[1] + q), outline=(84, 176, 140), width=2)
     for a in range(0, 360, 30):
-        d.line((*c, c[0] + 120 * math.cos(math.radians(a)), c[1] + 120 * math.sin(math.radians(a))), fill=(24, 70, 50))
+        d.line((*c, c[0] + 120 * math.cos(math.radians(a)), c[1] + 120 * math.sin(math.radians(a))), fill=(62, 118, 112))
     for i in range(40):
         a = math.radians(-60 - i)
-        d.line((*c, c[0] + 120 * math.cos(a), c[1] + 120 * math.sin(a)), fill=(int(20 + 40 * (1 - i / 40)), int(60 + 160 * (1 - i / 40)), 90), width=2)
+        d.line((*c, c[0] + 120 * math.cos(a), c[1] + 120 * math.sin(a)), fill=(int(46 + 40 * (1 - i / 40)), int(80 + 150 * (1 - i / 40)), 110), width=2)
     for i in range(7):
         a, q = r.random() * 6.28, 30 + r.random() * 80
         x, y = c[0] + q * math.cos(a), c[1] + q * math.sin(a)
@@ -162,7 +172,7 @@ def screens():
         d.text((340, 60 + i * 34), f"T{i + 1:02d}  {r.randrange(10, 99)}.{r.randrange(10)} km  FL{r.randrange(20, 320):03d}", font=font(16), fill=R if i < 2 else G)
     save(im, "screen_radar")
     # The three systems of defence
-    for name, title, color, rows in (("ciws", "PHALANX CIWS  -  FIRE CONTROL", A, 4), ("patriot", "PATRIOT  -  ENGAGEMENT CONTROL", B, 4), ("rheinmetall", "RHEINMETALL 35 mm  -  AIR DEFENSE", G, 4)):
+    for name, title, color, rows in (("hailguard", "HAILGUARD  -  FIRE CONTROL", A, 4), ("skyward", "SKYWARD  -  ENGAGEMENT CONTROL", B, 4), ("irongate", "IRONGATE 35 mm  -  AIR DEFENSE", G, 4)):
         im, d = screen(w, h, title, color)
         for i in range(rows):
             y = 56 + i * 62
@@ -171,7 +181,7 @@ def screens():
             d.text((26, y + 28), "ARMED" if i != 2 else "STANDBY", font=font(15), fill=R if i != 2 else A)
             n = 10 if i != 2 else 6
             for q in range(12):
-                d.rectangle((116 + q * 10, y + 30, 123 + q * 10, y + 42), fill=color if q < n else (30, 44, 44))
+                d.rectangle((116 + q * 10, y + 30, 123 + q * 10, y + 42), fill=color if q < n else (58, 88, 104))
         c = (388, 180)
         for q in (24, 56, 88):
             d.ellipse((c[0] - q, c[1] - q, c[0] + q, c[1] + q), outline=color, width=2)
@@ -182,7 +192,7 @@ def screens():
         save(im, "screen_" + name)
     # Gates
     im, d = screen(w, h, "BASE ACCESS CONTROL")
-    P = layout(d, 14, 52, 0.27, G, (18, 50, 40))
+    P = layout(d, 14, 52, 0.27, G, (56, 100, 104))
     for q, c, t in (((0, -440), G, "VEHICLE GATE"), ((-590, 340), G, "AIRCRAFT GATE"), ((97, -65), R, "BUNKER HATCH")):
         x, y = P(*q)
         d.ellipse((x - 7, y - 7, x + 7, y + 7), fill=c)
@@ -222,9 +232,14 @@ def screens():
     d.rectangle((262, 56, 500, 304), outline=G)
     save(im, "screen_status")
     # Text
-    im, d = screen(w, h, "ENCRYPTED COMMS", G)
-    for i in range(13):
-        d.text((16, 48 + i * 20), "> " + " ".join("%04X" % r.randrange(65536) for _ in range(8)) + ("   OK" if i % 4 else "   WAIT"), font=font(15), fill=G if i % 4 else A)
+    im, d = screen(w, h, "COMMS CHANNELS", G)  # Words and bars. Never lines of code: moderation can take them for a link.
+    for i, (t, v, state, c) in enumerate((("TOWER", 0.95, "CLEAR", G), ("CONVOY", 0.72, "CLEAR", G), ("OUTPOST", 0.34, "WEAK", A), ("RADIO TOWER", 0.88, "CLEAR", G), ("BUNKER", 0.6, "WAITING", B), ("DEAD CITY", 0.08, "SILENT", R))):
+        y = 52 + i * 44
+        d.text((18, y + 4), t, font=font(20), fill=W)
+        for q in range(16):
+            tall = 8 + q
+            d.rectangle((180 + q * 12, y + 28 - tall, 188 + q * 12, y + 28), fill=c if q < v * 16 else (58, 88, 104))
+        d.text((494, y + 4), state, font=font(20), fill=c, anchor="ra")
     save(im, "screen_text")
     # Medical
     im, d = screen(w, h, "PATIENT MONITOR", G)
@@ -276,30 +291,31 @@ def papers():
     for t, q in (("RUNWAY", (0, 340)), ("AIRCRAFT", (-410, 80)), ("HELICOPTERS", (380, 80)), ("HEADQUARTERS", (0, -90)), ("BARRACKS", (-345, -160)), ("TANKS", (295, -62)), ("AIR DEFENSE", (-380, -330)), ("FUEL AND POWER", (370, -330)), ("GATE", (0, -415))):
         d.text(P(*q), t, font=font(19), fill=(255, 214, 120), anchor="mm")
     save(im, "plan")
-    # Emblem
-    im = Image.new("RGB", (512, 512), (42, 58, 48))
+    # Emblem: the V of Visionary over a runway. No wings, stars, eagles nor eyes, that are those of real armies or of others.
+    im = Image.new("RGB", (1024, 1024), (42, 58, 48))
     d = ImageDraw.Draw(im)
-    gold, pale = (206, 170, 74), (226, 220, 196)
-    d.ellipse((16, 16, 496, 496), fill=(24, 34, 30), outline=gold, width=12)
-    d.ellipse((70, 70, 442, 442), outline=gold, width=4)
-    star = []
-    for i in range(10):
-        a, q = -math.pi / 2 + i * math.pi / 5, 92 if i % 2 == 0 else 38
-        star.append((256 + q * math.cos(a), 236 + q * math.sin(a)))
+    gold, pale, deep = (206, 170, 74), (226, 220, 196), (28, 42, 40)
+    d.ellipse((32, 32, 992, 992), fill=deep, outline=gold, width=24)
+    d.ellipse((140, 140, 884, 884), fill=(38, 62, 58), outline=gold, width=8)
+    d.polygon([(470, 300), (554, 300), (650, 730), (374, 730)], fill=(58, 82, 76))
+    for i in range(5):
+        y, tall = 330 + i * 78, 34 + i * 6
+        d.rectangle((508 - i, y, 516 + i, y + tall), fill=pale)
     for s in (-1, 1):
-        for i in range(5):
-            d.polygon([(256 + s * 30, 250 + i * 15), (256 + s * (170 - i * 20), 214 + i * 24), (256 + s * (160 - i * 20), 230 + i * 24), (256 + s * 30, 264 + i * 15)], fill=pale)
-    d.polygon(star, fill=gold)
-    d.text((256, 372), "VISIONARY", font=font(44), fill=pale, anchor="mm")
-    d.text((256, 116), "AIR BASE", font=font(30), fill=pale, anchor="mm")
+        q = lambda x, y: (512 + s * x, y)
+        d.polygon([q(230, 330), q(120, 330), q(38, 540), q(92, 590)], fill=gold)
+        d.polygon([q(82, 616), q(28, 566), q(0, 640), q(0, 720), q(44, 720)], fill=gold)
+    d.text((512, 786), "VISIONARY", font=font(68), fill=pale, anchor="mm")
+    d.text((512, 222), "AIR BASE", font=font(64), fill=pale, anchor="mm")
+    im = im.resize((512, 512), Image.LANCZOS)
     save(im, "emblem")
     # Board of the briefing room
-    im = Image.new("RGB", (640, 384), (236, 238, 236))
+    im = Image.new("RGB", (640, 384), (240, 231, 206))
     d = ImageDraw.Draw(im)
     d.text((24, 16), "OPERATION DAYBREAK", font=font(30), fill=(30, 60, 130))
     d.line((24, 54, 330, 54), fill=(180, 40, 30), width=4)
     for i, t in enumerate(("0500  CONVOY LEAVES BY SOUTH GATE", "0530  JETS ON RUNWAY 09", "0600  HELI 1 OVER DEAD CITY", "0645  SECURE POWER PLANT", "JUGGERNAUT: KEEP DISTANCE")):
-        d.text((30, 74 + i * 42), "- " + t, font=font(21), fill=(180, 40, 30) if i == 4 else (40, 44, 48))
+        d.text((30, 74 + i * 42), "- " + t, font=font(21), fill=(180, 40, 30) if i == 4 else (34, 44, 74))
     d.rectangle((440, 90, 610, 210), outline=(30, 60, 130), width=3)
     d.line((440, 210, 520, 130, 610, 170), fill=(180, 40, 30), width=4)
     d.ellipse((500, 250, 580, 330), outline=(30, 120, 60), width=4)

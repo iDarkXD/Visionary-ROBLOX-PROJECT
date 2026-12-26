@@ -47,7 +47,7 @@ BASES = (  # Part of the name of a texture: the material of Roblox it stands on.
     ("Azulejo", "CeramicTiles"), ("Ceramica", "CeramicTiles"), ("Terrazo", "Marble"), ("Vidrio", "Glass"), ("Yeso", "Plaster"), ("Plastico", "SmoothPlastic"), ("Goma", "Rubber"), ("Espuma", "Rubber"),
     ("BunkerConcreto", "Concrete"), ("MuroAnti", "Concrete"), ("PisoEpoxico", "SmoothPlastic"), ("ParedDosTonos", "Plaster"), ("TechoPaneles", "Plaster"), ("Carton", "Cardboard"), ("Ceniza", "Ground"),
 )
-VEHICLES = re.compile(r"^(Car|Bus|Wagon|Pickup|Truck|Mrap|Carrier|ArmoredCar|Tank|Heli|FireEngine|Ambulance|Forklift|GunNest)")
+VEHICLES = re.compile(r"^(Car|Bus|Wagon|Pickup|Truck|Escort|Carrier|ArmoredCar|Tank|Heli|FireEngine|Ambulance|Forklift|GunNest)")
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-"
 FAR = 90  # Studs around the ground of the plant where it meets that of the map.
 _mean = {}

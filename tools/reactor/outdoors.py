@@ -327,11 +327,11 @@ def graveyard(k):
     rng = np.random.default_rng(260)
     s = k.store
     fences.around(k, (x0, y0, x1, y1), "FenceZone", [((x0 + x1) / 2, y0, 14)], rng, 0.5, "SignZone")
-    lib.load(s, "Truck_0", "Truck_1", "Truck_2", "Truck_3", "Truck_4", "Truck_5", "Carrier_0", "Carrier_1", "Van_1", "Mrap_0", "Helicopter_0", "Tug_0")
+    lib.load(s, "Truck_0", "Truck_1", "Truck_2", "Truck_3", "Truck_4", "Truck_5", "Carrier_0", "Carrier_1", "Van_1", "Escort_0", "Helicopter_0", "Tug_0")
     d = base.breakage.Damage(k, 261)
     rows = (
         (y0 + 26, 180, ("Truck_1", "Truck_2", "Truck_5", "Truck_1", "FireEngine", None, "FireEngine", "FireEngine calcinado", "Truck_5", "Truck_2", "Truck_1")),
-        (y0 + 70, 0, ("Carrier_0", "Carrier_1", "Carrier_0", None, "Mrap_0", "Van_1", "Ambulance", "Ambulance", "Van_1", None, None)),
+        (y0 + 70, 0, ("Carrier_0", "Carrier_1", "Carrier_0", None, "Escort_0", "Van_1", "Ambulance", "Ambulance", "Van_1", None, None)),
         (y0 + 110, 0, ("Bus1", None, "Bus1", "Bus0", "Bus0", "Bus0 calcinado", None, None, None, None, None)),
     )
     vehicles.charred(s, "FireEngine"), vehicles.charred(s, "Bus0")
@@ -340,7 +340,7 @@ def graveyard(k):
             if not name:
                 continue
             x = x0 + 22 + i * 19.6
-            if name.startswith(("Truck", "Carrier", "Mrap", "Van")) and rng.random() < 0.25:
+            if name.startswith(("Truck", "Carrier", "Escort", "Van")) and rng.random() < 0.25:
                 name = d.burnt(name)
             k.put(name, x + rng.uniform(-0.8, 0.8), y + rng.uniform(-1.5, 1.5), 0, yaw + rng.uniform(-3, 3))
             k.mark("Vehicle", x, y, 0, yaw, model=name, state="contaminated")

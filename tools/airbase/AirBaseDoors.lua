@@ -91,7 +91,7 @@ for _, spot in places:GetChildren() do
 			move(group, not leaves(group)[1]:GetAttribute("IsOpen"))
 		end)
 	else
-		-- Phalanx, Patriot and Rheinmetall: the game says what they do. It listens to the Used event of the post.
+		-- Hailguard, Skyward and Irongate: the game says what they do. It listens to the Used event of the post.
 		local used = Instance.new("BindableEvent")
 		used.Name = "Used"
 		used.Parent = spot

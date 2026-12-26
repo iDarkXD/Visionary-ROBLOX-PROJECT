@@ -40,7 +40,7 @@ BASES = (  # Part of the name of a texture: the material of Roblox it stands on.
     ("Azulejo", "CeramicTiles"), ("Ceramica", "CeramicTiles"), ("Terrazo", "Marble"), ("Vidrio", "Glass"), ("Yeso", "Plaster"), ("Plastico", "SmoothPlastic"), ("Goma", "Rubber"), ("Espuma", "Rubber"),
     ("BunkerConcreto", "Concrete"), ("MuroAnti", "Concrete"), ("PisoEpoxico", "SmoothPlastic"), ("ParedDosTonos", "Plaster"), ("TechoPaneles", "Plaster"), ("Carton", "Cardboard"), ("Ceniza", "Ground"),
 )
-GROUPS = {"Contenedores": lambda ob: "interactive" in ob or ob["prop"] == "BunkChest", "Vehículos y defensas": lambda ob: ob["prop"].rsplit("_", 1)[-1].isdigit() or ob["prop"] == "Rheinmetall35"}
+GROUPS = {"Contenedores": lambda ob: "interactive" in ob or ob["prop"] == "BunkChest", "Vehículos y defensas": lambda ob: ob["prop"].rsplit("_", 1)[-1].isdigit() or ob["prop"] == "Irongate35"}
 _mean = {}
 
 

@@ -1032,8 +1032,8 @@ def yard(d):
         elif dice < 0.65:
             d.lay(i, (0, 0, 1), d.rng.uniform(-35, 35), 0, (x, y) + out * d.rng.uniform(1, 5), sink=0)
     # The vehicles of those that tried to stop it.
-    i = d.find("Mrap_0", -96, 82, 3)
-    d.lay(i, (0, 1, 0), 90, 35, name=d.burnt("Mrap_0"), sink=0.3)
+    i = d.find("Escort_0", -96, 82, 3)
+    d.lay(i, (0, 1, 0), 90, 35, name=d.burnt("Escort_0"), sink=0.3)
     d.soot(zone, on_floor(-96, 82, 0.0), 0, 0, 15, 1)
     k = d.k.of("Arena del Juggernaut")
     for name, x, y, yaw, roll in (("Truck_2", 98, 65, 112, 0), ("Van_1", -68, 63, 60, 180)):
@@ -1095,7 +1095,7 @@ def around(d):
     d.lay(d.find("Truck_2", 219.5, -316, 3), (0, 1, 0), -90, 9, name=d.burnt("Truck_2"), sink=0.35)
     d.soot("Combustible", on_floor(219.5, -316), 0, 0, 13)
     d.lay(d.find("Truck_0", 242.5, -316, 3), (0, 0, 1), 13, 0, (240, -315), sink=0)
-    d.lay(d.find("Mrap_1", 81.5, -316, 3), (0, 0, 1), -11, 0, sink=0)
+    d.lay(d.find("Escort_1", 81.5, -316, 3), (0, 0, 1), -11, 0, sink=0)
     d.lay(d.find("Dish_1", 62, HY - 46, 3), (1, 0, 0), 62, 20, floor=hq.level(5), sink=0.3)
     d.lay(d.find("Container1", 238, 110, 3, 8.9), (0, 1, 0), 90, 22, (212, 92), 0, sink=0.25)
     for j, i in enumerate([i for i, q in enumerate(s.instances) if q[1] == "Barrel" and q[0] == "Depósito de combustible"][::3]):

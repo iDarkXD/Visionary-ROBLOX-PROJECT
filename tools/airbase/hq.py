@@ -57,9 +57,9 @@ ROOMS = [
     (3, "Commanders", -14, -65, 46, -8, "plaster_blue", "carpet", "ceiling", (3, 3), True),
     (3, "Sergeants", 46, -65, 110, -8, "two_tone", "carpet_grey", "ceiling", (4, 3), True),
     (3, "Corridor 3", -86, -8, 86, 8, "plaster_cream", "terrazzo_dark", "ceiling", (9, 1), False),
-    (4, "Phalanx control", -110, 8, -36, 65, "panel", "tech_floor", "ceiling_dark", (4, 3), False),
-    (4, "Patriot control", -36, 8, 36, 65, "panel", "tech_floor", "ceiling_dark", (4, 3), False),
-    (4, "Rheinmetall control", 36, 8, 110, 65, "panel", "tech_floor", "ceiling_dark", (4, 3), False),
+    (4, "Hailguard control", -110, 8, -36, 65, "panel", "tech_floor", "ceiling_dark", (4, 3), False),
+    (4, "Skyward control", -36, 8, 36, 65, "panel", "tech_floor", "ceiling_dark", (4, 3), False),
+    (4, "Irongate control", 36, 8, 110, 65, "panel", "tech_floor", "ceiling_dark", (4, 3), False),
     (4, "Gate control", -110, -65, 0, -8, "panel", "tech_floor", "ceiling_dark", (6, 3), True),
     (4, "Radar and servers", 0, -65, 110, -8, "panel_dark", "tech_floor", "ceiling_dark", (6, 3), False),
     (4, "Corridor 4", -86, -8, 86, 8, "panel", "epoxy_dark", "ceiling_dark", (9, 1), False),
@@ -110,12 +110,12 @@ DOORS = [
     (3, "x", -8, 33, 5.6, 9, "DoorWood", False, 75, "BRIEFING ROOM"),
     (3, "x", -8, 51.5, 5.6, 9, "DoorWood", False, 75, "SERGEANTS"),
     (3, "x", -8, 64.6, 5.6, 9, "DoorWood", False, 75, "SERGEANTS"),
-    (4, "x", 8, -61, 10, 9.6, "DoorGrey", True, 75, "PHALANX CIWS"),
-    (4, "x", 8, -42, 5.6, 9, "DoorGrey", False, 75, "PHALANX CIWS"),
-    (4, "x", 8, 0, 10, 9.6, "DoorGrey", True, 75, "PATRIOT"),
-    (4, "x", 8, 22.5, 5.6, 9, "DoorGrey", False, 75, "PATRIOT"),
-    (4, "x", 8, 61, 10, 9.6, "DoorGrey", True, 75, "RHEINMETALL"),
-    (4, "x", 8, 42, 5.6, 9, "DoorGrey", False, 75, "RHEINMETALL"),
+    (4, "x", 8, -61, 10, 9.6, "DoorGrey", True, 75, "HAILGUARD"),
+    (4, "x", 8, -42, 5.6, 9, "DoorGrey", False, 75, "HAILGUARD"),
+    (4, "x", 8, 0, 10, 9.6, "DoorGrey", True, 75, "SKYWARD"),
+    (4, "x", 8, 22.5, 5.6, 9, "DoorGrey", False, 75, "SKYWARD"),
+    (4, "x", 8, 61, 10, 9.6, "DoorGrey", True, 75, "IRONGATE"),
+    (4, "x", 8, 42, 5.6, 9, "DoorGrey", False, 75, "IRONGATE"),
     (4, "x", -8, -55, 10, 9.6, "DoorGrey", True, 75, "GATE CONTROL"),
     (4, "x", -8, -10, 5.6, 9, "DoorGrey", False, 75, "GATE CONTROL"),
     (4, "x", -8, 55, 10, 9.6, "DoorGrey", True, 75, "RADAR AND SERVERS"),
@@ -751,7 +751,7 @@ def roof(k):
     parts.rail(c, [(-6, 0.3), (-6, 7.6)], 0, 3.6)  # Over the first flight: the second one arrives at the other half.
     c.box("smooth", -12, -8, -0.05, -6, 8, 0.06, solid=False)
     # Machines, ducts, tanks, masts and the radars.
-    lib.load(k.store, "Dish_0", "Dish_1", "Ciws_0")
+    lib.load(k.store, "Dish_0", "Dish_1", "Hailguard_0")
     for i, x in enumerate((-60, -44)):
         r.box("steel_grey", x - 6, 30, 1.2, x + 6, 44, 8.5, 0.2)
         r.box("steel_dark", x - 6.3, 29.7, 0.1, x + 6.3, 44.3, 1.2, solid=False)
@@ -779,8 +779,8 @@ def roof(k):
     r.put("Dish_1", 62, -46, 0.1, -40)
     for x in (-84, 84):
         r.box("coping", x - 8, -52, 0, x + 8, -36, 2, 0.2)
-        r.put("Ciws_0", x, -44, 2, 0)
-        k.mark("Defense", x, -44, top + 2, 0, system="Phalanx")
+        r.put("Hailguard_0", x, -44, 2, 0)
+        k.mark("Defense", x, -44, top + 2, 0, system="Hailguard")
         parts.hatch(r, "paint_yellow", x - 11, -55, x + 11, -52.4, 0.12, 3, 1, 0.4)
     # Skylight-like vents over the south rooms, and walkways of plate.
     for x in (-48, -24, 24, 48):

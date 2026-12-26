@@ -1,4 +1,4 @@
-"""Phalanx, Patriot and Rheinmetall batteries."""
+"""Hailguard, Skyward and Irongate batteries."""
 
 import math
 
@@ -8,11 +8,11 @@ import parts
 from hangars import loot
 
 
-def rheinmetall(s):
+def irongate(s):
     """A 35 mm revolver gun on its flat base, with its tracking radar. It looks to -y. Base 14 x 18."""
-    if "Rheinmetall35" in s.props:
+    if "Irongate35" in s.props:
         return
-    p = kit.prop(s, "Rheinmetall35")
+    p = kit.prop(s, "Irongate35")
     g = p.ghost()
     # Base: a flat rack with legs that level it.
     g.box("steel_olive", -5, -7, 1.0, 5, 7, 2.4, 0.15)
@@ -78,7 +78,7 @@ def ring_of_bags(k, w, d, gap=9):
 
 
 def bastion(k, ship, number):
-    """A concrete block with a Phalanx on it."""
+    """A concrete block with a Hailguard on it."""
     a, h = 10, 13
     g = k.ghost()
     k.box("wall_dark", -a - 0.5, -a - 0.5, -0.12, a + 0.5, a + 0.5, 4)
@@ -91,24 +91,24 @@ def bastion(k, ship, number):
     parts.rail(k, [(2.4, a - 0.4), (a - 0.4, a - 0.4), (a - 0.4, -a + 0.4), (-a + 0.4, -a + 0.4), (-a + 0.4, a - 0.4), (-2.4, a - 0.4)], h + 0.8, 3.2, bars=2)
     parts.ladder(k, 0, a + 1.3, 0, h + 1.2, 180)
     for s in (-1, 1):  # At its sides: the front looks to the wall.
-        parts.sign(g, f"CIWS {number}", s * (a + 0.12), 0, 10.4, 8, 1.8, 90 * s, "steel_navy")
-    k.mark("Defense", 0, 0, h, 0, system="Phalanx")
+        parts.sign(g, f"HAILGUARD {number}", s * (a + 0.12), 0, 10.4, 8, 1.8, 90 * s, "steel_navy")
+    k.mark("Defense", 0, 0, h, 0, system="Hailguard")
 
 
 def build(k):
     s = k.store
-    rheinmetall(s)
-    lib.load(s, "Patriot_0", "Patriot_1", "Patriot_2", "RadarLorry_0", "Ciws_0", "Ciws_1", "Launcher_0", "Truck_1", "Interceptor_1")
-    c = k.of("Defensa Phalanx")
+    irongate(s)
+    lib.load(s, "Skyward_0", "Skyward_1", "Skyward_2", "RadarLorry_0", "Hailguard_0", "Hailguard_1", "Launcher_0", "Truck_1", "Interceptor_1")
+    c = k.of("Defensa Hailguard")
     for i, (x, y, yaw) in enumerate(((-300, 414, 180), (300, 414, 180), (-556, -404, 0), (-40, -412, 0))):
-        bastion(c.to(x, y, 0, yaw), "Ciws_0" if i % 2 else "Ciws_1", i + 1)
-    p = k.of("Defensa Patriot")
-    for i, (x, name) in enumerate(((-528, "Patriot_0"), (-478, "Patriot_1"), (-428, "Patriot_2"))):
+        bastion(c.to(x, y, 0, yaw), "Hailguard_0" if i % 2 else "Hailguard_1", i + 1)
+    p = k.of("Defensa Skyward")
+    for i, (x, name) in enumerate(((-528, "Skyward_0"), (-478, "Skyward_1"), (-428, "Skyward_2"))):
         q = p.to(x, -350)
         ring_of_bags(q, 34, 58, 20)
         q.put(name, 0, 0, 0, 0)
         parts.hatch(q, "paint_yellow", -11, 26, 11, 31, 0.04, 4, 1.2, 0.5)
-        q.mark("Defense", 0, 0, 0, 0, system="Patriot")
+        q.mark("Defense", 0, 0, 0, 0, system="Skyward")
         q.text("paint_white", str(i + 1), 0, 38, 0.04, 9, 180, flat=True, font="STENCIL")
     q = p.to(-374, -350)
     ring_of_bags(q, 34, 58, 20)
@@ -122,18 +122,18 @@ def build(k):
     p.put("MissileCradle", -455, -282, 0, 0)
     p.put("FloodMast", -334, -420, 0, 135)
     p.put("FloodMast", -334, -275, 0, 45)
-    r = k.of("Defensa Rheinmetall")
+    r = k.of("Defensa Irongate")
     for i, (x, y, yaw) in enumerate(((-562, 98, -90), (530, 86, 90), (486, -140, 90), (-208, -300, 180))):
         q = r.to(x, y, 0, yaw)
         q.box("coping", -9, -9, -0.12, 9, 9, 0.8)
-        q.put("Rheinmetall35", 0, 0, 0.8, 0)
+        q.put("Irongate35", 0, 0, 0.8, 0)
         if i != 0:
             ring_of_bags(q, 26, 28, 10)
         else:
             q.put("Sandbags", -6, -13, 0, 0)
             q.put("Sandbags", 6, -13, 0, 0)
         q.put("ShellPallet", 7, 11.4, 0, 0)
-        q.mark("Defense", 0, 0, 0.8, 0, system="Rheinmetall")
+        q.mark("Defense", 0, 0, 0.8, 0, system="Irongate")
 
 
 def one(k):
@@ -142,12 +142,12 @@ def one(k):
 
     furniture.build(k.store)
     grounds.small_props(k.store)
-    rheinmetall(k.store)
-    k.put("Rheinmetall35", 0, 0)
+    irongate(k.store)
+    k.put("Irongate35", 0, 0)
     k.put("Generator", 22, 0, 0, 0)
     k.put("Generator", 48, 0, 0, 180)
-    lib.load(k.store, "Ciws_0")
-    bastion(k.to(-28, 0), "Ciws_0", 1)
+    lib.load(k.store, "Hailguard_0")
+    bastion(k.to(-28, 0), "Hailguard_0", 1)
     k.put("Container0", 22, 20)
     k.put("FuelPump", 5, 14)
     k.put("Shrub", 12, -8)

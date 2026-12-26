@@ -20,6 +20,13 @@ INTERACTIVE = {"Locker", "WeaponCabinet", "VendingMachine", "FilingCabinet", "To
 # Materials of the bunker that the base does not use: see mats.PLAIN.
 SWAP = {"CobrePatina": "copper", "MallaTitanio_Negra": "mesh", "RejillaMetalica_Galvanizada": "grate", "RejillaMetalica_Negra": "grate_dark"}
 _objects = {}
+# The files of the bunker call some by the name of a real weapon: Roblox does not see those.
+NAMES = {"Ciws": "Hailguard", "Patriot": "Skyward", "Mrap": "Escort"}
+
+
+def _neutral(name):
+    kind, _, rest = name.partition("_")
+    return NAMES.get(kind, kind) + (_ + rest)
 
 
 def _open(file):
@@ -31,7 +38,7 @@ def _open(file):
     for o in target.objects:  # On the floor, for nothing to float.
         o.data.transform(Matrix.Translation((0, 0, -min(v.co.z for v in o.data.vertices))))
         o.data.update()
-    return {o.name[4:].split(".")[0]: o for o in target.objects}
+    return {_neutral(o.name[4:].split(".")[0]): o for o in target.objects}
 
 
 def _no_cross(b):
@@ -84,7 +91,7 @@ def _pieces(ob):
         b.free()
         one.materials.clear()
         one.materials.append(material)
-        one.name = f"{ob.name[4:]} {i + 1}"
+        one.name = f"{_neutral(ob.name[4:])} {i + 1}"
         out.append((material.name, one))
     return out
 

@@ -783,8 +783,8 @@ def arena(k):
             c.put("Barrel", x + (i % 2) * 2.6, y + (i // 2) * 2.5)
     for x, y, a in ((-104, -48, 135 + 0), (104, -48, 225), (-104, 44, 45), (104, 44, -45)):
         c.put("FloodMast", x, y, 0, a)
-    lib.load(k.store, "Mrap_0", "GunNest_0")
-    c.put("Mrap_0", -96, 6, 0, 25)
+    lib.load(k.store, "Escort_0", "GunNest_0")
+    c.put("Escort_0", -96, 6, 0, 25)
     for x, a in ((-40, 0), (40, 0)):
         c.put("GunNest_0", x, 40.6, 0, a)
 
@@ -792,9 +792,9 @@ def arena(k):
 def yards(k):
     """Motor pool, containers, obstacle course, water tower and the parked aircraft."""
     m = k.of("Parque de vehículos")
-    lib.load(k.store, "Truck_0", "Truck_1", "Truck_2", "Mrap_1", "ArmoredCar_1", "Carrier_1", "Tank_1", "Tank_3", "Van_1", "Jet_1", "Jet_3", "Airlifter_0", "Helicopter_0", "Tug_0", "WeaponCart_1", "Interceptor_0")
+    lib.load(k.store, "Truck_0", "Truck_1", "Truck_2", "Escort_1", "ArmoredCar_1", "Carrier_1", "Tank_1", "Tank_3", "Van_1", "Jet_1", "Jet_3", "Airlifter_0", "Helicopter_0", "Tug_0", "WeaponCart_1", "Interceptor_0")
     g = m.ghost()
-    rows = [(-404, 0, ["Truck_0", "Truck_1", "Truck_2", "Truck_0", None, "Mrap_1", "Mrap_1", "ArmoredCar_1", "Truck_1"]), (-316, 180, ["Mrap_1", None, "Carrier_1", "Carrier_1", "Van_1", None, "Truck_2", "Truck_0", None])]
+    rows = [(-404, 0, ["Truck_0", "Truck_1", "Truck_2", "Truck_0", None, "Escort_1", "Escort_1", "ArmoredCar_1", "Truck_1"]), (-316, 180, ["Escort_1", None, "Carrier_1", "Carrier_1", "Van_1", None, "Truck_2", "Truck_0", None])]
     for y, yaw, some in rows:
         s = 1 if yaw == 0 else -1
         for i in range(len(some) + 1):

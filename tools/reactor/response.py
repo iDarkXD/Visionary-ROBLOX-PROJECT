@@ -113,7 +113,7 @@ def props(store):
             g.box("steel_light", x - 0.12, -0.08, 0, x + 0.12, 0.12, 6.2)
         parts.sign(p, ("IMMEDIATE", "DELAYED", "WALKING")[i], 0, -0.08, 5.1, 6, 1.9, 0, ("steel_red", "steel_yellow", "steel_green")[i], "paint_white" if i != 1 else "paint_black")
         p.collide(-3, -0.2, 0, 3, 0.2, 6)
-    lib.load(store, "MilitaryCrate", "AmmoBox", "WoodenCrate", "WallMedkit", "Chair", "Dish_0", "ArmoredCar_0", "Mrap_1", "Truck_2", "GunNest_0", "Helicopter_1", "Bench")
+    lib.load(store, "MilitaryCrate", "AmmoBox", "WoodenCrate", "WallMedkit", "Chair", "Dish_0", "ArmoredCar_0", "Escort_1", "Truck_2", "GunNest_0", "Helicopter_1", "Bench")
     broken_helicopter(store)
 
 
