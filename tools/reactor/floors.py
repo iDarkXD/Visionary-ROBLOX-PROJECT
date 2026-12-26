@@ -101,11 +101,14 @@ def bars(f, a, b, low=UP, high=CLEAR, every=1.3):
 
 def gate(f, w=5, swing=80, locked=False):
     """A gate of bars whose hinge is the origin, in a hole w wide along x and 9.4 high."""
-    leaf = f.to(0, 0, 0, 0 if locked else swing)
-    bars(leaf, 0, w - 0.3, 0.2, 9.2, 0.8)
-    for x in (0.12, w - 0.42):
-        leaf.box("steel_dark", x - 0.12, -0.12, 0.2, x + 0.12, 0.12, 9.2)
-    leaf.ghost().box("steel_light", w - 1.1, -0.24, 4.2, w - 0.4, 0.24, 5.2)
+    name = f"BarGate{w * 10:.0f}"
+    if name not in f.store.props:  # A piece of its own, so that it can move.
+        leaf = kit.prop(f.store, name)
+        bars(leaf, 0, w - 0.3, 0.2, 9.2, 0.8)
+        for x in (0.12, w - 0.42):
+            leaf.box("steel_dark", x - 0.12, -0.12, 0.2, x + 0.12, 0.12, 9.2)
+        leaf.ghost().box("steel_light", w - 1.1, -0.24, 4.2, w - 0.4, 0.24, 5.2)
+    f.put(name, 0, 0, 0, 0 if locked else swing, tag="door")
     f.mark("Door", 0, 0, 0, 0, width=w, height=9.4, kind="bars", locked=locked)
 
 
