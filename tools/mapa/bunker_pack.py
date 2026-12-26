@@ -81,6 +81,8 @@ def main():
                         f = item["f"]
                         base = np.array(f[3:]).reshape(3, 3)
                         out.append({"f": [round(float(q), 5) for q in (*(np.array(f[:3]) + base @ step), *(base @ turn).ravel())], "n": [[other, worn[name]]]})
+                        if "r" in item or "b" in item:
+                            out[-1]["q"] = 1  # It takes the place of a part that is there: nobody has to touch it.
                         continue
                     if name not in all_meshes:  # A leaf moves whole: its mesh stays with it.
                         all_meshes[name], solids[name] = meshes[name], made[name]

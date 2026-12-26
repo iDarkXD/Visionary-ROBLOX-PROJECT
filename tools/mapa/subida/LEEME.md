@@ -1,0 +1,54 @@
+# Subir el mapa de Visionary a Roblox
+
+Son 381 archivos: 199 modelos y 182 imágenes (614 MB). Todo se sube al grupo 8078665. Otras 334 imágenes ya estaban subidas y se usan por su id.
+
+Esta carpeta no toca la herramienta anterior. No la borres ni la muevas a medias: aquí se apunta lo que ya se ha subido (`subido_mapa_grupo_8078665.jsonl`).
+
+## 1. La clave
+
+1. Entra en https://create.roblox.com/dashboard/credentials, elige arriba a la izquierda el grupo 8078665 y crea una clave de API.
+2. Añade el sistema **Assets API** con permisos **Read** y **Write**.
+3. En las direcciones IP, pon la de tu PC y, si puedes, una fecha de caducidad cercana.
+4. Pégala en la ventana. No se guarda en ningún archivo, así que hay que pegarla cada vez que la abras. No la mandes por el chat.
+
+## 2. La muestra
+
+1. Abre `Subir el mapa.bat` y pulsa **1. Subir una muestra**: 22 archivos, unos 49 MB. Cada uno se comprueba unos 3 minutos después de subirlo.
+2. Pulsa **3. Preparar Studio**. Cierra Studio, vuelve a abrirlo y abre un **lugar de prueba del grupo**, no el juego real.
+3. En Plugins > Visionary > **Montar el mapa**, elige los lotes y pulsa **Traer de Roblox lo elegido** y luego **Ponerlo en filas**. Las filas quedan en `Workspace.VisionaryFilas`, muy por encima del suelo: selecciónala y pulsa F.
+
+Mira que nada esté tumbado, deformado ni con un tamaño raro, y que se vean las texturas.
+
+En la muestra es normal que falte color, porque esas imágenes llegan después:
+
+- En el pueblo solo tienen su textura la madera, el hierro y el ladrillo de las paredes, y pocas piezas más. El resto sale liso.
+- De los zombis, solo el común lleva su imagen. Las mutaciones todavía no están.
+- Diez materiales salen de la biblioteca del juego (los que empiezan por `NV_`). En un lugar de prueba vacío se ve su material básico.
+
+Si se ve bien, pulsa **La muestra se ve bien**. Hasta entonces la ventana no deja subir el resto.
+
+## 3. El resto
+
+Marca los lotes y pulsa **2. Subir lo marcado**. Puedes ir de uno en uno. Deja **Colores y variantes** para el final.
+
+Puedes pulsar **Parar** o cerrar la ventana cuando quieras: al volver sigue donde estaba, sin repetir. Empieza a un archivo cada 4 segundos y acelera poco a poco. Si Roblox pide esperar, espera y sigue sola.
+
+Si se corta internet justo mientras se envía un archivo, ese archivo podría quedar subido dos veces. No afecta al mapa.
+
+## Si Roblox modera algo
+
+La ventana para toda la subida y dice qué archivo es. Ese archivo no se vuelve a mandar igual.
+
+1. Mira el aviso en roblox.com y pásale el nombre a Claude, para corregirlo y buscar otros parecidos.
+2. Cuando el aviso o la apelación estén resueltos, pulsa **Ya resolví el aviso**.
+
+Si un archivo falla con "Unknown Error", la ventana lo aparta y lo reintenta al final, solo y con un nombre neutro.
+
+## 4. Montarlo en el juego
+
+1. **Guarda una copia del juego** (Archivo > Guardar en archivo como).
+2. Pulsa otra vez **3. Preparar Studio**, para que el plugin tenga todo lo subido, y reinicia Studio.
+3. Abre el juego, elige un lote, tráelo y pulsa **Montarlo en el juego**. Solo crea los materiales que usa el mapa.
+4. Revísalo antes de guardar. **Quitarlo del juego** lo deja como estaba.
+
+Un lote solo se puede montar en el juego cuando está subido entero.
