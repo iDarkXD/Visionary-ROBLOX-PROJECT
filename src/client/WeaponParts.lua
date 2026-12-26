@@ -9,6 +9,7 @@
 		local pose = WeaponParts.Pose(motion, held, seconds)
 			pose.moved[part name] = CFrame, from the handle, to put before where the part is in it
 			pose.inHand[part name] = "Left" or "Right" while that hand has it out of the weapon
+		WeaponParts.LeftHand(name, seconds) -> what the left hand is on: "Support", "Pump", "Free"...
 		WeaponParts.Sounds(motion) -> { { seconds, a name of Effects }... }, those that there are
 
 	On the bodies (see BodyAnimator):
@@ -223,6 +224,18 @@ function WeaponParts.Exchange(held, pose, frame, palm, visible)
 		end
 	end
 	state.time = t
+end
+
+-- What the left hand is on at that time: "Support", "Magazine", "Pump"... or "Free".
+function WeaponParts.LeftHand(name, seconds)
+	local motion = WeaponParts.Of(name)
+	local label
+	for _, key in ipairs(motion and motion.left or {}) do
+		if key[1] <= seconds then
+			label = key[2]
+		end
+	end
+	return label
 end
 
 function WeaponParts.Sounds(motion)

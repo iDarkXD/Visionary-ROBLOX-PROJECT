@@ -26,9 +26,14 @@
 		out            since when and until when the magazine is in that hand
 		sounds         { when, a name of Effects }...
 		soft           it may start from any position
+	And those of SupplyUses:
+		head           how the neck turns, a track
+		wide           times farther from the handle that the hands and the pieces are, seen from outside
 
 	HoldPoses.MoveOf(hold, character, attackedAt, heldSince) -> the move being made with it, if
 	any, and the seconds since it started. The last two are times of os.clock.
+	HoldPoses.Of(held) -> the hold of that model: with what is its own, if it is a weapon (see WeaponHandling)
+		or something that is used up (see SupplyUses)
 	HoldPoses.ReloadOf(itemId, character) -> its move to reload that item, and the seconds it takes; or nil
 ]]
 
@@ -41,6 +46,8 @@ local HeldItem = require(Shared:WaitForChild("HeldItem"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local Perks = require(Shared:WaitForChild("Perks"))
 local Keyframes = require(script.Parent:WaitForChild("Keyframes"))
+local SupplyUses = require(script.Parent:WaitForChild("Handling"):WaitForChild("SupplyUses"))
+local WeaponHandling = require(script.Parent:WaitForChild("Handling"):WaitForChild("WeaponHandling"))
 
 local HARD, QUICK = Keyframes.HARD, Keyframes.QUICK
 
@@ -432,15 +439,24 @@ HoldPoses.Drink = {
 	},
 }
 
+function HoldPoses.Of(held)
+	local hold = HoldPoses[held:GetAttribute("Hold")]
+	if hold and SupplyUses.Has(held:GetAttribute("ItemId")) then
+		return SupplyUses.Hold(held, hold)
+	end
+	return hold and WeaponHandling.Hold(held:GetAttribute("ItemId"), hold)
+end
+
 function HoldPoses.ReloadOf(itemId, character)
 	local item = ItemCatalog.ITEMS[itemId]
 	local hold, attack = item and HoldPoses[item.hold], item and item.attack
 	if not hold or not attack or not attack.reload then
 		return nil
 	end
-	local seconds = Perks.ReloadSeconds(Players:GetPlayerFromCharacter(character), attack,
-		character and character:GetAttribute("ReloadEmpty"))
-	return attack.oneByOne and hold.reloadOne or hold.reload, seconds
+	local isEmpty = character and character:GetAttribute("ReloadEmpty")
+	local seconds = Perks.ReloadSeconds(Players:GetPlayerFromCharacter(character), attack, isEmpty)
+	local own = WeaponHandling.Reload(itemId, hold, isEmpty)
+	return own or attack.oneByOne and hold.reloadOne or hold.reload, seconds
 end
 
 local function reloading(character, attackedAt)
@@ -458,7 +474,7 @@ end
 
 -- Where the left hand goes, seen from the handle of what they hold.
 function HoldPoses.LeftHand(held, move, seconds)
-	local support = held:GetAttribute("Support") or SUPPORT
+	local support = WeaponHandling.Support(held) or SUPPORT
 	if not (move and move.left) then
 		return support
 	end
@@ -490,6 +506,12 @@ function HoldPoses.MoveOf(hold, character, attackedAt, heldSince)
 		return hold.use, seconds / Perks.OpenSeconds(Players:GetPlayerFromCharacter(character), 1)
 	end
 	local seconds = now - heldSince
+	local held = hold.supply and HeldItem.Of(character)
+	if held then
+		local player = Players:GetPlayerFromCharacter(character)
+		local length = math.max(player and player:GetAttribute("UseSeconds") or 1, 0.1)
+		return SupplyUses.Of(held, length), math.clamp(seconds / length, 0, 1)
+	end
 	return hold.use, hold.use.loop and seconds % Keyframes.Length(hold.use.body) or seconds
 end
 

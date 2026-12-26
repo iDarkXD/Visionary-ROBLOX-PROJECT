@@ -32,6 +32,8 @@ local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local CrateTiming = require(Shared:WaitForChild("CrateTiming"))
 local Perks = require(Shared:WaitForChild("Perks"))
 local HoldPoses = require(script.Parent:WaitForChild("HoldPoses"))
+local SupplyUses = require(script.Parent:WaitForChild("Handling"):WaitForChild("SupplyUses"))
+local WeaponHandling = require(script.Parent:WaitForChild("Handling"):WaitForChild("WeaponHandling"))
 local Movement = require(script.Parent:WaitForChild("Movement"))
 
 local ANIMATIONS = AnimationCatalog.ANIMATIONS
@@ -41,6 +43,7 @@ local BodyChoices = {}
 -- Speeds that the walks were made for, in studs per second.
 local WALK, RUN, CROUCH, CRAWL, SWIM, CLIMB, LIMP = 16, 24, 8, 5, 12, 8, 8
 local ZOMBIE_WALK, ZOMBIE_RUN = 6, 13
+local MARKED = 0.4 -- Seconds: the health lost so near to a hit was because of it.
 local GIANT_WALK, GIANT_RUN, GIANT_CHARGE = 7, 11.5, 31
 local STILL = 0.6 -- Slower than this, it stands.
 local RUNNING = 18
@@ -58,6 +61,8 @@ local GROUPS = {
 	Smg = "Fusil", Rifle = "Fusil", BattleRifle = "Fusil", Marksman = "Fusil", AutoShotgun = "Fusil",
 	Lmg = "Ametralladora", Shotgun = "Escopeta", Sniper = "Cerrojo", AntiMateriel = "Cerrojo",
 }
+-- They load themselves: with the animation of their class, a bolt or a pump would move after each shot.
+local SELF_LOADING = { BarrettM82 = true, BenelliM4 = true, M79 = true, MGLM32 = true }
 local AK = { AK12 = true, AK47 = true, AK74M = true, AKM = true, AKS74U = true, RPK = true }
 
 -- Blades: their blows, one after another.
@@ -67,6 +72,7 @@ local BLOWS = {
 }
 local GUARD = { Knife = "Jugador_Cuchillo_Guardia", Melee = "Jugador_Cuchillo_Guardia" }
 
+-- Only of what has no way of its own to be used up (see SupplyUses, and UseOf).
 BodyChoices.USES = {
 	Bandage = "Jugador_Vendaje",
 	FirstAidKit = "Jugador_Botiquin",
@@ -76,7 +82,6 @@ BodyChoices.USES = {
 
 local ZOMBIE_IDLES = { "Zombi_Quieto", "Zombi_Quieto", "Zombi_Buscar" }
 local ZOMBIE_WALKS = { "Zombi_Encorvado", "Zombi_Cojo", "Zombi_Tirones" }
-local ZOMBIE_BLOWS = { "Zombi_Zarpazo", "Zombi_Mordisco" }
 local ZOMBIE_HITS = { "Zombi_Impacto", "Zombi_Impacto", "Zombi_Impacto_Cabeza" }
 
 -- The people of the town, by their title: what they do, and how they attend to whoever talks to them.
@@ -105,6 +110,11 @@ local function exists(name)
 	return name ~= nil and ANIMATIONS[name] ~= nil
 end
 
+-- The animation to use up that item, or nil.
+function BodyChoices.UseOf(itemId)
+	return itemId and not SupplyUses.Has(itemId) and BodyChoices.USES[itemId] or nil
+end
+
 function BodyChoices.WeaponGroup(itemId)
 	local item = ItemCatalog.ITEMS[itemId]
 	if not item or not item.class then
@@ -114,14 +124,14 @@ function BodyChoices.WeaponGroup(itemId)
 	if item.class == "Launcher" then
 		group = item.hold == "Shoulder" and "Lanzacohetes" or "Escopeta"
 	end
-	return group, AK[itemId] and "AK" or group
+	return SELF_LOADING[itemId] and "Fusil" or group, AK[itemId] and "AK" or group
 end
 
 function BodyChoices.ReloadOf(itemId, isEmpty)
 	local item = ItemCatalog.ITEMS[itemId]
 	local _, group = BodyChoices.WeaponGroup(itemId)
-	if not group or not item.attack or not item.attack.reload then
-		return nil
+	if not group or not item.attack or not item.attack.reload or WeaponHandling.Has(itemId) then
+		return nil -- It cannot be reloaded, or it has its own way (see WeaponHandling).
 	elseif item.attack.oneByOne then
 		return "Arma_Escopeta_Recargar_Cartucho"
 	end
@@ -295,7 +305,7 @@ local function playerAction(body, tracks, now)
 	local using = player and player:GetAttribute("UsingSlot")
 	if using ~= body.using then
 		body.using = using
-		local name = using and BodyChoices.USES[itemId]
+		local name = using and BodyChoices.UseOf(itemId)
 		if name then
 			tracks:Play("action", name, { seconds = player:GetAttribute("UseSeconds") })
 		elseif not using and tracks:Playing("action") and tracks:Playing("action"):find("^Jugador_") then
@@ -431,11 +441,7 @@ local function updateZombie(body, tracks, now)
 		end
 	end
 
-	if body.attackedAt ~= body.shotAt then
-		body.shotAt = body.attackedAt
-		body.blow = (body.blow or 0) + 1
-		tracks:Play("action", body.juggernaut and "Juggernaut_Punos" or ZOMBIE_BLOWS[body.blow % 2 + 1], { fade = 0.08 })
-	end
+	-- Their attacks are not animations: see ZombieAttacks.
 	local charges = body.character:GetAttribute("Charges")
 	if charges ~= body.charges then
 		if body.charges ~= nil or charges then
@@ -468,9 +474,15 @@ end
 
 ------------------------------------------------------------------------------- Getting hurt
 
+-- Whether it has just been hit by something that says how: its body shows it (see HitReactions).
+function BodyChoices.IsHit(body)
+	return os.clock() - (body.hitAt or -math.huge) < MARKED
+end
+
 local function updateHurt(body, tracks)
 	local health = body.humanoid.Health
-	if body.health and health < body.health - 0.5 and health > 0 and not body.person and not body.juggernaut then
+	if body.health and health < body.health - 0.5 and health > 0 and not body.person and not body.juggernaut
+		and not BodyChoices.IsHit(body) then
 		tracks:Play("hit", body.zombie and pick(ZOMBIE_HITS, math.random(1, 3)) or "Jugador_Golpeado", { fade = 0.05 })
 	end
 	body.health = health
