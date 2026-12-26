@@ -243,19 +243,26 @@ def screens():
 
 
 def papers():
-    # Target of the shooting range
-    im = Image.new("RGB", (256, 384), (232, 226, 208))
+    # Target of the shooting range: rings with their points. Never the shape of a person, for the moderation of Roblox.
+    im = Image.new("RGB", (512, 768), (226, 214, 182))
     d = ImageDraw.Draw(im)
-    ink = (34, 36, 38)
-    d.ellipse((96, 28, 160, 104), fill=ink)
-    d.polygon([(104, 96), (152, 96), (160, 122), (214, 146), (228, 384), (28, 384), (42, 146), (96, 122)], fill=ink)
-    for q in (88, 64, 42, 20):
-        d.ellipse((128 - q, 230 - q * 1.15, 128 + q, 230 + q * 1.15), outline=(226, 220, 204), width=3)
-    d.ellipse((120, 222, 136, 238), fill=(190, 44, 34))
+    green, pale, line = (62, 92, 70), (232, 222, 194), (120, 96, 66)
+    d.rectangle((14, 14, 498, 754), outline=line, width=3)
+    for i in range(8):
+        q = 224 - i * 28
+        inner = i > 3
+        d.ellipse((256 - q, 384 - q, 256 + q, 384 + q), fill=green if inner else (226, 214, 182), outline=pale if inner else line, width=3)
+    d.ellipse((244, 372, 268, 396), fill=(196, 92, 40))
+    for i in range(7):
+        q = 210 - i * 28
+        for x, y in ((q, 0), (-q, 0), (0, q), (0, -q)):
+            d.text((256 + x, 384 + y), str(i + 3), font=font(20), fill=pale if i > 3 else line, anchor="mm")
+    d.text((256, 72), "SHOOTING RANGE", font=font(40), fill=line, anchor="mm")
+    d.text((256, 704), "VISIONARY AIR BASE", font=font(26), fill=line, anchor="mm")
     r = random.Random(8)
-    for _ in range(14):
-        x, y = r.gauss(128, 30), r.gauss(220, 46)
-        d.ellipse((x - 3, y - 3, x + 3, y + 3), fill=(236, 232, 220))
+    for _ in range(12):
+        x, y = r.gauss(256, 62), r.gauss(384, 70)
+        d.ellipse((x - 5, y - 5, x + 5, y + 5), fill=(58, 46, 36), outline=(160, 136, 100), width=1)
     save(im, "target")
     # Plan of the base, on the wall of the lobby
     im = Image.new("RGB", (768, 640), (28, 52, 74))

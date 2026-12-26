@@ -63,7 +63,7 @@ TABLE = {
     "vent": ("BunkerVentilacion_Grafito", None, 5),
     "vent_white": ("BunkerVentilacion_BlancoMate", None, 5),
     "duct": ("BunkerDucto_Galvanizado", None, 7),
-    "copper": ("CobrePatina_Cobrizo", None, 4),
+    "copper": ("AceroSolido_Natural", "B8754C", 6),  # Not CobrePatina: see PLAIN.
     "brass": ("Laton_Viejo", None, 3),
     "alloy": ("AluminioCepillado_Natural", None, 6),
     "iron": ("HierroFundido_Negro", None, 6),
@@ -167,6 +167,9 @@ GLOW = {
 }
 
 CLEAR = {"soot": 0.66, "grime": 0.74, "glass": 0.6, "glass_armor": 0.55, "glass_dark": 0.35, "water": 0.2}
+# The image of the metal of these is a grid of black and white, that the moderation of Roblox can take for a QR code: a number
+# does its work, and in Studio they are other variants, with the same images but that one. That of CobrePatina was alike.
+PLAIN = {"mesh": ("MallaCentral_Negra", 0.7), "grate": ("RejillaCentral_Galvanizada", 0.7), "grate_dark": ("RejillaCentral_Negra", 0.7)}
 made = {}
 
 
@@ -198,6 +201,7 @@ def full_name(name):
     """What the material is called in Blender, and in Studio."""
     if name in TABLE:
         texture, dye, _ = TABLE[name]
+        texture = PLAIN.get(name, (texture,))[0]
         return f"{texture}_0" + (f" #{dye}" if dye else "")
     if name in GLOW:
         return "Neon #" + GLOW[name][0]
@@ -252,7 +256,9 @@ def get(name):
         base = texture.split("_")[0]
         for kind, socket, y in (("Roughness", "Roughness", 0), ("Metalness", "Metallic", -300)):
             path = _find(f"{base}_0_{kind}")
-            if path:
+            if kind == "Metalness" and name in PLAIN:
+                shader.inputs[socket].default_value = PLAIN[name][1]
+            elif path:
                 links.new(picture(path, y), shader.inputs[socket])
         path = _find(f"{base}_0_Normal")
         if path:
@@ -265,7 +271,7 @@ def get(name):
             shader.inputs["Alpha"].default_value = 1 - clear
             material.surface_render_method = "BLENDED"
             material["roblox_transparency"] = clear
-        material["roblox_material"], material["roblox_variant"] = "", texture + "_0"
+        material["roblox_material"], material["roblox_variant"] = "", PLAIN.get(name, (texture,))[0] + "_0"
         material["roblox_color"] = dye or "FFFFFF"
     made[title] = material
     return material

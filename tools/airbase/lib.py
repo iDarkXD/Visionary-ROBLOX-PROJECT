@@ -17,6 +17,8 @@ from brackets import TIES
 FOLDER = os.environ.get("VISIONARY_LIB", "")
 # Those that the game opens: Studio clones them from InteractiveProps, so their meshes are not exported again.
 INTERACTIVE = {"Locker", "WeaponCabinet", "VendingMachine", "FilingCabinet", "ToolCart", "MilitaryCrate", "WoodenCrate", "AmmoBox", "WallMedkit", "Chair", "Bench", "Sofa", "KeypadPost", "Lever", "Console", "LaunchPanel", "KeypadWall", "BigConsole"}
+# Materials of the bunker that the base does not use: see mats.PLAIN.
+SWAP = {"CobrePatina": "copper", "MallaTitanio_Negra": "mesh", "RejillaMetalica_Galvanizada": "grate", "RejillaMetalica_Negra": "grate_dark"}
 _objects = {}
 
 
@@ -65,6 +67,9 @@ def _pieces(ob):
         material = mesh.materials[i]
         if material is None:
             continue
+        new = next((v for q, v in SWAP.items() if material.name.startswith(q)), None)
+        if new:
+            material = mats.get(new)
         one = mesh.copy()
         import bmesh
 
