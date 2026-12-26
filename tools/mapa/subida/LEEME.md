@@ -19,6 +19,10 @@ Esta carpeta no toca la herramienta anterior. No la borres ni la muevas a medias
 
 Mira que nada esté tumbado, deformado ni con un tamaño raro, y que se vean las texturas.
 
+Para la muestra no uses **Montarlo en el juego**: ese botón busca el pueblo, la base y lo demás del juego real, y en el lugar de prueba no están.
+
+En la ventana Output pueden salir avisos rojos de `ContentId ... failed`. Son de Studio, mientras prepara las imágenes. Si la textura se ve, no importan. Los que cuentan son los que empiezan por `Visionary:`.
+
 En la muestra es normal que falte color, porque esas imágenes llegan después:
 
 - En el pueblo solo tienen su textura la madera, el hierro y el ladrillo de las paredes, y pocas piezas más. El resto sale liso.

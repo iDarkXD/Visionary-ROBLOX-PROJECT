@@ -204,7 +204,7 @@ def arriba(q):
 catalogo = json.load(open(os.path.join(VENTANA, "catalogo.json"), encoding="utf-8"))
 ficha = {5000 + i: a for i, a in enumerate(catalogo["archivos"])}
 pedidos = collections.Counter()
-romper = set()
+romper, vueltos = set(), set()
 
 
 def entregar(_, n):
@@ -223,10 +223,14 @@ def entregar(_, n):
         hijo, padre = c.props[1][1], c.props[2][1]
         if hijo in geo and padre in nombre:
             v = np.array(fbx._numeros(geo[hijo].hijo(b"Vertices").props[0])).reshape(-1, 3)
+            usados = np.array(fbx._numeros(geo[hijo].hijo(b"PolygonVertexIndex").props[0])).astype(int)
+            v = v[np.where(usados < 0, ~usados, usados)] * (-1, 1, -1)  # Como Roblox: sin los vértices sueltos y con media vuelta.
             low, high = v.min(0), v.max(0)
             medida = high - low
             if n in romper:
                 medida = medida[[0, 2, 1]]
+            if n in vueltos:
+                low, high = low * (-1, 1, -1), high * (-1, 1, -1)
             m = Instance("MeshPart", nombre[padre], dentro, Size=Vector3(*medida.tolist()), CFrame=CFrame(*((low + high) / 2).tolist()))
             Instance("SurfaceAppearance", None, m)
     return caja
@@ -305,6 +309,10 @@ romper.add(malo)
 r = montar.get("cargar")("zombis")
 ver(r[0] == 0 and "girada" in r[1].arr[1], f"si un modelo llega tumbado, lo dice: {r[1].arr[1]}")
 romper.clear()
+vueltos.add(malo)
+r = montar.get("cargar")("zombis")
+ver(r[0] == 0 and "media vuelta" in r[1].arr[1], f"y si llega con media vuelta, también: {r[1].arr[1]}")
+vueltos.clear()
 montar.get("cargar")("zombis")
 print(f"      {time.time() - t:.0f} s")
 

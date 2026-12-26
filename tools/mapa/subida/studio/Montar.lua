@@ -107,13 +107,18 @@ local function nombreDe(parte, buscadas)
 end
 
 -- Cómo llegó una malla: nil si bien, o qué le pasa. El tamaño da igual, porque se le pone el suyo; la forma, no.
-local function defecto(parte, s)
+local function defecto(parte, medida)
+	local s, c = medida.s, medida.c
 	local es, debe = parte.Size, Vector3.new(s[1], s[2], s[3])
-	local escala = es.Magnitude / debe.Magnitude
-	if (es / escala - debe).Magnitude <= debe.Magnitude * 0.03 + 0.05 then
-		return nil
+	local escala, margen = es.Magnitude / debe.Magnitude, debe.Magnitude * 0.03 + 0.05
+	if (es / escala - debe).Magnitude > margen then
+		return "llegó girada o deformada"
 	end
-	return "llegó girada o deformada"
+	-- Una media vuelta no cambia la medida, pero sí el lado en que está.
+	if (parte.Position / escala - Vector3.new(c[1], c[2], c[3])).Magnitude > margen then
+		return "llegó fuera de su sitio, quizá con media vuelta"
+	end
+	return nil
 end
 
 local function cargarArchivo(lote, archivo, medidas)
@@ -135,7 +140,7 @@ local function cargarArchivo(lote, archivo, medidas)
 			local n = nombreDe(d, buscadas)
 			if n then
 				buscadas[n] = nil
-				local mal = defecto(d, medidas[n].s)
+				local mal = defecto(d, medidas[n])
 				if mal then
 					table.insert(malas, n .. " " .. mal)
 				end

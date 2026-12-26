@@ -14,6 +14,7 @@ import sys
 import unicodedata
 import xml.etree.ElementTree as ET
 import zlib
+from xml.sax.saxutils import escape
 
 from PIL import Image, ImageChops
 
@@ -72,7 +73,10 @@ def forget(node):
 
 
 def model(data):
-    """The .fbx to send and the names of its meshes."""
+    """The .fbx to send, the names of its meshes and their boxes: middle and size, as they are to be in Studio.
+
+    Roblox turns half a turn around Y each model that it takes (measured on 2026-12-26 with those of the sample): here they go turned the
+    other way, and arrive straight. And it leaves out the vertices that no face uses: they do not count for the box."""
     data = fbx.enderezar(data)
     version, nodes = fbx.leer(data)
     root = {n.nombre: n for n in nodes}
@@ -82,7 +86,8 @@ def model(data):
     for node in nodes:
         if node.nombre != b"Objects":
             forget(node)
-    names, n = [], 0
+    names, n, boxes, who = [], 0, {}, {c.props[1][1]: c.props[2][1] for c in root[b"Connections"].hijos}
+    called = {}
     for o in root[b"Objects"].hijos:
         if o.nombre == b"Material":
             n += 1
@@ -91,6 +96,8 @@ def model(data):
             name = re.sub(rb"\.\d{3}$", b"", o.props[1][1].split(b"\x00")[0])  # Blender numbers those that have the name of another.
             o.props[1][1] = name + b"\x00\x01Model"
             names.append(name.decode("ascii"))
+            called[o.props[0][1]] = names[-1]
+            assert not any(fbx._p70(o, b"Lcl Translation", (0, 0, 0))[0]), name
         elif o.nombre == b"Geometry":
             v = fbx._numeros(o.hijo(b"Vertices").props[0])
             size = max(max(v[i::3]) - min(v[i::3]) for i in range(3))
@@ -101,10 +108,33 @@ def model(data):
                 if i < 0:
                     tris, corners = tris + corners - 2, 0
             assert size < 2048 and 0 < tris < 20000, (o.props[1][1], size, tris)
+            some = {i if i >= 0 else ~i for i in index}
+            low, high = [[f(v[3 * i + k] for i in some) for k in range(3)] for f in (min, max)]
+            boxes[who[o.props[0][1]]] = [(a + b) / 2 for a, b in zip(low, high)], [b - a for a, b in zip(low, high)], [(max(v[k::3]) + min(v[k::3])) / 2 for k in range(3)]
+            half = [(0, -1), (1, 1), (2, -1)]
+            fbx._girar(v, half, 1)
+            fbx._poner(o.hijo(b"Vertices").props[0], v)
+            for layer in o.hijos:
+                for kind in (b"Normals", b"Binormals", b"Tangents"):
+                    if layer.hijo(kind):
+                        a = fbx._numeros(layer.hijo(kind).props[0])
+                        fbx._girar(a, half, 1)
+                        fbx._poner(layer.hijo(kind).props[0], a)
     assert len(set(names)) == len(names)
     out = fbx.escribir(version, nodes)
     assert not re.search(rb"(?i)[a-z]:[\\/]users|\.blend\b|\.png|\.jpg", out)
-    return out, names
+    return out, names, {called[k]: v for k, v in boxes.items()}
+
+
+def measure(meshes, boxes):
+    """Puts right the meshes whose box counted vertices that are not drawn. Gives how many."""
+    n = 0
+    for name, look in meshes.items():
+        middle, size, whole = boxes[name]
+        assert max(abs(a - b) for a, b in zip(whole, look["c"])) < 0.02, (name, whole, look["c"])
+        if max(abs(a - b) for a, b in zip([*middle, *size], [*look["c"], *look["s"]])) > 0.025:
+            look["c"], look["s"], n = [round(q, 4) for q in middle], [round(max(q, 0.02), 4) for q in size], n + 1
+    return n
 
 
 def picture(path):
@@ -156,6 +186,20 @@ def rbxmx(path):
     return re.sub(r'referent="', 'referent="' + tag, inside), json.loads("".join(v for _, v in sorted(parts)))
 
 
+def written(text, data):
+    """The item with other data, in as many pieces."""
+    whole = json.dumps(data, separators=(",", ":"))
+    spots = sorted(((re.search(r'<string name="Name">([^<]*)<', i[0])[1], i) for i in re.finditer(r'<Item class="StringValue".*?</Item>', text, re.S)), key=lambda q: q[0])
+    size, new = -(-len(whole) // len(spots)), []
+    assert size < 199000
+    for n, (_, i) in enumerate(spots):
+        value = escape(whole[n * size : (n + 1) * size])
+        new.append((i.start(), i.end(), re.sub(r'(<(?:string|ProtectedString) name="Value">).*?(</)', lambda m: m[1] + value + m[2], i[0], count=1, flags=re.S)))
+    for a, b, item in sorted(new, reverse=True):
+        text = text[:a] + item + text[b:]
+    return text
+
+
 def main():
     for old in (folder, os.path.join(OUT, "studio")):
         if os.path.isdir(old):
@@ -163,26 +207,31 @@ def main():
     shutil.copytree(os.path.join(HERE, "subida"), OUT, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__", "config.json", "*.jsonl", "registro.txt"))
     data_folder = os.path.join(OUT, "studio", "datos")
     os.makedirs(data_folder)
-    datos, used = {}, {}
+    datos, used, boxes = {}, {}, {}
     for lot, source in (("pueblo", TOWN), ("mesas", TABLES), ("piezas", PROPS), ("base", os.path.join(BASE, "mallas")), ("central", os.path.join(CENTRAL, "mallas")), ("bunker", BUNKER), ("zombis", ZOMBIES), ("mutaciones", MUTANTS)):
         for name in sorted(os.listdir(source)):
             if name.endswith(".fbx"):
-                data, names = model(read(os.path.join(source, name)))
+                data, names, its = model(read(os.path.join(source, name)))
                 name = plain(name.replace("Bunker_", "Piezas_") if lot == "piezas" else name)
                 put(lot, name, data, "Model", 0)
                 meshes_of[lot + "/" + name] = names
+                boxes.setdefault(lot, {}).update(its)
         print(lot, sum(f["lote"] == lot for f in files), "fbx", flush=True)
         if lot in ("base", "central"):
             module = {"base": os.path.join(BASE, "AirBase.rbxmx"), "central": os.path.join(CENTRAL, "NuclearPlant.rbxmx")}[lot]
             text, datos[lot] = rbxmx(module)
+            fixed = measure(datos[lot]["meshes"], boxes[lot])
             with open(os.path.join(data_folder, os.path.basename(module)), "w", encoding="utf-8", newline="\n") as f:
-                f.write(text)
+                f.write(written(text, datos[lot]))
+            assert rbxmx(f.name)[1] == datos[lot]
             used[lot] = {m["v"] for m in datos[lot]["meshes"].values()}
         else:
             datos[lot] = load(os.path.join(source, {"piezas": "bunker", "bunker": "bunker"}.get(lot, lot) + ".json"))
+            fixed = measure(datos[lot]["meshes"], boxes[lot])
             with open(os.path.join(data_folder, lot + ".json"), "w", encoding="utf-8") as f:
                 json.dump(datos[lot], f, separators=(",", ":"))
             used[lot] = {m["v"] for m in datos[lot].get("looks", ())} if lot in ("piezas", "bunker") else set()
+        print("  medidas corregidas:", fixed)
         missing = set(datos[lot]["meshes"]) - {n for k, v in meshes_of.items() if k.startswith(lot + "/") for n in v}
         assert not missing, (lot, len(missing))
 
