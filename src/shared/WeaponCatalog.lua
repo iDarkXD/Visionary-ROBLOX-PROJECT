@@ -228,11 +228,11 @@ local WEAPONS = {
 	Win70 = { "Winchester Model 70", "Sniper", "762x51", 100, 1.3, 5, "Rare", 3.6, { kit = { "Prism4x" } } },
 	-- Anti-materiel rifles. The three biggest share a round, for there to be only one to look for; the
 	-- Anzio and the NTW-20 are made for it too.
-	Anzio20mm = { "Anzio 20mm", "AntiMateriel", "145x114", 230, 2, 3, "Mythic", 44, { scale = 0.65, kit = { "ScopeSunshade" } } },
+	Anzio20mm = { "Anzio 20mm", "AntiMateriel", "145x114", 380, 2, 3, "Mythic", 44, { scale = 0.65, kit = { "ScopeSunshade" } } },
 	BarrettM82 = { "Barrett M82A1", "AntiMateriel", "50BMG", 150, 0.6, 10, "Legendary", 14, { scale = 0.8, kit = { "ScopeSunshade" } } },
 	M200 = { "CheyTac M200", "AntiMateriel", "408CT", 160, 1.6, 7, "Legendary", 14, { kit = { "ScopeSunshade" } } },
-	NTW20 = { "Denel NTW-20", "AntiMateriel", "145x114", 220, 1.9, 3, "Mythic", 31, { scale = 0.7, kit = { "ScopeSunshade" } } },
-	PTRD41 = { "PTRD-41", "AntiMateriel", "145x114", 210, 2.2, 1, "Epic", 17, { scale = 0.6, reload = 2.4, zoom = 2,
+	NTW20 = { "Denel NTW-20", "AntiMateriel", "145x114", 340, 1.9, 3, "Mythic", 31, { scale = 0.7, kit = { "ScopeSunshade" } } },
+	PTRD41 = { "PTRD-41", "AntiMateriel", "145x114", 300, 2.2, 1, "Epic", 17, { scale = 0.6, reload = 2.4, zoom = 2,
 		support = Vector3.new(1.6, -0.35, 0) } },
 	TAC50 = { "McMillan TAC-50", "AntiMateriel", "50BMG", 170, nil, 5, "Legendary", 11.8, { kit = { "ScopeSniper" } } },
 	-- Launchers
