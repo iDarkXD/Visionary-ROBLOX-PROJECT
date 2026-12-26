@@ -114,13 +114,29 @@ end)
 crear("TextButton", "2. Ponerlo en filas, con su nombre", 38, Color3.fromRGB(40, 84, 130)).Activated:Connect(function()
 	lanzar("filas", function(lotes)
 		local n, m = Montar.filas(lotes, avisar)
-		return ("%d modelos y %d materiales en Workspace.VisionaryFilas, encima del mapa: selecciónala y pulsa F para verla."):format(n, m)
+		return ("%d modelos y %d materiales en Workspace.VisionaryFilas, encima del mapa: selecciónala y pulsa F para verla."):format(n, m) .. Montar.texturas()
 	end)
 end)
 crear("TextButton", "Quitar las filas", 28, APAGADO).Activated:Connect(function()
 	if not ocupado then
 		avisar(Montar.quitarFilas() and "Filas quitadas." or "No hay filas puestas.")
 	end
+end)
+crear("TextButton", "Reintentar las texturas lisas", 28, APAGADO).Activated:Connect(function()
+	if ocupado then
+		return
+	end
+	local elegido = game:GetService("Selection"):Get()
+	if #elegido == 0 then
+		avisar("Primero elige en Studio las piezas o los cuadros que se ven lisos.")
+		return
+	end
+	ocupado = true
+	task.spawn(function()
+		local ok, n = pcall(Montar.reintentar, elegido, avisar)
+		avisar(ok and ("%d texturas pedidas otra vez. Pueden tardar un par de minutos en verse."):format(n) .. Montar.texturas() or "Se paró por un error: " .. tostring(n))
+		ocupado = false
+	end)
 end)
 crear("TextButton", "3. Montarlo en el juego", 38, ENCENDIDO).Activated:Connect(function()
 	if ocupado then
@@ -138,7 +154,7 @@ crear("TextButton", "3. Montarlo en el juego", 38, ENCENDIDO).Activated:Connect(
 			task.wait()
 			table.insert(dicho, Montar.subido.nombres[lote] .. ": " .. Montar.poner(lote, avisar))
 		end
-		return table.concat(dicho, ". ") .. ". Revísalo antes de guardar."
+		return table.concat(dicho, ". ") .. ". Revísalo antes de guardar." .. Montar.texturas()
 	end)
 end)
 crear("TextButton", "Quitarlo del juego y dejarlo como estaba", 30, Color3.fromRGB(110, 44, 44)).Activated:Connect(function()

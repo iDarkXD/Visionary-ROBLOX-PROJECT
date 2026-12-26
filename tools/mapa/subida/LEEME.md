@@ -23,6 +23,8 @@ Para la muestra no uses **Montarlo en el juego**: ese botón busca el pueblo, la
 
 En la ventana Output pueden salir avisos rojos de `ContentId ... failed`. Son de Studio, mientras prepara las imágenes. Si la textura se ve, no importan. Los que cuentan son los que empiezan por `Visionary:`.
 
+Si un cuadro de material o una pieza se queda lisa, casi blanca, es que Studio no pudo preparar su textura porque pidió muchas a la vez. Espera unos minutos, elige lo que se ve liso y pulsa **Reintentar las texturas lisas** en el plugin. No hay que volver a subir nada.
+
 En la muestra es normal que falte color, porque esas imágenes llegan después:
 
 - En el pueblo solo tienen su textura la madera, el hierro y el ladrillo de las paredes, y pocas piezas más. El resto sale liso.

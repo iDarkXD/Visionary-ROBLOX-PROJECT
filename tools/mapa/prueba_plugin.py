@@ -137,7 +137,7 @@ C["Part"][1].update(Massless=bool)
 C["Model"][1].update(WorldPivot=CFrame)
 C["MaterialVariant"] = ((), {"BaseMaterial": "Material", "StudsPerTile": N, "MaterialPattern": "MaterialPattern", **mapas})
 C.update({
-    "SurfaceAppearance": ((), {**mapas, "Color": Color3, "AlphaMode": "AlphaMode"}), "Attachment": ((), {"Position": Vector3, "CFrame": CFrame}), "RunService": ((), {}), "AssetService": ((), {}), "InsertService": ((), {}), "Camera": ((), {"Focus": CFrame}),
+    "SurfaceAppearance": ((), {**mapas, "Color": Color3, "AlphaMode": "AlphaMode"}), "Attachment": ((), {"Position": Vector3, "CFrame": CFrame}), "RunService": ((), {}), "LogService": ((), {"MessageOut": object}), "AssetService": ((), {}), "InsertService": ((), {}), "Camera": ((), {"Focus": CFrame}),
     "BillboardGui": ((), {"Size": UDim2, "StudsOffsetWorldSpace": Vector3, "MaxDistance": N, "Adornee": object}), "Decal": ((), {"Transparency": N}),
     "TextLabel": ((), {"Size": UDim2, "BackgroundTransparency": N, "TextScaled": bool, "Font": "Font", "TextColor3": Color3, "TextStrokeTransparency": N, "Text": str}),
     "Motor6D": ((), {"Part0": object, "Part1": object, "C0": CFrame, "C1": CFrame}), "WeldConstraint": ((), {"Part0": object, "Part1": object}), "Humanoid": ((), {"RigType": "HumanoidRigType", "HipHeight": N}), "Animator": ((), {}), "OverlapParams": ((), {"MaxParts": N}),
@@ -204,7 +204,7 @@ def arriba(q):
 catalogo = json.load(open(os.path.join(VENTANA, "catalogo.json"), encoding="utf-8"))
 ficha = {5000 + i: a for i, a in enumerate(catalogo["archivos"])}
 pedidos = collections.Counter()
-romper, vueltos = set(), set()
+romper, vueltos, oyen = set(), set(), []
 
 
 def entregar(_, n):
@@ -248,6 +248,7 @@ def mundo():
     w = engine.world(terreno)
     for s in ("AssetService", "InsertService", "RunService"):
         Instance(s, s, w["game"])
+    Instance("LogService", "LogService", w["game"], MessageOut=Library(Connect=lambda *a: oyen.append(a[-1])))
     Instance("Camera", "CurrentCamera", w["workspace"], Focus=CFrame(10, 3, 20))
     w["task"] = Library(wait=lambda *_: 0, spawn=lanzar)
     w["CFrame"].identity, w["CFrame"].fromMatrix = CFrame(), CFrame.fromMatrix
@@ -332,12 +333,34 @@ ver(len(cajas) == n and pisan == 0, f"filas: {n} modelos en {len(filas.kids) - m
 print("     ", {s.name: sum(q.kind == "Model" for q in s.kids.values()) for s in filas.kids.values() if s.kind == "Folder"})
 ver(abs(A[:, 1] - 1500).max() < 0.01, "todos apoyados a la misma altura")
 print("      ocupan", (B.max(0) - A.min(0)).round().tolist())
+for lote, seccion in (("base", "Base militar"), ("central", "Central nuclear")):
+    lejos = []
+    for modelo in filas.FindFirstChild(seccion).kids.values():
+        cajas = [[(q.props["CFrame"].p, abs(q.props["CFrame"].r) @ np.array(q.props["Size"].v) / 2) for q in modelo.below() if (q.kind == "MeshPart") == malla and (malla or q.name == "Solid")] for malla in (True, False)] if modelo.kind == "Model" else [[], []]
+        if min(map(len, cajas)) > 3:
+            m_, s_ = (np.array(c) for c in cajas)
+            # De cada bloque de choque, si alguna malla lo toca.
+            toca = (abs(s_[:, None, 0] - m_[None, :, 0]) <= s_[:, None, 1] + m_[None, :, 1] + 0.3).all(2).any(1).mean()
+            lejos.append((round(float(toca), 2), modelo.name))
+    ver(min(lejos)[0] > 0.9, f"{seccion}: en sus {len(lejos)} zonas las mallas están donde los bloques de choque; las que menos: {sorted(lejos)[:4]}")
 usadas = {v["n"] for v in dato("materiales")}
 ver({q.name for q in materiales.kids.values()} == usadas and all(q.props["ColorMap"].startswith("rbxassetid://") for q in materiales.kids.values()), f"en MaterialService solo hay los {len(usadas)} materiales que usa el mapa")
 llamar("quitarFilas")
 ver(not espacio.FindFirstChild("VisionaryFilas"), "las filas se quitan")
 for q in list(materiales.kids.values()):
     q.Destroy()
+
+# --- texturas lisas
+from_studio = "TexturePack asset creation has failed after multiple attempts."
+muro = parte("Muro", espacio)
+muro.props["MaterialVariant"] = "Prueba"
+prueba = Instance("MaterialVariant", "Prueba", materiales, ColorMap="rbxassetid://1", NormalMap="", RoughnessMap="", MetalnessMap="")
+for f in oyen:
+    f(from_studio)
+ver("Reintentar" in llamar("texturas"), "si Studio no pudo con una textura, lo dice")
+ver(llamar("reintentar", Table([muro]), lambda *_: None) == 1 and prueba.props["ColorMap"] == "rbxassetid://1" and llamar("texturas") == "", "y al reintentar la pide otra vez, con su misma imagen")
+muro.Destroy()
+prueba.Destroy()
 
 # --- pueblo
 pueblo = Instance("Model", "Town", espacio)

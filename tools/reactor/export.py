@@ -259,6 +259,7 @@ def main():
     for ob in list(bpy.data.objects):  # Those of the library, that are not in the scene.
         if "zone" not in ob:
             bpy.data.objects.remove(ob)
+    bpy.context.view_layer.update()  # Without it matrix_world does not know yet where emit() put the joined meshes, and all go to the origin.
     objects = [ob for ob in bpy.data.objects if ob.type == "MESH"]
     for ob in objects:
         prop = ob.get("prop")

@@ -21,6 +21,7 @@ local Filas = require(root.Filas)
 local Pueblo = require(root.Pueblo)
 local TableBuilder = require(root.TableBuilder)
 local TableData = require(root.TableData)
+local Texturas = require(root.Texturas)
 
 local M = {}
 
@@ -217,7 +218,8 @@ end
 ------------------------------------------------------------------------------- Materiales
 
 -- Solo los que usan esos lotes: todos los jugadores los reciben al entrar. Devuelve las variantes.
-function M.materiales(lotes)
+function M.materiales(lotes, avisar)
+	Texturas.fallos = 0
 	local quiero, hechas = {}, {}
 	for _, lote in ipairs(lotes) do
 		quiero[lote] = true
@@ -241,6 +243,7 @@ function M.materiales(lotes)
 			end
 			if not v.Parent then
 				v.Parent = MaterialService
+				Texturas.ritmo(avisar)
 			end
 			table.insert(hechas, v)
 		end
@@ -326,7 +329,7 @@ end
 
 function M.filas(lotes, avisar)
 	avisar = avisar or nada
-	local variantes, secciones = M.materiales(lotes), {}
+	local variantes, secciones = M.materiales(lotes, avisar), {}
 	for _, lote in ipairs(lotes) do
 		local modelos = modelosDe(lote, avisar)
 		if #modelos > 0 then
@@ -339,6 +342,8 @@ function M.filas(lotes, avisar)
 end
 
 M.quitarFilas = Filas.quitar
+M.reintentar = Texturas.reintentar
+M.texturas = Texturas.resumen
 
 ------------------------------------------------------------------------------- En el juego
 
@@ -497,7 +502,7 @@ function M.poner(lote, avisar)
 	avisar = avisar or nada
 	soloEdicion()
 	Filas.quitar()
-	M.materiales({ lote })
+	M.materiales({ lote }, avisar)
 	return PONER[lote](function(i, total)
 		avisar(("%s: %d de %d"):format(M.subido.nombres[lote], i, total))
 	end)

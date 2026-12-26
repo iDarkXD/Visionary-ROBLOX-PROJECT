@@ -10,6 +10,8 @@ local Collection = game:GetService("CollectionService")
 local Storage = game:GetService("ServerStorage")
 local MaterialService = game:GetService("MaterialService")
 
+local Texturas = require(script.Parent.Texturas)
+
 local Pueblo = {}
 
 local C, V, R = CFrame.new, Vector3.new, function(x, y, z) return CFrame.Angles(math.rad(x), math.rad(y), math.rad(z)) end
@@ -99,12 +101,12 @@ local function try(f)
 	return (pcall(f))
 end
 
-local function surface(maps, images)
-	local look = Instance.new("SurfaceAppearance")
+local function surface(p, maps, images)
+	local ids = {}
 	for map, picture in maps do
-		look[map] = images[picture] or ""
+		ids[map] = images[picture]
 	end
-	return look
+	return Texturas.piel(p, ids)
 end
 
 -- Las piezas, montadas y en el origen. Devuelve el kit y los nombres de las mallas que faltan.
@@ -130,14 +132,15 @@ function Pueblo.kit(data, meshes, images)
 		try(function() p.CollisionFidelity = Enum.CollisionFidelity.Box end)
 		try(function() p.RenderFidelity = Enum.RenderFidelity.Automatic end)
 		try(function() p.DoubleSided = true end) -- Hojas, cristales y canalones se ven por las dos caras.
-		local look = surface(data.looks[material], images)
-		if tint then
+		local look = surface(p, data.looks[material], images)
+		if tint and look then
 			try(function() look.Color = Color3.fromHex(tint) end)
+		elseif tint then
+			p.Color = Color3.fromHex(tint) -- Su imagen aún no está subida: al menos, su color.
 		end
-		if material == "Follaje" or material == "Vidrio" then
+		if look and (material == "Follaje" or material == "Vidrio") then
 			try(function() look.AlphaMode = Enum.AlphaMode.Transparency end)
 		end
-		look.Parent = p
 		-- Cada bloque (fachada, agua del tejado, porche...) es un Model aparte.
 		local model = kit:FindFirstChild(asset)
 		if not model then
@@ -419,7 +422,10 @@ local function textures(town, data, images)
 			variant[map] = maps[map] and images[maps[map]] or ""
 		end
 		variant.StudsPerTile = tile
-		variant.Parent = MaterialService
+		if not variant.Parent then
+			variant.Parent = MaterialService
+			Texturas.ritmo()
+		end
 		ready[name] = id
 	end
 	-- La fuente y su entorno se quedan exactamente como estaban.

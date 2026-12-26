@@ -3,6 +3,8 @@
 	lleva encima (pelo, placas, garras...) va soldado a su parte. No los conecta al juego: quedan en ServerStorage para usarlos después.
 ]]
 
+local Texturas = require(script.Parent.Texturas)
+
 local Criaturas = {}
 
 local MOTORES = {
@@ -20,11 +22,11 @@ end
 local function vestir(parte, aspecto, imagenes)
 	parte.Material = Enum.Material.SmoothPlastic
 	parte.Color = aspecto.Color and Color3.new(aspecto.Color[1], aspecto.Color[2], aspecto.Color[3]) or Color3.new(1, 1, 1)
-	local piel = Instance.new("SurfaceAppearance")
+	local mapas = {}
 	for _, mapa in ipairs({ "ColorMap", "NormalMap", "RoughnessMap" }) do
-		piel[mapa] = aspecto[mapa] and imagenes[aspecto[mapa]] or ""
+		mapas[mapa] = aspecto[mapa] and imagenes[aspecto[mapa]]
 	end
-	piel.Parent = parte
+	Texturas.piel(parte, mapas)
 end
 
 -- Devuelve el modelo, o nil y el número de mallas que faltan.
