@@ -3,7 +3,8 @@
 
 	What the parts of a weapon do while an animation plays with it (WeaponMotions, made with the
 	animations): the magazine comes out and goes in, the bolt goes back... A weapon that the
-	animation was not made with moves its parts of the same names.
+	animation was not made with moves its parts of the same names. The lids of the first aid kits
+	open here too, with the animations that use them (see LIDS).
 
 		local motion = WeaponParts.Of("Arma_Fusil_Recargar")  -- nil if its parts do not move
 		local pose = WeaponParts.Pose(motion, held, seconds)
@@ -26,6 +27,13 @@ local WeaponParts = {}
 local folder = script.Parent:WaitForChild("WeaponMotions")
 local SOUNDS = { MagOut = true, MagIn = true, Bolt = true, Shell = true, Slide = true }
 
+-- How open the lid is, from 0 to 1, in the animations of what has one: { seconds, open }. They follow
+-- the hands of each: when they lift its edge, and when they push it down or let go of it.
+local LIDS = {
+	Jugador_Botiquin = { { 0.5, 0 }, { 0.7, 0.45 }, { 0.82, 0.85 }, { 0.92, 1 }, { 3.45, 1 }, { 3.6, 0.6 }, { 3.75, 0 } },
+	Jugador_Botiquin_Pesado = { { 0.98, 0 }, { 1.13, 0.32 }, { 1.3, 0.85 }, { 1.42, 1 }, { 4.55, 1 }, { 4.65, 0.75 }, { 4.78, 0.32 }, { 4.93, 0 } },
+}
+
 local motions = {} -- [name] = the module's table, or false
 
 function WeaponParts.Of(name)
@@ -33,7 +41,7 @@ function WeaponParts.Of(name)
 		return nil
 	elseif motions[name] == nil then
 		local module = folder:FindFirstChild(name)
-		motions[name] = module and require(module) or false
+		motions[name] = module and require(module) or LIDS[name] and { lid = LIDS[name] } or false
 	end
 	return motions[name] or nil
 end
@@ -85,6 +93,21 @@ local function exchangeWindow(motion)
 	return nil
 end
 
+-- Turns the lid of what is held about its hinge, into `moved`.
+local function openLid(held, open, moved)
+	local point, axis = held:GetAttribute("HingePoint"), held:GetAttribute("HingeAxis")
+	if open <= 0 or not (point and axis) then
+		return
+	end
+	local angle = math.rad((held:GetAttribute("OpenAngle") or 0) * open)
+	local turn = CFrame.new(point) * CFrame.fromAxisAngle(axis, angle) * CFrame.new(-point)
+	for _, part in ipairs(held:GetDescendants()) do
+		if part:IsA("BasePart") and part:GetAttribute("Lid") then
+			moved[part.Name] = turn
+		end
+	end
+end
+
 function WeaponParts.Pose(motion, held, seconds)
 	local scale = held:GetAttribute("Scale") or 1
 	local grip = held:GetAttribute("Grip") or Vector3.zero
@@ -110,6 +133,9 @@ function WeaponParts.Pose(motion, held, seconds)
 				moved[move.part] = offset * (moved[move.part] or CFrame.identity)
 			end
 		end
+	end
+	if motion.lid then
+		openLid(held, valueAt(motion.lid, seconds), moved)
 	end
 	local inHand = {}
 	for _, out in ipairs(motion.held or {}) do

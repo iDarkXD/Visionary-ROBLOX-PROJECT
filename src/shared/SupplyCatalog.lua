@@ -28,6 +28,7 @@ end
 -- id (after Ammo_) = { name, rarity, grams of a round, Virions of a round, stack, found }
 local AMMO = {
 	["12ga"] = { "12 Gauge Shells", "Common", 40, 3.5, 100, { 4, 12 } },
+	["145x114"] = { "14.5×114mm Rounds", "Legendary", 200, 25, 30, { 1, 5 } },
 	["338LM"] = { ".338 Lapua Rounds", "Rare", 50, 12, 60, { 3, 10 } },
 	["357Mag"] = { ".357 Magnum Rounds", "Uncommon", 15, 2, 100, { 6, 18 } },
 	["380ACP"] = { ".380 ACP Rounds", "Common", 7, 0.8, 200, { 10, 30 } },

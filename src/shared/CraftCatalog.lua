@@ -90,6 +90,7 @@ local RECIPE_ROWS = {
 	{ "AmmoBench", "Ammo_12ga", 10, { { "PlasticScrap", 2 }, { "BrassCasings", 1 }, { "Gunpowder", 2 } } },
 	{ "AmmoBench", "Ammo_338LM", 10, { { "BrassCasings", 5 }, { "Gunpowder", 4 } }, 40 },
 	{ "AmmoBench", "Ammo_50BMG", 5, { { "BrassCasings", 6 }, { "Gunpowder", 5 } }, 60 },
+	{ "AmmoBench", "Ammo_145x114", 3, { { "BrassCasings", 6 }, { "Gunpowder", 6 } }, 90 },
 	-- Medical station.
 	{ "MedicalStation", "Bandage", 2, { { "Rags", 2 } } },
 	{ "MedicalStation", "Tourniquet", nil, { { "Fabric", 1 }, { "Rope", 1 } } },

@@ -99,7 +99,7 @@ local CALIBERS = {
 	["357Mag"] = { 1.6, 1250 }, ["44Mag"] = { 1.9, 1250 }, ["50AE"] = { 2, 1150 }, ["9x39"] = { 2, 850 },
 	["545x39"] = { 2.6, 2400 }, ["556x45"] = { 2.6, 2500 }, ["58x42"] = { 2.8, 2500 }, ["762x39"] = { 2.8, 2000 },
 	["68x51"] = { 3.6, 2600 }, ["762x51"] = { 3.8, 2500 }, ["762x54R"] = { 3.8, 2500 }, ["792x57"] = { 3.8, 2400 },
-	["338LM"] = { 5, 2700 }, ["408CT"] = { 5.5, 2800 }, ["50BMG"] = { 8, 2600 },
+	["338LM"] = { 5, 2700 }, ["408CT"] = { 5.5, 2800 }, ["50BMG"] = { 8, 2600 }, ["145x114"] = { 10, 2700 },
 	["12ga"] = { 0.5, 1100 }, -- Each pellet.
 	["40mm"] = { 0, 220, 1 }, PG7 = { 0, 300, 0.2 }, -- They explode where they hit.
 }
@@ -226,12 +226,13 @@ local WEAPONS = {
 	M98B = { "Barrett M98B", "Sniper", "338LM", 135, 1.4, 10, "Legendary", 6.1, { kit = { "ScopeSniper" } } },
 	TRG42 = { "Sako TRG-42", "Sniper", "338LM", 135, 1.4, 5, "Legendary", 5.1, { kit = { "ScopeSniper" } } },
 	Win70 = { "Winchester Model 70", "Sniper", "762x51", 100, 1.3, 5, "Rare", 3.6, { kit = { "Prism4x" } } },
-	-- Anti-materiel rifles
-	Anzio20mm = { "Anzio 20mm", "AntiMateriel", "50BMG", 230, 2, 3, "Mythic", 44, { scale = 0.65, kit = { "ScopeSunshade" } } },
+	-- Anti-materiel rifles. The three biggest share a round, for there to be only one to look for; the
+	-- Anzio and the NTW-20 are made for it too.
+	Anzio20mm = { "Anzio 20mm", "AntiMateriel", "145x114", 230, 2, 3, "Mythic", 44, { scale = 0.65, kit = { "ScopeSunshade" } } },
 	BarrettM82 = { "Barrett M82A1", "AntiMateriel", "50BMG", 150, 0.6, 10, "Legendary", 14, { scale = 0.8, kit = { "ScopeSunshade" } } },
 	M200 = { "CheyTac M200", "AntiMateriel", "408CT", 160, 1.6, 7, "Legendary", 14, { kit = { "ScopeSunshade" } } },
-	NTW20 = { "Denel NTW-20", "AntiMateriel", "50BMG", 220, 1.9, 3, "Mythic", 31, { scale = 0.7, kit = { "ScopeSunshade" } } },
-	PTRD41 = { "PTRD-41", "AntiMateriel", "50BMG", 210, 2.2, 1, "Epic", 17, { scale = 0.6, reload = 2.4, zoom = 2,
+	NTW20 = { "Denel NTW-20", "AntiMateriel", "145x114", 220, 1.9, 3, "Mythic", 31, { scale = 0.7, kit = { "ScopeSunshade" } } },
+	PTRD41 = { "PTRD-41", "AntiMateriel", "145x114", 210, 2.2, 1, "Epic", 17, { scale = 0.6, reload = 2.4, zoom = 2,
 		support = Vector3.new(1.6, -0.35, 0) } },
 	TAC50 = { "McMillan TAC-50", "AntiMateriel", "50BMG", 170, nil, 5, "Legendary", 11.8, { kit = { "ScopeSniper" } } },
 	-- Launchers

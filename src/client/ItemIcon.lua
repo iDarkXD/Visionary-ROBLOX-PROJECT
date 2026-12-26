@@ -8,6 +8,9 @@
 		ItemIcon.NewWide(parent, itemId, shape, entry?) -> the same, lying down, for something that is
 			-- wider than tall: `shape` times. If the item has a 2D picture (see ItemCatalog), that is it.
 		ItemIcon.OfModel(parent, model, pose, shape?)
+
+	A model with the attribute Picture (an image id) shows that image everywhere instead of itself. The
+	Studio tool that sets up the models (ItemSetup) writes it.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -117,22 +120,39 @@ local function newModel(itemId, entry)
 	return model, model:GetAttribute("IconAngles") or pose
 end
 
+-- The image that the model of that item asks to be shown as, or nil.
+local function pictureOf(itemId)
+	local where = ItemCatalog.ITEMS[itemId].model
+	local folder = ReplicatedStorage:FindFirstChild(where and where.folder or "ItemModels")
+	local template = folder and folder:FindFirstChild(where and where.name or itemId)
+	local picture = template and template:GetAttribute("Picture")
+	return picture ~= "" and picture or nil
+end
+
+local function showPicture(parent, picture)
+	local image = Instance.new("ImageLabel")
+	image.Name = "Icon"
+	image.Size = UDim2.fromScale(1, 1)
+	image.BackgroundTransparency = 1
+	image.Image = picture
+	image.ScaleType = Enum.ScaleType.Fit
+	image.Parent = parent
+	return image
+end
+
 function ItemIcon.New(parent, itemId, entry)
+	local picture = pictureOf(itemId)
+	if picture then
+		return showPicture(parent, picture)
+	end
 	local model, pose = newModel(itemId, entry)
 	return model and ItemIcon.OfModel(parent, model, pose)
 end
 
 function ItemIcon.NewWide(parent, itemId, shape, entry)
-	local picture = ItemCatalog.ITEMS[itemId].picture
+	local picture = ItemCatalog.ITEMS[itemId].picture or pictureOf(itemId)
 	if picture then
-		local image = Instance.new("ImageLabel")
-		image.Name = "Icon"
-		image.Size = UDim2.fromScale(1, 1)
-		image.BackgroundTransparency = 1
-		image.Image = picture
-		image.ScaleType = Enum.ScaleType.Fit
-		image.Parent = parent
-		return image
+		return showPicture(parent, picture)
 	end
 	local model, pose = newModel(itemId, entry)
 	return model and ItemIcon.OfModel(parent, model, Vector3.new(pose.X, pose.Y * WIDE_TURN, WIDE_TILT), shape)

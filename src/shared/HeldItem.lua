@@ -16,6 +16,11 @@
 		Support, Muzzle, Feed, Sight    points of it, seen from the handle (see `weapon` in ItemCatalog)
 		Scale, Grip        times its model was made bigger, and where the hand holds it in the model
 		                   (at that size): to move its parts (see WeaponParts, on the client)
+		HingePoint, HingeAxis, OpenAngle    of what opens (a first aid kit), seen from the handle: its
+		                   lid, the parts with the attribute "Lid", turns that many degrees
+
+	A template may have an attribute "HeldTurn": degrees that it is turned, looking down, for its
+	front to be on the side of who holds it.
 
 	The parts of a model named "Magazine" are what the left hand takes out to reload it.
 ]]
@@ -93,7 +98,14 @@ function HeldItem.New(itemId, build)
 
 	-- Times its own: the kit's models keep the scale they were brought in at (0.01).
 	model:ScaleTo(model:GetScale() * scale)
-	model:PivotTo(AIM * CFrame.new(-grip))
+	local place = AIM * CFrame.Angles(0, math.rad(template:GetAttribute("HeldTurn") or 0), 0) * CFrame.new(-grip)
+	model:PivotTo(place)
+	local hinge, axis = template:GetAttribute("HingePoint"), template:GetAttribute("HingeAxis")
+	if hinge and axis then
+		held:SetAttribute("HingePoint", place * (hinge * scale))
+		held:SetAttribute("HingeAxis", place:VectorToWorldSpace(axis))
+		held:SetAttribute("OpenAngle", template:GetAttribute("OpenAngle"))
+	end
 	for _, part in ipairs(model:GetDescendants()) do
 		if part:IsA("BasePart") then
 			part.Anchored = false
