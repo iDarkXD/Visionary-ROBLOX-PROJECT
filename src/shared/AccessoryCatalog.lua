@@ -17,7 +17,8 @@
 		sets      { [field of the attack] = value }: what it gives (zoom, sound, quiet, scope)
 		addZoom   zoom that it gives if the weapon has less (magnifiers)
 		capacity  shots of the magazine, for magazines; capacityBonus, shots more
-		skin      for skins (slot "Skin"): the folder of ReplicatedStorage.Skins with its look
+		skin      for skins (slot "Skin"): the name of its look in ReplicatedStorage.WeaponSkins and
+		          ReplicatedStorage.Skins (see WeaponLook)
 		unused    what it does is not in the game yet: it is not found nor made
 
 	TODO: decision pending. Every number here is a first proposal for the team to balance.
@@ -294,17 +295,23 @@ for id in pairs(AccessoryData) do
 	assert(ACCESSORIES[id], "The accessory " .. id .. " is not in AccessoryCatalog")
 end
 
--- Skins: the looks of ReplicatedStorage.Skins, for any weapon. Their icon is a weapon wearing them.
+-- Skins: the looks of WeaponLook, for any weapon. Their icon is a weapon wearing them.
 local SKIN_ICON = "AK47"
 local SKINS = { -- folder = { name, rarity }
 	Artico = { "Arctic Camo", "Rare" },
+	Cuarentena = { "Quarantine", "Rare" },
+	Damasco = { "Damascus Steel", "Legendary" },
 	DesiertoDigital = { "Digital Desert Camo", "Uncommon" },
 	Dragon = { "Dragon", "Epic" },
 	Fabrica = { "Factory Finish", "Common" },
 	FabricaNueva = { "Factory New", "Uncommon" },
 	FibraCarbono = { "Carbon Fiber", "Epic" },
+	Multiterreno = { "Multi-Terrain Camo", "Uncommon" },
 	Original = { "Original Finish", "Common" },
 	Oro = { "Gold", "Legendary" },
+	Oxidada = { "Rusted", "Common" },
+	Sigilo = { "Stealth Hex", "Rare" },
+	Templado = { "Case Hardened", "Epic" },
 	Tigre = { "Tiger Stripe", "Rare" },
 	Urbano = { "Urban Camo", "Uncommon" },
 	Woodland = { "Woodland Camo", "Uncommon" },
