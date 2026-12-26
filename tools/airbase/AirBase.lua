@@ -3,7 +3,8 @@
 	Puts the military base together in Studio, from the meshes of mallas/*.fbx. The game does not run it.
 
 		local AirBase = require(game.ServerStorage.AirBase)
-		AirBase.build()       -- Over the airfield of the map. Or AirBase.build(CFrame.new(x, y, z)), its middle at ground level.
+		AirBase.build()       -- Over the airfield of the map, turned as it is. Or AirBase.build(where): its middle at ground
+		                      -- level, with -Z to the north. The map is turned: CFrame.new(x, y, z) * CFrame.Angles(0, math.pi / 2, 0).
 		AirBase.restore()     -- Leaves the map as it was.
 		AirBase.containers(game.ServerStorage.InteractiveProps) -- Changes the lockers and crates for those that hold loot.
 ]]
@@ -265,19 +266,23 @@ local function clear(at: CFrame, keep: Folder)
 	end
 end
 
+-- Where the base goes, from the straight runway of the sketch (see draw.Airfield in tools/map/MapPlaces.lua): the map is
+-- turned in the world, and the runway with it. The other runway is askew, and the box of the model takes in its sign.
+function AirBase.origin(): CFrame
+	local map = workspace:FindFirstChild("Map")
+	local places = map and map:FindFirstChild("Places")
+	local field = places and places:FindFirstChild("Airfield")
+	for _, part in if field then field:GetDescendants() else {} do
+		if part:IsA("BasePart") and part.Name == "Tarmac" and math.abs(part.Size.X - 560) < 1 then
+			return part.CFrame * CFrame.new(-120, 0.25, 34)
+		end
+	end
+	error("Map.Places.Airfield has no straight runway (a Tarmac of 560 studs): AirBase.build(where)")
+end
+
 function AirBase.build(where: CFrame?): Model
 	assert(not workspace:FindFirstChild(NAME), "AirBase is already in the Workspace: AirBase.restore() first")
-	local at = where
-	if not at then
-		local map = workspace:FindFirstChild("Map")
-		local places = map and map:FindFirstChild("Places")
-		local field = places and places:FindFirstChild("Airfield")
-		assert(field and field:IsA("Model"), "There is no Map.Places.Airfield: AirBase.build(CFrame.new(x, y, z))")
-		local tarmac = field:FindFirstChild("Tarmac", true)
-		local middle = field:GetBoundingBox().Position
-		at = CFrame.new(middle.X, if tarmac and tarmac:IsA("BasePart") then tarmac.Position.Y + 0.25 else middle.Y, middle.Z)
-	end
-	local spot = at :: CFrame
+	local spot = where or AirBase.origin()
 	local data = AirBase.data()
 	local meshes = imported()
 	local model, missing = AirBase.assemble(data, meshes, spot, task.wait)

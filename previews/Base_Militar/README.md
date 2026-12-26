@@ -44,7 +44,7 @@ Hacerlo primero en una copia del lugar.
 require(game.ServerStorage.AirBase).build()
 ```
 
-La base queda centrada donde está el aeropuerto. Para otro sitio: `.build(CFrame.new(x, y, z))`, con `y` a la altura del suelo. Después se pueden borrar las mallas importadas.
+La base queda centrada donde está el aeropuerto y girada como el resto del mapa: la pista al norte y la puerta de vehículos al sur. Para otro sitio: `.build(CFrame.new(x, y, z) * CFrame.Angles(0, math.pi / 2, 0))`, con `y` a la altura del suelo. El mapa está girado 90° en el mundo; sin ese giro la base quedaría de lado. Después se pueden borrar las mallas importadas.
 
 `build()` aplana el terreno, cava el subsuelo y guarda lo que había en `ServerStorage.AirBaseOriginal`. Para volver atrás: `require(game.ServerStorage.AirBase).restore()`.
 
