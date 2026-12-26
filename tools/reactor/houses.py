@@ -416,7 +416,23 @@ def tower(f, t):
     f.put("BunkerLamp", 47, y1, 36, 0)
 
 
+def hose_cabinet(store):
+    """Shut and flat, with its back at y = 0: rolled hoses in sight looked like something else to the moderation of Roblox."""
+    p = kit.prop(store, "HoseCabinet")  # 3.6 wide and 4.1 high.
+    p.box("steel_red", -1.8, -0.62, 0, 1.8, 0, 4.1)
+    g = p.ghost()
+    for a, b, c, e in ((-1.8, 0, 1.8, 0.2), (-1.8, 3.9, 1.8, 4.1), (-1.8, 0.2, -1.6, 3.9), (1.6, 0.2, 1.8, 3.9)):  # Its frame.
+        g.box("steel_light", a, -0.72, b, c, -0.62, e)
+    g.box("steel_dark", 1.12, -0.7, 1.55, 1.36, -0.62, 2.35)
+    g.box("steel_light", 1.18, -0.82, 1.6, 1.3, -0.7, 2.3)  # The handle
+    for z in (0.75, 3.35):  # Hinges
+        g.box("steel_dark", -1.58, -0.7, z - 0.18, -1.44, -0.62, z + 0.18)
+    p.text("paint_white", "FIRE", 0, -0.62, 2.95, 0.72)
+    p.text("paint_white", "HOSE", 0, -0.62, 2.3, 0.72)
+
+
 def fire(k):
+    hose_cabinet(k.store)
     k = k.of("Bomberos")
     _, _, cx, cy, w, d, _, _ = plan.BUILDINGS["fire"]
     y = cy - d / 2 + 31
@@ -440,9 +456,8 @@ def fire(k):
     row(f, "Locker", [(-24 - i * 2.6, 28) for i in range(8)], 0, (1, 5))
     row(f, "SupplyRack", ((0, -28.9), (-12, -28.9)), 180)
     f.put("ToolCart", 9.6, -24, UP, -90)
-    for i in range(5):  # Hoses on their reels, on the wall, under the windows.
-        c = f.to(-44 + i * 5.4, -29.18, 6.6).tilt(np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1.0]])).ghost()
-        c.lathe("flag_red" if i % 2 else "linen", 0, 0, [(0.5, 0), (1.9, 0), (2.0, 0.35), (1.9, 0.7), (0.5, 0.7), (0.5, 0)], 20)
+    for i in range(5):  # The hoses, in their cabinets on the wall, under the windows.
+        f.put("HoseCabinet", -44 + i * 5.4, -29.2, 4.3, 180)
     split(f, "two_tone", (12.4, -9.4), (54.2, -9.4), (), 14.6)
     split(f, "two_tone", (12.4, 9.4), (54.2, 9.4), (20,), 14.6)
     floors.inner(f, 32.4, 9.4, 0, None)

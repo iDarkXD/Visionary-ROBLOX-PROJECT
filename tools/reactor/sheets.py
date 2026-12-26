@@ -1,7 +1,7 @@
 """One sheet for each floor of the main building: seen from above, with the name of each room, and three of its rooms.
 
 sheets.py <folder with the pictures plan_N.jpg and room_N_M.jpg> <folder of the sheets>
-sheets.py <folder with pictures> <folder of the sheets> militar | zonas | lago -- for those of GROUPS, by pairs. For the Python of the computer, with PIL.
+sheets.py <folder with pictures> <folder of the sheets> militar | zonas | lago | parecidos -- for those of GROUPS, by pairs. For the Python of the computer, with PIL.
 """
 
 import sys
@@ -52,6 +52,13 @@ GROUPS = {
         "2_Antes_y_despues": ("El lago tóxico: antes y después", (("antes_D", "Antes, desde el este"), ("D", "Ahora: la estación, el muelle y la orilla seca"), ("antes_F", "Antes, desde el suroeste"), ("F", "Ahora: la cerca, con los avisos hacia afuera"))),
         "3_Muelle_y_estacion": ("El muelle de muestras y la estación de medición", (("p1", "La estación, el muelle y la regla del nivel"), ("p2", "El muelle cedió por la punta; el bote se hundió"), ("p4", "Los frascos de agua que nadie recogió"), ("p3", "Adentro de la estación, con cosas para saquear"))),
         "4_Camion_canal_y_orilla": ("El camión atascado, la boca del canal y la orilla", (("t1", "El camión de los liquidadores, hundido en el barro"), ("t2", "Rompió la cerca; se ven los surcos y el cable"), ("o2", "El lodo que trajo el canal y las boyas de contención rotas"), ("o1", "Lo mismo, desde la orilla norte"), ("v2", "Barro agrietado, juncos secos y una boya varada"), ("w1", "La cerca y sus avisos"))),
+    },
+    "parecidos": {
+        "6_1_Parecidos_corregidos": ("Lo que se parecía a algo prohibido: antes y después", (
+            ("antes_p", "Antes: la nieve de las cámaras 3 y 5 se parecía a un QR"), ("p", "Ahora: fondo liso, con NO SIGNAL"),
+            ("antes_b", "Antes: mangueras enrolladas en la pared de los bomberos"), ("b", "Ahora: 5 gabinetes cerrados"),
+            ("antes_c", "Antes: la malla usaba un mapa de metal en blanco y negro"), ("c", "Ahora: la misma malla, sin ese mapa"),
+            ("antes_d", "Antes: cobre con pátina, con otro mapa en blanco y negro"), ("d", "Ahora: cobre liso, sin ese mapa"))),
     },
 }
 type_ = lambda size: ImageFont.truetype("C:/Windows/Fonts/bahnschrift.ttf", size)

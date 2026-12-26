@@ -63,6 +63,7 @@ mats.TABLE.update({
     # The land
     "land": ("Pasto_Seco", "8F95A6", 24),
     "wire_mesh": ("MallaTitanio_Natural", "A8AAA8", 5),
+    "copper": ("AceroSolido_Natural", "B8754C", 6),  # Not CobrePatina: see PLAIN.
     "land_grey": ("TierraSeca_Gris", "B4A892", 30),
     "land_burnt": ("Tierra_Negra", None, 26),
     "ashes": ("Ceniza_Gris", "8E867A", 18),
@@ -125,15 +126,49 @@ mats.TABLE.update({
     "glass_lead": ("VidrioTemplado_Gris", "B7A24A", 9),
     "ruin_ply": ("MaderaEnvejecida_Gris", None, 7),
 })
+PLAIN = {  # The image of the metal of MallaTitanio is a grid of pure black and white, that moderation can take for a QR code: here a number does its work.
+    "wire_mesh": ("MallaCentral_Natural", 0.7),
+    "mesh": ("MallaCentral_Negra", 0.7),
+}
+_get, _full_name = mats.get, mats.full_name
+
+
+def _title(name):
+    title = _full_name(name)
+    return title.replace(mats.TABLE[name][0], PLAIN[name][0]) if name in PLAIN else title
+
+
+def _material(name):
+    if name not in PLAIN or _title(name) in mats.made:
+        return _get(name)
+    material = _get(name)
+    tree = material.node_tree
+    metal = tree.nodes["Principled BSDF"].inputs["Metallic"]
+    for link in list(metal.links):
+        node = link.from_node
+        image = node.image
+        tree.nodes.remove(node)
+        if not image.users:
+            mats.bpy.data.images.remove(image)
+    metal.default_value = PLAIN[name][1]
+    material["roblox_variant"] = PLAIN[name][0] + "_0"
+    return material
+
+
+mats.full_name, mats.get = _title, _material
 _whole = lib._pieces
+
+
+SWAP = {"AceroGalvanizado": "steel_light", "MallaTitanio_Negra": "mesh", "MallaTitanio": "wire_mesh", "CobrePatina": "copper"}
 
 
 def _smooth(ob):
     """The same change in the vehicles and the furniture of the library."""
     out = []
     for name, mesh in _whole(ob):
-        if name.startswith("AceroGalvanizado"):
-            material = mats.get("steel_light")
+        new = next((v for q, v in SWAP.items() if name.startswith(q)), None)
+        if new:
+            material = mats.get(new)
             mesh.materials.clear()
             mesh.materials.append(material)
             name = material.name

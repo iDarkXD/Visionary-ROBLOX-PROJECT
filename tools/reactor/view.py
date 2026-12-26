@@ -55,4 +55,9 @@ for shot in args[1:]:
     emit.shoot(os.path.join(os.environ["OUT"], name.strip("!") + ".jpg"), point(eye), point(target), 28 if ortho else float(lens), ortho, float(more[0]) if more else 0)
     print("shot", name, round(time.time() - start, 1))
 if os.environ.get("SAVE"):
+    for ob in [o for o in bpy.data.objects if o.name.startswith("LIB_")]:  # What the library was made from: it is in no scene.
+        mesh = ob.data
+        bpy.data.objects.remove(ob)
+        if not mesh.users:
+            bpy.data.meshes.remove(mesh)
     bpy.ops.wm.save_as_mainfile(filepath=os.environ["SAVE"], compress=True)

@@ -115,14 +115,13 @@ def screens():
     save(im, "screen_plant_radiation")
     im = Image.new("RGB", S, (10, 14, 14))
     d = ImageDraw.Draw(im)
-    for n in range(6):  # What the cameras see: four rooms, and two that only have snow.
+    for n in range(6):  # What the cameras see: four rooms, and two that lost their signal. Never snow: moderation takes it for a QR code.
         x, y = 6 + (n % 3) * 169, 6 + (n // 3) * 156
         if n in (2, 4):
-            for _ in range(2600):
-                v = r.randrange(30, 170)
-                a, b = x + r.randrange(163), y + r.randrange(150)
-                d.rectangle((a, b, a + 2, b + 1), fill=(v, v, v))
-            d.text((x + 80, y + 66), "NO SIGNAL", font=font(18), fill=R, anchor="mm")
+            d.rectangle((x, y, x + 162, y + 149), fill=(38, 46, 50))
+            for a, b in ((34, 26), (96, 32)):
+                d.rectangle((x, y + a, x + 162, y + a + b), fill=(43, 52, 57))
+            d.text((x + 81, y + 78), "NO SIGNAL", font=font(24), fill=R, anchor="mm")
         else:
             c = (52 + n * 5, 74, 66)
             d.rectangle((x, y, x + 162, y + 149), fill=c)
