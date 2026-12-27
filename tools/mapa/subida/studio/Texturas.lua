@@ -1,8 +1,8 @@
 --[[
 	Studio junta las imágenes de cada MaterialVariant y de cada SurfaceAppearance en un paquete, y lo sube él solo. Si se crean muchos a
-	la vez, Roblox contesta 429 y alguno queda roto: se ve liso, casi blanco. Pedirlo otra vez con las mismas imágenes devuelve el mismo paquete roto. Por eso aquí se
-	crean solo los que tienen su color, los nuevos van de uno en uno, y al que salga liso se le cambia el tono liso de metal por el más
-	parecido: casi no se nota, y así Studio hace un paquete nuevo.
+	la vez, o si el lugar ya guarda miles, Roblox contesta 429 y alguno queda liso, casi blanco; cuáles, cambia de una vez a otra. Por eso
+	aquí se crean solo los que tienen su color, los nuevos van de uno en uno, y al que salga liso se le cambia el tono liso de metal por
+	el más parecido: casi no se nota, y así Studio pide un paquete nuevo.
 ]]
 
 local LogService = game:GetService("LogService")
