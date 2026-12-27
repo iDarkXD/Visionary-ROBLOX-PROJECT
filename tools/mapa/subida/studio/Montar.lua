@@ -275,6 +275,9 @@ local function mesa(nombre, mallas)
 	return modelo, faltan
 end
 
+-- Del búnker, lo que no toca a lo demás: las rocas y los árboles van sobre la montaña del juego, y el satélite, en órbita.
+local SUELTAS = { ["00 Exterior/Rocas y árboles"] = true, ["00 Exterior/Helios en órbita"] = true }
+
 local function modelosDe(lote, avisar)
 	local mallas, datos, modelos = mallasDe(lote), datosDe(lote), {}
 	if not next(mallas) then
@@ -296,27 +299,28 @@ local function modelosDe(lote, avisar)
 			table.insert(modelos, modelo)
 		end
 	elseif lote == "piezas" or lote == "bunker" then
+		-- El búnker sale entero: suelta, cada sala son paredes sin techo o escaleras en el aire.
+		local entero = Instance.new("Model")
+		entero.Name = "Búnker entero"
 		for sala in pairs(datos.rooms) do
 			local modelo = Bunker.room(datos, mallas, sala)
-			table.insert(modelos, modelo)
+			if lote == "bunker" and not SUELTAS[sala] then
+				modelo.Parent = entero
+			else
+				table.insert(modelos, modelo)
+			end
 			avisar("Armando " .. sala)
 			task.wait()
 		end
+		if #entero:GetChildren() > 0 then
+			table.insert(modelos, entero)
+		end
 	elseif MODULOS[lote] then
+		-- Entera, con sus puertas, sus escaleras de mano y sus bloques de choque: igual que quedará en el juego.
+		avisar("Armando " .. M.subido.nombres[lote])
 		local todo = require(root[MODULOS[lote]]).assemble(datos, mallas, CFrame.new(), task.wait)
-		for _, zona in ipairs(todo:GetChildren()) do
-			if zona:IsA("Model") then
-				table.insert(modelos, zona)
-			elseif zona.Name == "Doors" then
-				for _, hoja in ipairs(zona:GetChildren()) do
-					table.insert(modelos, hoja)
-				end
-			end
-		end
-		for _, m in ipairs(modelos) do
-			m.Parent = nil
-		end
-		todo:Destroy()
+		todo.Name = M.subido.nombres[lote] .. " entera"
+		table.insert(modelos, todo)
 	else
 		for nombre in pairs(datos.creatures) do
 			local criatura = Criaturas.hacer(nombre, datos, mallas, M.subido.imagenes)

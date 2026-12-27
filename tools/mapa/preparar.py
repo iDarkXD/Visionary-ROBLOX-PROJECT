@@ -6,6 +6,7 @@ So the uploader only has to send bytes, and their crc says what is already up.""
 
 import io
 import json
+import math
 import os
 import re
 import shutil
@@ -204,6 +205,25 @@ def written(text, data):
     return text
 
 
+def corrected(lot, data):
+    """What does not make sense when one walks there, and is put right without touching a mesh."""
+    marks = data["marks"]
+    if lot == "base":  # The door of the towers of the corners gives onto the wall. Without it a niche is left; one goes in by the walkway.
+        blind = [m for m in marks if m["n"] == "Door" and m["z"] == "Muralla" and abs(m["f"][0]) > 570 and abs(m["f"][2]) > 430]
+        zone, places = data["zones"]["Muralla"], [m["f"] for m in blind]
+        items = [i for i in zone["items"] if i["f"] not in places]
+        solid = [s for s in zone["solid"] if not (s[12:15] == [4.88, 8.47, 0.36] and any(math.dist(s[:3], (f[0] + f[3] * 2.5, f[1] + 4.32, f[2] + f[9] * 2.5)) < 0.1 for f in places))]
+        assert (len(blind), len(zone["items"]) - len(items), len(zone["solid"]) - len(solid)) == (4, 12, 4)
+        zone["items"], zone["solid"] = items, solid
+        data["marks"] = [m for m in marks if m not in blind]
+    elif lot == "central" and not any(m["n"] == "Ladder" and m["z"] == "Torres de vigilancia" for m in marks):  # Their ladder was only drawn.
+        guards = [m["f"] for m in marks if m["n"] == "Guard" and m["z"] == "Torres de vigilancia"]
+        assert len(guards) == 8
+        for f in guards:  # 6.2 behind the middle, facing out.
+            turned = [-f[3], 0.0, -f[5], 0.0, 1.0, 0.0, -f[9], 0.0, -f[11]]
+            marks.append({"n": "Ladder", "z": "Torres de vigilancia", "f": [round(f[0] - f[5] * 6.2, 4), 0.0, round(f[2] - f[11] * 6.2, 4), *turned], "height": 30.8, "width": 2.2})
+
+
 def main():
     for old in (folder, os.path.join(OUT, "studio")):
         if os.path.isdir(old):
@@ -224,6 +244,7 @@ def main():
         if lot in ("base", "central"):
             module = {"base": os.path.join(BASE, "AirBase.rbxmx"), "central": os.path.join(CENTRAL, "NuclearPlant.rbxmx")}[lot]
             text, datos[lot] = rbxmx(module)
+            corrected(lot, datos[lot])
             fixed = measure(datos[lot]["meshes"], boxes[lot])
             with open(os.path.join(data_folder, os.path.basename(module)), "w", encoding="utf-8", newline="\n") as f:
                 f.write(written(text, datos[lot]))

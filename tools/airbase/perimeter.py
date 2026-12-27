@@ -424,7 +424,7 @@ def build(k):
         parts.ladder(t, 0, -5.6, 0.25, WALL, 180)
         if not low:
             parts.ladder(t, 0, -5.6, WALL, 56, 180)
-        parts.doorway(t.to(0, TOWER / 2 - 0.75), 5.5, 9, 1.5, "DoorGrey", 0)
+        # No door below: that side gives onto the wall. The hole stays as a niche, and one goes in by the walkway.
     far = X - half
     stops = [(end + half, 310 - half, 6), (310 + half, far, 6)]
     spans = []

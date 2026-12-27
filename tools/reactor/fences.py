@@ -195,4 +195,5 @@ def build(k):
     for x, y, a in ((x0 + 7, y0 + 7, -45), (cx, y0 + 7, 0), (x1 - 7, y0 + 7, 45), (x1 - 7, cy, 90), (x1 - 7, y1 - 7, 135), (cx, y1 - 7, 180), (x0 + 7, y1 - 7, -135), (x0 + 7, cy + 40, -90)):
         t.put("Watch", x, y, 0, a)
         t.mark("Guard", x, y, 30.8, a)
+        t.to(x, y, 0, a).mark("Ladder", 0, 6.2, 0, 180, height=30.8, width=2.2)
     gate(k)

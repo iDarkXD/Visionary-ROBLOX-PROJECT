@@ -9,10 +9,12 @@ Filas.NOMBRE = "VisionaryFilas"
 Filas.SITIO = Vector3.new(0, 1500, 0) -- encima del mapa, para no mezclarse con él: crece hacia +X y +Z
 local ANCHO = 3000 -- largo de cada fila, en studs
 
-local function letrero(pieza, texto, alto, distancia)
+local GRANDE = 300 -- desde este tamaño es un sitio entero: el nombre va por encima y se pone poco a poco
+
+local function letrero(pieza, texto, alto, distancia, encima)
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromScale(alto * 8, alto)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, pieza.Size.Y / 2 + alto, 0)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, pieza.Size.Y / 2 + alto + (encima or 0), 0)
 	gui.MaxDistance = distancia
 	gui.Adornee = pieza
 	local t = Instance.new("TextLabel")
@@ -89,7 +91,11 @@ function Filas.poner(secciones, avisar)
 				x, z, fondo = Filas.SITIO.X, z + fondo + 8, 0
 			end
 			local mover = CFrame.new(Vector3.new(x, Filas.SITIO.Y, z) - lo)
-			for _, p in ipairs(m:GetDescendants()) do
+			for n, p in ipairs(m:GetDescendants()) do
+				if n % 5000 == 0 then
+					avisar(("%s: colocando %s"):format(titulo, m.Name))
+					task.wait()
+				end
 				if p:IsA("BasePart") then
 					p.Anchored = true
 					p.CFrame = mover * p.CFrame
@@ -97,11 +103,25 @@ function Filas.poner(secciones, avisar)
 					p:Destroy()
 				end
 			end
-			m.Parent = f
+			local grande = math.max(size.X, size.Z) > GRANDE
+			if grande then
+				-- Todo de golpe dejaría Studio parado.
+				local partes = m:GetChildren()
+				for _, p in ipairs(partes) do
+					p.Parent = nil
+				end
+				m.Parent = f
+				for _, p in ipairs(partes) do
+					p.Parent = m
+					task.wait()
+				end
+			else
+				m.Parent = f
+			end
 			local base = bloque(f, "Base", Vector3.new(math.min(size.X + 2, 2000), 0.2, math.min(size.Z + 2, 2000)),
 				Vector3.new(x + size.X / 2, Filas.SITIO.Y - 0.2, z + size.Z / 2))
 			local alto = math.clamp(math.max(size.X, size.Z) / 12, 0.7, 14)
-			letrero(base, m.Name, alto, alto * 70)
+			letrero(base, m.Name, alto, grande and 6000 or alto * 70, grande and size.Y or 0)
 			x += size.X + 6
 			fondo = math.max(fondo, size.Z)
 			total += 1

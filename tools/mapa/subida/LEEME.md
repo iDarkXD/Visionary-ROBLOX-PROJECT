@@ -15,7 +15,7 @@ Esta carpeta no toca la herramienta anterior. No la borres ni la muevas a medias
 
 1. Abre `Subir el mapa.bat` y pulsa **1. Subir una muestra**: 22 archivos, unos 49 MB. Cada uno se comprueba unos 3 minutos después de subirlo.
 2. Pulsa **3. Preparar Studio**. Cierra Studio, vuelve a abrirlo y abre un **lugar de prueba del grupo**, no el juego real.
-3. En Plugins > Visionary > **Montar el mapa**, elige los lotes y pulsa **Traer de Roblox lo elegido** y luego **Ponerlo en filas**. Las filas quedan en `Workspace.VisionaryFilas`, muy por encima del suelo: selecciónala y pulsa F.
+3. En Plugins > Visionary > **Montar el mapa**, elige los lotes y pulsa **Traer de Roblox lo elegido** y luego **Ponerlo a la vista**. Todo queda en `Workspace.VisionaryFilas`, muy por encima del suelo: selecciónala y pulsa F. Las piezas, las casas y las criaturas salen en filas; la base, la central y el búnker salen enteros, con sus puertas. Aparte quedan las rocas y los árboles del búnker, que en el juego se apoyan en la montaña, y el satélite.
 
 Mira que nada esté tumbado, deformado ni con un tamaño raro, y que se vean las texturas.
 

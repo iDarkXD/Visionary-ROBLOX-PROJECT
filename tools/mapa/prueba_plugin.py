@@ -333,16 +333,24 @@ ver(len(cajas) == n and pisan == 0, f"filas: {n} modelos en {len(filas.kids) - m
 print("     ", {s.name: sum(q.kind == "Model" for q in s.kids.values()) for s in filas.kids.values() if s.kind == "Folder"})
 ver(abs(A[:, 1] - 1500).max() < 0.01, "todos apoyados a la misma altura")
 print("      ocupan", (B.max(0) - A.min(0)).round().tolist())
-for lote, seccion in (("base", "Base militar"), ("central", "Central nuclear")):
-    lejos = []
-    for modelo in filas.FindFirstChild(seccion).kids.values():
-        cajas = [[(q.props["CFrame"].p, abs(q.props["CFrame"].r) @ np.array(q.props["Size"].v) / 2) for q in modelo.below() if (q.kind == "MeshPart") == malla and (malla or q.name == "Solid")] for malla in (True, False)] if modelo.kind == "Model" else [[], []]
+for lote, seccion, zonas_, hojas in (("base", "Base militar", 51, 31), ("central", "Central nuclear", 117, 127)):
+    entera = [q for q in filas.FindFirstChild(seccion).kids.values() if q.kind == "Model"]
+    ver(len(entera) == 1, f"{seccion}: sale entera, en un solo modelo")
+    entera = entera[0]
+    puertas, lejos = entera.FindFirstChild("Doors"), []
+    escaleras = sum(q.kind == "TrussPart" for q in entera.below())
+    zonas = [q for q in entera.kids.values() if q.kind == "Model"]
+    ver(len(zonas) == zonas_ and len(puertas.kids) == hojas and escaleras > 25, f"{seccion}: {len(zonas)} zonas, {len(puertas.kids)} hojas de puerta y {escaleras} escaleras de mano, juntas")
+    for modelo in zonas:
+        cajas = [[(q.props["CFrame"].p, abs(q.props["CFrame"].r) @ np.array(q.props["Size"].v) / 2) for q in modelo.below() if (q.kind == "MeshPart") == malla and (malla or q.name == "Solid")] for malla in (True, False)]
         if min(map(len, cajas)) > 3:
             m_, s_ = (np.array(c) for c in cajas)
             # De cada bloque de choque, si alguna malla lo toca.
             toca = (abs(s_[:, None, 0] - m_[None, :, 0]) <= s_[:, None, 1] + m_[None, :, 1] + 0.3).all(2).any(1).mean()
             lejos.append((round(float(toca), 2), modelo.name))
     ver(min(lejos)[0] > 0.9, f"{seccion}: en sus {len(lejos)} zonas las mallas están donde los bloques de choque; las que menos: {sorted(lejos)[:4]}")
+bunker = {q.name: q for q in filas.FindFirstChild("Búnker").kids.values() if q.kind == "Model"}
+ver(len(bunker) == 3 and len(bunker["Búnker entero"].kids) == 74, f"búnker: entero, con {len(bunker['Búnker entero'].kids)} salas juntas; aparte, {sorted(set(bunker) - {'Búnker entero'})}")
 usadas = {v["n"] for v in dato("materiales")}
 ver({q.name for q in materiales.kids.values()} == usadas and all(q.props["ColorMap"].startswith("rbxassetid://") for q in materiales.kids.values()), f"en MaterialService solo hay los {len(usadas)} materiales que usa el mapa")
 llamar("quitarFilas")
