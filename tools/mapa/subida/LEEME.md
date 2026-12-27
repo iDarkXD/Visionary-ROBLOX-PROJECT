@@ -35,7 +35,7 @@ Si se ve bien, pulsa **La muestra se ve bien**. Hasta entonces la ventana no dej
 
 ## 3. El resto
 
-Marca los lotes y pulsa **2. Subir lo marcado**. Puedes ir de uno en uno. Deja **Mutaciones** para el final: casi todo son colores. Dentro de cada lote, la ventana ya deja los colores y variantes para lo último.
+Marca los lotes y pulsa **2. Subir lo marcado**. Puedes ir de uno en uno. Deja **Colores y variantes (al final)** para el final: ahí van los colores de las mutaciones y el resto de las superficies del pueblo.
 
 Puedes pulsar **Parar** o cerrar la ventana cuando quieras: al volver sigue donde estaba, sin repetir. Empieza a un archivo cada 4 segundos y acelera poco a poco. Si Roblox pide esperar, espera y sigue sola.
 
