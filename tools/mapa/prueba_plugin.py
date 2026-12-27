@@ -358,7 +358,11 @@ prueba = Instance("MaterialVariant", "Prueba", materiales, ColorMap="rbxassetid:
 for f in oyen:
     f(from_studio)
 ver("Reintentar" in llamar("texturas"), "si Studio no pudo con una textura, lo dice")
-ver(llamar("reintentar", Table([muro]), lambda *_: None) == 1 and prueba.props["ColorMap"] == "rbxassetid://1" and llamar("texturas") == "", "y al reintentar la pide otra vez, con su misma imagen")
+fotos = montar.get("subido").get("imagenes")
+hecho = [(llamar("reintentar", Table([muro]), lambda *_: None), prueba.props["MetalnessMap"])]
+prueba.lua_set("MetalnessMap", fotos.get("TonoLiso_92"))
+hecho.append((llamar("reintentar", Table([muro]), lambda *_: None), prueba.props["MetalnessMap"]))
+ver(hecho == [(1, fotos.get("TonoLiso_00")), (1, fotos.get("TonoLiso_75"))] and prueba.props["ColorMap"] == "rbxassetid://1" and llamar("texturas") == "", "y al reintentar pide otro paquete: misma imagen y el tono de metal más parecido")
 muro.Destroy()
 prueba.Destroy()
 

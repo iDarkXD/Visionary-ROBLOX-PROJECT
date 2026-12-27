@@ -134,7 +134,7 @@ crear("TextButton", "Reintentar las texturas lisas", 28, APAGADO).Activated:Conn
 	ocupado = true
 	task.spawn(function()
 		local ok, n = pcall(Montar.reintentar, elegido, avisar)
-		avisar(ok and ("%d texturas pedidas otra vez. Pueden tardar un par de minutos en verse."):format(n) .. Montar.texturas() or "Se paró por un error: " .. tostring(n))
+		avisar(ok and ("%d texturas pedidas de nuevo. Pueden tardar un par de minutos en verse."):format(n) .. Montar.texturas() or "Se paró por un error: " .. tostring(n))
 		ocupado = false
 	end)
 end)

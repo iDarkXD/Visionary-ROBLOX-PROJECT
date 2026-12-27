@@ -241,6 +241,7 @@ function M.materiales(lotes, avisar)
 			for _, mapa in ipairs({ "ColorMap", "NormalMap", "RoughnessMap", "MetalnessMap" }) do
 				v[mapa] = m[mapa] and ("rbxassetid://%d"):format(m[mapa]) or ""
 			end
+			v.MetalnessMap = v:GetAttribute("Metal") or v.MetalnessMap
 			if not v.Parent then
 				v.Parent = MaterialService
 				Texturas.ritmo(avisar)
@@ -342,7 +343,9 @@ function M.filas(lotes, avisar)
 end
 
 M.quitarFilas = Filas.quitar
-M.reintentar = Texturas.reintentar
+M.reintentar = function(elegido, avisar)
+	return Texturas.reintentar(elegido, M.subido.imagenes, avisar)
+end
 M.texturas = Texturas.resumen
 
 ------------------------------------------------------------------------------- En el juego

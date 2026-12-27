@@ -18,6 +18,10 @@ from xml.sax.saxutils import escape
 
 from PIL import Image, ImageChops
 
+# Studio joins the images of each material in a "TexturePack" of its own, and those of these came out broken in Roblox: they are seen plain, and
+# asking again gives the same pack. With another flat tone of metal it is another pack. The stone gets a metal of zero, that changes nothing.
+METAL = {"MallaCentral_Negra_0": "75", "MallaCentral_Natural_0": "75", "RejillaCentral_Negra_0": "92", "RejillaCentral_Galvanizada_0": "92", "Piedra_Gris_0": "00"}
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ORIGINAL, OUT, BASE, CENTRAL, BUNKER, PROPS, TOWN, TABLES, ZOMBIES, MUTANTS, PICTURES = sys.argv[1:12]
 sys.dont_write_bytecode = True
@@ -282,6 +286,8 @@ def main():
             maps = {"ColorMap": "%s_%s_%s_Color.jpg" % (base, color, level), "NormalMap": "%s_%s_Normal.%s" % (base, level, ext), "RoughnessMap": "%s_%s_Roughness.%s" % (base, level, ext)}
             if m["metalico"]:
                 maps["MetalnessMap"] = m["metal"][level]
+            if name in METAL:
+                maps["MetalnessMap"] = "comunes/TonoLiso_%s.png" % METAL[name]
             for k in maps.values():
                 assert k in ids and k not in bad and ids[k][1] == catalogue["archivos"].get(k, [ids[k][1]])[0], k
                 reused.add(k)

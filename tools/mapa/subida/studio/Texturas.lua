@@ -1,7 +1,8 @@
 --[[
 	Studio junta las imágenes de cada MaterialVariant y de cada SurfaceAppearance en un paquete, y lo sube él solo. Si se crean muchos a
-	la vez, Roblox contesta 429 y los que pierden se ven lisos, casi blancos. Por eso aquí se crean solo los que tienen su color, los
-	nuevos van de uno en uno, y los que salgan lisos se pueden pedir otra vez.
+	la vez, Roblox contesta 429 y alguno queda roto: se ve liso, casi blanco. Pedirlo otra vez con las mismas imágenes devuelve el mismo paquete roto. Por eso aquí se
+	crean solo los que tienen su color, los nuevos van de uno en uno, y al que salga liso se le cambia el tono liso de metal por el más
+	parecido: casi no se nota, y así Studio hace un paquete nuevo.
 ]]
 
 local LogService = game:GetService("LogService")
@@ -45,21 +46,27 @@ function Texturas.piel(parte, mapas)
 	return piel
 end
 
-local function repetir(o)
-	for _, mapa in ipairs(MAPAS) do
-		local id = o[mapa]
-		if id ~= "" then
-			o[mapa] = ""
-			task.wait()
-			o[mapa] = id
-			return
+-- El tono de metal que sigue a cada uno; sin metal, el de cero.
+local SIGUE = { [""] = "TonoLiso_00", TonoLiso_00 = "TonoLiso_25", TonoLiso_25 = "TonoLiso_00", TonoLiso_55 = "TonoLiso_75", TonoLiso_75 = "TonoLiso_92", TonoLiso_92 = "TonoLiso_75" }
+
+local function repetir(o, imagenes)
+	local ahora = o.MetalnessMap == "" and "" or nil
+	for nombre in pairs(SIGUE) do
+		if nombre ~= "" and imagenes[nombre] == o.MetalnessMap then
+			ahora = nombre
 		end
 	end
+	if not ahora then
+		return false -- Su metal es un dibujo, no un tono: no hay otro parecido.
+	end
+	o.MetalnessMap = imagenes[SIGUE[ahora]] or ""
+	o:SetAttribute("Metal", o.MetalnessMap) -- Para que no vuelva al de antes al montar otra vez.
+	return true
 end
 
--- Vuelve a pedir el paquete de lo elegido en Studio.
-function Texturas.reintentar(elegido, avisar)
-	local vistos, cola = {}, {}
+-- Pide otro paquete para lo elegido en Studio.
+function Texturas.reintentar(elegido, imagenes, avisar)
+	local vistos, cola, n = {}, {}, 0
 	local function poner(o)
 		if o and not vistos[o] then
 			vistos[o] = true
@@ -83,10 +90,12 @@ function Texturas.reintentar(elegido, avisar)
 	Texturas.fallos = 0
 	for i, o in ipairs(cola) do
 		avisar(("Pidiendo otra vez las texturas: %d de %d"):format(i, #cola))
-		repetir(o)
-		Texturas.ritmo(avisar)
+		if repetir(o, imagenes) then
+			n += 1
+			Texturas.ritmo(avisar)
+		end
 	end
-	return #cola
+	return n
 end
 
 function Texturas.resumen()
