@@ -35,7 +35,7 @@ Si se ve bien, pulsa **La muestra se ve bien**. Hasta entonces la ventana no dej
 
 ## 3. El resto
 
-Marca los lotes y pulsa **2. Subir lo marcado**. Puedes ir de uno en uno. Deja **Colores y variantes** para el final.
+Marca los lotes y pulsa **2. Subir lo marcado**. Puedes ir de uno en uno. Deja **Mutaciones** para el final: casi todo son colores. Dentro de cada lote, la ventana ya deja los colores y variantes para lo último.
 
 Puedes pulsar **Parar** o cerrar la ventana cuando quieras: al volver sigue donde estaba, sin repetir. Empieza a un archivo cada 4 segundos y acelera poco a poco. Si Roblox pide esperar, espera y sigue sola.
 
@@ -55,6 +55,6 @@ Si un archivo falla con "Unknown Error", la ventana lo aparta y lo reintenta al 
 1. **Guarda una copia del juego** (Archivo > Guardar en archivo como).
 2. Pulsa otra vez **3. Preparar Studio**, para que el plugin tenga todo lo subido, y reinicia Studio.
 3. Abre el juego, elige un lote, tráelo y pulsa **Montarlo en el juego**. Solo crea los materiales que usa el mapa.
-4. Revísalo antes de guardar. **Quitarlo del juego** lo deja como estaba.
+4. Espera un par de minutos y mira si algún material quedó liso. Si pasa, elígelo y pulsa **Reintentar las texturas lisas**. Revísalo todo antes de guardar y publicar. **Quitarlo del juego** lo deja como estaba.
 
 Un lote solo se puede montar en el juego cuando está subido entero.
