@@ -69,7 +69,12 @@ function Filas.poner(secciones, avisar)
 	local casa = Instance.new("Folder")
 	casa.Name = Filas.NOMBRE
 	casa.Parent = workspace
-	local z, total = Filas.SITIO.Z, 0
+	return Filas.colocar(casa, secciones, Filas.SITIO, ANCHO, avisar)
+end
+
+-- Lo mismo, dentro de casa y desde donde se diga.
+function Filas.colocar(casa, secciones, sitio, ancho, avisar)
+	local z, total = sitio.Z, 0
 	for _, seccion in ipairs(secciones) do
 		local titulo, modelos = seccion[1], seccion[2]
 		table.sort(modelos, function(a, b)
@@ -78,8 +83,8 @@ function Filas.poner(secciones, avisar)
 		local f = Instance.new("Folder")
 		f.Name = titulo
 		f.Parent = casa
-		letrero(bloque(f, "Cartel", Vector3.new(12, 6, 1), Vector3.new(Filas.SITIO.X - 20, Filas.SITIO.Y + 3, z + 4)), titulo, 6, 3000)
-		local x, fondo = Filas.SITIO.X, 0
+		letrero(bloque(f, "Cartel", Vector3.new(12, 6, 1), Vector3.new(sitio.X - 20, sitio.Y + 3, z + 4)), titulo, 6, 3000)
+		local x, fondo = sitio.X, 0
 		for i, m in ipairs(modelos) do
 			local lo, hi = caja(m)
 			if not lo then
@@ -87,10 +92,10 @@ function Filas.poner(secciones, avisar)
 				continue
 			end
 			local size = hi - lo
-			if x > Filas.SITIO.X and x + size.X > Filas.SITIO.X + ANCHO then
-				x, z, fondo = Filas.SITIO.X, z + fondo + 8, 0
+			if x > sitio.X and x + size.X > sitio.X + ancho then
+				x, z, fondo = sitio.X, z + fondo + 8, 0
 			end
-			local mover = CFrame.new(Vector3.new(x, Filas.SITIO.Y, z) - lo)
+			local mover = CFrame.new(Vector3.new(x, sitio.Y, z) - lo)
 			for n, p in ipairs(m:GetDescendants()) do
 				if n % 5000 == 0 then
 					avisar(("%s: colocando %s"):format(titulo, m.Name))
@@ -119,7 +124,7 @@ function Filas.poner(secciones, avisar)
 				m.Parent = f
 			end
 			local base = bloque(f, "Base", Vector3.new(math.min(size.X + 2, 2000), 0.2, math.min(size.Z + 2, 2000)),
-				Vector3.new(x + size.X / 2, Filas.SITIO.Y - 0.2, z + size.Z / 2))
+				Vector3.new(x + size.X / 2, sitio.Y - 0.2, z + size.Z / 2))
 			local alto = math.clamp(math.max(size.X, size.Z) / 12, 0.7, 14)
 			letrero(base, m.Name, alto, grande and 6000 or alto * 70, grande and size.Y or 0)
 			x += size.X + 6

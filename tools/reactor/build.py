@@ -14,6 +14,7 @@ import military
 import outdoors
 import pumps
 import reactors
+import remedy
 import response
 import ruinhall
 import steady
@@ -40,3 +41,4 @@ def build(k):
     aftermath.build(k)
     steady.tie(k.store)
     details.settle(k.store)
+    remedy.build(k)

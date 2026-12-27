@@ -256,6 +256,8 @@ def main():
             with open(os.path.join(data_folder, lot + ".json"), "w", encoding="utf-8") as f:
                 json.dump(datos[lot], f, separators=(",", ":"))
             used[lot] = {m["v"] for m in datos[lot].get("looks", ())} if lot in ("piezas", "bunker") else set()
+            if lot == "bunker":  # To walk it where the real one is not: see bunker_solids.py.
+                shutil.copy(os.path.join(source, "bunker_solidos.json"), data_folder)
         print("  medidas corregidas:", fixed)
         missing = set(datos[lot]["meshes"]) - {n for k, v in meshes_of.items() if k.startswith(lot + "/") for n in v}
         assert not missing, (lot, len(missing))

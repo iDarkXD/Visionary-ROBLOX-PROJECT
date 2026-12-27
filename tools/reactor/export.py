@@ -1,9 +1,12 @@
-"""Writes the plant for Roblox: export.py -- folder
+"""Writes the plant for Roblox: export.py -- folder [before]
 
     mallas/<zone>.fbx       each mesh once, at the origin and with one material: Import 3D, in Studio.
     mallas/imagenes         the pictures of its screens and maps.
     NuclearPlant.rbxmx      the module with its data: where each mesh goes, collisions, lights, doors, zones and places.
     numeros.json            what there is of each thing, by zones: for the README and for test_module.py.
+
+before: the folder of an earlier export whose files are already in Roblox. They are copied as they are, and what is not in
+them goes in one file more, mallas/Arreglos_<n>.fbx: only that one has to go up.
 
 As export.py of tools/airbase, with the names of its meshes and of its module apart from those of the base.
 """
@@ -16,7 +19,7 @@ import re
 import shutil
 import sys
 from collections import defaultdict
-from xml.sax.saxutils import escape
+from xml.sax.saxutils import escape, unescape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -36,7 +39,7 @@ import mats
 import plan
 import spawns
 
-OUT = sys.argv[sys.argv.index("--") + 1]
+OUT, *BEFORE = sys.argv[sys.argv.index("--") + 1 :]
 MESHES = os.path.join(OUT, "mallas")
 CHUNK = 90000
 R = np.array([[1.0, 0, 0], [0, 0, 1], [0, -1, 0]])
@@ -325,6 +328,15 @@ def main():
     data = {"version": 1, "meshes": meshes, "zones": zones, "leaves": list(leaves.values()), "marks": marks, "volumes": volumes(), "ground": terrain(), "lake": rounded(R @ np.array([plan.LAKE[0], plan.LAKE[1], canal.LAKE - 0.5]))}
 
     sizes = {}
+    if BEFORE:
+        with open(os.path.join(BEFORE[0], "NuclearPlant.rbxmx"), encoding="utf-8") as f:
+            had = json.loads(unescape("".join(re.findall(r'<string name="Value">(.*?)</string>', f.read(), re.S))))["meshes"]
+        there = [q for q in os.listdir(os.path.join(BEFORE[0], "mallas")) if q.endswith(".fbx")]
+        for q in there:
+            shutil.copy(os.path.join(BEFORE[0], "mallas", q), MESHES)
+        fresh = [one for _, some in sorted(files.items()) for one in some if one[0] not in had]
+        print("already there", len(meshes) - len(fresh), "new", len(fresh), "not used now", len(set(had) - set(meshes)))
+        files = {"Arreglos %d" % (1 + sum(q.startswith("Arreglos_") for q in there)): fresh}
     for title, some in sorted(files.items()):
         file = re.sub(r"[^\w-]+", "_", title.translate(str.maketrans("áéíóúñÁÉÍÓÚÑ", "aeiounAEIOUN")))
         parts = [[]]  # Studio takes long with a file of many meshes.

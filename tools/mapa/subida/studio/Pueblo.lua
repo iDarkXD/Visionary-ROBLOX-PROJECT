@@ -56,13 +56,17 @@ local function hide(p, passable)
 	end
 end
 
-local function findTown()
+function Pueblo.busca()
 	for _, m in workspace:GetDescendants() do
 		if m.Name == "Town" and m:FindFirstChild("Square") and m:FindFirstChild("Farm") then
 			return m
 		end
 	end
-	error("No encuentro el pueblo (Town) en Workspace")
+	return nil
+end
+
+local function findTown()
+	return Pueblo.busca() or error("No encuentro el pueblo (Town) en Workspace")
 end
 
 function Pueblo.restore()

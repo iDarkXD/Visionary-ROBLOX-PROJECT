@@ -19,7 +19,7 @@ Esta carpeta no toca la herramienta anterior. No la borres ni la muevas a medias
 
 Mira que nada esté tumbado, deformado ni con un tamaño raro, y que se vean las texturas.
 
-Para la muestra no uses **Montarlo en el juego**: ese botón busca el pueblo, la base y lo demás del juego real, y en el lugar de prueba no están.
+**Montarlo aquí** en el lugar de prueba: como ahí no está el mapa del juego, lo monta entero alrededor del centro para recorrerlo con Play. La base queda al norte, la central al este, y el búnker y las filas con lo pequeño al oeste. No mueve nada de lo que ya tengas. Las puertas y los ascensores del búnker, y la montaña que lo cubre, son del juego real: ahí sus puertas se atraviesan. **Quitarlo todo y dejarlo como estaba** borra los lotes elegidos y lo puesto a la vista.
 
 En la ventana Output pueden salir avisos rojos de `ContentId ... failed`. Son de Studio, mientras prepara las imágenes. Si la textura se ve, no importan. Los que cuentan son los que empiezan por `Visionary:`.
 
@@ -54,7 +54,7 @@ Si un archivo falla con "Unknown Error", la ventana lo aparta y lo reintenta al 
 
 1. **Guarda una copia del juego** (Archivo > Guardar en archivo como).
 2. Pulsa otra vez **3. Preparar Studio**, para que el plugin tenga todo lo subido, y reinicia Studio.
-3. Abre el juego, elige un lote, tráelo y pulsa **Montarlo en el juego**. Solo crea los materiales que usa el mapa.
-4. Espera un par de minutos y mira si algún material quedó liso. Si pasa, elígelo y pulsa **Reintentar las texturas lisas**. Revísalo todo antes de guardar y publicar. **Quitarlo del juego** lo deja como estaba.
+3. Abre el juego, elige un lote, tráelo y pulsa **Montarlo aquí**. Solo crea los materiales que usa el mapa.
+4. Espera un par de minutos y mira si algún material quedó liso. Si pasa, elígelo y pulsa **Reintentar las texturas lisas**. Revísalo todo antes de guardar y publicar. **Quitarlo todo y dejarlo como estaba** deshace el montaje.
 
 Un lote solo se puede montar en el juego cuando está subido entero.

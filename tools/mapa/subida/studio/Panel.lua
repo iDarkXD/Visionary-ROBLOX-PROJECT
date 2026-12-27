@@ -138,13 +138,34 @@ crear("TextButton", "Reintentar las texturas lisas", 28, APAGADO).Activated:Conn
 		ocupado = false
 	end)
 end)
-crear("TextButton", "3. Montarlo en el juego", 38, ENCENDIDO).Activated:Connect(function()
+-- Los lotes elegidos que aquí no tienen dónde ir, y qué les falta. En un lugar de prueba, ninguno.
+local function sinSitio()
+	local nombres, faltan = {}, {}
+	for _, lote in ipairs(Montar.dePrueba() and {} or Montar.LOTES) do
+		local falta = elegidos[lote] and Montar.falta(lote)
+		if falta then
+			table.insert(nombres, Montar.subido.nombres[lote])
+			table.insert(faltan, falta)
+		end
+	end
+	return nombres, faltan
+end
+
+crear("TextButton", "3. Montarlo aquí", 38, ENCENDIDO).Activated:Connect(function()
 	if ocupado then
+		return
+	end
+	local nombres, faltan = sinSitio()
+	if #nombres > 0 then
+		seguro = nil
+		avisar("Aquí no se puede montar " .. table.concat(nombres, ", ") .. ". Falta " .. table.concat(faltan, ", ")
+			.. ". No he tocado nada.")
 		return
 	end
 	if seguro ~= "poner" then
 		seguro = "poner"
-		avisar("¿Ya guardaste una copia del juego? Si es así, pulsa otra vez \"Montarlo en el juego\".")
+		avisar(Montar.dePrueba() and "Aquí no está el mapa del juego: lo montaré entero alrededor del centro, para recorrerlo. Pulsa otra vez para seguir."
+			or "Este es el juego real. ¿Ya guardaste una copia? Si es así, pulsa otra vez \"Montarlo aquí\".")
 		return
 	end
 	lanzar("montar", function(lotes)
@@ -154,23 +175,27 @@ crear("TextButton", "3. Montarlo en el juego", 38, ENCENDIDO).Activated:Connect(
 			task.wait()
 			table.insert(dicho, Montar.subido.nombres[lote] .. ": " .. Montar.poner(lote, avisar))
 		end
-		return table.concat(dicho, ". ") .. ". Revísalo antes de guardar." .. Montar.texturas()
+		return table.concat(dicho, ". ") .. (Montar.dePrueba() and ". Pulsa Play para recorrerlo: la base queda al norte, la central al este, y el búnker y las filas al oeste."
+			or ". Revísalo antes de guardar.") .. Montar.texturas()
 	end)
 end)
-crear("TextButton", "Quitarlo del juego y dejarlo como estaba", 30, Color3.fromRGB(110, 44, 44)).Activated:Connect(function()
+crear("TextButton", "Quitarlo todo y dejarlo como estaba", 30, Color3.fromRGB(110, 44, 44)).Activated:Connect(function()
 	if ocupado then
 		return
 	end
 	if seguro ~= "quitar" then
 		seguro = "quitar"
-		avisar("Voy a quitar del juego los lotes elegidos. Pulsa otra vez para seguir.")
+		avisar("Voy a quitar los lotes elegidos y todo lo puesto a la vista. Pulsa otra vez para seguir.")
 		return
 	end
 	lanzar("quitar", function(lotes)
 		for _, lote in ipairs(lotes) do
+			avisar("Quitando " .. Montar.subido.nombres[lote] .. "...")
+			task.wait()
 			Montar.quitar(lote)
 		end
-		return "Quitado: lo de antes vuelve a estar en su sitio."
+		Montar.quitarFilas()
+		return "Quitado. Lo que había antes sigue en su sitio."
 	end)
 end)
 crear("TextButton", "Parar", 28, APAGADO).Activated:Connect(function()

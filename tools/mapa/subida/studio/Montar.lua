@@ -6,6 +6,8 @@
 		materiales(lotes) crea en MaterialService solo los materiales que usan esos lotes.
 		filas(lotes)      los pone en filas, con su nombre, encima del mapa.
 		poner(lote)       lo monta en el juego. quitar(lote) lo deja como estaba.
+
+	En un lugar que no es el juego (dePrueba), poner lo monta entero en su propia parcela: ver Prueba.
 ]]
 
 local AssetService = game:GetService("AssetService")
@@ -18,6 +20,7 @@ local root = script.Parent
 local Bunker = require(root.Bunker)
 local Criaturas = require(root.Criaturas)
 local Filas = require(root.Filas)
+local Prueba = require(root.Prueba)
 local Pueblo = require(root.Pueblo)
 local TableBuilder = require(root.TableBuilder)
 local TableData = require(root.TableData)
@@ -278,7 +281,8 @@ end
 -- Del búnker, lo que no toca a lo demás: las rocas y los árboles van sobre la montaña del juego, y el satélite, en órbita.
 local SUELTAS = { ["00 Exterior/Rocas y árboles"] = true, ["00 Exterior/Helios en órbita"] = true }
 
-local function modelosDe(lote, avisar)
+-- sueltas: el búnker, sala a sala y sin lo que va sobre la montaña del juego.
+local function modelosDe(lote, avisar, sueltas)
 	local mallas, datos, modelos = mallasDe(lote), datosDe(lote), {}
 	if not next(mallas) then
 		return modelos
@@ -303,8 +307,11 @@ local function modelosDe(lote, avisar)
 		local entero = Instance.new("Model")
 		entero.Name = "Búnker entero"
 		for sala in pairs(datos.rooms) do
+			if sueltas and sala == "00 Exterior/Rocas y árboles" then
+				continue
+			end
 			local modelo = Bunker.room(datos, mallas, sala)
-			if lote == "bunker" and not SUELTAS[sala] then
+			if not sueltas and lote == "bunker" and not SUELTAS[sala] then
 				modelo.Parent = entero
 			else
 				table.insert(modelos, modelo)
@@ -408,6 +415,45 @@ local function sitio(lote)
 	return nombre .. " en su sitio, con " .. n .. " contenedores de botín"
 end
 
+-- Si aquí no hay nada del juego: ni su mapa, ni su pueblo, ni sus piezas.
+function M.dePrueba()
+	return not workspace:FindFirstChild("Map") and not Pueblo.busca() and not ServerStorage:FindFirstChild("InteractiveProps")
+end
+
+local NOTA = { pueblo = "casas y muebles de calle en fila", mesas = "mesas en fila", piezas = "piezas en fila", zombis = "zombis en fila", mutaciones = "mutaciones en fila" }
+
+local function enPrueba(lote, avisar)
+	completo(lote)
+	if MODULOS[lote] then
+		Prueba.modulo(lote, require(root[MODULOS[lote]]), avisar)
+		return "entera, con sus puertas"
+	end
+	local modelos = modelosDe(lote, avisar, true)
+	if lote == "bunker" then
+		return ("entero, %d salas"):format(Prueba.bunker(modelos, leer(root.Datos.bunker_solidos).blocks, avisar))
+	end
+	Prueba.filas(lote, M.subido.nombres[lote], modelos, lote == "pueblo" or lote == "mesas" or lote == "piezas", avisar)
+	return NOTA[lote]
+end
+
+-- Lo que al juego le falta para poder montar el lote, o nil.
+function M.falta(lote)
+	local mapa = workspace:FindFirstChild("Map")
+	local sitios = mapa and mapa:FindFirstChild("Places")
+	if lote == "pueblo" then
+		return not Pueblo.busca() and "el pueblo del juego" or nil
+	elseif lote == "piezas" then
+		return not ServerStorage:FindFirstChild("InteractiveProps") and "las piezas interactivas del juego" or nil
+	elseif lote == "base" then
+		return not (sitios and sitios:FindFirstChild("Airfield")) and "el aeropuerto del mapa" or nil
+	elseif lote == "central" then
+		return not (sitios and sitios:FindFirstChild("ToxicLake")) and "el lago tóxico del mapa" or nil
+	elseif lote == "bunker" then
+		return not (sitios and sitios:FindFirstChild("Bunker")) and "el búnker del mapa" or nil
+	end
+	return nil
+end
+
 local PONER = {
 	pueblo = function()
 		local r = Pueblo.install(datosDe("pueblo"), completo("pueblo"), M.subido.imagenes)
@@ -508,8 +554,13 @@ end
 function M.poner(lote, avisar)
 	avisar = avisar or nada
 	soloEdicion()
+	local prueba = M.dePrueba()
+	assert(prueba or not M.falta(lote), "A este juego le falta " .. tostring(M.falta(lote)))
 	Filas.quitar()
 	M.materiales({ lote }, avisar)
+	if prueba then
+		return enPrueba(lote, avisar)
+	end
 	return PONER[lote](function(i, total)
 		avisar(("%s: %d de %d"):format(M.subido.nombres[lote], i, total))
 	end)
@@ -517,8 +568,16 @@ end
 
 function M.quitar(lote)
 	soloEdicion()
+	local prueba = M.dePrueba()
+	Prueba.quitar(lote, prueba and MODULOS[lote] and require(root[MODULOS[lote]]) or nil)
+	if prueba then
+		return
+	end
 	if QUITAR[lote] then
-		QUITAR[lote]()
+		-- La base y la central se quitan aunque ya no esté el mapa.
+		if not M.falta(lote) or MODULOS[lote] then
+			QUITAR[lote]()
+		end
 		return
 	end
 	local casa = ServerStorage:FindFirstChild(CRIATURAS)

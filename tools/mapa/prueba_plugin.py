@@ -187,9 +187,19 @@ def llevar(s, a):
 
 
 I.PivotTo = llevar
+tierra_de = dict(vars(engine.Terrain))
 engine.Terrain.FillBlock = lambda *a: None
 engine.Terrain.CopyRegion = lambda s, r: Instance("TerrainRegion")
 engine.Terrain.PasteRegion = lambda *a: None
+
+
+def en_caja(s, cf, medida, _=None):
+    """Las partes cuyo centro cae en la caja."""
+    r, lado = cf.r, np.array(medida.v) / 2
+    return Table([q for q in s.below() if "CFrame" in q.props and "Size" in q.props and (abs(r.T @ (q.props["CFrame"].p - cf.p)) < lado).all()])
+
+
+I.GetPartBoundsInBox = en_caja
 
 
 def arriba(q):
@@ -355,6 +365,68 @@ usadas = {v["n"] for v in dato("materiales")}
 ver({q.name for q in materiales.kids.values()} == usadas and all(q.props["ColorMap"].startswith("rbxassetid://") for q in materiales.kids.values()), f"en MaterialService solo hay los {len(usadas)} materiales que usa el mapa")
 llamar("quitarFilas")
 ver(not espacio.FindFirstChild("VisionaryFilas"), "las filas se quitan")
+for q in list(materiales.kids.values()):
+    q.Destroy()
+
+# --- en un lugar que no es el juego: cada lote en su parcela, sin pisarse, y se quita del todo
+placa = parte("Baseplate", espacio, CFrame(0, -8, 0), (2048, 16, 2048))
+Instance("Folder", "Town", espacio)  # Una carpeta vacía con ese nombre no es el pueblo.
+# El terreno de verdad, solo donde va la central, que es quien lo talla. Con algo de antes, para ver si vuelve.
+tierra = espacio.terrain
+tierra.low, talla = np.array((240, -30, -384)), (560, 72, 620)
+tierra.slot, tierra.solid, tierra.wet = np.zeros(talla, np.int16), np.zeros(talla, np.float32), np.zeros(talla, np.float32)
+tierra.slot[60:70, 20:25, 200:220], tierra.solid[60:70, 20:25, 200:220] = 3, 1
+de_antes = tierra.slot.copy(), tierra.solid.copy()
+copiar, pegar = tierra_de["CopyRegion"], tierra_de["PasteRegion"]
+dentro = lambda low: low[0] >= 240
+
+
+def rellenar(s, cf, medida, _):
+    low, high = (cf.p - np.array(medida.v) / 2) / 4, (cf.p + np.array(medida.v) / 2) / 4
+    if dentro(low):
+        w_ = s.window(low.round(), high.round())
+        s.slot[w_], s.solid[w_] = 5, 1
+
+
+engine.Terrain.FillBlock = rellenar
+engine.Terrain.CopyRegion = lambda s, r: copiar(s, r) if dentro(r.low) else Instance("TerrainRegion")
+engine.Terrain.PasteRegion = lambda s, one, *a: pegar(s, one, *a) if hasattr(one, "data") else None
+antes, antes_guarda = huella(espacio), huella(guarda)
+ver(llamar("dePrueba"), "sabe que no es el juego")
+sitios = {}
+for lote in LOTES:
+    t, ya = time.time(), {id(q) for q in espacio.below()}
+    dicho = llamar("poner", lote)
+    mallas = [q for q in espacio.below() if id(q) not in ya and q.kind in ("MeshPart", "Part") and q.name != "Cartel"]
+    p = np.array([q.props["CFrame"].p for q in mallas])
+    e = np.array([abs(q.props["CFrame"].r) @ np.array(q.props["Size"].v) / 2 for q in mallas])
+    if lote == "bunker":  # El satélite va en órbita.
+        p, e = p[p[:, 1] < 1000], e[p[:, 1] < 1000]
+    sitios[lote] = (p - e).min(0), (p + e).max(0)
+    ver(len(mallas) > 5, f"prueba, {lote}: {dicho}; {len(mallas)} partes de {sitios[lote][0].round().tolist()} a {sitios[lote][1].round().tolist()} ({time.time() - t:.0f} s)")
+nombres = list(sitios)
+pisan = [(a, b) for i, a in enumerate(nombres) for b in nombres[i + 1 :] if all(sitios[a][0][k] < sitios[b][1][k] and sitios[b][0][k] < sitios[a][1][k] for k in (0, 2))]
+hondo = ((tierra.solid[16:504, :, 24:560].sum(1) - 24) * 4).round(1)  # La altura del suelo en cada columna.
+ver(hondo.min() < -12 and hondo.max() <= 4.1, f"la central talla su lago y su canal: el suelo va de {hondo.min()} a {hondo.max()}")
+ver(not pisan, f"ninguno pisa a otro {pisan}")
+centro = [lote for lote, (a, b) in sitios.items() if a[0] < 160 and b[0] > -30 and a[2] < 240 and b[2] > -30]
+ver(not centro, f"el centro del lugar queda libre {centro}")
+ver(all(q.up for q in (placa,)), "la placa sigue ahí")
+n = sum(1 for _ in espacio.below())
+llamar("poner", "mesas")
+ver(sum(1 for _ in espacio.below()) == n, "montar otra vez no duplica")
+for lote in LOTES:
+    llamar("quitar", lote)
+ver(huella(espacio) == antes and huella(guarda) == antes_guarda, "al quitarlo todo queda como estaba")
+ver(all((a == b).all() for a, b in zip(de_antes, (tierra.slot, tierra.solid))), "y el terreno de antes, también")
+for lote in LOTES:
+    llamar("quitar", lote)
+ver(True, "y quitar cuando no hay nada no da error")
+placa.Destroy()
+espacio.FindFirstChild("Town").Destroy()
+engine.Terrain.FillBlock = lambda *a: None
+engine.Terrain.CopyRegion = lambda s, r: Instance("TerrainRegion")
+engine.Terrain.PasteRegion = lambda *a: None
 for q in list(materiales.kids.values()):
     q.Destroy()
 
