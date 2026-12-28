@@ -134,7 +134,7 @@ local function cargarArchivo(lote, archivo, medidas)
 	end
 	local buscadas, faltan = {}, 0
 	for _, n in ipairs(archivo.mallas) do
-		buscadas[n] = true
+		buscadas[n] = medidas[n] and true -- Las que un arreglo dejó sin uso no hacen falta.
 	end
 	local traido = pedir(archivo.id)
 	local nuevo, malas = Instance.new("Folder"), {}

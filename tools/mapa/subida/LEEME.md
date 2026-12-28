@@ -1,6 +1,6 @@
 # Subir el mapa de Visionary a Roblox
 
-Son 381 archivos: 199 modelos y 182 imágenes (621 MB). Todo se sube al grupo 8078665. Otras 334 imágenes ya estaban subidas y se usan por su id.
+Son 383 archivos: 201 modelos y 182 imágenes (623 MB). Todo se sube al grupo 8078665. Otras 334 imágenes ya estaban subidas y se usan por su id.
 
 Esta carpeta no toca la herramienta anterior. No la borres ni la muevas a medias: aquí se apunta lo que ya se ha subido (`subido_mapa_grupo_8078665.jsonl`).
 
@@ -49,6 +49,13 @@ La ventana para toda la subida y dice qué archivo es. Ese archivo no se vuelve 
 2. Cuando el aviso o la apelación estén resueltos, pulsa **Ya resolví el aviso**.
 
 Si un archivo falla con "Unknown Error", la ventana lo aparta y lo reintenta al final, solo y con un nombre neutro.
+
+## Cuando hay un arreglo
+
+Lo que cambia de forma va en un archivo nuevo, y los demás se quedan como están. La ventana solo marca como pendiente ese archivo. Súbelo con **2. Subir lo marcado**, pulsa **3. Preparar Studio** y reinicia Studio.
+
+- `central/Arreglos_1.fbx`: el pasillo al reactor 1, la salida del mirador y los ventanales rotos.
+- `bunker/Bunker_22.fbx`: el muro recortado y el marco de la puerta blindada de la escalera del reactor.
 
 ## 4. Montarlo en el juego
 

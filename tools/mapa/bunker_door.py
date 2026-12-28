@@ -22,7 +22,7 @@ spec = importlib.util.spec_from_file_location("nv", exporter)
 nv = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(nv)
 R = nv.TO_ROBLOX
-WEST = 72.0  # The side of the passage, and the height of its ceiling.
+WEST = 71.9  # Just behind the side of the passage, that is at 72; and the height of its ceiling.
 TOP = -74.1
 ALONG = np.array([1, 0, -1]) / np.sqrt(2)
 MORE = 100000  # What is added to the number of a piece for that of its copy.

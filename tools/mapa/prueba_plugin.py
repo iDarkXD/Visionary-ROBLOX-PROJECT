@@ -312,7 +312,7 @@ for lote in LOTES:
     ver(r[0] == len(montar.get("subido").get("modelos").get(lote).arr) - 1 and not r[1].arr[1:], f"traer {lote}: {r[0]} archivos, con todas sus mallas y sus medidas")
 total = sum(pedidos.values())
 montar.get("cargar")("mesas")
-ver(total == 199 == sum(pedidos.values()), "lo ya traído no se vuelve a pedir")
+ver(total == 201 == sum(pedidos.values()), "lo ya traído no se vuelve a pedir")
 casa = guarda.FindFirstChild("VisionaryMapa")
 casa.FindFirstChild("zombis").ClearAllChildren()
 malo = next(n for n, a in ficha.items() if a["k"] == "zombis/Zombis_01.fbx")
@@ -343,7 +343,7 @@ ver(len(cajas) == n and pisan == 0, f"filas: {n} modelos en {len(filas.kids) - m
 print("     ", {s.name: sum(q.kind == "Model" for q in s.kids.values()) for s in filas.kids.values() if s.kind == "Folder"})
 ver(abs(A[:, 1] - 1500).max() < 0.01, "todos apoyados a la misma altura")
 print("      ocupan", (B.max(0) - A.min(0)).round().tolist())
-for lote, seccion, zonas_, hojas in (("base", "Base militar", 51, 31), ("central", "Central nuclear", 117, 127)):
+for lote, seccion, zonas_, hojas in (("base", "Base militar", 51, 31), ("central", "Central nuclear", 117, 128)):
     entera = [q for q in filas.FindFirstChild(seccion).kids.values() if q.kind == "Model"]
     ver(len(entera) == 1, f"{seccion}: sale entera, en un solo modelo")
     entera = entera[0]
@@ -509,10 +509,41 @@ def armar(modelo, d, sueltas):
             p = parte("P", una, CFrame(i % 100, i // 100, 0))
             p.SetAttribute("Piece", i)
             lugar[i] = p
+    if not sueltas:
+        base = modelo.props["WorldPivot"]
+        for c in d["copies"]:  # La puerta que se copia, como la hace Kit.Door, y cada parte donde está su malla.
+            puerta = Instance("Model", "PoolFreightDoor", modelo)
+            puerta.AddTag("BunkerDoor")
+            puerta.lua_set("WorldPivot", base * CFrame(116, -90, -462))
+            for r in d["rooms"].values():
+                for i in r["items"]:
+                    suyas = [j for j in tramos(i.get("r")) if j + c["more"] in NUEVAS(d)]
+                    if not suyas:
+                        continue
+                    casa = puerta
+                    if "l" in i or len(suyas) < 3:
+                        nombre = f"Leaf{i['l']}" if "l" in i else f"Switch{(suyas[0] - 35293) // 3}"
+                        casa = puerta.FindFirstChild(nombre) or Instance("Model", nombre, puerta)
+                        casa.AddTag("BunkerLeaf" if "l" in i else "BunkerSwitch")
+                        if nombre == "Switch0":
+                            casa.SetAttribute("IsInside", True)
+                    for j in suyas:
+                        lugar[j].lua_set("Parent", casa)
+                        lugar[j].lua_set("CFrame", base * CFrame(*i["f"]))
+        for q in d["shorter"]:
+            a, b = np.array(q["at"]), np.array(q["to"])
+            for j in tramos(q["r"]):  # Una pared de 60 que acaba donde dice, a 45 grados.
+                lugar[j].lua_set("Size", Vector3(60, 30, 3))
+                lugar[j].lua_set("CFrame", base * CFrame(*a) * CFrame.Angles(0, math.pi / 4, 0) * CFrame(-30, 0, 0))
     return lugar
 
 
-for lote, sueltas, quiero in (("piezas", True, 360), ("bunker", False, 13876)):
+def NUEVAS(d):
+    """Los números de las partes que salen de copiar."""
+    return {j for r in d["rooms"].values() for i in r["items"] for j in tramos(i.get("r")) if j >= 100000}
+
+
+for lote, sueltas, quiero in (("piezas", True, 360), ("bunker", False, 13888)):
     t, d = time.time(), dato(lote)
     if sueltas:
         modelo = Instance("Model", "InteractiveProps", guarda)
@@ -539,6 +570,15 @@ for lote, sueltas, quiero in (("piezas", True, 360), ("bunker", False, 13876)):
                     cf = base * CFrame(*i["f"]) * CFrame(*info["c"])
                     mal += not any(q.name == k and np.allclose(q.props["CFrame"].r, cf.r, atol=1e-4) and np.allclose(q.props["Size"].v, info["s"], atol=2e-3) and q.props.get("MaterialVariant", "") == asp["v"] for q in rejilla[tuple(cf.p.round(1))])
         ver(mal == 0, "cada malla está en su sitio, con su giro, su medida y su material")
+        nuevas = {q.GetAttribute("Piece"): q for q in modelo.below() if (q.GetAttribute("Piece") or 0) >= 100000}
+        ver(set(nuevas) >= NUEVAS(d) and len([q for q in modelo.kids.values() if q.GetAttribute("MeshCopy")]) == 1, f"la puerta nueva está una vez, con sus {len(nuevas)} partes")
+        lejos = [j for r in d["rooms"].values() for i in r["items"] for j in tramos(i.get("r")) if j >= 100000 for c in [base * CFrame(*i["f"])] if not (np.allclose(nuevas[j].props["CFrame"].p, c.p, atol=1e-2) and np.allclose(nuevas[j].props["CFrame"].r, c.r, atol=1e-3))]
+        ver(not lejos, f"y cada parte suya, donde su malla {lejos[:5]}")
+        lugar.update(nuevas)
+        for q in d["shorter"]:
+            p = [lugar[j] for j in tramos(q["r"])]
+            punta = [base.r.T @ ((x.props["CFrame"] * CFrame(x.props["Size"].v[0] / 2, 0, 0)).p - base.p) for x in p]
+            ver(all(x.props["Size"].v[0] < 59 and abs((y - np.array(q["to"])) @ np.array([1, 0, -1])) < 0.1 for x, y in zip(p, punta)), f"la pared acaba en {punta[0].round(1)}")
     malo = 0
     for sala, r in d["rooms"].items():
         borradas = set(tramos(d["all"][sala])) - set(tramos(r["mine"]))
@@ -548,6 +588,8 @@ for lote, sueltas, quiero in (("piezas", True, 360), ("bunker", False, 13876)):
                 malo += sum(lugar[j].props["Transparency"] != 1 or not lugar[j].props["CanCollide"] for j in tramos(i.get("r")))
     ver(malo == 0, "las partes de antes quedan sin verse y se siguen tocando; las borradas, no")
     llamar("quitar", lote)
+    if not sueltas:
+        ver(all(lugar[j].props["Size"].v[0] == 60 for q in d["shorter"] for j in tramos(q["r"])), "la pared recupera su medida")
     ver(huella(modelo) == antes, f"al quitarlo queda como estaba ({time.time() - t:.0f} s)")
 
 # --- criaturas

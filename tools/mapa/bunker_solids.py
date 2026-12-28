@@ -8,11 +8,15 @@ the turn is left out when there is none.
 import collections
 import importlib.util
 import json
+import os
 import re
 import sys
 
 import bpy
 import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bunker_ramps
 
 exporter, book, path = sys.argv[sys.argv.index("--") + 1 :]
 spec = importlib.util.spec_from_file_location("nv", exporter)
@@ -113,11 +117,16 @@ def gratings(own):
 
 def filled(low, high, parts):
     """Whether the boxes of the parts leave no hole in that of all of them."""
-    q = np.array(np.meshgrid(*(np.linspace(a, b, 2 * n + 1)[1::2] for a, b, n in zip(low, high, np.clip((high - low) / 1.5, 2, 24).astype(int))))).reshape(3, -1).T
+    counts = np.clip((high - low) / 1.5, 2, 110).astype(int)
+    if np.prod(counts) > 60000:
+        counts = np.minimum(counts, 40)
+    q = np.array(np.meshgrid(*(np.linspace(a, b, 2 * n + 1)[1::2] for a, b, n in zip(low, high, counts)), indexing="ij")).reshape(3, -1).T
     inside = np.zeros(len(q), bool)
     for own in parts:
         inside |= (q > own.min(0) - 0.15).all(1) & (q < own.max(0) + 0.15).all(1)
-    return inside.mean() > 0.985
+    thin = int(np.argmin(high - low))
+    through = ~inside.reshape(counts).any(thin)  # A door is little of a long wall.
+    return inside.mean() > 0.985 and through.sum() * np.prod(np.delete((high - low) / counts, thin)) < 14
 
 
 def boxes(p, t, barred):
@@ -229,7 +238,7 @@ def main():
                     seen.add(tuple(one))
                     out.append(one)
                     count[key] += 1
-    out = changes(outer(out))
+    out = bunker_ramps.tidy(changes(outer(out)))
     json.dump({"blocks": out}, open(path, "w", encoding="utf-8"), separators=(",", ":"))
     print("SOLIDS", len(out), "turned", sum(len(q) > 6 for q in out), "hollow", hollow.most_common(60))
     print("ROOMS", dict(count))

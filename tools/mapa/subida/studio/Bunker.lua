@@ -4,6 +4,9 @@
 
 	Las partes originales se quedan, sin verse: son las que se tocan y las que mueven las puertas, el ascensor, las compuertas y el
 	misil. La malla de algo que se mueve va en su modelo, para que BunkerSystems se la lleve. apply() se puede repetir.
+
+	Una puerta que el búnker del juego no tiene (data.copies) es una copia de otra suya, con su protocolo: BunkerSystems la
+	encuentra por sus etiquetas. restore() la quita.
 ]]
 
 local HttpService = game:GetService("HttpService")
@@ -11,6 +14,7 @@ local MaterialService = game:GetService("MaterialService")
 
 local ROOM = "MeshRoom" -- Of the meshes, and of the parts that they replace.
 local LOOK = "MeshOriginal" -- What a part was like.
+local COPY = "MeshCopy" -- Of the doors that are new.
 
 local Meshes = {}
 
@@ -100,13 +104,23 @@ local function show(part)
 	if part:GetAttribute("MeshHome") then
 		part.CFrame = part:GetAttribute("MeshHome")
 	end
-	for _, name in ipairs({ LOOK, ROOM, "MeshHome" }) do
+	if part:GetAttribute("MeshSize") then
+		part.Size = part:GetAttribute("MeshSize")
+	end
+	for _, name in ipairs({ LOOK, ROOM, "MeshHome", "MeshSize" }) do
 		part:SetAttribute(name, nil)
 	end
 end
 
 -- room: nil for all.
 local function clear(model, room)
+	if not room then
+		for _, thing in ipairs(model:GetDescendants()) do
+			if thing:GetAttribute(COPY) then
+				thing:Destroy()
+			end
+		end
+	end
 	for _, part in ipairs(model:GetDescendants()) do
 		if part:IsA("BasePart") then
 			local mine = part:GetAttribute(ROOM)
@@ -222,6 +236,68 @@ local function put(model, base, pieces, meshes, data, room)
 	return count
 end
 
+------------------------------------------------------------------------------- What the bunker of the game does not have
+
+-- Another door like one that there is. Its parts have their number plus copy.more, and go in pieces.
+local function copyDoor(base, pieces, copy)
+	local door = pieces[copy.of]
+	while door and not door:HasTag("BunkerDoor") do
+		door = door.Parent
+	end
+	assert(door, "Bunker: no encuentro la puerta que hay que copiar para " .. copy.name .. ".")
+	local new = door:Clone()
+	new.Name = copy.name
+	new:SetAttribute(COPY, true)
+	local function step(frame)
+		return base * CFrame.new(table.unpack(frame)) * base:Inverse()
+	end
+	local pivot = step(copy.f) * door:GetPivot()
+	for _, part in ipairs(new:GetDescendants()) do
+		if part:IsA("BasePart") then
+			local frame, above = copy.f, part.Parent
+			while above ~= new do
+				if above:HasTag("BunkerSwitch") then
+					frame = above:GetAttribute("IsInside") and copy.inside or copy.outside
+				end
+				above = above.Parent
+			end
+			part.CFrame = step(frame) * part.CFrame
+			local piece = part:GetAttribute("Piece")
+			if piece then
+				part:SetAttribute("Piece", piece + copy.more)
+				pieces[piece + copy.more] = part
+			end
+		end
+	end
+	new.WorldPivot = pivot
+	new.Parent = door.Parent
+end
+
+-- The end of a wall that is at "at" goes to "to": so its part does not shut what its mesh leaves open.
+local function shorten(base, pieces, data)
+	local at, to = base * Vector3.new(table.unpack(data.at)), base * Vector3.new(table.unpack(data.to))
+	eachOf(data.r, function(i)
+		local part = pieces[i]
+		local size, frame = part.Size, part.CFrame
+		local a, b = frame:PointToObjectSpace(at), frame:PointToObjectSpace(to)
+		if math.abs(a.X) > size.X / 2 + 0.1 or math.abs(a.Y) > size.Y / 2 + 0.1 or math.abs(a.Z) > size.Z / 2 + 0.1 then
+			return
+		end
+		local isLong = size.X >= size.Z
+		local axis = isLong and Vector3.new(1, 0, 0) or Vector3.new(0, 0, 1)
+		local half = (isLong and size.X or size.Z) / 2
+		local side = a:Dot(axis) > 0 and 1 or -1
+		local cut = half - side * b:Dot(axis)
+		if cut <= 0 or cut >= 2 * half then
+			return
+		end
+		part:SetAttribute("MeshHome", part:GetAttribute("MeshHome") or frame)
+		part:SetAttribute("MeshSize", size)
+		part.Size = size - axis * cut
+		part.CFrame = frame * CFrame.new(axis * (-side * cut / 2))
+	end)
+end
+
 ------------------------------------------------------------------------------- In Studio
 
 -- target: the model whose meshes they are, or nil for the bunker. Returns how many rooms and how many meshes.
@@ -241,6 +317,7 @@ function Meshes.apply(target, data, meshes, tell)
 			warn("Bunker: " .. look.v .. " no está en MaterialService: se verá su material básico.")
 		end
 	end
+	clear(model)
 	local pieces = {}
 	for _, part in ipairs(model:GetDescendants()) do
 		if part:IsA("BasePart") and part:GetAttribute("Piece") then
@@ -252,7 +329,9 @@ function Meshes.apply(target, data, meshes, tell)
 		table.insert(names, room)
 	end
 	table.sort(names)
-	clear(model)
+	for _, copy in ipairs(data.copies or {}) do
+		copyDoor(model.WorldPivot, pieces, copy)
+	end
 	local done, count = 0, 0
 	for i, room in ipairs(names) do
 		local home, base = homeOf(model, pieces, data.rooms[room])
@@ -264,6 +343,9 @@ function Meshes.apply(target, data, meshes, tell)
 			tell(i, #names)
 		end
 		task.wait()
+	end
+	for _, wall in ipairs(data.shorter or {}) do
+		shorten(model.WorldPivot, pieces, wall)
 	end
 	return done, count
 end
