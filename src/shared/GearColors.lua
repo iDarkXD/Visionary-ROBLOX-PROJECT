@@ -156,6 +156,7 @@ local COLORS = {
 	CowboyBoots = "Black Wine Tan",
 	DesertBoots = "Black Olive Grey Multicam Desert Winter Forest Naval Shadow",
 	DressShoes = "Brown Wine Tan",
+	FireBoots = "Yellow Red Navy",
 	GhillieBoots = "Desert Winter Swamp Autumn",
 	HighTops = "Red White Navy Olive Checker Leopard Tropical Stars",
 	HikingBoots = "Olive Grey Black",
@@ -180,6 +181,7 @@ local COLORS = {
 	-- Gloves
 	ArcticMittens = "Multicam Desert Forest Naval Shadow",
 	FingerlessGloves = "Black Coyote Olive Grey Multicam Desert Winter Forest Naval Shadow",
+	FireGloves = "Black Yellow Navy",
 	GhillieGloves = "Desert Winter Swamp Autumn",
 	HunterGloves = "Blaze Reeds",
 	JuggernautGloves = "Desert Winter Forest Naval Shadow",
@@ -245,6 +247,7 @@ local COLORS = {
 	Ushanka = "Black Olive Navy",
 	-- Helmets
 	BikeHelmet = "Black White Blue Orange",
+	FireHelmet = "Yellow Red White",
 	HelmetBump = "Black Coyote Ranger Olive Wolf Multicam Desert Winter Forest Naval Shadow",
 	HelmetFAST = "Black Coyote Ranger Olive Wolf Multicam Desert Winter Forest Naval Shadow",
 	HelmetHeavy = "Olive Black Wolf Coyote Multicam Desert Winter Forest Naval Shadow",
@@ -256,6 +259,7 @@ local COLORS = {
 	JuggernautHelmet = "Desert Winter Forest Naval Shadow",
 	MercHelmet = "Black Desert Forest Winter",
 	-- Vests
+	AirTankHarness = "Red White Black",
 	BulletproofVest = "Black Coyote Ranger Olive Wolf Navy Multicam Desert Winter Forest Naval Shadow",
 	ChestRig = "Black Coyote Ranger Olive Wolf Multicam Desert Winter Forest Naval Shadow",
 	GhillieVest = "Desert Winter Swamp Autumn",
