@@ -36,13 +36,13 @@ local PEOPLE = {
 	Clinic = {
 		title = "Doctor",
 		action = "Get treated",
-		wears = { "FieldShirt", "Jeans", "TacticalGloves" },
+		wears = { "LabCoat", "ScrubPants", "Clogs", "ReadingGlasses" },
 		skin = Color3.fromRGB(226, 178, 144),
 	},
 	Canteen = {
 		title = "Cook",
 		action = "Buy food",
-		wears = { "Hoodie", "Jeans", "CombatBoots" },
+		wears = { "ChefJacket", "ChefPants", "Clogs", "ChefHat" },
 		skin = Color3.fromRGB(196, 146, 110),
 	},
 }

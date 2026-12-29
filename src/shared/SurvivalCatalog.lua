@@ -9,7 +9,7 @@
 	And what can go wrong (CONDITIONS):
 		Bleeding         1 light, 2 heavy. Zombies' blows open wounds; light ones close in time.
 		Infection        0 to 100. Zombies' blows, dirty water and raw meat; it grows by itself.
-		Radiation        0 to 100. The air of the Toxic land, unless a gas mask filters it.
+		Radiation        0 to 100. The air of the Toxic land, unless a gas mask filters it or it comes from an air tank.
 		Blindness        for a few seconds: dust in the eyes, from a Juggernaut's slam.
 		Fatigue          0 to 100. Time out of the safe zone, more if starving or cold; it goes
 		                 away resting in the safe zone.
@@ -68,7 +68,9 @@ SurvivalCatalog.LIMP = 0.6 -- Share of their speed, with a broken leg.
 
 -- How warm a piece of clothing keeps them, by its slot; some say their own.
 SurvivalCatalog.SLOT_WARMTH = { Shirt = 1, Pants = 1, Gloves = 0.8, Boots = 0.8, Helmet = 0.4, Vest = 0.8, LegArmor = 0.3, Backpack = 0.3 }
-SurvivalCatalog.WARMTH = { Hoodie = 3, CargoPants = 1.5, FieldShirt = 1 }
+SurvivalCatalog.WARMTH = { Hoodie = 3, CargoPants = 1.5, FieldShirt = 1,
+	WoolOvercoat = 4, PatchedJacket = 3, HiVisJacket = 2.5, CourierJacket = 2, WoolMitts = 1.5, FireGloves = 1, HeadScarf = 0.8,
+	MercJacket = 3, MercCloak = 2.5, MercHood = 1, MercBossCoat = 4, HiVisPants = 1.5 }
 
 -- How hot or cold each land feels, by day and by night: degrees of the air, from mild.
 SurvivalCatalog.LANDS = {

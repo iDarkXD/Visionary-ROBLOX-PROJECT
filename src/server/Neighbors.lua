@@ -19,7 +19,7 @@ local PALE, TAN, DARK = Color3.fromRGB(226, 178, 144), Color3.fromRGB(176, 124, 
 -- page: the one they open, if any. says: one of these each time.
 local PEOPLE = {
 	Mayor = {
-		title = "Mayor", skin = PALE, wears = { "FieldShirt", "Jeans", "CombatBoots" },
+		title = "Mayor", skin = PALE, wears = { "BlazerTee", "Chinos", "Loafers" },
 		says = {
 			"Welcome to the last town standing.",
 			"The vaults behind me are yours. Nobody else can open what you keep in them.",
@@ -27,7 +27,7 @@ local PEOPLE = {
 		},
 	},
 	Guard = {
-		title = "Guard", skin = TAN, wears = { "FieldShirt", "TacticalVest", "CamoPants", "CombatBoots", "CombatHelmet", "TacticalGloves" },
+		title = "Guard", skin = TAN, wears = { "GuardShirt", "TacticalVest", "UniformTrousers", "CombatBoots", "GuardCap", "TacticalGloves" },
 		says = {
 			"Past this gate, you are on your own.",
 			"Go out with a full magazine, or do not go out.",
@@ -44,14 +44,14 @@ local PEOPLE = {
 		},
 	},
 	Mechanic = {
-		title = "Mechanic", skin = TAN, wears = { "FieldShirt", "CargoPants", "CombatBoots" },
+		title = "Mechanic", skin = TAN, wears = { "CoverallTop", "CoverallPants", "WornBoots", "WorkGloves", "TruckerCap" },
 		says = {
 			"Nothing with wheels has left this town in years.",
 			"If you find a car key out there, hold on to it.",
 		},
 	},
 	Survivor = {
-		title = "Survivor", skin = PALE, wears = { "Hoodie", "Jeans", "CombatBoots" },
+		title = "Survivor", skin = PALE, wears = { "PatchedJacket", "PatchedPants", "WornBoots", "WoolMitts" },
 		says = {
 			"I came from the city, to the west. I am not going back.",
 			"Inside these walls nobody can hurt you. Rest a little.",
@@ -59,7 +59,7 @@ local PEOPLE = {
 		},
 	},
 	Elder = {
-		title = "Elder", skin = DARK, wears = { "Hoodie", "CargoPants", "CombatBoots" },
+		title = "Elder", skin = DARK, wears = { "WoolOvercoat", "CorduroyPants", "LaceBoots" },
 		says = {
 			"Snow to the east, jungle to the west, sand to the south. And home, in the middle.",
 			"They say there is a coliseum on the plains, to the east.",
@@ -67,14 +67,14 @@ local PEOPLE = {
 		},
 	},
 	Musician = {
-		title = "Musician", skin = TAN, wears = { "Hoodie", "Jeans" },
+		title = "Musician", skin = TAN, wears = { "SuspenderShirt", "Chinos", "LaceBoots", "FlatCap" },
 		says = {
 			"This one is for those who did not come back.",
 			"Any requests? I only know three songs.",
 		},
 	},
 	Villager = {
-		title = "Villager", skin = TAN, wears = { "Hoodie", "Jeans", "CombatBoots" },
+		title = "Villager", skin = TAN, wears = { "FlannelShirt", "PatchedPants", "WornBoots", "HeadScarf" },
 		says = {
 			"Four walls and a roof. You do not know what that is worth until you lose it.",
 			"Wipe your feet before you come in.",
@@ -82,7 +82,7 @@ local PEOPLE = {
 		},
 	},
 	Librarian = {
-		title = "Librarian", skin = PALE, wears = { "Hoodie", "CargoPants" },
+		title = "Librarian", skin = PALE, wears = { "Cardigan", "Chinos", "Loafers", "ReadingGlasses" },
 		says = {
 			"We saved every book we could carry. Most of them are about gardening.",
 			"The old maps show a bunker inside the highest mountain, in the northeast.",
@@ -90,14 +90,14 @@ local PEOPLE = {
 		},
 	},
 	Caretaker = {
-		title = "Caretaker", skin = DARK, wears = { "Hoodie", "Jeans", "CombatBoots" },
+		title = "Caretaker", skin = DARK, wears = { "HiVisJacket", "HiVisPants", "SafetyShoes", "WorkGloves" },
 		says = {
 			"Sit down for a while. Nobody asks for anything in here.",
 			"The soldier in the square is for all those whose names we never knew.",
 		},
 	},
 	Farmer = {
-		title = "Farmer", skin = TAN, wears = { "FieldShirt", "CargoPants", "CombatBoots" },
+		title = "Farmer", skin = TAN, wears = { "PlaidShortShirt", "Overalls", "RubberBoots", "StrawHat" },
 		says = {
 			"Everything you eat in the canteen comes out of this ground.",
 			"The scarecrow works. I have not seen a single crow in two years.",

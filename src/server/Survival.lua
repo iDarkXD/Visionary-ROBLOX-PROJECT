@@ -44,6 +44,8 @@ local COLD_SHARE, HEAT_SHARE = 0.3, 0.25 -- Degrees of the body, for each one of
 local CLOTHES_IN_HEAT = 0.25 -- Share of the warmth of the clothes that counts in the heat.
 local RADIATION_LAND, RADIATION_RATE, RADIATION_FADES = "Toxic", 0.6, 0.01
 local GAS_MASK, GAS_MASK_SHARE = "GasMask", 0.15
+-- The mask goes on the helmet. It needs the tank: together, nothing of the air outside gets in.
+local AIR_TANK, AIR_MASK = "AirTankHarness", "FireMask"
 local INFECTION_GROWS = 0.04
 local LIGHT_BLEEDING_SECONDS = 90 -- A light wound closes by itself.
 local HEAVY_BLOW, WORSE_WOUND = 30, 0.4 -- A blow this hard bleeds heavily; one on a wound, this often.
@@ -134,13 +136,19 @@ local function bleed(player, level)
 	bleedingSince[player] = os.clock()
 end
 
-local function wearsGasMask(player)
+-- How much of what is in the air gets to the lungs, from 0 to 1.
+local function airShare(player)
+	local share, hasTank, hasMask = 1, false, false
 	for _, entry in ipairs(PlayerInventory.GetEquipment(player) or {}) do
 		if entry and entry.id == GAS_MASK then
-			return true
+			share = GAS_MASK_SHARE
+		elseif entry and entry.id == AIR_TANK then
+			hasTank = true
 		end
+		local parts = entry and entry.build and entry.build.parts
+		hasMask = hasMask or (parts ~= nil and parts.Face == AIR_MASK)
 	end
-	return false
+	return hasTank and hasMask and 0 or share
 end
 
 -- The degrees the body goes towards, there and then.
@@ -182,7 +190,7 @@ local function tick(player, humanoid, root)
 	end
 
 	if not isSafe and Lands.At(root.Position) == RADIATION_LAND then
-		Survival.Add(player, "Radiation", RADIATION_RATE * (wearsGasMask(player) and GAS_MASK_SHARE or 1) * TICK)
+		Survival.Add(player, "Radiation", RADIATION_RATE * airShare(player) * TICK)
 	else
 		Survival.Add(player, "Radiation", -RADIATION_FADES * TICK)
 	end
