@@ -3,6 +3,7 @@
 import numpy as np
 
 import chests
+import chief
 import common  # noqa: F401
 import gear
 import layout
@@ -20,5 +21,5 @@ def build(k):
     for i, (x, y, yaw, how) in enumerate(layout.TENTS):
         tents.tent(k.of(f"Campamento tienda {i + 1:02d}").to(x, y, 0, yaw), np.random.default_rng(100 + i), **how)
     x, y, yaw = layout.LEADER
-    tents.leader(k.of("Campamento tienda del líder").to(x, y, 0, yaw), np.random.default_rng(8))
+    chief.leader(k.of("Campamento tienda del líder").to(x, y, 0, yaw), np.random.default_rng(8))
     yard.build(k)

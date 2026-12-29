@@ -64,7 +64,7 @@ def reach():
         p = m[:3, 3]
         near_ = where[np.abs(where[:, 2] - p[2]) < (9 if name == "Fire" else 3.2)]
         d = np.hypot(near_[:, 0] - p[0], near_[:, 1] - p[1]).min() if len(near_) else 99
-        most = {"Tent": 3.5, "Lookout": 3, "Outpost": 12, "Guard": 2, "Leader": 2, "Gate": 1.5, "Fire": 12, "Crop": 7}.get(name, NEAR)
+        most = {"Tent": 3.5, "Lookout": 3, "Outpost": 12, "Guard": 2, "Leader": 2, "Gate": 1.5, "Fire": 12, "Crop": 7, "CapturedZombie": 8}.get(name, NEAR)
         total[name] = total.get(name, 0) + 1
         if d > most:
             bad.setdefault(name, []).append((zone, np.round(p, 1).tolist(), round(float(d), 1), data))

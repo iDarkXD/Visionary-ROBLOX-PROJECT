@@ -32,6 +32,8 @@ report["largest"] = max(sum(len(p.vertices) - 2 for p in m.polygons) for m in {o
 print(report, "in", round(time.time() - start, 1))
 for m in bpy.data.materials:  # As Roblox: a face is only seen from its front.
     m.use_backface_culling = True
+if os.environ.get("ZOMBIES"):  # Only for the pictures: those of tools/creatures, standing where the game would put them.
+    stage.zombies(store, os.environ["ZOMBIES"])
 whole = "make" in args[0]
 emit.add_lights(store, float(os.environ.get("LAMPS", "1")))
 sun = stage.sky(os.environ.get("NIGHT", "0") == "1")

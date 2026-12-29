@@ -69,7 +69,7 @@ def canopy(k, rng, x, y, front, back, mat, dip=1.5, n=2):
 
 
 def kitchen(k, rng):
-    k = k.of("Campamento cocina").to(*layout.KITCHEN)
+    k = k.of("Campamento cocina").to(*layout.KITCHEN[:2], 0, layout.KITCHEN[2])
     canopy(k, rng, 13, 8, 10.6, 9.2, "tent_grey", 1.3)
     g = k.ghost()
     for s in (-1, 1):
@@ -115,7 +115,7 @@ def kitchen(k, rng):
 def beds(k, rng):
     """The vegetables: earth between trunks. One with pumpkins, one with tomatoes on sticks, two with leaves."""
     k = k.of("Campamento huertos")
-    for n, (x, y, long, what) in enumerate(((70, 38, 24, "melon"), (81, 38, 24, "leaf"), (92, 38, 24, "tomato"), (81, 18.5, 9, "leaf"))):
+    for n, (x, y, long, what) in enumerate(((76, 38, 24, "melon"), (87, 38, 24, "leaf"), (98, 38, 24, "tomato"), (87, 18.5, 9, "leaf"))):
         b = k.to(x, y)
         g = b.ghost()
         w, l = 3.4, long / 2
@@ -143,7 +143,7 @@ def beds(k, rng):
                     leaves(g, rng, u, v, 0.75, 0.95, 7)
                     g.ball("leafy", u, v, 1.05, 0.42, 7, 4)
         b.mark("Crop", 0, 0, 0, 0, kind=what)
-    for a, b in (((62.5, 53.5), (99.5, 53.5)), ((62.5, 53.5), (62.5, 22)), ((99.5, 53.5), (99.5, 22))):  # A low fence at three sides.
+    for a, b in (((68.5, 53.5), (105.5, 53.5)), ((68.5, 53.5), (68.5, 22)), ((105.5, 53.5), (105.5, 22))):  # A low fence at three sides.
         a, b = np.array(a), np.array(b)
         g, n = k.ghost(), max(2, round(np.linalg.norm(b - a) / 6))
         for i in range(n + 1):
@@ -152,9 +152,9 @@ def beds(k, rng):
         for z in (1.3, 2.6):
             log(g, rng, "log_pale", (*a, z), (*b, z), 0.14, sides=5)
         block(k, (*a, 1.5), (*b, 1.5), 0.4, 3, (0, 0, 1))
-    k.put("Basket", 86.4, 25.0)
-    k.put("Sack", 75.4, 25.2)
-    k.put("Cask", 68, 20.4)
+    k.put("Basket", 92.4, 25.0)
+    k.put("Sack", 81.4, 25.2)
+    k.put("Cask", 74, 20.4)
 
 
 def leaves(g, rng, x, y, z, r, n):
@@ -213,10 +213,10 @@ def looted(k, rng):
     t.put("CratePile", 11.6, 6, 0, 90)
     t.put("AmmoBox", -7.0, 13.0, 0, 30)
     t.mark("Container", -7.0, 13.0, 0, 30, prop="AmmoBox")
-    k.put("Pickup0", -66, -74, 0, 14)
-    k.mark("Vehicle", -66, -74, 0, 14, model="Pickup0", state="ok")
-    k.put("WoodenCrate", -57, -76, 0, 12)
-    k.mark("Container", -57, -76, 0, 12, prop="WoodenCrate")
+    k.put("Pickup0", -118, -32, 0, 80)
+    k.mark("Vehicle", -118, -32, 0, 80, model="Pickup0", state="ok")
+    k.put("WoodenCrate", -106, -32, 0, 12)
+    k.mark("Container", -106, -32, 0, 12, prop="WoodenCrate")
     k.put("Wagon1", 34, -52, 0, -52)
     k.mark("Vehicle", 34, -52, 0, -52, model="Wagon1", state="broken")
     k.put(vehicles.charred(k.store, "Car1"), 112, -74, 0, 96)
@@ -226,51 +226,9 @@ def looted(k, rng):
         response.loot(k, "WoodenCrate", x + 10, y + 4, 0, a)
 
 
-def cage(k, rng):
-    """For who does not pay. Empty."""
-    c = k.of("Campamento jaula").to(-84, -46, 0, 20)
-    g = c.ghost()
-    x, y, h = 5.4, 4.6, 7.6
-    deck(c, rng, -x - 0.3, -y - 0.3, x + 0.3, y + 0.3, 0.6, w=1.4, along="x", over=0.1)
-    for v in (-y, 0, y):
-        log(g, rng, "log_dark", (-x - 0.4, v, 0.2), (x + 0.4, v, 0.2), 0.3, sides=7)
-    for a, b in (((-x, -y), (x, -y)), ((x, -y), (x, y)), ((x, y), (-x, y)), ((-x, y), (-x, -y))):
-        a, b = np.array(a), np.array(b)
-        n = round(np.linalg.norm(b - a) / 1.15)
-        front = a[1] == b[1] == -y
-        for i in range(n):
-            p = a + (b - a) * i / n
-            if front and abs(p[0]) < 2.4:
-                continue
-            log(g, rng, "log" if i else "log_dark", (*p, 0.5), (*p, h), 0.24 if i else 0.42, sides=6)
-        for z in (h - 0.2,):
-            log(g, rng, "log_pale", (*a, z), (*b, z), 0.28, sides=7)
-        if front:
-            for s in (-1, 1):
-                log(g, rng, "log_pale", (s * x, -y, 3.6), (s * 2.5, -y, 3.6), 0.2, sides=6)
-                log(g, rng, "log_dark", (s * 2.6, -y, 0.5), (s * 2.6, -y, h), 0.32, sides=7)
-                c.collide(min(s * x, s * 2.5), -y - 0.3, 0.6, max(s * x, s * 2.5), -y + 0.3, h)
-        else:
-            log(g, rng, "log_pale", (*a, 3.6), (*b, 3.6), 0.2, sides=6)
-            block(c, (*a, h / 2), (*b, h / 2), 0.5, h, (0, 0, 1))
-    for i in range(9):
-        u = -x + 2 * x * i / 8
-        log(g, rng, "log_pale", (u, -y - 0.4, h + 0.15), (u, y + 0.4, h + 0.15), 0.2, sides=6)
-    c.collide(-x, -y, h, x, y, h + 0.3)
-    d = c.to(-2.4, -y - 0.25, 0.75, -112).ghost()
-    for i in range(5):
-        log(d, rng, "log_pale", (0.2 + i * 1.05, 0, 0), (0.2 + i * 1.05, 0, 6.4), 0.2, sides=6)
-    for z in (0.8, 3.2, 5.8):
-        d.box("strap", 0, -0.3, z - 0.18, 4.5, -0.16, z + 0.18)
-    c.to(-2.4, -y - 0.25, 0.75, -112).collide(0, -0.3, 0, 4.6, 0.3, 6.4)
-    board(g, rng, "board_grey", (0, -y - 1.5, 0.3), (0, -y - 0.2, 0.3), 3.6, 0.3)
-    c.put("Bedroll", -3.4, 0.2, 0.6, 0)
-    c.put("Sack", 4.0, 3.2, 0.6)
-
-
 def water(k, rng):
     """The tank that they filled with the river: up high, for it to come down alone."""
-    q = k.of("Campamento agua").to(64, -32)
+    q = k.of("Campamento agua").to(57, -38)
     g = q.ghost()
     h = 13.0
     for x in (-1, 1):
@@ -409,7 +367,7 @@ def generator(k, rng):
 def cover(k, rng):
     """Low walls of trunks: to stop who comes in by the gates, and for who fights in the open."""
     q = k.of("Campamento parapetos")
-    for i, (x, y, yaw, long) in enumerate(((-118, 6, 82, 13), (-100, -28, 100, 13), (-58, -34, 70, 11), (-54, -62, 160, 12), (-22, -104, 12, 11), (46, 34, 84, 9), (52, -52, 40, 12), (90, -18, 95, 10), (-88, 40, 150, 11), (104, 30, 0, 9), (-6, 58, 90, 8))):
+    for i, (x, y, yaw, long) in enumerate(((-118, 6, 82, 13), (-18, -72, 100, 12), (-22, -104, 12, 11), (52, -52, 40, 12), (58, 14, 95, 10), (-94, 40, 150, 11), (118, 26, 0, 9))):
         f = q.to(x, y, 0, yaw)
         g = f.ghost()
         for s in (-1, 1):
@@ -429,7 +387,7 @@ def lights(k, rng):
     q = k.of("Campamento luces")
     generator(q.to(-24, -46, 0, 100), rng)
     g = q.ghost()
-    posts = [(-24, -36), (-30, -4), (-22, 24), (8, 27), (38, 20), (44, -10), (30, -34)]
+    posts = [(-24, -36), (-30, 4), (-4, 3), (40, 3), (46, -26), (22, -50)]
     for x, y in posts:
         log(g, rng, BARK[int(x) % 5], (x, y, -0.5), (x, y, 14.4), 0.4, 0.3, 8)
         block(q, (x, y, 0), (x, y, 14), 0.8)
@@ -440,7 +398,7 @@ def lights(k, rng):
             g.ball("glow_lamp", v[0], v[1], v[2] - 0.38, 0.34, 8, 5)
         q.light(*p[4][:2], p[4][2] - 1, (1, 0.72, 0.42), 0.5, 26)
     g.pipe("rubber", [(-24, -36, 13.6), (-23.7, -36.5, 7), (-23.4, -40, 0.1), (-23.6, -43.6, 0.1), (-23.6, -43.6, 1.6)], 0.07, 5)
-    for x, y in ((-70, -22), (-104, -20), (-54, -120), (-28, -100), (60, 4), (96, -12), (-30, 52), (104, -58)):  # Torches along the ways.
+    for x, y in ((-66, -19), (-104, -20), (-54, -120), (-28, -100), (70, 2), (78, -44), (-36, 48), (-47, -59)):  # Torches along the ways.
         q.put("Torch", x, y)
         q.mark("Fire", x, y, 6.6, 0, size=1)
 
@@ -452,17 +410,19 @@ def scattered(k, rng):
         f = q.to(x, y, 0, yaw)
         s = 1 if i % 2 else -1
         some = (("Cask", "Sack"), ("CratePile", "Basket"), ("Trunk", "Cask"), ("SackPile", "Cask"))[i % 4]
-        for j, name in enumerate(some):
-            f.put(name, s * (7.4 if name != "Trunk" else 5.0) - s * 2.6 * j * (name != "SackPile"), -26.2 - (1.2 if name == "Trunk" else 0) - 0.4 * j, 0, 90 if name in ("CratePile",) else 0) if j == 0 else f.put(name, s * 12.2, -24.6, 0, 0)
-        f.put("Stool", -s * 7.2, -25.4, 0, 0)
-        f.mark("Guard", -s * 5.4, -26, 0, 180)
-    for x, y, a in ((-172, -26, 90), (-172, 6, 90), (-47, -160, 0), (-30, -160, 0), (4, -30, 180), (22, 20, 180), (-70, -4, 90), (76, -56, 0)):
+        u, v = t.get("w", 19) / 2 - 9.5, t.get("long", 44) / 2 - 22
+        a, b = some
+        f.put(a, s * ((5.0 if a == "Trunk" else 7.4) + u), -26.2 - v - 1.2 * (a == "Trunk") - 2 * (t["what"] == "pens"), 0, 90 if a == "CratePile" else 0)
+        f.put(b, s * (12.2 + u), -24.6 - v, 0, 0)
+        f.put("Stool", -s * (7.2 + u), -25.4 - v - 2 * (t["what"] == "pens"), 0, 0)
+        f.mark("Guard", -s * (5.4 + u), -26 - v - 2 * (t["what"] == "pens"), 0, 180)
+    for x, y, a in ((-172, -26, 90), (-172, 6, 90), (-47, -160, 0), (-30, -160, 0), (-8, -28, 180), (18, 2, 180), (-70, -4, 90), (76, -56, 0)):
         q.mark("Guard", x, y, 0, a)
 
 
 def build(k):
     rng = np.random.default_rng(1986)
-    for make in (fire, kitchen, beds, workshop, looted, cage, water, latrines, targets, clothes, lights, cover, scattered):
+    for make in (fire, kitchen, beds, workshop, looted, water, latrines, targets, clothes, lights, cover, scattered):
         make(k, rng)
 
 

@@ -181,3 +181,21 @@ def forest():
             where.objects.link(ob)
         n += 1
     print("pines", n)
+
+
+def zombies(store, path):
+    """The designs of tools/creatures, dressed, at the marks CapturedZombie."""
+    from mathutils import Matrix
+
+    names = {"comun": "Zombi com\u00fan vestido", "corredor": "Corredor vestido", "chillador": "Chillador vestido", "escupidor": "Escupidor vestido", "semi": "Semi convertido vestido"}
+    marks = [(m, d["kind"]) for _, name, m, d in store.marks if name == "CapturedZombie"]
+    with bpy.data.libraries.load(path) as (there, here):
+        here.collections = [names[kind] for _, kind in marks]
+    for (m, kind), some in zip(marks, here.collections):
+        bpy.context.scene.collection.children.link(some)
+        for o in list(some.all_objects):
+            if o.type in ("FONT", "LIGHT"):
+                bpy.data.objects.remove(o)
+        rig = next(o for o in some.all_objects if o.type == "ARMATURE")
+        rig.location, at = (0, 0, 0), Matrix([list(r) for r in m])
+        rig.matrix_world = at @ rig.matrix_basis

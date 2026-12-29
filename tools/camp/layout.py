@@ -38,17 +38,19 @@ def inside(x, y, margin=0.0):
 
 # Where feet and wheels go: points, and half their width.
 PATHS = [
-    ([(-420, -40), (-300, -30), (-215, -14), (-158, -10), (-70, -8), (-14, -6)], 11),
-    ([(-30, -380), (-52, -270), (-44, -190), (-40, -149), (-38, -84), (-14, -30), (8, -10)], 9),
-    ([(10, -6), (18, 24), (22, 48)], 9),
-    ([(26, -10), (70, -14), (112, -14)], 6),
-    ([(8, -20), (30, -60), (56, -86), (100, -90)], 7),
-    ([(-14, 4), (-48, 40), (-70, 52), (-100, 34)], 6),
-    ([(-70, 52), (-72, 84), (-34, 90)], 5),
-    ([(-70, -8), (-92, -40), (-90, -84)], 6),
-    ([(40, 8), (66, 44), (104, 66), (104, 96)], 5),
+    ([(-420, -40), (-300, -30), (-215, -14), (-158, -10), (-70, -8), (-14, -8)], 11),
+    ([(-30, -380), (-52, -270), (-44, -190), (-40, -149), (-38, -84), (-32, -44), (-14, -14)], 9),
+    ([(-14, -8), (18, -4), (18, 20)], 9),
+    ([(26, -6), (60, -12), (80, -14)], 7),
+    ([(8, -44), (30, -60), (56, -86), (100, -90)], 7),
+    ([(56, -14), (74, -44), (124, -44)], 6),
+    ([(-14, -4), (-34, 22), (-36, 46), (-70, 52), (-100, 34)], 6),
+    ([(-70, 52), (-72, 84), (-40, 92)], 5),
+    ([(-38, -42), (-54, -40)], 7),
+    ([(-38, -78), (-54, -78)], 7),
+    ([(44, 8), (68, 12), (110, 24), (112, 40)], 5),
 ]
-YARDS = [(8, -4, 34), (22, 40, 22), (-24, -90, 26), (66, -72, 24), (-60, 14, 18), (-140, -10, 22), (-88, -98, 16)]
+YARDS = [(12, -26, 34), (18, 4, 22), (-24, -90, 26), (66, -72, 24), (104, -44, 18), (-140, -10, 22), (-106, -100, 14)]
 
 
 def _near(x, y, line):
@@ -94,31 +96,38 @@ def wild(x, y):
 # The towers of the corners: where, and to where they look (0: south), and the chest that they have.
 TOWERS = [(-128, -106, -56, "Plank"), (130, -100, 60, "Scrap"), (124, 106, 142, "Plank"), (-112, 112, -146, "Scrap")]
 
-# The tent of the chief: its middle and its turn. Its door looks to the south, to the fire.
-LEADER = (22, 88, 0)
+# The tent of the chief: its middle and its turn. Its door looks to the south, to the fire. And how big it is.
+LEADER = (18, 80, 0)
+LEADER_SIZE = (78.0, 114.0)
+# The three that are of their own size.
+FEAST = dict(what="feast", w=42, long=76, wall=8.6, ridge=21.5, door=11.0, mat="tent_ochre", floor="boards", up=((1, 2), (1, 3), (1, 4), (-1, 3)), posts=True)
+PRISON = dict(what="prison", w=26, long=48, wall=7.8, ridge=16.4, mat="tent_brown", floor="boards")
+PENS = dict(what="pens", w=31, long=50, wall=9.2, ridge=19.0, mat="tent_grey", floor="earth", door=9.0)
 # The long ones: x, y, yaw (0: its door to the south), and what tents.tent() takes.
 TENTS = [
     (-118, 62, 8, dict(what="sleep", kind="ridge", mat="tent_olive", floor="boards")),
     (-86, 80, -6, dict(what="care", kind="ridge", mat="tent_sand", floor="boards", up=((1, 1),))),
-    (-50, 112, 82, dict(what="sleep", kind="hoop", mat="tent_brown", floor="boards")),
-    (84, 88, 4, dict(what="store", kind="hoop", mat="tent_sand", floor="boards")),
-    (124, 60, -10, dict(what="ground", kind="ridge", mat="tent_grey", floor="rugs")),
-    (122, 8, -88, dict(what="eat", kind="ridge", mat="tent_ochre", up=((1, 2), (-1, 2)))),
-    (124, -36, -85, dict(what="sleep", kind="hoop", mat="tent_olive", floor="boards")),
+    (-58, 115, 82, dict(what="sleep", kind="hoop", mat="tent_brown", floor="boards")),
+    (86, 88, 4, dict(what="store", kind="hoop", mat="tent_sand", floor="boards")),
+    (126, 62, -10, dict(what="ground", kind="ridge", mat="tent_grey", floor="rugs")),
+    (112, -14, -90, FEAST),
+    (-60, 22, 90, dict(what="sleep", kind="hoop", mat="tent_olive", floor="boards")),
     (80, -116, -80, dict(what="craft", kind="ridge", mat="tent_brown", both=True)),
     (28, -120, -80, dict(what="armory", kind="hoop", mat="tent_grey", floor="boards")),
-    (-84, -113, 96, dict(what="ground", kind="ridge", mat="tent_sand", floor="rugs")),
-    (-118, -66, 5, dict(what="store", kind="hoop", mat="tent_olive")),
+    (-84, -115, 96, dict(what="ground", kind="ridge", mat="tent_sand", floor="rugs")),
+    (-120, -66, 5, dict(what="store", kind="hoop", mat="tent_olive")),
+    (-76, -40, 90, PRISON),
+    (-76, -78, 90, PENS),
 ]
-FIRE = (8, -4)
-KITCHEN = (-60, 14, 0)
+FIRE = (12, -26)
+KITCHEN = (102, -56, 180)
 WORKSHOP = (66, -76, 0)
 
 
 def footprints():
     """(name, x, y, yaw, half width, half length) of everything big, for plan()."""
-    out = [("leader", LEADER[0], LEADER[1] - 7, LEADER[2], 29 + 3, 46 + 8)]
-    out += [(f"tent {i} {t['what']}", x, y, yaw, 9.5 + 1, 22 + 1) for i, (x, y, yaw, t) in enumerate(TENTS)]
+    out = [("leader", LEADER[0], LEADER[1] - 7, LEADER[2], LEADER_SIZE[0] / 2 + 3, LEADER_SIZE[1] / 2 + 8)]
+    out += [(f"tent {i} {t['what']}", x, y, yaw, t.get("w", 19) / 2 + 1, t.get("long", 44) / 2 + 1) for i, (x, y, yaw, t) in enumerate(TENTS)]
     out += [(f"tower {i}", x, y, yaw, 11, 11) for i, (x, y, yaw, _) in enumerate(TOWERS)]
     out += [("gate tower", -143.5, 15.6, 0, 11, 11), ("gate tower s", -143.5, -35.6, 0, 11, 11), ("south tower", -15.8, -134.5, 0, 11, 11), ("kitchen", *KITCHEN, 15, 11), ("workshop", *WORKSHOP, 17, 12), ("fire", *FIRE, 0, 15, 15)]
     return out
