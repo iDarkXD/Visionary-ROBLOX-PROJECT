@@ -151,8 +151,13 @@ local function wake(prey)
 	task.spawn(WormBoss.Run, boss, arena, callBrood)
 end
 
-local function groundUnder(position)
-	return WormWorld.Ground(position) or position
+-- On the sand: if its head has fallen over the pyramid, at its foot.
+local function groundUnder(worm, position)
+	local ground, _, part = WormWorld.Ground(position)
+	if not ground or not WormWorld.IsSand(part) then
+		ground = WormWorld.NearestOpen(worm.arena or arena, worm.root.Position, 3, 4, 20)
+	end
+	return ground or WormWorld.Ground(worm.root.Position) or worm.root.Position
 end
 
 -- A bag for each of those who have hurt the boss; one for everybody, of the others.
@@ -164,7 +169,7 @@ local function leaveBags(worm, hunters)
 		if entries then
 			local angle = i * 2 * math.pi / MOST_BAGS
 			local aside = isBoss and Vector3.new(math.cos(angle), 0, math.sin(angle)) * 16 or Vector3.zero
-			Drops.Place(entries, groundUnder(head + aside), { virions = virions, scale = worm.kind.bagScale })
+			Drops.Place(entries, groundUnder(worm, head + aside), { virions = virions, scale = worm.kind.bagScale })
 		end
 	end
 end
@@ -213,7 +218,12 @@ local function hurtBoss(worm, part, damage)
 		if wear(worm, part, damage, whole * kind.sac.share) then
 			WormBody.Break(part)
 			humanoid:TakeDamage(whole * kind.sac.burst)
-			worm.isStunned = worm.isOut == true
+			-- Not again and again, or it would never get to do anything.
+			local now = os.clock()
+			if worm.isOut and now > (worm.stunAgainAt or 0) then
+				worm.isStunned = true
+				worm.stunAgainAt = now + kind.stun + kind.stunEvery
+			end
 		end
 	elseif part:GetAttribute("Breaks") and wear(worm, part, damage, whole * kind.plate) then
 		WormBody.Break(part)

@@ -20,7 +20,7 @@ return {
 		health = 12000,
 		perPlayer = 7000,
 		armor = { Armor = 0.85, Flesh = 0.45, Mouth = 0, Weak = 0 },
-		sac = { share = 0.045, burst = 0.035 }, -- Of all its health: what each one takes, and what it loses as it bursts.
+		sac = { share = 0.06, burst = 0.03 }, -- Of all its health: what each one takes, and what it loses as it bursts.
 		plate = 0.02, -- Of all its health, what it takes to pull one off.
 		tip = 17,
 		reach = 13,
@@ -31,11 +31,12 @@ return {
 			Breach = { damage = 60, push = 66, bleed = 0.6 },
 			SandSpit = { damage = 6, blinds = 1.5 }, -- Each time (see SPRAY in WormBoss).
 		},
-		speed = 38,
+		speed = 44,
 		turn = math.rad(75), -- A second, to face who it hears.
 		rest = NumberRange.new(1.2, 2),
 		furyRest = NumberRange.new(0.6, 1.1),
-		stun = 4.5,
+		stun = 4.5, -- When a sac bursts; and not again for `stunEvery` after that.
+		stunEvery = 10,
 		bounty = 400,
 		bagScale = 2.2,
 		corpse = 14,

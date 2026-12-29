@@ -326,6 +326,10 @@ local function update(worm, deltaTime, eyes)
 	local name, t, whole = timeOf(worm)
 	local pose = Motion.Pose(name, t, worm.bodyName)
 	local now = os.clock()
+	if name ~= worm.name and worm.followed ~= worm.text then
+		-- That one is over, and it goes on on its own to the next one: from where it was, too.
+		worm.followed, worm.from, worm.changedAt = worm.text, worm.last, now
+	end
 	local blend = (now - worm.changedAt) / BLEND
 	if worm.from and blend < 1 then
 		for joint, cframe in pairs(pose) do

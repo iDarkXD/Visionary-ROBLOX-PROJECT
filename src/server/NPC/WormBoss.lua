@@ -43,6 +43,7 @@ local BLOCK_SPREAD = 16 -- Studs.
 local LEAP_HALF = 58 -- Of the leap: from its middle to where it comes out.
 local LEAP_CHANCE, MOST_LEAPS = 0.55, 3
 local ROAR_EVERY = 50 -- Seconds.
+local NEAR_PATIENCE = 1 -- Times that it stays out with somebody at its foot.
 local OUT_AT = 0.7 -- Seconds after it starts to come out, when it is already in the way of the players.
 
 local random = Random.new()
@@ -258,7 +259,7 @@ local function rest(worm)
 end
 
 local function fightOut(worm, arena, callBrood)
-	local left = ATTACKS[worm.phase]
+	local left, patience = ATTACKS[worm.phase], NEAR_PATIENCE
 	while left > 0 and not worm.isOver do
 		if worm.isStunned then
 			recover(worm, arena)
@@ -269,8 +270,10 @@ local function fightOut(worm, arena, callBrood)
 			left -= 1
 			local goal = heardAt(worm)
 			local distance = goal and flat(goal - worm.root.Position).Magnitude or math.huge
-			if distance < SLAM.Min * 0.6 or distance > SPRAY.reach + 15 then
-				return -- Too near, or too far, or nobody is heard: it goes under for them.
+			if distance < SLAM.Min * 0.6 and patience > 0 then
+				patience -= 1 -- They are at its foot, where it cannot reach them: it waits for them to run.
+			elseif distance < SLAM.Min * 0.6 or distance > SPRAY.reach + 15 then
+				return -- Still too near, or too far, or nobody is heard: it goes under for them.
 			elseif distance > SLAM.Min and distance < SLAM.Max and random:NextNumber() < 0.7 then
 				WormActs.Do(worm, arena, "Slam")
 			elseif isFury(worm) and random:NextNumber() < 0.6 then
@@ -301,13 +304,17 @@ end
 
 function WormBoss.Run(worm, arena, callBrood)
 	worm.phase, worm.shownPhase, worm.roaredAt = 1, 0, -math.huge
+	local hasLeapt = false
 	while not worm.isOver do
 		if not stalk(worm, arena) then
 			return
 		end
-		if isFury(worm) and worm.shownPhase == worm.phase and random:NextNumber() < LEAP_CHANCE then
+		-- Never twice in a row: they need it out to hurt it well.
+		if isFury(worm) and worm.shownPhase == worm.phase and not hasLeapt and random:NextNumber() < LEAP_CHANCE then
+			hasLeapt = true
 			leapAround(worm, arena)
 		elseif comeOut(worm, arena) or worm.isOut then
+			hasLeapt = false
 			fightOut(worm, arena, callBrood)
 			if not worm.isOver then
 				goUnder(worm, arena)
