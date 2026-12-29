@@ -47,9 +47,10 @@ def section(path, eye, wide, deep, exposure=0):
 
 NAMES = {"Distribuidor": "DISTRIBUIDOR", "Carbon": "CARBÓN", "Hierro": "HIERRO", "Cobre": "COBRE", "Azufre": "AZUFRE", "Pozo": "POZO", "PozoFondo": "POZO", "Plomo": "PLOMO", "Cuarzo": "CUARZO", "Catedral": "CUEVA DEL LAGO", "Oro": "ORO", "Uranio": "URANIO",
     "Cruce": "ESTACIÓN OESTE", "Salitre": "SALITRE", "Sal": "SAL", "Estano": "ESTAÑO", "Bauxita": "BAUXITA", "Zinc": "ZINC", "Vieja": "LABORES VIEJAS", "Polvorin": "POLVORÍN", "Plata": "PLATA", "Amatista": "AMATISTA", "Litio": "LITIO", "Cobalto": "COBALTO", "Obsidiana": "OBSIDIANA",
-    "Cristales": "CUEVA DE CRISTALES", "Titanio": "TITANIO", "Esmeralda": "ESMERALDA", "Refugio": "REFUGIO", "Rubi": "RUBÍ", "Diamante": "DIAMANTE"}
-BESIDE = {"Distribuidor": (-258, 48), "Cruce": (-416, 48), "Cuarzo": (-284, 112), "Plomo": (-326, -52), "Azufre": (-212, -124), "Cobre": (-92, -156)}
-ABOVE = ("Cuarzo", "Catedral", "Cristales", "Salitre", "Sal", "Zinc", "Vieja", "Plata", "Amatista", "Litio", "Esmeralda", "Rubi", "Refugio")
+    "Cristales": "CUEVA DE CRISTALES", "Titanio": "TITANIO", "Esmeralda": "ESMERALDA", "Refugio": "REFUGIO", "Rubi": "RUBÍ", "Diamante": "DIAMANTE",
+    "Manto": "MANTO DE CARBÓN", "Tajo": "TAJO DE HIERRO", "Taller": "TALLER", "Frente": "FRENTE NUEVO", "Bombas": "BOMBAS", "HierroHondo": "HIERRO HONDO", "CarbonHondo": "CARBÓN HONDO", "Laguna": "LAGUNA", "Madre": "VETA MADRE (ORO)"}
+BESIDE = {"Salitre": (-398, 132), "Distribuidor": (-258, 48), "Cruce": (-416, 48), "Cuarzo": (-284, 112), "Plomo": (-326, -52), "Azufre": (-212, -124), "Cobre": (-92, -156)}
+ABOVE = ("Cuarzo", "Catedral", "Cristales", "Salitre", "Sal", "Zinc", "Vieja", "Plata", "Amatista", "Litio", "Esmeralda", "Rubi", "Refugio", "Manto", "Tajo", "Taller", "HierroHondo", "Laguna", "Madre")
 
 
 def label(level, eye):

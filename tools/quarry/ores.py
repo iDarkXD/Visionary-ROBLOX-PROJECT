@@ -68,7 +68,7 @@ def iron(k, rng, host, s, toward):
         for j in range(13):
             a, r = j * 2.4 + rng.uniform(-0.3, 0.3), big * 0.42 * math.sqrt(j + 1)
             q = p + m @ np.array((math.cos(a) * r, math.sin(a) * r, big * 0.55 - r * 0.42))
-            stone.bead(k, "hematite" if (i + j) % 4 else "hematite_red", q, big * rng.uniform(0.34, 0.6), 2 if s > 0.5 else 1)
+            stone.bead(k, "hematite" if (i + j) % 4 else "hematite_red", q, big * rng.uniform(0.34, 0.6), 2 if s > 0.5 and (j < 5 or s != SEAM) else 1)
     for p, d in stone.on(host, rng, 9, toward, 0.1, 0.8 * s):
         stone.put(k, "hematite_red", stone.chip(rng, np.array((1.5, 1.1, 0.7)) * s * rng.uniform(0.7, 1.2), 12), p, stone.turned(rng))
 
@@ -431,6 +431,36 @@ def library(store):
         body = body[0] + (0, 0, 0.4), body[1]
         stone.put(g, host, body)
         grow(g, rng, body, 0.27, (0, -0.45, 0.9))
+    seams(store)
+
+
+SEAMS = ("Coal", "Iron", "Gold")
+SEAM = 0.92  # The size of their mineral, that is simpler: there are many.
+
+
+def seams(store):
+    """Ore<Name>Seam0..2 and Ore<Name>SeamSpent: a piece of a band that runs along a wall, longer than it is high. They are put every 6.3."""
+    for i, name in enumerate(SEAMS):
+        host = HOST[name]
+        for j in range(4):
+            rng = np.random.default_rng(500 + i * 10 + j)
+            p = kit.prop(store, f"Ore{name}Seam{'Spent' if j == 3 else j}")
+            g = p.ghost()
+            body = stone.lump(rng, (9.6, 2.5 if j < 3 else 1.8, 4.6), 3, 0.2, 9)
+            stone.put(g, host, body)
+            for a in range(8):  # The stone over it and under it.
+                x = -4.2 + (a % 4) * 2.7 + rng.uniform(-0.4, 0.4)
+                stone.put(g, host, stone.chip(rng, rng.uniform((1.8, 1.3, 1.0), (3.0, 1.9, 1.7)), 13), (x, 0, 2.2 if a < 4 else -2.2), stone.turned(rng))
+            if j == 3:
+                for q, d in stone.on(body, rng, 14, OUT, 0.3, 0.9):
+                    stone.put(g, "mine_dark", stone.chip(rng, (1.3, 0.5, 1.2), 10, 0.2), q, stone.frame(d, rng.uniform(0, 6)))
+                for q, d in stone.on(body, rng, 7, OUT, 0.3, 1.1):
+                    grow_bit(g, name, rng, stone.chip(rng, (0.7, 0.7, 0.5), 10), q)
+            else:
+                for e in (-2.3, 2.3):  # Its mineral, from end to end.
+                    half = stone.lump(rng, (5.4, 2.7, 3.9), 2, 0.2, 6)
+                    GROW[name](g, rng, (half[0] + (e, 0, 0), half[1]), SEAM, OUT)
+            p.collide(-3.6, -1.4, -2.0, 3.6, 1, 2.0)
 
 
 def grow_bit(g, name, rng, bit, at):

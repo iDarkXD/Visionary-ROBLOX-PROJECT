@@ -77,6 +77,18 @@ WAYS = {
     "Refugio": ([(-312, -20, L3), (-276, -10, L3), (-242, 32, L3)], 5.8, 11.5),
     "RubiW": ([(-484, 52, L3), (-524, 82, L3), (-552, 104, L3)], 5.4, 11.0),
     "DiamanteW": ([(-490, 34, L3), (-546, 16, L3), (-580, -18, L3), (-580, -54, L3)], 5.4, 11.0),
+    # The third part: more coal and more iron, and what is under the pit
+    "MantoW": ([(-112, 182, L1), (-98, 208, L1), (-82, 240, L1)], 6.0, 12.0),
+    "TajoW": ([(-324, 178, L1), (-356, 200, L1), (-392, 224, L1)], 6.4, 12.5),
+    "TajoS": ([(-438, 214, L1), (-452, 180, L1), (-452, 142, L1)], 5.8, 11.5),
+    "TallerW": ([(-500, 28, L1), (-560, 34, L1), (-624, 38, L1)], 6.8, 12.5),
+    "FrenteN": ([(-646, 18, L1), (-652, -16, L1), (-644, -52, L1)], 6.0, 12.0),
+    "BombasW": ([(-162, 27, L2), (-110, 34, L2), (-54, 30, L2)], 6.4, 12.0),
+    "HierroH": ([(-6, 38, L2), (30, 50, L2), (68, 64, L2)], 6.0, 12.0),
+    "CarbonH": ([(-16, 10, L2), (8, -24, L2), (38, -52, L2)], 6.0, 12.0),
+    "Vuelta": ([(104, 52, L2), (114, 0, L2), (82, -48, L2)], 5.6, 11.5),
+    "LagunaW": ([(-218, 42, L3), (-170, 38, L3), (-122, 24, L3)], 5.8, 11.5),
+    "MadreW": ([(-32, 14, L3), (20, 24, L3), (68, 16, L3)], 5.8, 11.5),
     "Escala": ([(-306, 142, L3), (-338, 158, L3), (-368, 158, L3), (-374, 138, L3), (-359, 131.5, L3)], 5.0, 10.5),
 }
 # name: middle, radii (x, y), height
@@ -112,18 +124,29 @@ ROOMS = {
     "Refugio": ((-236, 42, L3), (25, 21), 18),
     "Rubi": ((-558, 108, L3), (25, 22), 19),
     "Diamante": ((-580, -66, L3), (27, 23), 22),
+    "Manto": ((-64, 264, L1), (44, 32), 17),
+    "Tajo": ((-424, 238, L1), (40, 31), 27),
+    "Taller": ((-650, 38, L1), (34, 25), 20),
+    "Frente": ((-640, -72, L1), (30, 24), 18),
+    "Bombas": ((-30, 28, L2), (30, 24), 18),
+    "HierroHondo": ((94, 74, L2), (32, 26), 22),
+    "CarbonHondo": ((58, -68, L2), (32, 26), 18),
+    "Laguna": ((-78, 8, L3), (54, 43), 38),
+    "Madre": ((94, 12, L3), (31, 26), 25),
 }
-PILLARS = {"Sal": ((-10, 8, 4.6), (12, -6, 5.2), (-8, -15, 3.8), (16, 14, 4.0))}  # Of the room of the salt: where they are from its middle, and how thick.
+PILLARS = {"Sal": ((-10, 8, 4.6), (12, -6, 5.2), (-8, -15, 3.8), (16, 14, 4.0)), "Manto": ((-17, 9, 5.0), (13, -9, 5.4), (-12, -15, 4.0), (22, 12, 4.4)), "Laguna": ((-30, 25, 4.0), (32, -24, 5.0), (24, 27, 3.6))}  # Of the room of the salt: where they are from its middle, and how thick.
 ESCAPE = (-353.0, 131.5, 3.1)  # The well of the other ladder: from the emeralds up to the quartz.
 SHAFT = (-320, 38, 6.5)  # Middle and half its side: from the roof of the upper station to the lower one.
 LADDER = (-310.2, 37.0, 3.1)  # The well of the ladder, beside that of the cage.
 LAKE = ((-184, 22), (24, 21), -143.0)  # Middle, radii, height of its water.
+POOL = ((-80, -4), (25, 18), -211.0)  # That of the deep level.
 
 # Which mineral each room has, and how much.
 VEINS = {
     "Carbon": "Coal", "Hierro": "Iron", "Cobre": "Copper", "Azufre": "Sulfur", "Plomo": "Lead", "Cuarzo": "Quartz", "Oro": "Gold", "Uranio": "Uranium",
     "Salitre": "Saltpeter", "Sal": "Salt", "Estano": "Tin", "Bauxita": "Bauxite", "Zinc": "Zinc", "Plata": "Silver", "Amatista": "Amethyst", "Litio": "Lithium", "Cobalto": "Cobalt", "Obsidiana": "Obsidian",
     "Titanio": "Titanium", "Esmeralda": "Emerald", "Rubi": "Ruby", "Diamante": "Diamond",
+    "Manto": "Coal", "Tajo": "Iron", "Frente": "Coal", "HierroHondo": "Iron", "CarbonHondo": "Coal", "Madre": "Gold",
 }
 # What has to be mined to go on. name: gallery, how far along it, what it is made of, blows of the pick, and from which side one comes (1: along the gallery).
 # Fall: the roof came down. Wall: rock that nobody opened. Boards: it was closed on purpose. Any other: a wall of that mineral.
@@ -146,6 +169,16 @@ BLOCKS = {
     "Esmeralda": ("Escala", 52, "Emerald", 24, -1),
     "Rubi": ("RubiW", 44, "Wall", 28, 1),
     "Diamante": ("DiamanteW", 84, "Obsidian", 36, 1),
+    "Manto": ("MantoW", 32, "Coal", 10, 1),
+    "Tajo": ("TajoW", 38, "Iron", 12, 1),
+    "Salitre": ("TajoS", 38, "Fall", 12, 1),
+    "Taller": ("TallerW", 62, "Fall", 12, 1),
+    "Frente": ("FrenteN", 36, "Boards", 8, 1),
+    "Bombas": ("BombasW", 54, "Fall", 16, 1),
+    "Hierro": ("HierroH", 38, "Iron", 16, 1),
+    "Vuelta": ("Vuelta", 54, "Wall", 16, 1),
+    "Laguna": ("LagunaW", 50, "Wall", 28, 1),
+    "Madre": ("MadreW", 52, "Gold", 40, 1),
 }
 
 # ------------------------------------------------------------------------------- The bottom of the pit
@@ -166,5 +199,7 @@ RAILS = {
     "Sur": ([(-150, 19.4, L1), (-168, 19.0, L1), (-184, 10, L1), (-189, -8, L1), (-186, -30, L1), (-176, -66, L1), (-150, -96, L1), (-131, -110, L1)], 16),
     "Poniente": ([(-352, 16.6, L1), (-380, 12, L1), (-430, 20, L1), (-462, 22, L1), (-484, 30, L1), (-502, 48, L1), (-524, 72, L1), (-541, 96, L1)], 0),
     "Levante": ([(-420, 33, L3), (-396, 30, L3), (-368, 25, L3), (-346, 14, L3), (-326, -6, L3), (-308, -20, L3), (-276, -10, L3), (-254, 16, L3)], 0),
+    "Taller": ([(-592, 36, L1), (-624, 38, L1), (-676, 38, L1)], 0),
+    "Bombas": ([(-84, 32.6, L2), (-54, 30, L2), (-30, 30, L2), (-6, 38, L2), (30, 50, L2), (68, 64, L2), (84, 70, L2)], 0),
     "Fondo": ([(-306, 23, L2), (-290, 22, L2), (-262, 27.4, L2), (-247.5, 29.4, L2)], 0),
 }

@@ -31,9 +31,10 @@ def air(xs, ys, zs):
     z = zs[None, None, :]
     rough = crag(x[:, :, None], y[:, :, None], z).astype(np.float32)
     ground = (noise(67, 9, x, y) * 0.32 + noise(68, 3.4, x, y) * 0.12).astype(np.float32)
-    lake, radii, level = plan.LAKE
-    away = np.hypot((x - lake[0]) / radii[0], (y - lake[1]) / radii[1]) + noise(69, 14, x, y) * 0.16
-    dip = smooth(1.15, 0.5, away) * 7.5
+    dips = {}
+    for room, (lake, radii, level) in (("Catedral", plan.LAKE), ("Laguna", plan.POOL)):
+        away = np.hypot((x - lake[0]) / radii[0], (y - lake[1]) / radii[1]) + noise(69, 14, x, y) * 0.16
+        dips[room] = smooth(1.15, 0.5, away) * 7.5
     out = np.full((len(xs), len(ys), len(zs)), -30.0, np.float32)
 
     def add(body, low, where, soft=5.0):
@@ -72,8 +73,8 @@ def air(xs, ys, zs):
             off = np.hypot(x[q] - middle[0] - dx, y[q] - middle[1] - dy)[:, :, None]
             body = np.minimum(body, off - r - (np.abs(up - 0.4) * 1.6) ** 3 * 3)
         low = middle[2] + ground[q]
-        if name == "Catedral":
-            low = low - dip[q]
+        if name in dips:
+            low = low - dips[name][q]
         add(body, low[:, :, None], i)
     # The shaft, straight and cut by hand.
     cx, cy, half = plan.SHAFT
@@ -99,8 +100,8 @@ def kinds(points, tris):
     out = np.where(z < -168 + noise(86, 30, x, y) * 6, np.where(cells(87, np.floor(lean / 6.8)) > 0.35, 8, 2), out)
     m, r, _ = plan.ROOMS["Sal"]
     out = np.where((np.hypot((x - m[0]) / r[0], (y - m[1]) / r[1]) < 1.35) & (z > plan.L1 - 6), 7, out)
-    lake, radii, level = plan.LAKE
-    out = np.where((z > level - 9) & (z < level + 2.4 + noise(85, 8, x, y)) & (np.hypot((x - lake[0]) / radii[0], (y - lake[1]) / radii[1]) < 1.5), 3, out)
+    for lake, radii, level in (plan.LAKE, plan.POOL):
+        out = np.where((z > level - 9) & (z < level + 2.4 + noise(85, 8, x, y)) & (np.hypot((x - lake[0]) / radii[0], (y - lake[1]) / radii[1]) < 1.5), 3, out)
     out = np.where((up < -0.72) & (out != 7), 6, out)
     out = np.where((up > 0.55) & ~((out == 7) & (z > plan.L1 + 1.6)), 4, out)
     # A stone of the wall alone in the floor, or the other way, takes what is around it.
@@ -118,13 +119,13 @@ def kinds(points, tris):
 
 
 def build(k):
-    xs = np.arange(-624, START + STEP * 2, STEP, dtype=np.float32)
-    ys = np.arange(-242, 300, STEP, dtype=np.float32)
+    xs = np.arange(-696, 138, STEP, dtype=np.float32)
+    ys = np.arange(-242, 312, STEP, dtype=np.float32)
     zs = np.arange(-219, -44, STEP, dtype=np.float32)
     f = -air(xs, ys, zs)
     points, quads = skin(f, (xs[0], ys[0], zs[0]), STEP)
     middle = points[quads].mean(1)
-    quads = quads[middle[:, 0] < START]
+    quads = quads[(middle[:, 0] < START) | (middle[:, 2] < -100) | (middle[:, 1] > 100)]  # Out of its mouth, only what is under the pit and behind it.
     used, quads = np.unique(quads, return_inverse=True)
     points, tris = simplify(points[used], quads.reshape(-1, 4), 0.5, True)
     k.store.mine = (f, (xs, ys, zs))

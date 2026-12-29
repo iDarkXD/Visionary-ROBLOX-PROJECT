@@ -519,7 +519,7 @@ def odds(k, land, stairs):
             if hit and abs(hit[3][2]) < 0.6:
                 q, yaw, _, n = hit
                 q = q - n * 0.35
-                s = rng.uniform(0.95, 1.25)
+                s = rng.uniform(1.2, 1.5)
                 v.put("Ore" + name, *q, yaw, s)
                 v.mark("Ore", *q, yaw, mineral=name, kind="Wall", spent=False)
                 many += 1

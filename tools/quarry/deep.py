@@ -18,9 +18,9 @@ def west(k, rock, taken, rng):
     """Where the galleries of the west meet, with what the last shift left."""
     k = k.of("Estacion oeste")
     m = plan.ROOMS["Cruce"][0]
-    for a, name, kind, gap, r in ((62, "Locker", "Locker", 1.6, 1.5), (69, "Locker", "Locker", 1.6, 1.5), (200, "Generator", None, 6.0, 6), (330, "TimberPile", None, 4.2, 6), (290, "ToolCart", "ToolCart", 1.9, 2.4), (100, "WoodenCrate", "WoodenCrate", 2.2, 2.4), (355, "Bench", None, 1.8, 2)):
+    for a, name, kind, gap, r in ((62, "Locker", "Locker", 1.6, 1.5), (69, "Locker", "Locker", 1.6, 1.5), (30, "Generator", None, 6.0, 9), (330, "TimberPile", None, 4.2, 6), (290, "ToolCart", "ToolCart", 1.9, 2.4), (100, "WoodenCrate", "WoodenCrate", 2.2, 2.4), (355, "Bench", None, 1.8, 2)):
         inside.by_wall(k, rock, taken, name, m, a, kind, gap, r)
-    for x, y, yaw, words, arrow in ((m[0] + 15, m[1] - 5, 90, "TIN - BAUXITE", -1), (m[0] + 15, m[1] + 5.5, 90, "SALT", 1)):
+    for x, y, yaw, words, arrow in ((m[0] + 15, m[1] - 5, 90, "TIN - BAUXITE", -1), (m[0] + 15, m[1] + 5.5, 90, "SALT", 1), (m[0] - 19, m[1] + 1, 90, "WORKSHOP", 0)):
         roof = 7 + rock.far((x, y, L1 + 7), UP, 30)
         z = min(9.6, roof - 4)
         inside.board(k, x, y, L1 + z, yaw, words, arrow, roof - z + 1.2)
@@ -151,7 +151,7 @@ def rough(k, rock, taken, rng):
         for i in range(7):
             what = f"RubbleGrey{int(rng.integers(3))}" if i < 4 else f"BoulderGrey{int(rng.integers(6))}"
             inside.by_wall(k, rock, taken, what, m, rng.uniform(0, 360), None, 1.6, 2.2)
-        if m[2] == L1 or name in ("Cristales", "Refugio"):
+        if m[2] == L1 or name in ("Cristales", "Refugio", "Laguna", "Bombas"):
             continue
         for i in range(12):
             a, d = rng.uniform(0, 6.283), rng.uniform(0.2, 0.86)

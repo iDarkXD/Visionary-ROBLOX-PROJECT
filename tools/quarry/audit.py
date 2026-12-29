@@ -216,8 +216,8 @@ def overlap():
 
 def reach():
     """A walker of 2 x 2 x 5 that starts at the gate. It goes up two studs at most, and down four."""
-    x0, y0, z0 = -628, -306, -222
-    nx, ny, nz = 934, 612, 258
+    x0, y0, z0 = -700, -306, -222
+    nx, ny, nz = 1006, 626, 258
     shut = np.zeros((nx, ny, nz), bool)
     gx, gy, gz = x0 + np.arange(nx) + 0.5, y0 + np.arange(ny) + 0.5, z0 + np.arange(nz) + 0.5
     X, Y = np.meshgrid(gx, gy, indexing="ij")
