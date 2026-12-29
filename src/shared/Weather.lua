@@ -1,7 +1,7 @@
 -- Independent regional fronts. Each replicated string is one atomic event including server time.
 local Weather = {}
 Weather.Regions = {
-	Temperate = { "Drizzle", "LightRain", "Rain", "Storm", "Thunderstorm" },
+	Temperate = { "Drizzle", "LightRain", "Rain", "Storm", "Thunderstorm", "RadioactiveRain" },
 	Alpine = { "Blizzard" },
 	Arid = { "Sandstorm" },
 }
@@ -14,6 +14,7 @@ Weather.Events = {
 	Rain = { rain = 0.62, wind = 14, air = -3, haze = 1.4, dim = 0.24, min = 110, max = 240 },
 	Storm = { rain = 0.88, wind = 32, air = -4, haze = 2.5, dim = 0.36, min = 90, max = 180 },
 	Thunderstorm = { rain = 1, wind = 41, air = -5, haze = 3, dim = 0.42, min = 100, max = 180 },
+	RadioactiveRain = { rain = 0.72, wind = 19, air = -3, haze = 3.4, dim = 0.34, min = 95, max = 155 },
 	Blizzard = { rain = 0.47, wind = 45, air = -6, haze = 5, dim = 0.23, min = 90, max = 170 },
 	Sandstorm = { rain = 0, wind = 43, air = 3, haze = 5.5, dim = 0.29, min = 80, max = 150 },
 }

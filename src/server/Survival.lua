@@ -23,7 +23,10 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Tree = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Mutations"))
+local Mutation = require(script.Parent.MutationService)
 local Thermal = require(script.Parent.Thermal)
+local Weather = require(Shared.Weather)
 local Lands = require(Shared:WaitForChild("Lands"))
 local SurvivalCatalog = require(Shared:WaitForChild("SurvivalCatalog"))
 local Exposure = require(script.Parent.Exposure)
@@ -153,6 +156,7 @@ local function tick(player, humanoid, root)
 	local isSafe = TestWorld.IsSafePosition(root.Position)
 	local land = Lands.At(root.Position)
 	set(player, "WeatherLand", land or "Plains")
+	set(player, "FalloutRain", Weather.At(land) == "RadioactiveRain")
 	local env = isSafe and { safe = true } or Exposure.Sample(humanoid, root, land)
 	local gear = not isSafe and SurvivalCatalog.ProtectionOf(PlayerInventory.GetEquipment(player))
 	local before = get(player, "BodyTemp")
@@ -177,8 +181,12 @@ local function tick(player, humanoid, root)
 		Survival.Add(player, "Fatigue", (FATIGUE_RATE + (strained and FATIGUE_STRAIN or 0)) * TICK)
 	end
 
-	if not isSafe and land == RADIATION_LAND then
-		Survival.Add(player, "Radiation", RADIATION_RATE * (wearsGasMask(player) and GAS_MASK_SHARE or 1) * TICK)
+	if not isSafe then Mutation.Tick(player, TICK) end
+	local dose = not isSafe and land == RADIATION_LAND and RADIATION_RATE or 0
+	if not isSafe and not env.roof then dose += env.fallout * 0.85 end
+	if dose > 0 then
+		if Tree.Has(player, 4, 3) then dose *= 0.5 end
+		Survival.Add(player, "Radiation", dose * (wearsGasMask(player) and GAS_MASK_SHARE or 1) * TICK)
 	else
 		Survival.Add(player, "Radiation", -RADIATION_FADES * TICK)
 	end
@@ -201,7 +209,8 @@ local function tick(player, humanoid, root)
 	if hurt > 0 then
 		humanoid:TakeDamage(hurt * TICK)
 	elseif humanoid.Health < humanoid.MaxHealth then
-		humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + humanoid.MaxHealth * REGEN * TICK)
+		local boost = (Tree.Has(player, 2, 3) and 0.25 or 0) + (Tree.Has(player, 5, 3) and 0.6 or 0)
+		humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + humanoid.MaxHealth * REGEN * (1 + boost) * TICK)
 	end
 end
 
@@ -214,7 +223,7 @@ local function onHurt(player, damage, cause)
 		local heavy = damage >= HEAVY_BLOW or get(player, "Bleeding") > 0 and random:NextNumber() < WORSE_WOUND
 		bleed(player, heavy and 2 or 1)
 	end
-	if cause.infect and random:NextNumber() < cause.infect then
+	if cause.infect and random:NextNumber() < cause.infect * (cause.bite and Tree.Has(player, 1, 3) and 0.5 or 1) then
 		Survival.Add(player, "Infection", random:NextInteger(8, 15))
 	end
 	if cause.blinds then
@@ -260,7 +269,7 @@ local function onUsed(player, itemId)
 	if cure.warmth then
 		set(player, "BodyTemp", math.min(SurvivalCatalog.BODY_TEMP, get(player, "BodyTemp") + cure.warmth))
 	end
-	local better = wasBlind and not SurvivalCatalog.IsBlind(player)
+	local better = (itemId == "Antidote" and Mutation.Cure(player)) or (wasBlind and not SurvivalCatalog.IsBlind(player))
 	for _, name in ipairs(TREATED) do
 		better = better or get(player, name) < before[name]
 	end

@@ -82,7 +82,7 @@ local function chooseTarget(data, prey, params, now, revealed)
 
 	-- Who it perceives now: the nearest heard or seen.
 	local isNight = DayCycle.IsNight()
-	local sight = isNight and kind.nightSight or kind.sight
+	local sight = isNight and kind.nightSight * (workspace:GetAttribute("BloodMoon") and 1.25 or 1) or kind.sight
 	local best, bestRoot, bestDistance, heard
 	for character, root in pairs(prey) do
 		local offset = root.Position - position

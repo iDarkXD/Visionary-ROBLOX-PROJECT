@@ -34,6 +34,7 @@ local PAGES = {
 	{ name = "Inventory", icon = "Bag", module = InventoryPage },
 	{ name = "Economy", icon = "Coin", module = EconomyPage },
 	{ name = "Levels", label = "Experience", icon = "Bars", module = LevelPage },
+	{ name = "Mutation", icon = "Spark", module = require(script.Parent:WaitForChild("MutationPage")) },
 	{ name = "Spins", icon = "Spark", module = SpinPage },
 	{ name = "Settings", icon = "Sliders", module = SettingsPage },
 }

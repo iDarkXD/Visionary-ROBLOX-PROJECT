@@ -103,6 +103,15 @@ function SurvivalHud.New(vitalsPanel)
 		self.tags[name] = { label = tag, stroke = stroke }
 	end
 
+	self.alert = UiKit.label(self.frame, "", 12, Theme.FONT_TECH)
+	self.alert.Name = "WorldEvent"
+	self.alert.Size = UDim2.new(1, 0, 0, TAG_HEIGHT)
+	self.alert.BackgroundColor3 = Theme.CHARCOAL
+	self.alert.BackgroundTransparency = 0.2
+	self.alert.BorderSizePixel = 0
+	self.alert.TextXAlignment = Enum.TextXAlignment.Center
+	self.alert.LayoutOrder = 0
+	self.alert.Visible = false
 	-- Blindness: everything white and blurred.
 	self.blindGui = create("ScreenGui", player:WaitForChild("PlayerGui"), {
 		Name = "VisionaryBlind",
@@ -201,6 +210,17 @@ function SurvivalHud:Update()
 	title.TextColor3 = title.Text == "TEMP" and Theme.MUTED or tempColor
 	-- The bar is full at 37 degrees, and empty 4 away.
 	showMeter(self.temp, ("%.1f°"):format(temp), 1 - math.abs(temp - SurvivalCatalog.BODY_TEMP) / 4, tempColor)
+	local moon = workspace:GetAttribute("BloodMoon")
+	local rain = player:GetAttribute("FalloutRain")
+	local stage = player:GetAttribute("MutationStage") or 0
+	local alert = moon and "BLOOD MOON" or rain and "RADIOACTIVE RAIN" or ""
+	if stage > 0 then
+		local pending = #(player:GetAttribute("MutationPath") or "") < stage
+		alert ..= (alert ~= "" and "  /  " or "") .. "MUTATION " .. stage .. (pending and "  +" or "")
+	end
+	self.alert.Visible = alert ~= ""
+	self.alert.Text = alert
+	self.alert.TextColor3 = rain and Theme.GREEN or moon and Theme.RED or Theme.AMBER
 	self:_updateBlindness(self:_updateTags())
 end
 

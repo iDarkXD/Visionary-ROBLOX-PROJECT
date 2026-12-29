@@ -164,7 +164,10 @@ local function check(isPaused)
 		clouds.Cover = originalCover + (1 - originalCover) * math.min(1, dim * 3)
 		clouds.Color = originalColor:Lerp(rgb(87, 99, 117), dim * 2)
 	end
-	local tint = dust and rgb(219, 159, 90) or snow and rgb(222, 235, 248) or rgb(142, 161, 185)
+	local radioactive = name == "RadioactiveRain"
+	local drop = FALLING.Rain.color
+	emitters.Rain.Color = ColorSequence.new(radioactive and drop:Lerp(rgb(172, 240, 98), amount) or drop)
+	local tint = radioactive and rgb(154, 189, 88) or dust and rgb(219, 159, 90) or snow and rgb(222, 235, 248) or rgb(142, 161, 185)
 	return {
 		Color = base.Color:Lerp(tint, amount * (dust and 0.95 or 0.7)),
 		Density = base.Density + def.haze * amount * 0.04,

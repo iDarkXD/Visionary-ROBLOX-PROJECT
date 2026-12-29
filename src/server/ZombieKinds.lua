@@ -32,6 +32,7 @@ local rgb = Color3.fromRGB
 
 return {
 	Zombie = {
+		bite = true,
 		health = 100,
 		damage = 12,
 		armor = 0,

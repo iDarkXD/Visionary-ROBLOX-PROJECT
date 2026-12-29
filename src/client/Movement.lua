@@ -53,6 +53,7 @@ local STANCES = {
 	Prone = { speed = 0.28, drop = 1.7, camera = 1.5 },
 }
 local STAND = "Stand"
+local Tree = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Mutations"))
 local RUN_SPEED = 1.5 -- Times the normal walking speed.
 local AIM_SPEED = 0.65 -- Besides.
 -- And for what they carry. Not exactly 0, because the speed is scaled, and scaled back.
@@ -359,7 +360,7 @@ end
 local function speedOf(stance)
 	local speed = STANCES[stance].speed * heldMobility()
 	if running then
-		speed *= RUN_SPEED * (1 + Perks.Share(player, "Fleet") + TraitCatalog.Share(player, "Speed"))
+		speed *= RUN_SPEED * (1 + (Tree.Has(player, 2, 2) and 0.08 or 0) + (Tree.Has(player, 5, 2) and 0.15 or 0) + Perks.Share(player, "Fleet") + TraitCatalog.Share(player, "Speed"))
 	end
 	if aiming then
 		speed *= AIM_SPEED
@@ -395,7 +396,7 @@ local function updateOwn(deltaTime, blend)
 	running = own.stance == STAND and not exhausted and not aiming and not leaning and burden ~= "Stuck" and isMoving() and wantsToRun()
 		and not SurvivalCatalog.IsLimping(player)
 	if running then
-		spend(RUN_COST * loadFactor() * deltaTime)
+		spend(RUN_COST * (Tree.Has(player, 4, 2) and 0.75 or 1) * loadFactor() * deltaTime)
 	elseif os.clock() - lastSpent > RECOVERY_DELAY then
 		recover(RECOVERY * (1 + Perks.Share(player, "Second Wind")) * SurvivalCatalog.StaminaFactor(player) * deltaTime)
 	end

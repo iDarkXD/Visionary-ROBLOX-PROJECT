@@ -59,7 +59,7 @@ local MIN_BAR = 40 -- The least height of the bar.
 local SIDE, SMALL_SIDE, BELOW_BAR = 24, 8, 12 -- What is left around the canvas.
 local HELP_HEIGHT = 22
 local TAB_PADDING, NARROW_PADDING = 14, 8
-local NARROW_BAR = 720 -- Narrower than this, its tabs have no icon.
+local NARROW_BAR = 910 -- Narrower than this, its tabs have no icon.
 
 local player = Players.LocalPlayer
 local controller -- CameraController

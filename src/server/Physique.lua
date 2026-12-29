@@ -14,6 +14,7 @@ local Perks = require(Shared:WaitForChild("Perks"))
 local TraitCatalog = require(Shared:WaitForChild("TraitCatalog"))
 local Fights = require(script.Parent.Fights)
 
+local Tree = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Mutations"))
 local Physique = {}
 
 local HEALTH = 100
@@ -23,8 +24,10 @@ local function update(player)
 	if not humanoid or humanoid.Health <= 0 then
 		return
 	end
-	humanoid.JumpHeight = StarterPlayer.CharacterJumpHeight * (1 + Perks.Share(player, "High Jump") + TraitCatalog.Share(player, "Agility"))
-	local most = HEALTH * (1 + Perks.Share(player, "Tough") + TraitCatalog.Share(player, "Health"))
+	local jump = 1 + Perks.Share(player, "High Jump") + TraitCatalog.Share(player, "Agility") + (Tree.Has(player, 3, 2) and 0.2 or 0)
+	humanoid.JumpHeight = StarterPlayer.CharacterJumpHeight * jump
+	if humanoid.UseJumpPower then humanoid.JumpPower = StarterPlayer.CharacterJumpPower * math.sqrt(jump) end
+	local most = HEALTH * (1 + (Tree.Has(player, 5, 1) and 0.2 or 0) + Perks.Share(player, "Tough") + TraitCatalog.Share(player, "Health"))
 	if humanoid.MaxHealth ~= most then
 		local share = humanoid.Health / humanoid.MaxHealth
 		humanoid.MaxHealth = most
@@ -38,6 +41,7 @@ local function watchPlayer(player)
 		update(player)
 	end)
 	-- Of the two, the last one to change (see Skills).
+	player:GetAttributeChangedSignal("MutationPath"):Connect(function() update(player) end)
 	player:GetAttributeChangedSignal("Skills"):Connect(function()
 		task.defer(update, player)
 	end)

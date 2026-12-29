@@ -45,6 +45,7 @@ local Perks = require(Shared:WaitForChild("Perks"))
 local Avatar = require(script.Parent.Avatar)
 local Drops = require(script.Parent.Drops)
 local Fights = require(script.Parent.Fights)
+local MutationService = require(script.Parent.MutationService)
 local Harm = require(script.Parent.Harm)
 local Hitboxes = require(script.Parent.Hitboxes)
 local LootTable = require(script.Parent.LootTable)
@@ -450,9 +451,12 @@ end
 
 local function hit(data, character, root)
 	local kind = data.kind
+	local body = character:FindFirstChildOfClass("Humanoid")
+	local before = body and body.Health or 0
 	local isHurt = Harm.Hurt(character, kind.damage, kind)
 	local player = Players:GetPlayerFromCharacter(character)
 	Fights.Join(player)
+	if isHurt and player and body and body.Health < before and kind.bite then MutationService.Bite(player, kind) end
 	if isHurt and player and kind.push then
 		local away = flat(root.Position - data.root.Position)
 		if away.Magnitude > 0.1 then
@@ -517,7 +521,7 @@ local function chase(model, data, character, root, params, now)
 	local toward = flat(root.Position - position)
 	local sees = Perception.canSee(data, root, params)
 	local attacks = sees and distance < kind.range
-	humanoid.WalkSpeed = charge(model, data, distance, sees, now) or DayCycle.IsNight() and kind.nightChase or kind.chase
+	humanoid.WalkSpeed = charge(model, data, distance, sees, now) or DayCycle.IsNight() and kind.nightChase * (workspace:GetAttribute("BloodMoon") and 1.18 or 1) or kind.chase
 	humanoid.AutoRotate = not attacks
 	if attacks and toward.Magnitude > 0.1 then
 		data.root.CFrame = data.root.CFrame:Lerp(CFrame.lookAlong(position, toward), 0.5)

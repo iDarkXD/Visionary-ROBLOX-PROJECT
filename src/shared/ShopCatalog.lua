@@ -81,6 +81,7 @@ ShopCatalog.STOCK = {
 	{ id = "CombatHelmet" },
 	{ id = "Backpack" },
 	{ id = "TacticalVest" },
+	{ id = "Antidote", amount = 1 },
 }
 local function valueOf(id)
 	return VALUES[id] or ItemCatalog.ITEMS[id].value or 1

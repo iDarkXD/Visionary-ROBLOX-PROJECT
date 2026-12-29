@@ -47,6 +47,7 @@
       "Missions": {
         "$className": "RemoteEvent"
       },
+      "MutationChoice": { "$className": "RemoteEvent" },
       "Skills": {
         "$className": "RemoteEvent"
       },

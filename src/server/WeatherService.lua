@@ -1,5 +1,6 @@
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local DayCycle = require(Shared.DayCycle)
 local Weather = require(Shared:WaitForChild("Weather"))
 local Lands = require(Shared:WaitForChild("Lands"))
 local TestWorld = require(script.Parent.TestWorld)
@@ -85,6 +86,8 @@ function Service.Start()
 	task.spawn(function()
 		while true do
 			local now = workspace:GetServerTimeNow()
+			local moon = DayCycle.IsBloodMoon()
+			workspace:SetAttribute("BloodMoon", moon)
 			for region, front in pairs(fronts) do
 				-- Studio server commands can use a different module cache.
 				local state = workspace:GetAttribute("Weather" .. region)
@@ -95,9 +98,23 @@ function Service.Start()
 						fronts[region] = { name = fields[1], ends = start + duration, encoded = state }
 						if region == "Temperate" then nextBolt = start + 15 end
 					end
+				elseif moon and (front.name == "RadioactiveRain" or front.name == "Thunderstorm") then
+					Service.Set(region, "Clear")
 				elseif now >= front.ends then
 					local choices = Weather.Regions[region]
-					Service.Set(region, front.name == "Clear" and choices[random:NextInteger(1, #choices)] or "Clear")
+					local event = "Clear"
+					if front.name == "Clear" then
+						if region == "Temperate" then
+							if not moon and random:NextNumber() < 0.08 then
+								event = "RadioactiveRain"
+							else
+								event = choices[random:NextInteger(1, moon and 4 or 5)]
+							end
+						else
+							event = choices[1]
+						end
+					end
+					Service.Set(region, event)
 				elseif front.name == "Thunderstorm" and now >= nextBolt then
 					nextBolt = now + random:NextNumber(10, 21)
 					bolt(front)

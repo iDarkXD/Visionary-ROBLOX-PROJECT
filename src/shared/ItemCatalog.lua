@@ -175,7 +175,7 @@ ItemCatalog.ITEMS = {
 
 	FirstAidKit = item("First Aid Kit", "Medical", "Rare", "Treats serious wounds.", { stack = 5, hold = "Medical", use = { seconds = 4, health = 75 } }),
 	Bandage = item("Bandage", "Medical", "Common", "Stops the bleeding.", { stack = 20, hold = "Medical", use = { seconds = 2, health = 20 } }),
-	Antidote = item("Antidote", "Medical", "Epic", "Cures infection before it is too late.", { stack = 5, hold = "Medical", use = { seconds = 3 } }),
+	Antidote = item("Antidote", "Medical", "Epic", "Cures infection and removes all mutation abilities and progress.", { stack = 5, hold = "Medical", use = { seconds = 3 } }),
 
 	CannedFood = item("Canned Food", "Supplies", "Common", "Best before: long ago. Still food.", { stack = 10, hold = "Food", use = { seconds = 2.5, stamina = 60 } }),
 	WaterBottle = item("Water Bottle", "Supplies", "Common", "Clean water, hard to come by.", { stack = 10, hold = "Drink", use = { seconds = 1.5, stamina = 100 }, empties = "EmptyBottle" }),

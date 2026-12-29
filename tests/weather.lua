@@ -18,7 +18,7 @@ for region, options in pairs(W.Regions) do
 		count += 1
 	end
 end
-assert(count == 7)
+assert(count == 8)
 assert(W.Events.Sandstorm.rain == 0 and W.Events.Blizzard.air < 0)
 assert(W.Events.Drizzle.rain < W.Events.LightRain.rain and W.Events.LightRain.rain < W.Events.Rain.rain)
-return "7 weather profiles, regions, fade and expiry OK"
+return "8 weather profiles, regions, fade and expiry OK"

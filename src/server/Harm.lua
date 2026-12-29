@@ -17,6 +17,7 @@ local TraitCatalog = require(Shared:WaitForChild("TraitCatalog"))
 local WeaponBuild = require(Shared:WaitForChild("WeaponBuild"))
 local PlayerInventory = require(script.Parent.PlayerInventory)
 
+local Tree = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Mutations"))
 local Harm = {}
 
 -- The client says when it dives: more often than that, or for longer, it cannot be.
@@ -55,6 +56,7 @@ function Harm.Hurt(character, damage, cause)
 	if sinceSpared < SPARED_SECONDS or Perks.Has(player, "Phantom") and isDiving(player) then
 		return false
 	end
+	if Tree.Has(player, 3, 1) then damage *= 0.9 end
 	damage *= (1 - Perks.Share(player, "Thick Skin")) * (1 - TraitCatalog.Share(player, "Resistance")) * (1 - armorShare(player))
 	local minutes = Perks.Of(player, "Last Breath")
 	if damage >= humanoid.Health and minutes > 0 and sinceSpared > minutes * 60 then

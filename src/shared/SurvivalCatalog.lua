@@ -34,6 +34,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ItemCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemCatalog"))
 
+local Tree = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Mutations"))
 local SurvivalCatalog = {}
 
 SurvivalCatalog.FULL = 100
@@ -149,7 +150,7 @@ function SurvivalCatalog.SwayFactor(player)
 	if get(player, "BodyTemp") < SurvivalCatalog.COLD then
 		factor *= 1.2 -- Shivering.
 	end
-	return factor
+	return factor * (Tree.Has(player, 1, 2) and 0.85 or 1)
 end
 
 function SurvivalCatalog.FoodOf(itemId)
@@ -164,6 +165,7 @@ function SurvivalCatalog.FoodOf(itemId)
 end
 
 function SurvivalCatalog.Helps(player, itemId)
+	if itemId == "Antidote" and (player:GetAttribute("MutationStage") or 0) > 0 then return true end
 	local hunger, thirst = SurvivalCatalog.FoodOf(itemId)
 	if hunger > 0 or thirst > 0 then
 		return true

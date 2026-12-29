@@ -7,7 +7,7 @@ local Exposure = {}
 
 -- Region and clock are shared with the visual effects. Roof protection is applied in Thermal.
 function Exposure.Sample(humanoid, root, landName)
-	local _, _, rain, wind, offset = Weather.At(landName)
+	local event, intensity, rain, wind, offset = Weather.At(landName)
 	local land = Catalog.LANDS[landName] or Catalog.MILD
 	local params = RaycastParams.new()
 	params.FilterDescendantsInstances = { root.Parent }
@@ -24,6 +24,7 @@ function Exposure.Sample(humanoid, root, landName)
 	local running = humanoid:GetState() == Enum.HumanoidStateType.Running
 	return {
 		roof = roof ~= nil,
+		fallout = event == "RadioactiveRain" and intensity or 0,
 		swimming = swimming,
 		wading = feet ~= nil and feet.Material == Enum.Material.Water,
 		air = (DayCycle.IsNight() and land.night or land.day) + offset,

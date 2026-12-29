@@ -30,4 +30,10 @@ function DayCycle.IsNight()
 	return hour < SUNRISE or hour >= SUNSET
 end
 
+-- Every fourth night. DayOffset also advances the event calendar in Studio.
+function DayCycle.IsBloodMoon()
+	local seconds = workspace:GetServerTimeNow() + (workspace:GetAttribute("DayOffset") or 0)
+	return math.floor(seconds / (DAY + NIGHT)) % 4 == 3 and DayCycle.IsNight()
+end
+
 return DayCycle

@@ -16,6 +16,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Perks = require(Shared:WaitForChild("Perks"))
 local TraitCatalog = require(Shared:WaitForChild("TraitCatalog"))
 
+local Tree = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Mutations"))
 local Damage = {}
 
 local HEAD = 2 -- Times the normal.
@@ -46,6 +47,12 @@ end
 function Damage.Of(player, zombie, attack, how)
 	local bonus = how.isPvP and 0 or Perks.Share(player, "Apex") * streakOf(player)
 	bonus += attack.ammo and Perks.Share(player, "Firepower") or bladeBonus(player, zombie)
+	if not attack.ammo then
+		if Tree.Has(player, 1, 1) then bonus += 0.10 end
+		if Tree.Has(player, 2, 1) then bonus += 0.15 end
+		local body = player.Character:FindFirstChildOfClass("Humanoid")
+		if Tree.Has(player, 4, 1) and body.Health < body.MaxHealth / 2 then bonus += 0.25 end
+	end
 	if how.isUnaware then
 		bonus += Perks.Share(player, "Ambush")
 	end

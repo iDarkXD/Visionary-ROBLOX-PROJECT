@@ -24,7 +24,9 @@ local Perks = require(Shared:WaitForChild("Perks"))
 local Climate = require(script.Parent:WaitForChild("Climate"))
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
 
+local Tree = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Mutations"))
 local DayNight = {}
+local moonBlend = 0
 
 local UPDATE_SECONDS = 0.1
 local SAFE_CHECK_SECONDS = 0.25
@@ -185,6 +187,7 @@ end
 
 local function update(dt)
 	local hour = DayCycle.GetHour()
+	moonBlend += ((workspace:GetAttribute("BloodMoon") and 1 or 0) - moonBlend) * math.min(1, dt * 0.6)
 	local index = 1
 	while index < #HOURS - 1 and hour >= HOURS[index + 1][1] do
 		index += 1
@@ -217,6 +220,7 @@ local function update(dt)
 	local daylight = safeBlend * ((a == day and 1 - amount or 0) + (b == day and amount or 0))
 	local warmth = safeBlend * .32
 	correction.TintColor = baseTint:Lerp(SAFE_TINT, warmth):Lerp(rgb(245, 247, 249), daylight)
+	correction.TintColor = correction.TintColor:Lerp(rgb(255, 124, 117), moonBlend * 0.72)
 	correction.Saturation = between(baseSat, SAFE_SATURATION, warmth)
 
 	for _, property in ipairs(PROPERTIES) do
@@ -229,6 +233,7 @@ local function update(dt)
 		if COURTYARD[property] then
 			value = between(value, COURTYARD[property], daylight)
 		end
+		if property == "OutdoorAmbient" then value = value:Lerp(rgb(110, 43, 46), moonBlend * 0.7) end
 		Lighting[property] = value
 	end
 
@@ -240,7 +245,7 @@ local function update(dt)
 		sunRays.Intensity = between(a.sunRays, b.sunRays, amount) * (1 - Climate.Dimming() * 2)
 	end
 
-	if Perks.Has(player, "Night Eyes") then
+	if Perks.Has(player, "Night Eyes") or Tree.Has(player, 3, 3) then
 		local darkness = (a == night and 1 - amount or 0) + (b == night and amount or 0)
 		Lighting.ExposureCompensation += NIGHT_EYES * darkness
 	end
