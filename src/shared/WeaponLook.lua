@@ -11,6 +11,7 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Assets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AssetRegistry"))
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
@@ -34,8 +35,7 @@ local LENS_NAMES = { "Lens$", "Glass$" }
 local LENS_TRANSPARENCY = 0.88
 
 local function applySkin(model, folderName)
-	local folder = ReplicatedStorage:FindFirstChild("Skins")
-	local skin = folder and folder:FindFirstChild(folderName)
+	local skin = Assets.Get("Skins", folderName)
 	if not skin then
 		return
 	end
@@ -67,11 +67,10 @@ function WeaponLook.Dress(model, itemId, build)
 	if skin then
 		applySkin(model, skin) -- Only the weapon itself.
 	end
-	local folder = ReplicatedStorage:FindFirstChild("WeaponAccessories")
 	local origin = model:GetPivot()
 	for slot, cframe in pairs(layout.places) do
 		local accessory = ItemCatalog.ITEMS[build.parts[slot]].accessory
-		local template = folder and accessory.id and folder:FindFirstChild(accessory.id)
+		local template = accessory.id and Assets.Get("WeaponAccessories", accessory.id)
 		if template then
 			local copy = template:Clone()
 			copy:PivotTo(origin * cframe)
@@ -105,12 +104,13 @@ end
 function WeaponLook.New(itemId, entry)
 	local item = ItemCatalog.ITEMS[itemId]
 	local where = item and item.model
-	local folder = ReplicatedStorage:FindFirstChild(where and where.folder or "ItemModels")
-	local template = folder and folder:FindFirstChild(where and where.name or itemId)
+	local key = where and where.name or itemId
+	local template = Assets.Get(where and where.folder or "ItemModels", key)
 	if not (template and template:IsA("Model")) then
 		return nil
 	end
 	local model = template:Clone()
+	model.Name = key
 	if where and where.skin then
 		applySkin(model, where.skin)
 	end

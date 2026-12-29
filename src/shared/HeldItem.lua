@@ -23,6 +23,7 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Assets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AssetRegistry"))
 
 local Body = require(script.Parent:WaitForChild("Body"))
 local ItemCatalog = require(script.Parent:WaitForChild("ItemCatalog"))
@@ -37,7 +38,6 @@ HeldItem.HOLDER = "UpperTorso" -- The part of the body that it is joined to.
 HeldItem.CROWBAR = "Crowbar" -- Not an item: what crates are opened with.
 HeldItem.MAGAZINE = "Magazine"
 
-local FOLDER_NAME = "ItemModels"
 local AIM = CFrame.Angles(0, math.pi / 2, 0) -- The models point to +X, and hands to -Z.
 HeldItem.AIM = AIM
 local WEAPON_SCALE, ITEM_SCALE = 0.62, 0.42
@@ -50,8 +50,7 @@ local TOOLS = {
 }
 
 function HeldItem.New(itemId, build)
-	local folder = ReplicatedStorage:FindFirstChild(FOLDER_NAME)
-	local template = folder and folder:FindFirstChild(itemId)
+	local template = Assets.Get("ItemModels", itemId)
 	local item = TOOLS[itemId] or ItemCatalog.ITEMS[itemId]
 	if not template or not item then
 		return nil

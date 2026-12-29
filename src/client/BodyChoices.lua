@@ -27,7 +27,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local AnimationCatalog = require(Shared:WaitForChild("AnimationCatalog"))
+local AnimationCatalog = require(script.Parent:WaitForChild("PackAnimations"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local CrateTiming = require(Shared:WaitForChild("CrateTiming"))
 local Perks = require(Shared:WaitForChild("Perks"))

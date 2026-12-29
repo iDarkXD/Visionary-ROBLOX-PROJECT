@@ -18,9 +18,7 @@
 	sends them); those of the others are played by each client on its own.
 ]]
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local AnimationCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AnimationCatalog"))
+local AnimationCatalog = require(script.Parent:WaitForChild("PackAnimations"))
 
 local ANIMATIONS = AnimationCatalog.ANIMATIONS
 
@@ -42,10 +40,7 @@ local PRIORITY = {
 local FADE = 0.2
 
 -- [asset id] = the name of the animation, for the tracks that arrive from somewhere else.
-local nameOfId = {}
-for name, info in pairs(ANIMATIONS) do
-	nameOfId["rbxassetid://" .. info.id] = name
-end
+local nameOfId = AnimationCatalog.names
 
 local animations = {} -- [name] = Animation, the same for every body.
 
@@ -74,7 +69,12 @@ function BodyTracks:Track(name)
 	local track = self.loaded[name]
 	if not track then
 		local ok, loaded = pcall(self.animator.LoadAnimation, self.animator, animationOf(name))
-		if not ok then
+		if (not ok or not loaded) and AnimationCatalog.clips[name] then
+			AnimationCatalog.Restore(name)
+			animations[name] = nil
+			ok, loaded = pcall(self.animator.LoadAnimation, self.animator, animationOf(name))
+		end
+		if not ok or not loaded then
 			return nil
 		end
 		track = loaded

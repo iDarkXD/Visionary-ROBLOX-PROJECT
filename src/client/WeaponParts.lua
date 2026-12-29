@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HeldItem = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HeldItem"))
 
+local AnimationCatalog = require(script.Parent:WaitForChild("PackAnimations"))
 local WeaponParts = {}
 
 local folder = script.Parent:WaitForChild("WeaponMotions")
@@ -29,6 +30,7 @@ local SOUNDS = { MagOut = true, MagIn = true, Bolt = true, Shell = true, Slide =
 local motions = {} -- [name] = the module's table, or false
 
 function WeaponParts.Of(name)
+	name = AnimationCatalog.clips[name] or name
 	if not name then
 		return nil
 	elseif motions[name] == nil then

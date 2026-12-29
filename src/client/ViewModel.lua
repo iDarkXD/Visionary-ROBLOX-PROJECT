@@ -23,7 +23,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Body = require(Shared:WaitForChild("Body"))
 local HeldItem = require(Shared:WaitForChild("HeldItem"))
-local AnimationCatalog = require(Shared:WaitForChild("AnimationCatalog"))
+local AnimationCatalog = require(script.Parent:WaitForChild("PackAnimations"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local Aiming = require(script.Parent:WaitForChild("Aiming"))
 local BodyChoices = require(script.Parent:WaitForChild("BodyChoices"))
@@ -198,6 +198,7 @@ end
 ------------------------------------------------------------------------------- The animations
 
 local function clipOf(name)
+	name = AnimationCatalog.clips[name] or name
 	if not name then
 		return nil
 	elseif clips[name] == nil then

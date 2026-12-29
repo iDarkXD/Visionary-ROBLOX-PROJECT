@@ -36,7 +36,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local AnimationCatalog = require(Shared:WaitForChild("AnimationCatalog"))
+local AnimationCatalog = require(script.Parent:WaitForChild("PackAnimations"))
 local Body = require(Shared:WaitForChild("Body"))
 local HeldItem = require(Shared:WaitForChild("HeldItem"))
 local BodyChoices = require(script.Parent:WaitForChild("BodyChoices"))

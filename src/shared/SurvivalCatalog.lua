@@ -233,7 +233,8 @@ local coverage = {
 	LegArmor = { legs = 0.6 }, Backpack = { torso = 0.35 },
 }
 -- Optional per-item fields for incoming equipment: coverage, waterproof, windproof, warmth.
-SurvivalCatalog.THERMAL = {}
+local pack = require(script.Parent.ContentPack)
+SurvivalCatalog.THERMAL = pack.enabled and pack.thermal or {}
 
 function SurvivalCatalog.ProtectionOf(equipment)
 	local warmth, waterproof, windproof = 0, 0, 0

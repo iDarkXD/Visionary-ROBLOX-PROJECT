@@ -1,5 +1,6 @@
 -- Public interface for Wardrobe and NPCs. Build in rest space before attaching.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Assets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AssetRegistry"))
 
 local Body = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Body"))
 local ItemCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemCatalog"))
@@ -15,12 +16,10 @@ local PackMounts = require(Appearance.PackMounts)
 local WornModels = {}
 WornModels.Rear = EquipmentLayout.Rear
 
-local ITEM_MODELS = "ItemModels"
 local WEAPON_SCALE = 0.62
 
 local function fromItemModel(itemId, scale, limb, cframe, build)
-	local folder = ReplicatedStorage:FindFirstChild(ITEM_MODELS)
-	local template = folder and folder:FindFirstChild(itemId)
+	local template = Assets.Get("ItemModels", itemId)
 	if not template then
 		return nil
 	end
@@ -39,10 +38,10 @@ local function fromItemModel(itemId, scale, limb, cframe, build)
 end
 
 function WornModels.Wear(itemId, withVest)
-	local folder = ReplicatedStorage:FindFirstChild("WornModels")
-	local own = folder and folder:FindFirstChild(itemId)
+	local own = Assets.Get("WornModels", itemId)
 	if own then
 		local model = own:Clone()
+		model.Name = itemId
 		EquipmentLayout.FitPack(model, withVest == true)
 		model:SetAttribute("SideAnchor", PackMounts.Anchor(model, itemId))
 		return model

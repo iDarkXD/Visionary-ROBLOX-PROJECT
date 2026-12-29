@@ -39,6 +39,7 @@ local Navigation = require(script.Parent.NPC.Navigation)
 local Perception = require(script.Parent.NPC.Perception)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Assets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AssetRegistry"))
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -231,8 +232,7 @@ local function newBody(kindName)
 	for _, state in ipairs({ "Climbing", "FallingDown", "Ragdoll", "Seated", "PlatformStanding" }) do
 		humanoid:SetStateEnabled(Enum.HumanoidStateType[state], false)
 	end
-	local library = ReplicatedStorage:FindFirstChild("WornModels")
-	local outfit = kind.variant and library and library:FindFirstChild(kind.variant)
+	local outfit = kind.variant and Assets.Get("WornModels", kind.variant)
 	local clothes = WornModels.Wear(outfit and kind.variant or kind.clothes)
 	clothes.Name = "Worn"
 	WornModels.Attach(clothes, body)

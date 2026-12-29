@@ -9,6 +9,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Assets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AssetRegistry"))
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
@@ -58,8 +59,7 @@ local function bestRarity(entries)
 end
 
 local function addEmblem(chest)
-	local models = ReplicatedStorage:FindFirstChild("ItemModels")
-	local template = models and models:FindFirstChild(EMBLEM)
+	local template = Assets.Get("ItemModels", EMBLEM)
 	if not template then
 		return
 	end
