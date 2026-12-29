@@ -105,6 +105,10 @@ local function onKill(player, zombie, how)
 			addStat(hunter, "Juggernauts")
 			addXp(hunter, "Juggernaut", 1 + Perks.Share(hunter, "Instinct"))
 		end
+	elseif zombie:GetAttribute("Kind") == "Sandworm" then
+		for _, hunter in ipairs(how.hunters) do
+			addXp(hunter, "Sandworm", 1 + Perks.Share(hunter, "Instinct"))
+		end
 	end
 end
 

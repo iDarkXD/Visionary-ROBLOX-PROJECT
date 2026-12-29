@@ -27,6 +27,9 @@
 	of their character is since when, in time of the server; the clients play the animation (see
 	BodyChoices) and stop on their own when it ends, or when they attack or change weapon.
 
+	The Sandworm and the worms that it calls (see Worms) are hurt like the zombies, but their bodies are
+	other: where each piece is, what it stops and what comes off are asked to Worms.
+
 	TODO: decision pending. Only zombies can be hurt for now; fights between players come later.
 ]]
 
@@ -45,6 +48,7 @@ local Hitboxes = require(script.Parent.Hitboxes)
 local ItemUse = require(script.Parent.ItemUse)
 local Magazines = require(script.Parent.Magazines)
 local ShootingRange = require(script.Parent.ShootingRange)
+local Worms = require(script.Parent.Worms)
 local Zombies = require(script.Parent.Zombies)
 
 local Combat = {}
@@ -77,13 +81,13 @@ local function isPoint(value)
 		and value.Magnitude < 1e6
 end
 
--- The zombie of which that is a part, if it is alive.
+-- The zombie, or the worm, of which that is a part, if it is alive.
 local function zombieOf(part)
 	if typeof(part) ~= "Instance" or not part:IsA("BasePart") then
 		return nil
 	end
 	local model = part:FindFirstAncestorOfClass("Model")
-	while model and not CollectionService:HasTag(model, ZOMBIE_TAG) do
+	while model and not CollectionService:HasTag(model, ZOMBIE_TAG) and not Worms.Has(model) do
 		model = model:FindFirstAncestorOfClass("Model")
 	end
 	local humanoid = model and model:FindFirstChildOfClass("Humanoid")
@@ -93,14 +97,30 @@ local function zombieOf(part)
 	return nil
 end
 
+-- The bodies, which do not count as walls.
+local function bodies()
+	local list = CollectionService:GetTagged(ZOMBIE_TAG)
+	for _, worm in ipairs(CollectionService:GetTagged(Worms.TAG)) do
+		table.insert(list, worm)
+	end
+	for _, player in ipairs(Players:GetPlayers()) do
+		table.insert(list, player.Character)
+	end
+	return list
+end
+
+-- Whether what they say they hit was there.
+local function isAt(zombie, part, position)
+	if Worms.Has(zombie) then
+		return Worms.IsAt(zombie, part, position)
+	end
+	return (zombie.HumanoidRootPart.Position - position).Magnitude < HIT_DISTANCE
+end
+
 -- Whether nothing of the world is in the way.
 local function isClear(from, to)
-	local bodies = CollectionService:GetTagged(ZOMBIE_TAG)
-	for _, player in ipairs(Players:GetPlayers()) do
-		table.insert(bodies, player.Character)
-	end
 	local params = RaycastParams.new()
-	params.FilterDescendantsInstances = bodies
+	params.FilterDescendantsInstances = bodies()
 	params.RespectCanCollide = true
 	local hit = workspace:Raycast(from, to - from, params)
 	return hit == nil or (hit.Position - to).Magnitude < WALL_DISTANCE
@@ -120,11 +140,22 @@ end
 
 -- Returns whether it was in the head, and whether that was the end of it.
 local function hurt(player, zombie, humanoid, attack, hit, direction, isUnaware)
-	local isHead, isMelee = Hitboxes.PartOf(hit.part).Name == "Head", attack.ammo == nil
-	local damage = Damage.Of(player, zombie, attack, { isHead = isHead, isUnaware = isUnaware })
-	Zombies.Alert(zombie, player)
-	local hunters = Zombies.GetHunters(zombie)
-	humanoid:TakeDamage(damage)
+	local isWorm, isMelee = Worms.Has(zombie), attack.ammo == nil
+	local isHead, armor, hunters
+	if isWorm then
+		isHead, armor = Worms.Read(zombie, hit.part)
+	else
+		isHead = Hitboxes.PartOf(hit.part).Name == "Head"
+	end
+	local damage = Damage.Of(player, zombie, attack, { isHead = isHead, isUnaware = isUnaware and not isWorm, armor = armor })
+	if isWorm then
+		Worms.Hurt(zombie, player, hit.part, damage)
+		hunters = Worms.GetHunters(zombie)
+	else
+		Zombies.Alert(zombie, player)
+		hunters = Zombies.GetHunters(zombie)
+		humanoid:TakeDamage(damage)
+	end
 	Fights.Join(player)
 	local isDead = humanoid.Health <= 0
 	if isMelee then
@@ -136,7 +167,7 @@ local function hurt(player, zombie, humanoid, attack, hit, direction, isUnaware)
 			task.spawn(listener, player, zombie, { isHead = isHead, isMelee = isMelee, hunters = hunters })
 		end
 	end
-	if isDead and direction.Magnitude > 0.1 then
+	if isDead and not isWorm and direction.Magnitude > 0.1 then
 		zombie.HumanoidRootPart.AssemblyLinearVelocity += (direction.Unit + Vector3.yAxis * 0.3) * PUSH
 	end
 	return isHead, isDead
@@ -193,15 +224,6 @@ local function hearers(player, root)
 	return list
 end
 
--- The bodies, which do not count as walls.
-local function bodies()
-	local list = CollectionService:GetTagged(ZOMBIE_TAG)
-	for _, player in ipairs(Players:GetPlayers()) do
-		table.insert(list, player.Character)
-	end
-	return list
-end
-
 -- A blow, which hits at once.
 local function onBlow(player, root, origin, hits)
 	local attack = weaponOf(player)
@@ -224,7 +246,7 @@ local function onBlow(player, root, origin, hits)
 		table.insert(positions, hit.position)
 		local zombie, humanoid = zombieOf(hit.part)
 		if zombie and (hit.position - origin).Magnitude < reach + ORIGIN_DISTANCE + MELEE_MARGIN
-			and (zombie.HumanoidRootPart.Position - hit.position).Magnitude < HIT_DISTANCE
+			and isAt(zombie, hit.part, hit.position)
 			and isClear(root.Position + Vector3.yAxis, hit.position) then
 			struck = zombie
 			land(zombie, humanoid, hit)
@@ -267,6 +289,7 @@ local function onFire(player, root, origin, shot, directions)
 	own[shot] = { attack = attack, from = from, at = now }
 	if not attack.quiet then
 		Zombies.Reveal(player)
+		Worms.Hear(root.Position)
 	end
 	local seen = {}
 	for i = 1, attack.pellets or 1 do
@@ -310,8 +333,7 @@ local function onLand(player, root, shot, hits)
 			continue
 		end
 		local zombie, humanoid = zombieOf(hit.part)
-		if zombie and (times[zombie] or 0) < pellets
-			and (zombie.HumanoidRootPart.Position - hit.position).Magnitude < HIT_DISTANCE then
+		if zombie and (times[zombie] or 0) < pellets and isAt(zombie, hit.part, hit.position) then
 			local before = passed[bullet] or 0
 			local spent = Ballistics.WallsBetween(from, hit.position, ignore, WALL_DISTANCE)
 				+ math.max(0, before - free) * Ballistics.BODY
@@ -341,10 +363,15 @@ local function onLand(player, root, shot, hits)
 		end
 	end
 	if attack.blast and blastAt and isClear(from, blastAt) then
-		for _, zombie in ipairs(CollectionService:GetTagged(ZOMBIE_TAG)) do
-			local torso = zombie:FindFirstChild("UpperTorso")
+		Worms.Hear(blastAt, true)
+		for _, zombie in ipairs(bodies()) do
+			local torso, distance = zombie:FindFirstChild("UpperTorso"), nil
+			if Worms.Has(zombie) then
+				torso, distance = Worms.Nearest(zombie, blastAt)
+			elseif torso then
+				distance = (torso.Position - blastAt).Magnitude
+			end
 			local humanoid = torso and select(2, zombieOf(torso))
-			local distance = torso and (torso.Position - blastAt).Magnitude
 			if humanoid and distance < attack.blast and not times[zombie] then
 				local share = 1 - (1 - BLAST_EDGE) * distance / attack.blast
 				local splash = table.clone(attack)

@@ -56,7 +56,7 @@ local AMOUNTS = {
 	Supplies = { 1, 3 },
 	Weapons = { 1, 2 },
 }
--- The bags of each kind of zombie (see ZombieKinds): the chance that they leave it, the fewest and
+-- The bags of each kind of zombie (see ZombieKinds) and worm (see WormKinds): the chance that they leave it, the fewest and
 -- most things from its list, the Virions, and what is always in it. Of the things, how likely each one
 -- is and an item, or gear of that rarity; some have the fewest and most units.
 local ZOMBIE_THINGS = {
@@ -85,6 +85,24 @@ local BAGS = {
 		{ id = "FirstAidKit", amount = { 2, 3 } },
 		{ id = SPIN, amount = { 1, 2 } },
 		{ id = BOOSTER, amount = { 1, 1 } },
+	} },
+	-- The boss of the pyramid leaves one for each of those who have hurt it (see Worms).
+	Sandworm = { chance = 1, count = { 0, 0 }, virions = { 500, 700 }, things = ZOMBIE_THINGS, always = {
+		{ gear = "Mythic" },
+		{ gear = "Legendary" },
+		{ gear = "Epic" },
+		{ id = "Ammo_762x51", amount = { 60, 120 } },
+		{ supplies = "Attachments" },
+		{ supplies = "Upgrades" },
+		{ id = "FirstAidKit", amount = { 2, 3 } },
+		{ id = SPIN, amount = { 2, 3 } },
+		{ id = BOOSTER, amount = { 1, 1 } },
+	} },
+	SandwormHatchling = { chance = 0.25, count = { 1, 1 }, virions = { 3, 8 }, things = ZOMBIE_THINGS, always = {} },
+	SandwormSpitter = { chance = 0.6, count = { 1, 2 }, virions = { 10, 20 }, things = ZOMBIE_THINGS, always = {} },
+	SandwormArmored = { chance = 1, count = { 1, 2 }, virions = { 50, 80 }, things = ZOMBIE_THINGS, always = {
+		{ gear = "Rare" },
+		{ supplies = "Ammo" },
 	} },
 }
 
@@ -245,7 +263,7 @@ function LootTable.RollBag(kind, hunters)
 		return food and { food } or nil
 	end
 	local entries = { food }
-	local luck = kind == "Juggernaut" and Perks.Best(hunters, "Trophy") or 0
+	local luck = (kind == "Juggernaut" or kind == "Sandworm") and Perks.Best(hunters, "Trophy") or 0
 	for _, thing in ipairs(bag.always) do
 		table.insert(entries, newEntry(thing, luck))
 	end

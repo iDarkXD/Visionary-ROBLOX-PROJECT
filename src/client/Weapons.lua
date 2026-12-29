@@ -43,7 +43,7 @@ local WeaponParts = require(script.Parent:WaitForChild("WeaponParts"))
 
 local Weapons = {}
 
-local ZOMBIE_TAG = "Zombie"
+local ZOMBIE_TAG, WORM_TAG = "Zombie", "Sandworm"
 local DRAW_SECONDS = 0.35 -- From taking a weapon to being able to use it.
 local EMPTY_SECONDS = 0.35 -- Between one click of an empty weapon and the next.
 local SYNC_SECONDS = 0.6 -- What the server may take to count the last shots...
@@ -206,11 +206,16 @@ local function barrelAim(root, reach)
 	return muzzle, direction, false
 end
 
--- The nearest zombie in front, or nil.
+-- The nearest zombie, or head of a worm, in front, or nil.
 local function zombieAhead(from, direction, reach)
 	local best, bestDistance
-	for _, zombie in ipairs(CollectionService:GetTagged(ZOMBIE_TAG)) do
-		local humanoid, torso = zombie:FindFirstChildOfClass("Humanoid"), zombie:FindFirstChild("UpperTorso")
+	local all = CollectionService:GetTagged(ZOMBIE_TAG)
+	for _, worm in ipairs(CollectionService:GetTagged(WORM_TAG)) do
+		table.insert(all, worm)
+	end
+	for _, zombie in ipairs(all) do
+		local humanoid = zombie:FindFirstChildOfClass("Humanoid")
+		local torso = zombie:FindFirstChild("UpperTorso") or zombie:FindFirstChild("Head")
 		if humanoid and humanoid.Health > 0 and torso then
 			local offset = torso.Position - from
 			local distance = offset.Magnitude
@@ -225,7 +230,12 @@ end
 
 ------------------------------------------------------------------------------- What is seen and heard
 
-local function showBlood(position, direction, attacker)
+local function showBlood(position, direction, attacker, part)
+	if part and part:GetAttribute("Zone") == "Armor" then
+		Effects.Sparks(position, direction, 5) -- The shell of a worm (see Worms).
+		Effects.Sound("MetalHit", position)
+		return
+	end
 	Effects.Dust(position, direction, 7, BLOOD)
 	if not attacker or not Sfx.Play("STAB", position, 60, 0.8, attacker) then
 		Effects.Sound("Flesh", position)
@@ -234,7 +244,7 @@ end
 
 local function showImpact(hit, attacker, shotId)
 	if bodyOf(hit.Instance) then
-		showBlood(hit.Position, hit.Normal, attacker)
+		showBlood(hit.Position, hit.Normal, attacker, hit.Instance)
 		return
 	end
 	if attacker then
@@ -295,7 +305,7 @@ local function onShot(character, origin, directions, sound)
 			Bullets.Fire({
 				from = origin, direction = direction.Unit, muzzle = muzzle, attack = weapon, ignore = { character },
 				onBody = function(hit)
-					showBlood(hit.Position, hit.Normal)
+					showBlood(hit.Position, hit.Normal, nil, hit.Instance)
 				end,
 				onWall = function(hit, out)
 					showImpact(hit)
@@ -363,7 +373,7 @@ local function shoot(weapon, root)
 			free = Perks.Of(player, "Piercing"),
 			onBody = function(hit)
 				table.insert(hits, { position = hit.Position, part = hit.Instance, bullet = i })
-				showBlood(hit.Position, hit.Normal)
+				showBlood(hit.Position, hit.Normal, nil, hit.Instance)
 			end,
 			onWall = function(hit, out)
 				showImpact(hit)
@@ -406,7 +416,7 @@ local function strike(weapon, root)
 	local torso = not (hit and bodyOf(hit.Instance)) and zombieAhead(from, direction, reach)
 	if torso then
 		hits = { { position = torso.Position, part = torso } }
-		showBlood(torso.Position - direction, -direction, root.Parent)
+		showBlood(torso.Position - direction, -direction, root.Parent, torso)
 	elseif hit then
 		showImpact(hit, root.Parent)
 		CameraFeel.Shake(0.4)

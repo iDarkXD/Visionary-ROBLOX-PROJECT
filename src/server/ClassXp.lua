@@ -32,7 +32,7 @@ local ClassXp = {}
 local XP = {
 	GunKill = 8, GunHeadKill = 4, -- Soldier
 	BladeKill = 12, -- Butcher
-	Juggernaut = 150, AnyKill = 2, -- Hunter
+	Juggernaut = 150, Sandworm = 400, AnyKill = 2, -- Hunter
 	NightKill = 8, -- Stalker
 	Crate = 15, Bag = 8, -- Scavenger
 	PerHealth = 0.5, -- Medic
@@ -57,9 +57,10 @@ local function onKill(player, zombie, how)
 	if DayCycle.IsNight() then
 		give(player, "Stalker", XP.NightKill)
 	end
-	if zombie:GetAttribute("Kind") == "Juggernaut" then
+	local kind = zombie:GetAttribute("Kind")
+	if kind == "Juggernaut" or kind == "Sandworm" then
 		for _, hunter in ipairs(how.hunters or { player }) do
-			give(hunter, "Hunter", XP.Juggernaut)
+			give(hunter, "Hunter", XP[kind])
 		end
 	else
 		give(player, "Hunter", XP.AnyKill)

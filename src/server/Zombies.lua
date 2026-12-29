@@ -14,6 +14,7 @@
 		Zombies.IsAfter(zombie, player) -> whether it is going after them
 		Zombies.Shove(zombie, velocity) -- Along the ground, for a moment. The Juggernaut is too heavy.
 		Zombies.Reveal(player)         -- They have attacked: those that cannot be noticed are, for a while.
+		Zombies.PayBounty(hunters, usual, what) -- Virions for each of them, given their skills.
 		Zombies.Lure(position, seconds) -- Smoke, noise: those that wander near go there, and a horde
 		                               -- comes out around it while somebody is near (see Airdrops).
 
@@ -691,6 +692,8 @@ function Zombies.GetHunters(zombie)
 	end
 	return hunters
 end
+
+Zombies.PayBounty = payBounty
 
 function Zombies.Start()
 	combatRemote = ReplicatedStorage:WaitForChild("Combat")

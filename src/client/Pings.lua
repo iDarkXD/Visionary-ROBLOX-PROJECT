@@ -33,7 +33,7 @@ local MARK_SECONDS = 12
 local MARK_WIDTH, MARK_HEIGHT = 140, 54
 local EDGE = 12 -- Pixels kept from the screen's edge.
 local LIFT = Vector3.new(0, 1.5, 0) -- The mark is drawn this far above the point.
-local ZOMBIE_TAG = "Zombie"
+local ZOMBIE_TAG, WORM_TAG = "Zombie", "Sandworm"
 local BAG, DROPS = "LootBag", "Drops" -- See Drops, on the server.
 local KINDS = {
 	Here = { color = Color3.fromRGB(90, 200, 255), text = "Here" },
@@ -54,7 +54,7 @@ local marks = {} -- [who] = { frame, text, position, ends, title }
 local function kindOf(instance)
 	local model = instance:FindFirstAncestorOfClass("Model")
 	while model do
-		if CollectionService:HasTag(model, ZOMBIE_TAG) then
+		if CollectionService:HasTag(model, ZOMBIE_TAG) or CollectionService:HasTag(model, WORM_TAG) then
 			return "Enemy"
 		elseif CollectionService:HasTag(model, LootChest.TAG) or model.Name == BAG then
 			return "Loot"

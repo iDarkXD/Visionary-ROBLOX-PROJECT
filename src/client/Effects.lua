@@ -6,6 +6,7 @@
 		Effects.Sound("Rifle", position) -> whether it is heard  -- See Audio/FallbackSounds.
 		Effects.Sparks(position, direction, amount)
 		Effects.Dust(position, direction, amount, color)       -- A puff.
+		Effects.Plume(position, radius, amount, color)         -- Of sand, as wide as that, that goes up.
 		Effects.Splinters(position, direction, amount, color)  -- Pieces that fly off and fall.
 		Effects.Flash(position)                                -- Of a shot.
 		Effects.Tracer(from, to)                               -- The trail of a bullet.
@@ -77,6 +78,25 @@ function Effects.Dust(position, direction, amount, color)
 		SpreadAngle = Vector2.new(60, 60),
 		Rotation = NumberRange.new(0, 360),
 		Drag = 4,
+	})
+end
+
+function Effects.Plume(position, radius, amount, color)
+	emit(attachmentAt(position), amount, {
+		Texture = SMOKE,
+		Color = ColorSequence.new(color),
+		Size = NumberSequence.new(radius * 0.35, radius * 1.1),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.15),
+			NumberSequenceKeypoint.new(0.4, 0.45),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Lifetime = NumberRange.new(0.9, 2.2),
+		Speed = NumberRange.new(radius * 0.8, radius * 3.2),
+		SpreadAngle = Vector2.new(42, 42),
+		Rotation = NumberRange.new(0, 360),
+		Acceleration = Vector3.new(0, -radius * 1.6, 0),
+		Drag = 1.6,
 	})
 end
 

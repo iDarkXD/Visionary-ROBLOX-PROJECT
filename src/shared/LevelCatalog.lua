@@ -29,6 +29,7 @@ LevelCatalog.REWARDS = {
 	{ id = "Kill", name = "Kill a zombie", xp = 10 },
 	{ id = "HeadKill", name = "With a headshot", xp = 5 }, -- Besides.
 	{ id = "Juggernaut", name = "Bring down a Juggernaut", xp = 200 },
+	{ id = "Sandworm", name = "Bring down the Sandworm", xp = 800 },
 	{ id = "Mission", name = "Complete a mission", xp = 100 },
 }
 

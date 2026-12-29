@@ -50,6 +50,7 @@ state. Use the following modules when changing an individual rule or view.
 | --- | --- | --- |
 | PlayerInventory | `src/server/Inventory` | Slots validates locations and capacity. Transfers moves and sorts items. SaveCodec reads and writes the existing save format. |
 | Zombies | `src/server/NPC` | Perception selects targets. Navigation computes and follows paths. |
+| Worms | `src/server/NPC` | The Sandworm and its brood. WormKinds holds the numbers, WormBody the pieces and their positions, WormWorld the arena and what is heard, WormActs the shared moves, WormBoss and WormBrood what each one does. |
 | Missions | `src/server/Progression` | MissionProgress validates records and advances event objectives. |
 | TestWorld | `src/server/World` | SpawnProps places the vault and Studio showcase. |
 | BodyAnimator | `src/client/Animation` | BodyPoses computes joint transforms and step cycles. |
