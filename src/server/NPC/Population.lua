@@ -6,9 +6,9 @@ local tiers = {
 	Junkyard = 1, Ruins = 1, ToxicLake = 1, ["River Works"] = 1, Quarry = 1, RadioTower = 1,
 }
 local profiles = {
-	[0] = { day = 4, night = 8, travel = 40, idle = 50, chance = 0.55, special = 12 },
-	[1] = { day = 6, night = 10, travel = 30, idle = 25, chance = 0.72, special = 22 },
-	[2] = { day = 8, night = 14, travel = 22, idle = 16, chance = 0.88, special = 30 },
+	[0] = { day = 4, night = 8, initial = 0, travel = 40, idle = 50, chance = 0.55, special = 12 },
+	[1] = { day = 6, night = 10, initial = 2, travel = 30, idle = 25, chance = 0.72, special = 22 },
+	[2] = { day = 8, night = 14, initial = 4, travel = 22, idle = 16, chance = 0.88, special = 30 },
 }
 local variants = { "Runner", "Runner", "Spitter", "Exploder", "Screamer", "HalfTurned", "HalfTurned" }
 local horizontal = Vector3.new(1, 0, 1)

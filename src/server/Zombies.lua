@@ -378,7 +378,9 @@ local function populate()
 				near += 1
 			end
 		end
-		if due and near < wanted and count < MAX_TOTAL then
+		-- Establish a small group even if the player stops on arrival. One at a time,
+		-- never on cooldown, and without multiplying a group for nearby teammates.
+		if (due or near < profile.initial) and near < wanted and count < MAX_TOTAL then
 			for _ = 1, SPAWN_ATTEMPTS do
 				local ground = findGround(preyRoot.Position, SPAWN_DISTANCE, heading)
 				if ground then
