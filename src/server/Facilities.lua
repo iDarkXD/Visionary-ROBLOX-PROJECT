@@ -41,14 +41,7 @@ function F.Prompt(x,title,action,callback)
 	return prompt
 end
 local function publish(p,r)
-	for _,key in {"VisionariesRep","MilitaryRep","Clearance"} do p:SetAttribute(key,r[key] or 0) end
-end
-function F.Rep(p,group,delta)
-	local r=I.GetRecord(p)
-	if not r then return end
-	local key=group.."Rep"
-	r[key]=math.clamp((r[key] or 0)+delta,-100,100)
-	publish(p,r)
+	p:SetAttribute("Clearance",r.Clearance or 0)
 end
 function F.Powered(id)
 	local c=circuits[id]
@@ -99,13 +92,6 @@ local function terminal(name,pos,action,callback)
 	F.Prompt(x,name,action,callback)
 	return x
 end
-local function relief(pos,group)
-	terminal(group.." relief",pos,"Donate First Aid Kit / +5 rep",function(p)
-		if not I.Take(p,"FirstAidKit",1) then return notify(p,"First Aid Kit required") end
-		F.Rep(p,group,5)
-		notify(p,group.." reputation +5")
-	end)
-end
 local function card(pos,level,cost)
 	terminal("L"..level.." card issuer",pos,"Authorize / "..cost.." Virions",function(p)
 		local r=I.GetRecord(p)
@@ -120,6 +106,56 @@ local function move(p,pos)
 	Guard.Reset(p)
 	p.Character:PivotTo(CFrame.new(pos))
 end
+-- Keep the endgame model slot empty until the team's asset bundle arrives.
+local function armory()
+	local center=V(-3696,118,-2221)
+	local wall=Color3.fromRGB(48,56,60)
+	local accent=Color3.fromRGB(179,124,51)
+	local room=Instance.new("Model")
+	room.Name="Juggernaut Black-Ops"
+	room:SetAttribute("RequiredClearance",5.1)
+	room.Parent=folder
+	for _,side in {-1,1} do
+		part(room,"Side",center+V(0,6,side*9),V(19,12,1),wall)
+		part(room,"End",center+V(side*9,6,0),V(1,12,17),wall)
+		part(room,"Door jamb",center+V(9.65,4,side*3),V(0.4,8,0.5),accent)
+	end
+	part(room,"Ceiling",center+V(0,12,0),V(19,1,19),wall)
+	part(room,"Deck",center,V(19,0.4,19),wall)
+	part(room,"Blast door",center+V(9.6,4,0),V(0.3,8,5.5),Color3.fromRGB(82,91,95))
+	local lamp=part(room,"Inspection",center+V(0,11.4,0),V(6,0.2,1))
+	local light=Instance.new("PointLight")
+	light.Range=17
+	light.Parent=lamp
+	local function power()
+		light.Enabled=F.Powered("Bunker")
+		lamp.Material=light.Enabled and Enum.Material.Neon or Enum.Material.Metal
+	end
+	workspace:GetAttributeChangedSignal("BunkerPower"):Connect(power)
+	power()
+	local socket=part(room,"ArmorMount",center+V(-3,0.6,0),V(5,0.8,5),accent)
+	socket:SetAttribute("AssetKey","JuggernautBlackOps")
+	local outside=center+V(14,4,0)
+	terminal("Juggernaut Black-Ops / L5.1",center+V(10.5,2,4),"Enter",function(p)
+		if F.Can(p,"Bunker",5.1) then move(p,center+V(4,4,0)) end
+	end)
+	terminal("Armory exit",center+V(7,2,4),"Leave",function(p) move(p,outside) end)
+	task.spawn(function()
+		while room.Parent do
+			for _,p in game.Players:GetPlayers() do
+				local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+				if not root then continue end
+				local pos=root.Position-center
+				if math.abs(pos.X)<8.5 and math.abs(pos.Z)<8.5 and pos.Y>0 and pos.Y<12 then
+					local r=I.GetRecord(p)
+					if not r or (r.Clearance or 0)<5.1 then move(p,outside) end
+				end
+			end
+			task.wait(0.5)
+		end
+	end)
+end
+
 function F.Repair(p)
 	local entry=ItemUse.GetHeld(p)
 	if not entry or (entry.condition or 100)>=100 then
@@ -145,8 +181,6 @@ function F.Start()
 	game.Players.PlayerAdded:Connect(join)
 	for _,p in game.Players:GetPlayers() do task.spawn(join,p) end
 	local places=workspace.Map.Places
-	relief(V(-3170,117.84,-2292),"Military")
-	relief(V(-2968,-1.76,1550),"Visionaries")
 	local tower=places.RadioTower
 	local console=part(tower,"Console",V(-3259,117,-321),V(2,4,2))
 	generator("Radio",console.Position+V(-7,-0.5,0))
@@ -188,6 +222,18 @@ function F.Start()
 			end
 		end)
 	end
+	armory()
+	terminal("L5.1 / Black-Ops",V(-3681,120,-2248),"Issue after HELIOS verification",function(p)
+		local r=I.GetRecord(p)
+		if not F.Can(p,"Bunker",5) then return end
+		if r.Clearance>=5.1 then return notify(p,"L5.1 already issued") end
+		if (p:GetAttribute("HeliosAccess") or 0)<=workspace:GetServerTimeNow() then
+			return notify(p,"Verify L5 at HELIOS first")
+		end
+		r.Clearance=5.1
+		publish(p,r)
+		notify(p,"Juggernaut Black-Ops / L5.1 clearance acquired")
+	end)
 	terminal("Field repair",V(-3400,120,-2260),"Repair / 1 Scrap Metal",F.Repair)
 	local spawn=workspace:FindFirstChild("SafeSpawn",true) or workspace:FindFirstChildWhichIsA("SpawnLocation",true)
 	if spawn then terminal("Field repair",spawn.Position+V(8,2,0),"Repair / 1 Scrap Metal",F.Repair) end

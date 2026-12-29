@@ -24,6 +24,14 @@ for level=1,5 do
 	assert(not F.Authorized(level,level,false))
 	assert(F.Authorized(level,level,true))
 end
+assert(not F.Authorized(5,5.1,true) and not F.Authorized(5.1,5.1,false))
+assert(F.Authorized(5.1,5.1,true) and F.Authorized(5.1,5,true))
+assert(workspace.FieldNetwork["Juggernaut Black-Ops"].ArmorMount:GetAttribute("AssetKey")=="JuggernautBlackOps")
+local AI=require(S.NPC.FrontierAI)
+local fake={}
+AI.Alert(fake,"Military",1)
+assert(AI.Hostile(fake,"Military",30) and not AI.Hostile(fake,"Visionaries",30))
+assert(not AI.Hostile(fake,"Military",121))
 local tower=workspace.Map.Places.RadioTower
 assert(tower:HasTag("RadioTower") and tower.Console:FindFirstChild("CallAirdrop"))
 assert(workspace.FieldNetwork:FindFirstChild("Airlock"))

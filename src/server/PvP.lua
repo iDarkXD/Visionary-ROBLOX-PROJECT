@@ -53,6 +53,7 @@ local function hurt(player, character, target, attack, head, share, remote)
 	contributors[target] = hunters
 	hunters[player] = player:GetAttribute("FightEnds") or 0
 	if dead then
+		Community.TeamKill(player,victim)
 		contributors[target] = nil
 		local now = workspace:GetServerTimeNow()
 		local assists = {}

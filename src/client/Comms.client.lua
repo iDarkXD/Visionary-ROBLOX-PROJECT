@@ -147,7 +147,7 @@ while task.wait(0.6) do
 	end
 	for p,b in pairs(markers) do if p.Parent~=Players then b:Destroy() markers[p]=nil end end
 	if not body.Visible then continue end
-	stats.Text=("VISIONARIES %d   /   MILITARY %d\nClearance L%d   /   Reactor %.2f\n%s"):format(attr("VisionariesRep") or 0,attr("MilitaryRep") or 0,attr("Clearance") or 0,attr("ReactorDose") or 0,workspace:GetAttribute("FieldEvent") or "No field alerts")
+	stats.Text=("SQUAD REP %+d   /   LEGION REP %+d\nClearance L%s   /   Reactor %.2f\n%s"):format(attr("SquadRep") or 0,attr("LegionRep") or 0,attr("Clearance") or 0,attr("ReactorDose") or 0,workspace:GetAttribute("FieldEvent") or "No field alerts")
 	squad.Text="SQUAD   /   FF "..(attr("FriendlyFire") and "ON" or "OFF").."   /   Invite: "..(attr("SquadOffer") or "-").."\n"..table.concat(team,", ")
 	legion.Text="LEGION "..tostring(attr("Legion") or "-").."   /   Invite: "..(attr("LegionOffer") or "-").."\n"..(attr("Roster") or "")
 end

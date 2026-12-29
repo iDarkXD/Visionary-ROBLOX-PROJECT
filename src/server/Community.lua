@@ -29,6 +29,7 @@ end
 local function publish(s)
 	for p in pairs(s.members) do
 		p:SetAttribute("Squad",s.leader.UserId)
+		p:SetAttribute("SquadRep",s.rep or 0)
 		p:SetAttribute("FriendlyFire",s.fire)
 	end
 end
@@ -37,6 +38,7 @@ local function leave(p)
 	if not s then return end
 	squads[p],s.members[p]=nil,nil
 	p:SetAttribute("Squad",nil)
+	p:SetAttribute("SquadRep",nil)
 	p:SetAttribute("FriendlyFire",nil)
 	if s.leader==p then
 		s.leader=next(s.members)
@@ -81,10 +83,62 @@ function C.Squad(p,action,target)
 	elseif action=="SquadFire" and s and s.leader==p then s.fire=not s.fire publish(s) end
 end
 
+-- Only confirmed server outcomes change a group's shared standing.
+local function score(n)
+	return math.clamp(tonumber(n) or 0,-100,100)
+end
+
+function C.ChangeStanding(roster,first,second,delta)
+	if not roster or first==second or not roster.members[tostring(first)]
+		or not roster.members[tostring(second)] then return nil end
+	local changed=table.clone(roster)
+	changed.rep=score(score(roster.rep)+delta)
+	return changed
+end
+
+local function award(a,b,delta,seen)
+	local s=squads[a]
+	if s and s==squads[b] and not seen[s] then
+		seen[s]=true
+		s.rep=score((s.rep or 0)+delta)
+		publish(s)
+	end
+	local id=a:GetAttribute("Legion")
+	if not id or id~=b:GetAttribute("Legion") or seen[id] then return end
+	seen[id]=true
+	task.spawn(function()
+		local ok,roster=pcall(update,"L"..id,function(old)
+			return C.ChangeStanding(old,a.UserId,b.UserId,delta)
+		end)
+		if not ok then warn("Legion standing update failed",id) return end
+		if not roster then return end
+		for _,p in Players:GetPlayers() do
+			if p:GetAttribute("Legion")==id and roster.members[tostring(p.UserId)] then
+				p:SetAttribute("LegionRep",roster.rep)
+			end
+		end
+	end)
+end
+
+function C.Defended(credit)
+	local previous,seen={},{}
+	for p,count in pairs(credit) do
+		if count>0 and p.Parent==Players then
+			for _,other in previous do award(p,other,5,seen) end
+			table.insert(previous,p)
+		end
+	end
+end
+
+function C.TeamKill(a,b)
+	if a~=b then award(a,b,-15,{}) end
+end
+
 local function sync(p,profile,roster)
 	if roster and roster.members[tostring(p.UserId)] then
 		profile.legion=roster.id
 		p:SetAttribute("Legion",roster.id)
+		p:SetAttribute("LegionRep",score(roster.rep))
 		local list={}
 		for member,name in pairs(roster.members) do table.insert(list,name.." #"..member) end
 		table.sort(list)
@@ -92,6 +146,7 @@ local function sync(p,profile,roster)
 	else
 		profile.legion=nil
 		p:SetAttribute("Legion",nil)
+		p:SetAttribute("LegionRep",nil)
 		p:SetAttribute("Roster",nil)
 	end
 end
@@ -115,7 +170,7 @@ function C.ChangeRoster(old,id,p,action,target)
 		if id==p.UserId and next(members) then return nil end
 	elseif action=="LegionKick" and members[me] then members[tostring(target.UserId)]=nil
 	else return nil end
-	return {id=id,members=members}
+	return {id=id,members=members,rep=next(members) and score(old and old.rep) or 0}
 end
 
 function C.Legion(p,action,target)

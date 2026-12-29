@@ -54,6 +54,7 @@ local function finish(s, won, reason)
 	ctx.reserve(0)
 	publish(nil)
 	workspace:SetAttribute("TownSiege", nil)
+	if won then require(script.Parent.Community).Defended(s.credit) end
 	for model in pairs(s.live) do
 		if model.Parent then model:Destroy() end
 	end
