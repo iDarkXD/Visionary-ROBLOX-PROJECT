@@ -28,7 +28,7 @@ local function text(parent,class,name,label,size,position)
 	item.Parent=parent
 	return item
 end
-local toggle=text(gui,"TextButton","Launch","OPS / F4",UDim2.fromOffset(84,32),UDim2.new(1,-94,0,94))
+local toggle=text(gui,"TextButton","Launch","OPS / F4",UDim2.fromOffset(84,34),UDim2.new(1,-94,0.32,18))
 toggle.TextColor3=gold
 local panel=Instance.new("Frame")
 panel.Name="Console"
@@ -60,22 +60,25 @@ output.Position=UDim2.fromOffset(12,83)
 output.CanvasSize=UDim2.new()
 output.Parent=panel
 local log=text(output,"TextLabel","Log","",UDim2.new(1,-10,0,0),UDim2.new())
-log.AutomaticSize=Enum.AutomaticSize.Y
 log.TextWrapped=true
 log.BackgroundTransparency=1
 log.TextXAlignment=Enum.TextXAlignment.Left
 log.TextYAlignment=Enum.TextYAlignment.Top
-log.LineHeight=1.15
+local function measure()
+	local width=math.max(10,output.AbsoluteSize.X-18)
+	local h=game:GetService("TextService"):GetTextSize(log.Text,log.TextSize,log.Font,Vector2.new(width,100000)).Y+8
+	log.Size=UDim2.new(1,-10,0,h)
+	output.CanvasSize=UDim2.fromOffset(0,h+12)
+	output.CanvasPosition=Vector2.new(0,math.max(0,h+12-output.AbsoluteSize.Y))
+end
+output:GetPropertyChangedSignal("AbsoluteSize"):Connect(measure)
 local entries={}
 local function append(line)
 	table.insert(entries,line)
 	if #entries>20 then table.remove(entries,1) end
 	log.Text=table.concat(entries,"\n\n")
+	measure()
 end
-log:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-	output.CanvasSize=UDim2.fromOffset(0,log.AbsoluteSize.Y+12)
-	output.CanvasPosition=Vector2.new(0,math.max(0,log.AbsoluteSize.Y+12-output.AbsoluteSize.Y))
-end)
 local input=text(panel,"TextBox","Command","",UDim2.new(1,-108,0,40),UDim2.new(0,12,1,-51))
 input.ClearTextOnFocus=false
 input.PlaceholderText="  Type a command"

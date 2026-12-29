@@ -21,7 +21,21 @@ local function widget(parent,class,text,w,h)
 	return o
 end
 local open=widget(gui,"TextButton","COMMS",84,34)
-open.Position=UDim2.new(1,-94,0,56)
+local function placeButtons()
+	local screens=user.PlayerGui
+	local ops=screens:FindFirstChild("Operations")
+	local launch=ops and ops:FindFirstChild("Launch")
+	local mini=screens:FindFirstChild("VisionaryMinimap")
+	local map=mini and mini.Enabled and mini:FindFirstChild("Minimap")
+	local y,right=12,10
+	if map then
+		y=map.AbsolutePosition.Y+map.AbsoluteSize.Y+8
+		right=math.max(10,gui.AbsoluteSize.X-map.AbsolutePosition.X-map.AbsoluteSize.X)
+	end
+	if launch then launch.Position=UDim2.new(1,-right-84,0,y) end
+	open.Position=UDim2.new(1,-right-(launch and 172 or 84),0,y)
+end
+placeButtons()
 local body=Instance.new("ScrollingFrame")
 body.AnchorPoint=Vector2.new(0.5,0.5)
 body.Position=UDim2.fromScale(0.5,0.5)
@@ -125,6 +139,7 @@ end
 local function attr(key) return user:GetAttribute(key) end
 local markers={}
 while task.wait(0.6) do
+	placeButtons()
 	admin()
 	open.Visible=user.Character~=nil or body.Visible
 	open.Text=(attr("SquadOffer") or attr("LegionOffer")) and "COMMS +" or "COMMS"
