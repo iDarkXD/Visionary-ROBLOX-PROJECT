@@ -26,7 +26,9 @@ assert(#registry.Audit() == 0 and registry.Get("ItemModels", "AK47") == fresh)
 fresh.Parent = nil
 assert(registry.Get("ItemModels", "AK47") == old)
 fresh.Parent = release.ItemModels
-fresh:FindFirstChild("Magazine", true):Destroy()
+for _, part in ipairs(fresh:GetDescendants()) do
+	if part.Name == "Magazine" then part:Destroy() end
+end
 assert(registry.Get("ItemModels", "AK47") == old)
 config.assets.Skins = { Test = { name = "Finish" } }
 local skin = add(add(release, "Folder", "Skins"), "Folder", "Finish")

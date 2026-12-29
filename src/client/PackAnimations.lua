@@ -42,6 +42,7 @@ local function preload(ids)
 end
 
 local function resolve(entries, fetch)
+	fetch = fetch or preload
 	local catalog = { ANIMATIONS = table.clone(base), clips = {}, issues = {}, names = {} }
 	local pending, ids, counts = {}, {}, {}
 	for name, info in pairs(base) do catalog.names["rbxassetid://" .. info.id] = name end
