@@ -2,6 +2,7 @@
 
 import numpy as np
 
+import alarms
 import chests
 import chief
 import common  # noqa: F401
@@ -13,7 +14,8 @@ import vehicles
 import yard
 
 
-def build(k):
+def build(k, rise=lambda x, y: 0.0):
+    """rise: how high the ground is around, for what is outside."""
     vehicles.props(k.store)
     gear.props(k.store)
     chests.props(k.store)
@@ -23,3 +25,4 @@ def build(k):
     x, y, yaw = layout.LEADER
     chief.leader(k.of("Campamento tienda del líder").to(x, y, 0, yaw), np.random.default_rng(8))
     yard.build(k)
+    alarms.build(k, rise)

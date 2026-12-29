@@ -402,7 +402,7 @@ INSIDE = {"sleep": sleep, "ground": ground, "armory": armory, "store": store, "c
 
 import captives  # noqa: E402  It uses nothing of here but tent().
 
-INSIDE.update(prison=captives.prison, pens=captives.pens)
+INSIDE.update(prison=captives.prison)
 
 
 def show(k):

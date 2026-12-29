@@ -24,7 +24,7 @@ store = kit.Store()
 common.library(store)
 k = kit.Kit(store, "Campamento")
 make.build(k)
-BOX = (-215, -200, 185, 170)
+BOX = (-262, -250, 252, 246)
 STAIRS, NEAR = walk.STEP, 6.0
 
 

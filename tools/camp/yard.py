@@ -213,10 +213,10 @@ def looted(k, rng):
     t.put("CratePile", 11.6, 6, 0, 90)
     t.put("AmmoBox", -7.0, 13.0, 0, 30)
     t.mark("Container", -7.0, 13.0, 0, 30, prop="AmmoBox")
-    k.put("Pickup0", -118, -32, 0, 80)
-    k.mark("Vehicle", -118, -32, 0, 80, model="Pickup0", state="ok")
-    k.put("WoodenCrate", -106, -32, 0, 12)
-    k.mark("Container", -106, -32, 0, 12, prop="WoodenCrate")
+    k.put("Pickup0", -72, -84, 0, 104)
+    k.mark("Vehicle", -72, -84, 0, 104, model="Pickup0", state="ok")
+    k.put("WoodenCrate", -84, -76, 0, 12)
+    k.mark("Container", -84, -76, 0, 12, prop="WoodenCrate")
     k.put("Wagon1", 34, -52, 0, -52)
     k.mark("Vehicle", 34, -52, 0, -52, model="Wagon1", state="broken")
     k.put(vehicles.charred(k.store, "Car1"), 112, -74, 0, 96)
@@ -367,7 +367,7 @@ def generator(k, rng):
 def cover(k, rng):
     """Low walls of trunks: to stop who comes in by the gates, and for who fights in the open."""
     q = k.of("Campamento parapetos")
-    for i, (x, y, yaw, long) in enumerate(((-118, 6, 82, 13), (-18, -72, 100, 12), (-22, -104, 12, 11), (52, -52, 40, 12), (58, 14, 95, 10), (-94, 40, 150, 11), (118, 26, 0, 9))):
+    for i, (x, y, yaw, long) in enumerate(((-118, 6, 82, 13), (-18, -72, 100, 12), (-52, -72, 80, 11), (-22, -104, 12, 11), (52, -52, 40, 12), (58, 14, 95, 10), (-94, 40, 150, 11), (118, 26, 0, 9))):
         f = q.to(x, y, 0, yaw)
         g = f.ghost()
         for s in (-1, 1):
@@ -412,10 +412,10 @@ def scattered(k, rng):
         some = (("Cask", "Sack"), ("CratePile", "Basket"), ("Trunk", "Cask"), ("SackPile", "Cask"))[i % 4]
         u, v = t.get("w", 19) / 2 - 9.5, t.get("long", 44) / 2 - 22
         a, b = some
-        f.put(a, s * ((5.0 if a == "Trunk" else 7.4) + u), -26.2 - v - 1.2 * (a == "Trunk") - 2 * (t["what"] == "pens"), 0, 90 if a == "CratePile" else 0)
+        f.put(a, s * ((5.0 if a == "Trunk" else 7.4) + u), -26.2 - v - 1.2 * (a == "Trunk"), 0, 90 if a == "CratePile" else 0)
         f.put(b, s * (12.2 + u), -24.6 - v, 0, 0)
-        f.put("Stool", -s * (7.2 + u), -25.4 - v - 2 * (t["what"] == "pens"), 0, 0)
-        f.mark("Guard", -s * (5.4 + u), -26 - v - 2 * (t["what"] == "pens"), 0, 180)
+        f.put("Stool", -s * (7.2 + u), -25.4 - v, 0, 0)
+        f.mark("Guard", -s * (5.4 + u), -26 - v, 0, 180)
     for x, y, a in ((-172, -26, 90), (-172, 6, 90), (-47, -160, 0), (-30, -160, 0), (-8, -28, 180), (18, 2, 180), (-70, -4, 90), (76, -56, 0)):
         q.mark("Guard", x, y, 0, a)
 

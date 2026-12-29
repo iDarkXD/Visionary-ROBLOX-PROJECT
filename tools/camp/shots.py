@@ -1,5 +1,5 @@
 """Builds some of the modules, or everything, and takes pictures: shots.py -- modules name:eye:target:lens[:exposure] ...
-modules: "make" for the whole camp, or module.function. A name that ends in ! is taken without sun. NIGHT=1: at night. OUT, SAVE, W, H, SAMPLES, LAMPS as in the plant."""
+modules: "make" for the whole camp, or module.function. A name that ends in ! is taken without sun. NIGHT=1: at night. ALERT=1: the zombies have noticed someone. OUT, SAVE, W, H, SAMPLES, LAMPS as in the plant."""
 
 import importlib
 import os
@@ -23,7 +23,7 @@ start = time.time()
 for name in args[0].split(","):
     name, _, only = name.partition(".")
     module = importlib.import_module(name)
-    (getattr(module, only) if only else module.build)(k)
+    (getattr(module, only) if only else module.build)(k, *([stage.height] if name == "make" else []))
     print("built", name, round(time.time() - start, 1))
 report = emit.emit(store, "Campamento de los Visionarios")
 report["colliders"] = sum(1 for _ in emit.every_collider(store))

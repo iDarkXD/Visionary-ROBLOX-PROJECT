@@ -1,6 +1,7 @@
 """The place for the pictures: the sky, the ground and the forest around. None of it goes to the game, that has its own terrain and trees."""
 
 import math
+import os
 
 import bpy
 import numpy as np
@@ -188,14 +189,21 @@ def zombies(store, path):
     from mathutils import Matrix
 
     names = {"comun": "Zombi com\u00fan vestido", "corredor": "Corredor vestido", "chillador": "Chillador vestido", "escupidor": "Escupidor vestido", "semi": "Semi convertido vestido"}
-    marks = [(m, d["kind"]) for _, name, m, d in store.marks if name == "CapturedZombie"]
-    with bpy.data.libraries.load(path) as (there, here):
-        here.collections = [names[kind] for _, kind in marks]
-    for (m, kind), some in zip(marks, here.collections):
+    clips = {"comun": "Comun__Zombi_Perseguir", "corredor": "Corredor__Zombi_Corredor_Correr", "chillador": "Chillador__Zombi_Griton_Grito", "escupidor": "Escupidor__Zombi_Cojo", "semi": "Semi__Zombi_Cojo"}
+    alert = os.environ.get("ALERT") == "1"
+    for m, kind in [(m, d["kind"]) for _, name, m, d in store.marks if name == "CapturedZombie"]:
+        with bpy.data.libraries.load(path) as (there, here):
+            here.collections = [names[kind]]
+            here.actions = [f"Simple_{clips[kind]}.001"] if alert else []
+        some = here.collections[0]
         bpy.context.scene.collection.children.link(some)
         for o in list(some.all_objects):
             if o.type in ("FONT", "LIGHT"):
                 bpy.data.objects.remove(o)
         rig = next(o for o in some.all_objects if o.type == "ARMATURE")
-        rig.location, at = (0, 0, 0), Matrix([list(r) for r in m])
-        rig.matrix_world = at @ rig.matrix_basis
+        rig.location = (0, 0, 0)
+        rig.matrix_world = Matrix([list(r) for r in m]) @ Matrix.Translation((0, -2.9 if alert else 0, 0)) @ rig.matrix_basis
+        if alert:
+            rig.animation_data.action = here.actions[0]
+            rig.animation_data.action_slot = here.actions[0].slots[0]
+    bpy.context.scene.frame_set(int(os.environ.get("FRAME", "60")))

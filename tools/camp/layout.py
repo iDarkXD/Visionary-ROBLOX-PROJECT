@@ -47,7 +47,6 @@ PATHS = [
     ([(-14, -4), (-34, 22), (-36, 46), (-70, 52), (-100, 34)], 6),
     ([(-70, 52), (-72, 84), (-40, 92)], 5),
     ([(-38, -42), (-54, -40)], 7),
-    ([(-38, -78), (-54, -78)], 7),
     ([(44, 8), (68, 12), (110, 24), (112, 40)], 5),
 ]
 YARDS = [(12, -26, 34), (18, 4, 22), (-24, -90, 26), (66, -72, 24), (104, -44, 18), (-140, -10, 22), (-106, -100, 14)]
@@ -78,6 +77,8 @@ def earth(x, y):
         d = math.hypot(x - a, y - b)
         soil = max(soil, _soft(d, r, 7))
         mud = max(mud, 0.5 * _soft(d, r * 0.55, 8))
+    for a, b, *_ in ALARMS:
+        soil = max(soil, _soft(math.hypot(x - a, y - b), 11, 6))
     for line, half in PATHS[:2]:
         mud = max(mud, 0.62 * _soft(_near(x, y, line), half * 0.4, 4))
     cold = (x - 175) / 150 + max(0, y - 90) / 300  # The snow starts at the east and at the north, beyond the wall.
@@ -91,6 +92,8 @@ def wild(x, y):
     """Whether a tree of the forest can be there."""
     if inside(x, y)[0] or inside(x, y)[1] > -26:
         return False
+    if any(math.hypot(x - a, y - b) < 24 for a, b, *_ in ALARMS):
+        return False
     return all(_near(x, y, line) > half + 9 for line, half in PATHS)
 
 # The towers of the corners: where, and to where they look (0: south), and the chest that they have.
@@ -99,10 +102,9 @@ TOWERS = [(-128, -106, -56, "Plank"), (130, -100, 60, "Scrap"), (124, 106, 142, 
 # The tent of the chief: its middle and its turn. Its door looks to the south, to the fire. And how big it is.
 LEADER = (18, 80, 0)
 LEADER_SIZE = (78.0, 114.0)
-# The three that are of their own size.
+# The two that are of their own size.
 FEAST = dict(what="feast", w=42, long=76, wall=8.6, ridge=21.5, door=11.0, mat="tent_ochre", floor="boards", up=((1, 2), (1, 3), (1, 4), (-1, 3)), posts=True)
 PRISON = dict(what="prison", w=26, long=48, wall=7.8, ridge=16.4, mat="tent_brown", floor="boards")
-PENS = dict(what="pens", w=31, long=50, wall=9.2, ridge=19.0, mat="tent_grey", floor="earth", door=9.0)
 # The long ones: x, y, yaw (0: its door to the south), and what tents.tent() takes.
 TENTS = [
     (-118, 62, 8, dict(what="sleep", kind="ridge", mat="tent_olive", floor="boards")),
@@ -117,8 +119,12 @@ TENTS = [
     (-84, -115, 96, dict(what="ground", kind="ridge", mat="tent_sand", floor="rugs")),
     (-120, -66, 5, dict(what="store", kind="hoop", mat="tent_olive")),
     (-76, -40, 90, PRISON),
-    (-76, -78, 90, PENS),
 ]
+# The cages of the captured zombies, outside, by where someone can come: x, y, yaw (0: it looks to the south) and which zombie.
+ALARMS = [(x, y, round(math.degrees(math.atan2(x - a, b - y))), kind) for x, y, a, b, kind in (
+    (-220, 18, -150, 18, "chillador"), (-214, -52, -150, -40, "comun"), (-14, -204, -20, -150, "chillador"), (-76, -198, -66, -150, "corredor"),
+    (-196, 148, -130, 100, "comun"), (-40, 200, -36, 146, "semi"), (120, 192, 90, 142, "corredor"), (212, 34, 160, 30, "chillador"), (184, -132, 130, -90, "escupidor"), (-184, -146, -130, -100, "semi"),
+)]
 FIRE = (12, -26)
 KITCHEN = (102, -56, 180)
 WORKSHOP = (66, -76, 0)
