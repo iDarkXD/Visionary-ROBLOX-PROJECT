@@ -6,6 +6,7 @@ import bpy
 import numpy as np
 
 import base  # noqa: F401
+import blocks
 import emit
 import mats
 import plan
@@ -44,7 +45,11 @@ def section(path, eye, wide, deep, exposure=0):
     bpy.ops.render.render(write_still=True)
 
 
-NAMES = {"Distribuidor": "DISTRIBUIDOR", "Carbon": "CARBÓN", "Hierro": "HIERRO", "Cobre": "COBRE", "Azufre": "AZUFRE", "Pozo": "POZO", "PozoFondo": "POZO", "Plomo": "PLOMO", "Cuarzo": "CUARZO", "Catedral": "CUEVA DEL LAGO", "Oro": "ORO", "Uranio": "URANIO"}
+NAMES = {"Distribuidor": "DISTRIBUIDOR", "Carbon": "CARBÓN", "Hierro": "HIERRO", "Cobre": "COBRE", "Azufre": "AZUFRE", "Pozo": "POZO", "PozoFondo": "POZO", "Plomo": "PLOMO", "Cuarzo": "CUARZO", "Catedral": "CUEVA DEL LAGO", "Oro": "ORO", "Uranio": "URANIO",
+    "Cruce": "ESTACIÓN OESTE", "Salitre": "SALITRE", "Sal": "SAL", "Estano": "ESTAÑO", "Bauxita": "BAUXITA", "Zinc": "ZINC", "Vieja": "LABORES VIEJAS", "Polvorin": "POLVORÍN", "Plata": "PLATA", "Amatista": "AMATISTA", "Litio": "LITIO", "Cobalto": "COBALTO", "Obsidiana": "OBSIDIANA",
+    "Cristales": "CUEVA DE CRISTALES", "Titanio": "TITANIO", "Esmeralda": "ESMERALDA", "Refugio": "REFUGIO", "Rubi": "RUBÍ", "Diamante": "DIAMANTE"}
+BESIDE = {"Distribuidor": (-258, 48), "Cruce": (-416, 48), "Cuarzo": (-284, 112), "Plomo": (-326, -52), "Azufre": (-212, -124), "Cobre": (-92, -156)}
+ABOVE = ("Cuarzo", "Catedral", "Cristales", "Salitre", "Sal", "Zinc", "Vieja", "Plata", "Amatista", "Litio", "Esmeralda", "Rubi", "Refugio")
 
 
 def label(level, eye):
@@ -58,11 +63,13 @@ def label(level, eye):
     glow, out = nodes.new("ShaderNodeEmission"), nodes.new("ShaderNodeOutputMaterial")
     glow.inputs[0].default_value = (0, 0, 0, 1)
     mat.node_tree.links.new(glow.outputs[0], out.inputs[0])
-    places = [(NAMES[n], m[0], m[1] + r[1] + 9 if n in ("Cuarzo", "Catedral") else m[1] - r[1] - 13) if n != "Distribuidor" else (NAMES[n], -258, 48) for n, (m, r, _) in plan.ROOMS.items() if m[2] == level]
+    places = [(NAMES[n], *(BESIDE.get(n) or (m[0], m[1] + r[1] + 9 if n in ABOVE else m[1] - r[1] - 16))) for n, (m, r, _) in plan.ROOMS.items() if m[2] == level]
     if level == plan.L1:
-        places += [("ENTRADA", -100, 32), ("RAMPA AL NIVEL 2", -330, -152)]
+        places += [("ENTRADA", -100, 32), ("RAMPA AL NIVEL 2", -345, -150)]
+    elif level == plan.L2:
+        places += [("RAMPA AL NIVEL 1", -400, 38), ("RAMPA AL NIVEL 3", -420, -180)]
     else:
-        places += [("RAMPA AL NIVEL 1", -388, 38), ("DERRUMBE", -200, -90)]
+        places += [("RAMPA AL NIVEL 2", -500, -52), ("ESCALERA", -392, 168)]
     for words, x, y in places:
         curve = bpy.data.curves.new("Rotulo", "FONT")
         curve.body, curve.size, curve.align_x = words, 10, "CENTER"
@@ -71,6 +78,19 @@ def label(level, eye):
         ob = bpy.data.objects.new("Rotulo", curve)
         ob.location = (x, y, eye - 0.5)
         bpy.context.scene.collection.objects.link(ob)
+    red = mat.copy()
+    red.node_tree.nodes["Emission"].inputs[0].default_value = (0.9, 0.02, 0.01, 1)
+    for name in plan.BLOCKS:  # A red bar where a gallery is closed.
+        p, t, half = blocks.where(name)
+        if not level - 14 < p[2] < level + 14:
+            continue
+        a = np.array((-t[1], t[0]))
+        b = np.array((t[0], t[1]))
+        q = [p[:2] + a * u * (half + 4) + b * v * 2.2 for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        mesh = bpy.data.meshes.new("Rotulo")
+        mesh.from_pydata([(*c, eye - 0.5) for c in q], [], [(0, 1, 2, 3)])
+        mesh.materials.append(red)
+        bpy.context.scene.collection.objects.link(bpy.data.objects.new("Rotulo", mesh))
 
 
 def around():
@@ -95,6 +115,14 @@ def around():
     mesh.materials.append(mats.get("desert"))
     mesh.shade_smooth()
     emit.collection("Alrededores (solo imagen)").objects.link(bpy.data.objects.new("Alrededores", mesh))
+
+
+def hide():
+    """Of what is mined, only the state that BLOCKS says."""
+    for stage, zone in blocks.ZONES.items():
+        for c in bpy.data.collections:
+            if c.name.startswith(zone):
+                c.hide_render = c.hide_viewport = stage != blocks.STAGE
 
 
 def save(path):

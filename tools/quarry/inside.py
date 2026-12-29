@@ -4,6 +4,7 @@ import math
 
 import numpy as np
 
+import blocks
 import gear
 import kit
 import lib
@@ -17,7 +18,7 @@ from field import Way
 from probe import Probe
 
 UP, DOWN = (0, 0, 1), (0, 0, -1)
-L1, L2 = plan.L1, plan.L2
+L1, L2, L3 = plan.L1, plan.L2, plan.L3
 
 
 class Taken:
@@ -127,6 +128,9 @@ def lamps(k, rock, way, s0, s1, every, half, rng, taken, broken=0.2, side=2.2, w
         if any(abs(m[2] - p[2]) < 9 and math.hypot((p[0] - m[0]) / r[0], (p[1] - m[1]) / r[1]) < 1.02 for m, r, _ in plan.ROOMS.values()):
             last = None  # The rooms have their own.
             continue
+        if blocks.near(p, 17):
+            last = None
+            continue
         left = np.array((-t[1], t[0], 0))
         q = p + left * side + (0, 0, 6)
         roof = min(6 + rock.far(q, UP, 40), 15.5)
@@ -216,7 +220,12 @@ def veins(k, rock, taken, rng):
         count[name] = many + few
     # And some along the galleries, that say what there is at their end.
     for way, name, places in (("Norte", "Coal", (60, 84, 128)), ("Hierro", "Iron", (30, 62, 92)), ("Sur", "Copper", (52, 88, 112)), ("Azufre", "Sulfur", (30, 52)), ("Ronda", "Iron", (52, 108)), ("Ronda", "Coal", (84,)),
-        ("Rampa", "Copper", (70, 150)), ("Rampa", "Lead", (205, 246)), ("Plomo", "Lead", (24, 44)), ("Cuarzo", "Quartz", (30, 54)), ("Oro", "Gold", (34,)), ("Derrumbe", "Lead", (42,)), ("Derrumbe", "Gold", (74, 92)), ("Fondo", "Quartz", (54,)), ("Oeste", "Iron", (52,))):
+        ("Rampa", "Copper", (70, 150)), ("Rampa", "Lead", (205, 246)), ("Plomo", "Lead", (24, 44)), ("Cuarzo", "Quartz", (30, 54)), ("Oro", "Gold", (34,)), ("Derrumbe", "Lead", (42,)), ("Derrumbe", "Gold", (62, 104)), ("Fondo", "Quartz", (54,)), ("Oeste", "Iron", (52,)),
+        ("Poniente", "Iron", (62,)), ("Poniente", "Tin", (84,)), ("SalitreW", "Saltpeter", (34, 56)), ("SalW", "Salt", (24, 56)), ("EstanoW", "Tin", (24, 54)), ("BauxitaW", "Bauxite", (36, 64)), ("ZincW", "Zinc", (20, 52)),
+        ("ViejaN", "Coal", (24,)), ("ViejaN", "Tin", (60,)), ("Alta", "Zinc", (40,)), ("Alta", "Iron", (64,)), ("Alta", "Coal", (88,)), ("ViejaS", "Copper", (30, 62)), ("Baja", "Sulfur", (26, 60)), ("Baja", "Lead", (78,)),
+        ("PlataW", "Silver", (34, 64)), ("Contacto", "Silver", (30,)), ("Contacto", "Amethyst", (78,)), ("Contacto", "Quartz", (54,)), ("AmatistaW", "Amethyst", (34, 64)), ("LitioW", "Lithium", (36, 72)), ("CobaltoW", "Cobalt", (30, 62)),
+        ("Hermana", "Cobalt", (36,)), ("Hermana", "Obsidian", (100,)), ("Hermana", "Gold", (68,)), ("Derrumbe", "Obsidian", (124,)), ("Honda", "Cobalt", (60,)), ("Honda", "Silver", (104,)), ("Honda", "Gold", (150,)), ("Honda", "Titanium", (196,)), ("Honda", "Quartz", (236,)),
+        ("Levante", "Titanium", (44,)), ("EsmeraldaW", "Emerald", (44, 76)), ("Refugio", "Titanium", (34,)), ("RubiW", "Ruby", (30, 60)), ("DiamanteW", "Obsidian", (56,)), ("DiamanteW", "Diamond", (72, 102)), ("Escala", "Emerald", (32,))):
         w = mine.WAYS[way]
         for s in places:
             p, t = w.at(min(s, w.long - 1))
@@ -228,6 +237,14 @@ def veins(k, rock, taken, rng):
     m, r, h = plan.ROOMS["Catedral"]
     for a, name in ((0.35, "Quartz"), (1.35, "Lead"), (2.3, "Gold"), (4.0, "Quartz"), (5.6, "Iron")):
         count[name] += vein(k, rock, taken, name, (m[0], m[1], m[2] + 6), a, rng, 70, 1.25)
+    for room, places in (("Vieja", ((0.4, "Coal"), (1.6, "Tin"), (3.4, "Iron"), (5.0, "Coal"))), ("Polvorin", ((1.2, "Copper"), (2.4, "Sulfur"))), ("Cruce", ((1.9, "Tin"), (4.9, "Iron"))),
+        ("Refugio", ((1.45, "Silver"), (2.4, "Cobalt"), (4.4, "Emerald"), (5.1, "Gold"))), ("Cristales", ((0.9, "Quartz"), (1.6, "Titanium"), (2.2, "Lithium"), (4.0, "Quartz"), (4.7, "Ruby"), (5.4, "Amethyst")))):
+        m, r, h = plan.ROOMS[room]
+        for a, name in places:
+            for more in (0, 0.2, -0.2, 0.4):
+                if vein(k, rock, taken, name, (m[0], m[1], m[2] + 5.5), a + more, rng, max(r) + 5, 1.0):
+                    count[name] += 1
+                    break
     print("veins", count)
 
 
@@ -413,7 +430,6 @@ def shaft(k, rock, taken, rng):
     # The way of those who climb: a ladder in its own well, at the east side.
     lx, ly = plan.LADDER[0] - cx, plan.LADDER[1] - cy
     parts.ladder(g, lx + 2.6, ly, L2, L1 + 0.4, -90, False, "rust")
-    k.mark("Ladder", cx + lx + 2.6, cy + ly, L2, -90, high=L1 + 0.4)
     for e in (-1, 1):
         parts.rail(g, [(half + 0.4, ly + e * 3.5), (lx + 3.6, ly + e * 3.5)], L1, 3.6, "mustard_old", 3, 5, 0.13)
     parts.sign(q, "LADDER", lx + 3.4, ly - 3.65, L1 + 2.4, 3.4, 1.1, 0, "mustard", "paint_black", 0.62)
@@ -484,7 +500,7 @@ def cathedral(k, rock, taken, rng):
         yaw = math.degrees(math.atan2(t[1], t[0]))
         if rng.random() < 0.05:
             continue
-        g.to(p[0], p[1], p[2], yaw + rng.uniform(-2, 2)).ghost().box(("timber", "timber_old", "timber_dark")[int(rng.integers(3))], -0.5, -3.1 + rng.uniform(-0.2, 0.2), -0.2, 0.5, 3.1 + rng.uniform(-0.2, 0.2), 0, 0.03)
+        g.to(p[0], p[1], p[2], yaw + rng.uniform(-2, 2)).ghost().box(("timber", "timber_old", "timber_dark")[int(rng.integers(3))], -0.5, -3.1 + rng.uniform(-0.2, 0.2), -0.26, 0.5, 3.1 + rng.uniform(-0.2, 0.2), 0, 0.03)
     for e in (-1, 1):
         gear.sweep(g.ghost(), "timber_dark", walk, 0, walk.long, gear.block(e * 2.3, -0.75, 0.4, 0.55), 5, closed=True)
     for s in np.arange(1, walk.long, 7.5):
@@ -557,19 +573,8 @@ def sealed(k, rock, taken, rng):
 
 
 def fallen(k, rock, taken, rng):
-    """Where the roof came down: at the end of a gallery, and at one side of another."""
+    """Where the roof came down at one side of a gallery. What closes a whole one is in blocks.py."""
     k = k.of("Derrumbes")
-    w = mine.WAYS["Derrumbe"]
-    p, t = w.at(w.long)
-    for i in range(16):
-        u, v = rng.uniform(-6, 2.0), rng.uniform(-6, 6)
-        high = max(0, (u + 6) * 0.95)
-        q = p + np.array((t[0] * u - t[1] * v, t[1] * u + t[0] * v, high + rng.uniform(-0.8, 0.3)))
-        k.put(f"BoulderGrey{int(rng.integers(6))}", *q, rng.uniform(0, 360), rng.uniform(0.7, 1.25))
-    for u, v, a in ((-7, 2, 0.5), (-8, -3, -0.3), (-4.5, 0, 0.1)):
-        q = p + np.array((t[0] * u - t[1] * v, t[1] * u + t[0] * v, 0))
-        k.ghost().beam("timber_old", q + (0, 0, 0.2), q + np.array((t[0] * 5, t[1] * 5 + a * 6, 5.5)), 0.9)
-    k.put("RubbleGrey0", *(p - np.array((t[0], t[1], 0)) * 7.5), 0, 1.2)
     w = mine.WAYS["Ronda"]
     for s, e in ((66, 1), (118, -1)):
         p, t = w.at(s)
@@ -618,7 +623,9 @@ def clutter(k, rock, taken, rng):
     for room, a, name, kind in (("Carbon", 215, "RockDrill", None), ("Hierro", 45, "RockDrill", None), ("Plomo", 290, "RockDrill", None), ("Oro", 25, "RockDrill", None), ("Azufre", 60, "Compressor", None),
         ("Carbon", 278, "WoodenCrate", 1), ("Hierro", 236, "WoodenCrate", 1), ("Azufre", 244, "ToolCart", 1), ("Plomo", 155, "WoodenCrate", 1), ("Cuarzo", 330, "WoodenCrate", 1), ("Oro", 135, "MilitaryCrate", 1), ("Cuarzo", 220, "AmmoBox", 1)):
         by_wall(k, rock, taken, name, plan.ROOMS[room][0], a, name if kind else None, {"Compressor": 4.0, "RockDrill": 7.6}.get(name, 2.6), 4 if name in ("Compressor", "RockDrill") else 2.2, 90 if name == "Compressor" else 0)
-    for room, dx, dy, yaw, words in (("Carbon", -20, -8, 60, "COAL"), ("Hierro", 22, -9, 118, "IRON"), ("Cobre", -18, 11, 134, "COPPER"), ("Azufre", 19, 5, 105, "SULFUR"), ("Plomo", -2, 14, 10, "LEAD"), ("Cuarzo", 3, -18, 15, "QUARTZ"), ("Oro", -6, -14, 35, "GOLD")):
+    for room, dx, dy, yaw, words in (("Carbon", -20, -8, 60, "COAL"), ("Hierro", 22, -9, 118, "IRON"), ("Cobre", -18, 11, 134, "COPPER"), ("Azufre", 19, 5, 105, "SULFUR"), ("Plomo", -2, 14, 10, "LEAD"), ("Cuarzo", 3, -18, 15, "QUARTZ"), ("Oro", -6, -14, 35, "GOLD"),
+        ("Sal", 17, -20, 135, "SALT"), ("Salitre", -4, -14, 15, "SALTPETER"), ("Estano", 14, 9, 40, "TIN"), ("Bauxita", 1, 15, 5, "BAUXITE"), ("Zinc", 0, -15, 0, "ZINC"), ("Plata", -6, -14, -30, "SILVER"), ("Amatista", 6, -16, 25, "AMETHYST"), ("Litio", 15, -2, 95, "LITHIUM"), ("Cobalto", 8, 13, -40, "COBALT"),
+        ("Titanio", -10, 14, 45, "TITANIUM")):
         m = plan.ROOMS[room][0]
         x, y = m[0] + dx, m[1] + dy
         roof = 6 + rock.far((x, y, m[2] + 6), UP, 30)
@@ -639,8 +646,10 @@ def rails(k, taken, rng):
             taken.add(p[0], p[1], p[2], 2.6)
         gear.stopper(k, w, w.long - 0.3, True)
     gear.stopper(k, Way(plan.RAILS["Principal"][0]), 0.3, False)
-    gear.stopper(k, Way(plan.RAILS["Fondo"][0]), 0.3, False)
-    for name, s, what, cart in (("Norte", -14.6, "Coal", "OreCart"), ("Hierro", -6.6, "Iron", "OreCartGrey"), ("Sur", -14.6, "Copper", "OreCart"), ("Sur", -6.6, None, "OreCartGrey"), ("Fondo", 40, "Quartz", "OreCart"), ("Fondo", 47.5, "Gold", "OreCartGrey"), ("Norte", -6.6, None, "OreCart"), ("Fondo", 14, None, "OreCart")):
+    for name in ("Fondo", "Poniente", "Levante"):
+        gear.stopper(k, Way(plan.RAILS[name][0]), 0.3, False)
+    for name, s, what, cart in (("Norte", -14.6, "Coal", "OreCart"), ("Hierro", -6.6, "Iron", "OreCartGrey"), ("Sur", -14.6, "Copper", "OreCart"), ("Sur", -6.6, None, "OreCartGrey"), ("Fondo", 40, "Quartz", "OreCart"), ("Fondo", 47.5, "Gold", "OreCartGrey"), ("Norte", -6.6, None, "OreCart"), ("Fondo", 14, None, "OreCart"),
+        ("Poniente", 46, "Iron", "OreCart"), ("Poniente", 122, "Tin", "OreCartGrey"), ("Poniente", 129.5, None, "OreCart"), ("Poniente", -7, "Salt", "OreCart"), ("Levante", 20, "Quartz", "OreCartGrey"), ("Levante", 112, "Titanium", "OreCart")):
         w = Way(plan.RAILS[name][0])
         p, t = w.at(s if s > 0 else w.long + s)
         yaw = math.degrees(math.atan2(t[1], t[0]))
@@ -651,29 +660,41 @@ def rails(k, taken, rng):
 
 
 def build(k):
+    import deep  # It uses what is here.
+
     gear.library(k.store)
     lib.load(k.store, "Locker", "WoodenCrate", "MilitaryCrate", "ToolCart", "FilingCabinet", "AmmoBox", "Chair", "Bench")
     rock = Probe(*k.store.mine)
     taken, rng = Taken(), np.random.default_rng(12)
     rails(k, taken, rng)
+    blocks.build(k, rock, taken)
     hub(k.of("Distribuidor"), rock, taken, rng)
     shaft(k.of("Pozo"), rock, taken, rng)
     powder(k.of("Objetos de la mina"), rock, taken, rng)
     cathedral(k, rock, taken, rng)
     sealed(k, rock, taken, rng)
+    deep.build(k, rock, taken, rng)
     fallen(k, rock, taken, rng)
     veins(k, rock, taken, rng)
+    deep.rough(k, rock, taken, rng)
     clutter(k, rock, taken, rng)
     # What holds the roof
     w = mine.WAYS
     for name, how, every, s0, s1, high in (
         ("Principal", "steel", 6.5, 36, 104, 12.6), ("Oeste", "steel", 7.5, 32, 98, 12.4), ("Rampa", "steel", 9.5, 24, 300, 12.0), ("Fondo", "steel", 8.0, 22, 66, 12.0),
         ("Norte", "timber", 8.0, 20, 152, 0), ("Hierro", "timber", 8.0, 12, 100, 0), ("Sur", "timber", 8.0, 22, 128, 0), ("Azufre", "timber", 9.0, 10, 64, 0), ("Ronda", "timber", 13.0, 28, w["Ronda"].long - 30, 0),
-        ("Plomo", "timber", 9.0, 12, 48, 0), ("Cuarzo", "timber", 9.0, 18, 62, 0), ("Oro", "timber", 9.0, 16, 48, 0), ("Derrumbe", "timber", 9.0, 26, 88, 0),
+        ("Plomo", "timber", 9.0, 12, 48, 0), ("Cuarzo", "timber", 9.0, 18, 62, 0), ("Oro", "timber", 9.0, 16, 48, 0), ("Derrumbe", "timber", 9.0, 26, 146, 0),
+        ("Poniente", "steel", 8.0, 26, 122, 12.0), ("SalitreW", "timber", 9.0, 22, 60, 0), ("SalW", "timber", 9.0, 20, 60, 0), ("EstanoW", "timber", 9.0, 20, 56, 0), ("BauxitaW", "timber", 9.0, 16, 72, 0), ("ZincW", "timber", 9.0, 14, 60, 0),
+        ("ViejaN", "timber", 10.0, 14, 74, 0), ("Alta", "timber", 13.0, 20, 104, 0), ("ViejaS", "timber", 9.0, 18, 88, 0), ("Baja", "timber", 11.0, 16, 90, 0),
+        ("PlataW", "timber", 10.0, 16, 68, 0), ("Contacto", "timber", 13.0, 22, 88, 0), ("AmatistaW", "timber", 10.0, 16, 66, 0), ("LitioW", "timber", 10.0, 22, 82, 0), ("CobaltoW", "timber", 10.0, 18, 78, 0), ("Hermana", "timber", 13.0, 22, 118, 0),
+        ("Honda", "steel", 9.0, 54, 268, 12.0), ("Levante", "steel", 9.0, 24, 72, 11.6), ("EsmeraldaW", "timber", 12.0, 18, 88, 0), ("Refugio", "timber", 11.0, 24, 70, 0), ("RubiW", "timber", 12.0, 18, 62, 0), ("DiamanteW", "timber", 14.0, 24, 112, 0), ("Escala", "timber", 12.0, 28, 92, 0),
     ):
         g = k.of("Entibado")
         half, last = plan.WAYS[name][1], None
         for i, s in enumerate(np.arange(s0, min(s1, w[name].long - 4), every)):
+            if blocks.near(w[name].at(s)[0], 9.5):
+                last = None
+                continue
             if how == "steel":
                 last = steel(g, rock, w[name], s, half, high, last if (i // 3) % 2 == 0 or name == "Principal" else None)
             else:
@@ -684,10 +705,12 @@ def build(k):
                 last = timber(g, rock, w[name], s, half, rng, last)
     # Light
     g = k.of("Luces de la mina")
-    for name, s0, every, broken in (("Principal", 30, 17, 0.0), ("Oeste", 24, 17, 0.1), ("Norte", 16, 17, 0.1), ("Hierro", 14, 17, 0.12), ("Sur", 16, 17, 0.1), ("Azufre", 14, 17, 0.1), ("Ronda", 26, 21, 0.3), ("Rampa", 24, 19, 0.15), ("Fondo", 20, 17, 0.05), ("Plomo", 12, 16, 0.1), ("Cuarzo", 16, 17, 0.2), ("Oro", 14, 16, 0.15), ("Sellada", 10, 26, 0.0), ("Derrumbe", 24, 22, 0.3)):
+    for name, s0, every, broken in (("Principal", 30, 17, 0.0), ("Oeste", 24, 17, 0.1), ("Norte", 16, 17, 0.1), ("Hierro", 14, 17, 0.12), ("Sur", 16, 17, 0.1), ("Azufre", 14, 17, 0.1), ("Ronda", 26, 21, 0.3), ("Rampa", 24, 19, 0.15), ("Fondo", 20, 17, 0.05), ("Plomo", 12, 16, 0.1), ("Cuarzo", 16, 17, 0.2), ("Oro", 14, 16, 0.15), ("Sellada", 10, 26, 0.0), ("Derrumbe", 24, 22, 0.3),
+        ("Poniente", 24, 17, 0.15), ("SalitreW", 18, 18, 0.2), ("SalW", 18, 18, 0.15), ("EstanoW", 18, 18, 0.2), ("BauxitaW", 18, 18, 0.2), ("ZincW", 16, 18, 0.2), ("ViejaN", 16, 20, 0.3), ("Alta", 24, 24, 0.4), ("ViejaS", 18, 19, 0.25), ("Baja", 20, 22, 0.35),
+        ("PlataW", 18, 18, 0.25), ("Contacto", 24, 24, 0.4), ("AmatistaW", 18, 18, 0.25), ("LitioW", 20, 18, 0.25), ("CobaltoW", 18, 18, 0.25), ("Hermana", 26, 24, 0.4), ("Honda", 20, 21, 0.3), ("Levante", 22, 19, 0.3), ("EsmeraldaW", 20, 22, 0.35), ("Refugio", 24, 20, 0.3), ("RubiW", 20, 20, 0.35), ("DiamanteW", 24, 24, 0.4), ("Escala", 24, 22, 0.3)):
         lamps(g, rock, w[name], s0, w[name].long - 5, every, plan.WAYS[name][1], rng, taken, broken, 2.4 if name != "Principal" else -2.4)
     for name, (m, r, h) in plan.ROOMS.items():
-        spots = {"Distribuidor": ((-18, 0), (0, 9), (0, -9), (18, 0)), "Pozo": ((-12, -8), (12, -4)), "Catedral": ()}.get(name, ((-9, 3), (9, -3)))
+        spots = {"Distribuidor": ((-18, 0), (0, 9), (0, -9), (18, 0)), "Pozo": ((-12, -8), (12, -4)), "Catedral": (), "Cristales": (), "Sal": ((-14, -4), (4, 6), (18, -14), (-2, 20))}.get(name, ((-9, 3), (9, -3)))
         for dx, dy in spots:
             x, y = m[0] + dx, m[1] + dy
             roof = 6 + rock.far((x, y, m[2] + 6), UP, 40)

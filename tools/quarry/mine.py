@@ -9,7 +9,7 @@ import plan
 from field import Rock, Way, blend, box_uv, cells, noise, simplify, skin, smooth
 
 STEP = 1.5
-NAMES = ["mine_rock", "mine_dark", "mine_deep", "mine_wet", "mine_floor", "mine_gravel", "mine_roof"]
+NAMES = ["mine_rock", "mine_dark", "mine_deep", "mine_wet", "mine_floor", "mine_gravel", "mine_roof", "mine_salt", "mine_abyss", "mine_floor_deep", "mine_floor_salt"]
 WAYS = {name: Way(points) for name, (points, _, _) in plan.WAYS.items()}
 START = plan.PORTAL[0] - 9.0  # The skin of the pit goes up to here (see portal.py).
 
@@ -68,6 +68,9 @@ def air(xs, ys, zs):
         up = np.maximum(z[:, :, i[4] : i[5]] - middle[2], 0) / high
         lump = noise(81, 20, x[q], y[q])[:, :, None] * 2.2
         body = (1 - (flat**2.4 + up**2.6) ** (1 / 2.4)) * min(*radii, high) + lump
+        for dx, dy, r in plan.PILLARS.get(name, ()):
+            off = np.hypot(x[q] - middle[0] - dx, y[q] - middle[1] - dy)[:, :, None]
+            body = np.minimum(body, off - r - (np.abs(up - 0.4) * 1.6) ** 3 * 3)
         low = middle[2] + ground[q]
         if name == "Catedral":
             low = low - dip[q]
@@ -77,10 +80,10 @@ def air(xs, ys, zs):
     lat = np.maximum(np.abs(x - cx), np.abs(y - cy))[:, :, None]
     b = np.minimum(np.minimum(half + rough * 0.35 - lat, z - plan.L2 - ground[:, :, None]), plan.L1 + 27 - z)
     out = -np.minimum(-out, -b.astype(np.float32))
-    ex, ey, half = plan.LADDER
-    lat = np.maximum(np.abs(x - ex), np.abs(y - ey))[:, :, None]
-    b = np.minimum(np.minimum(half + rough * 0.3 - lat, z - plan.L2 - ground[:, :, None]), plan.L1 + 4 - z)
-    out = -np.minimum(-out, -b.astype(np.float32))
+    for (ex, ey, half), foot, head in ((plan.LADDER, plan.L2, plan.L1), (plan.ESCAPE, plan.L3, plan.L2)):
+        lat = np.maximum(np.abs(x - ex), np.abs(y - ey))[:, :, None]
+        b = np.minimum(np.minimum(half + rough * 0.3 - lat, z - foot - ground[:, :, None]), head + 4 - z)
+        out = -np.minimum(-out, -b.astype(np.float32))
     # A pit between the rails and the cage would be a trap: the floor of the upper station has only the hole of the shaft.
     return out
 
@@ -93,10 +96,13 @@ def kinds(points, tris):
     lean = z + noise(61, 60, x, y) * 6
     out = np.where(cells(82, np.floor(lean / 6.8)) > 0.1, 1, 0)
     out = np.where(z < -100 + noise(83, 30, x, y) * 8, np.where(cells(84, np.floor(lean / 6.8)) > 0.45, 1, 2), out)
+    out = np.where(z < -168 + noise(86, 30, x, y) * 6, np.where(cells(87, np.floor(lean / 6.8)) > 0.35, 8, 2), out)
+    m, r, _ = plan.ROOMS["Sal"]
+    out = np.where((np.hypot((x - m[0]) / r[0], (y - m[1]) / r[1]) < 1.35) & (z > plan.L1 - 6), 7, out)
     lake, radii, level = plan.LAKE
-    out = np.where((z < level + 2.4 + noise(85, 8, x, y)) & (np.hypot((x - lake[0]) / radii[0], (y - lake[1]) / radii[1]) < 1.5), 3, out)
-    out = np.where(up < -0.72, 6, out)
-    out = np.where(up > 0.55, 4, out)
+    out = np.where((z > level - 9) & (z < level + 2.4 + noise(85, 8, x, y)) & (np.hypot((x - lake[0]) / radii[0], (y - lake[1]) / radii[1]) < 1.5), 3, out)
+    out = np.where((up < -0.72) & (out != 7), 6, out)
+    out = np.where((up > 0.55) & ~((out == 7) & (z > plan.L1 + 1.6)), 4, out)
     # A stone of the wall alone in the floor, or the other way, takes what is around it.
     edges = np.sort(np.concatenate([tris[:, [0, 1]], tris[:, [1, 2]], tris[:, [2, 0]]]), axis=1)
     _, key = np.unique(edges[:, 0].astype(np.int64) * len(points) + edges[:, 1], return_inverse=True)
@@ -107,13 +113,14 @@ def kinds(points, tris):
         around = sum((ground[key[i * n : (i + 1) * n]] - (out == 4)) for i in range(3))
         out = np.where((out != 4) & (around >= 2) & (up > -0.2), 4, out)
         out = np.where((out == 4) & (around <= 0), 0, out)
-    return out
+    salt = (np.hypot((x - m[0]) / r[0], (y - m[1]) / r[1]) < 1.04) & (z > plan.L1 - 6)
+    return np.where(out == 4, np.where(z < -170, 9, np.where(salt, 10, 4)), out)
 
 
 def build(k):
-    xs = np.arange(-444, START + STEP * 2, STEP, dtype=np.float32)
-    ys = np.arange(-152, 206, STEP, dtype=np.float32)
-    zs = np.arange(-153, -44, STEP, dtype=np.float32)
+    xs = np.arange(-624, START + STEP * 2, STEP, dtype=np.float32)
+    ys = np.arange(-242, 300, STEP, dtype=np.float32)
+    zs = np.arange(-219, -44, STEP, dtype=np.float32)
     f = -air(xs, ys, zs)
     points, quads = skin(f, (xs[0], ys[0], zs[0]), STEP)
     middle = points[quads].mean(1)

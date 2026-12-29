@@ -40,6 +40,7 @@ if os.environ.get("AROUND", "0") == "1":
 sun = sight.sky()
 emit.setup(int(os.environ.get("W", "1500")), int(os.environ.get("H", "850")), int(os.environ.get("SAMPLES", "24")))
 sight.tune()
+sight.hide()
 for shot in args[1:]:
     name, eye, target, lens, *more = shot.split(":")
     point = lambda s: tuple(float(v) for v in s.split(","))
@@ -47,7 +48,7 @@ for shot in args[1:]:
     if lens[0] == "s":  # s420/16: a cut from above, 420 studs wide, that shows 16 studs of depth.
         wide, deep = lens[1:].split("/")
         if name.endswith("!"):
-            sight.label(sight.plan.L1 if point(eye)[2] > sight.plan.L1 else sight.plan.L2, point(eye)[2])
+            sight.label(next(l for l in (sight.plan.L1, sight.plan.L2, sight.plan.L3) if point(eye)[2] > l), point(eye)[2])
         sight.section(os.path.join(os.environ["OUT"], name.strip("!") + ".jpg"), point(eye), float(wide), float(deep), float(more[0]) if more else 0)
         continue
     ortho = float(lens[1:]) if lens[0] == "o" else None

@@ -1,4 +1,7 @@
-"""Looks for what floats, for what is inside of something else and for places that nobody can reach. audit.py [-- floating overlap reach]"""
+"""Looks for what floats, for what is inside of something else and for places that nobody can reach. audit.py [-- floating overlap reach]
+
+reach is to be run with BLOCKS=1, that says where one gets without mining, and with BLOCKS=3, that says if all is reached once everything
+is open, and what each block opens: they are closed again, and opened one by one."""
 
 import os
 import sys
@@ -13,6 +16,7 @@ import numpy as np
 from mathutils.bvhtree import BVHTree
 
 import base
+import blocks
 import build
 import emit
 import kit
@@ -212,8 +216,8 @@ def overlap():
 
 def reach():
     """A walker of 2 x 2 x 5 that starts at the gate. It goes up two studs at most, and down four."""
-    x0, y0, z0 = -446, -306, -154
-    nx, ny, nz = 752, 612, 190
+    x0, y0, z0 = -628, -306, -222
+    nx, ny, nz = 934, 612, 258
     shut = np.zeros((nx, ny, nz), bool)
     gx, gy, gz = x0 + np.arange(nx) + 0.5, y0 + np.arange(ny) + 0.5, z0 + np.arange(nz) + 0.5
     X, Y = np.meshgrid(gx, gy, indexing="ij")
@@ -250,36 +254,70 @@ def reach():
         r = int(r)
         return slice(max(i - r, 0), i + r + 1), slice(max(j - r, 0), j + r + 1), slice(max(k - up, 0), k + up + 1)
 
+    gates, whole = {}, stand.copy()
+    if blocks.STAGE == 3 and "ladders" not in what:
+        for name in plan.BLOCKS:  # The place of each one, across its gallery.
+            p, t, half = blocks.where(name)
+            s = near(*p, half + 9, 17)
+            gu, gv = np.meshgrid(gx[s[0]] - p[0], gy[s[1]] - p[1], indexing="ij")
+            cut = (np.abs(gu * t[0] + gv * t[1]) < 2.5) & (np.abs(gv * t[0] - gu * t[1]) < half + 6)
+            stand[s] &= ~cut[:, :, None]
+            gates[name] = (s, cut, p, t)
     at = near(280, 0, 0, 3)
     seen[at] = stand[at]
     ladders = [(m[:3, 3], d) for _, n, m, d in store.marks if n == "Ladder"]
     links = [((p[0], p[1], p[2]), (p[0], p[1], p[2] + d.get("height", 0))) for p, d in ladders if d.get("height")]
     print("ladders", len(links), "start", int(seen.sum()))
-    front = np.argwhere(seen)
     used = set()
-    while len(front):
-        new = []
-        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            q = front + (dx, dy, 0)
-            q = q[(q[:, 0] >= 0) & (q[:, 0] < nx) & (q[:, 1] >= 0) & (q[:, 1] < ny)]
-            for dz in (2, 1, 0, -1, -2, -3, -4):
-                w = q + (0, 0, dz)
-                w = w[(w[:, 2] >= 0) & (w[:, 2] < nz)]
-                w = w[stand[w[:, 0], w[:, 1], w[:, 2]] & ~seen[w[:, 0], w[:, 1], w[:, 2]]]
-                if len(w):
-                    seen[w[:, 0], w[:, 1], w[:, 2]] = True
-                    new.append(np.unique(w, axis=0))
-        front = np.vstack(new) if new else np.empty((0, 3), int)
-        if not len(front) and "ladders" in what:
-            for i, (a, b) in enumerate(links):
-                for p, q in ((a, b), (b, a)):
-                    if (i, p) not in used and seen[near(*p, 3)].any():
-                        used.add((i, p))
-                        s = near(*q, 4)
-                        add = stand[s] & ~seen[s]
-                        seen[s] |= add
-                        o = np.array([s[0].start, s[1].start, s[2].start])
-                        front = np.vstack([front, np.argwhere(add) + o])
+
+    def flood(front):
+        while len(front):
+            new = []
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                q = front + (dx, dy, 0)
+                q = q[(q[:, 0] >= 0) & (q[:, 0] < nx) & (q[:, 1] >= 0) & (q[:, 1] < ny)]
+                for dz in (2, 1, 0, -1, -2, -3, -4):
+                    w = q + (0, 0, dz)
+                    w = w[(w[:, 2] >= 0) & (w[:, 2] < nz)]
+                    w = w[stand[w[:, 0], w[:, 1], w[:, 2]] & ~seen[w[:, 0], w[:, 1], w[:, 2]]]
+                    if len(w):
+                        seen[w[:, 0], w[:, 1], w[:, 2]] = True
+                        new.append(np.unique(w, axis=0))
+            front = np.vstack(new) if new else np.empty((0, 3), int)
+            if not len(front):  # And by the ladders.
+                for i, (a, b) in enumerate(links):
+                    for p, q in ((a, b), (b, a)):
+                        if (i, p) not in used and seen[near(*p, 3)].any():
+                            used.add((i, p))
+                            s = near(*q, 5, 4)
+                            add = stand[s] & ~seen[s]
+                            seen[s] |= add
+                            o = np.array([s[0].start, s[1].start, s[2].start])
+                            front = np.vstack([front, np.argwhere(add) + o])
+
+    def rooms():
+        return {n for n, (m, r, h) in plan.ROOMS.items() if seen[near(*m, min(r) * 0.6, 5)].any()}
+
+    flood(np.argwhere(seen))
+    had = rooms()
+    print("WITHOUT MINING", sorted(had))
+    while gates:
+        for name, (s, cut, p, t) in gates.items():
+            sides = [seen[near(*(p + np.array((t[0], t[1], 0)) * u), 3, 6)].any() for u in (-6, 6)]
+            if any(sides):
+                break
+        else:
+            print("NOBODY OPENS", list(gates))
+            break
+        del gates[name]
+        add = whole[s] & cut[:, :, None]
+        stand[s] |= add
+        o = np.array([s[0].start, s[1].start, s[2].start])
+        ring = near(*p, 14, 12)
+        flood(np.argwhere(seen[ring]) + [q.start for q in ring])
+        now = rooms()
+        print("  opened", name, "from", ("both sides" if all(sides) else "the front" if sides[0] else "THE BACK"), "->", sorted(now - had))
+        had = now
     print("walked", int(seen.sum()), "of", int(stand.sum()))
     for name, (m, r, h) in plan.ROOMS.items():
         s = near(*m, min(r) * 0.6, 5)
