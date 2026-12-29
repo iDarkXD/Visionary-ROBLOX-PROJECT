@@ -83,6 +83,23 @@ mats.TABLE.update({
 mats.GLOW.update({"glow_fire": ("FF4E06", 0.4), "glow_lamp": ("FFB45A", 1.5)})
 
 
+_get = mats.get
+
+
+def _with_ours(name):
+    """The pictures of the camp are in its own folder."""
+    if name.startswith("pic_") and os.path.exists(os.path.join(HERE, "pictures", name[4:] + ".png")):
+        theirs, mats.PICTURES = mats.PICTURES, os.path.join(HERE, "pictures")
+        try:
+            return _get(name)
+        finally:
+            mats.PICTURES = theirs
+    return _get(name)
+
+
+mats.get = _with_ours
+
+
 def library(store):
     base.library(store)
     response.props(store)

@@ -9,6 +9,7 @@ import chests
 import common  # noqa: F401
 import kit  # noqa: F401
 import layout
+import war
 from timber import BARK, WORN, block, board, cloth, deck, drape, log, rope, strap
 
 W, L = layout.LEADER_SIZE
@@ -17,6 +18,7 @@ EDGE, TOP = 10.6, 38.0
 SHEAR = 12.8  # From the middle to the foot of each trunk of a mast.
 POST, POSTS = 20.0, (-48, -30, -12, 6, 24, 40, 51)  # The two rows inside.
 BACK = 24.0  # Where the room to receive ends.
+TABLE = -20.0  # Where the table of the map is.
 
 
 
@@ -246,21 +248,21 @@ def hall(k, rng):
     g = k.ghost()
     deck(k, rng, -W / 2 + 0.7, -L / 2 + 0.3, W / 2 - 0.7, L / 2 - 0.7, 0.3, w=1.7, along="x", over=0)
     f = k.to(0, 0, 0.3)
-    for y in (-51, -40.6, -30.2, -19.8, -9.4):
+    for y in (-51, -40.6, -30.2, -9.4):
         f.put("Rug0", 0, y, 0, 90)
-    for y in (-24.0, 9.0):
-        z = over(0, y) - 0.3
-        f.put("WheelLamp", 0, y, z - 0.45 - 7.0 - 5.0)
-        g.rod("iron_old", (0, y, z - 5.3), (0, y, z + 0.2), 0.09, sides=6)
-    # The council: a table for twelve, with the map of the plant.
-    t = f.to(0, -19.5)
-    for s in (-1, 1):
-        for v in (-4.1, 4.1):
-            t.put("PlankTable", s * 1.72, v, 0, 90)
-            t.put("LogBench", s * 5.2, v, 0, 90)
-    t.put("MapSheet", 0.4, 0.6, 3.1, 90)
-    for x, v, n in ((-1.9, -5.4, "Candles"), (2.2, 5.0, "Candles"), (2.0, -4.4, "Cans"), (-1.8, 5.8, "FieldRadio")):
-        t.put(n, x, v, 3.08, 90 if n == "FieldRadio" else 30 * v)
+    z = over(0, 9.0) - 0.3
+    f.put("WheelLamp", 0, 9.0, z - 0.45 - 7.0 - 5.0)
+    g.rod("iron_old", (0, 9.0, z - 5.3), (0, 9.0, z + 0.2), 0.09, sides=6)
+    # The council: the map of the game on one great table, and its lamp.
+    war.props(k.store)
+    t = f.to(0, TABLE)
+    war.table(t)
+    z = over(0, TABLE) - 0.3
+    f.put("WarLamp", 0, TABLE, 12.6)
+    g.rod("iron_old", (0, TABLE, 12.9 + 9.0), (0, TABLE, z + 0.5), 0.09, sides=6)
+    for x, y in ((-5.6, -8.3), (5.6, -8.3), (-5.4, 8.2), (5.4, 8.2), (war.A + 4.0, 1.1)):
+        t.put("Stool", x, y, 0, 30 * x)
+    t.put("LogBench", -war.A - 1.9, 0, 0, 90)
     # The seat, on two steps, before the curtain.
     d = f.to(0, 14.0)
     dg = d.ghost()
