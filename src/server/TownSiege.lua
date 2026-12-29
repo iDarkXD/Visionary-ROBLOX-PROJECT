@@ -78,7 +78,7 @@ local function prepare(s, now, wave)
 	s.phase = "Prepare"
 	s.untilTime = now + (wave == 1 and WARNING or REST)
 	s.left = Siege.Size(wave, defenders())
-	s.sent = 0
+	s.sent, s.misses, s.reroutes = 0, 0, 0
 	s.boss = wave == #waves and random:NextNumber() < 0.35
 	ctx.reserve(s.left)
 	for _, p in Players:GetPlayers() do
@@ -111,9 +111,10 @@ local function send(s)
 		if model then
 			s.live[model] = true
 			s.sent += 1
+			s.misses = 0
 			s.left -= 1
 			ctx.reserve(s.left)
-			return
+			return true
 		end
 	end
 end
@@ -135,7 +136,29 @@ local function step(now)
 	end
 	local remaining = 0
 	if s.phase == "Defend" then
-		if s.left > 0 then send(s) end
+		-- Deploy in small batches before early casualties can seal every approach.
+		-- Never fill a blocked lane with replacements or keep a cleared wave waiting.
+		for _ = 1, math.min(s.left, 4) do
+			if not send(s) then
+				s.misses += 1
+				if s.misses >= 5 and s.sent == 0 then
+					if s.reroutes >= #gates - 1 then
+						finish(s, false, "Horde dispersed before reaching Town")
+						return
+					end
+					s.reroutes += 1
+					s.gate = s.gate % #gates + 1
+					s.first = s.first % #gates + 1
+					s.goal, s.direction = goal(s.gate)
+					if not s.goal then finish(s, false, "Town siege interrupted") return end
+					s.phase, s.untilTime, s.misses = "Prepare", now + REST, 0
+				elseif s.misses >= 5 then
+					s.left = 0
+					ctx.reserve(0)
+				end
+				break
+			end
+		end
 		for model in pairs(s.live) do
 			local h = model:FindFirstChildOfClass("Humanoid")
 			local root = model:FindFirstChild("HumanoidRootPart")
@@ -143,7 +166,8 @@ local function step(now)
 				s.live[model] = nil
 			else
 				remaining += 1
-				if (root.Position - s.goal).Magnitude < 11 then
+				if (root.Position - s.goal).Magnitude < 11
+					and not workspace:Raycast(root.Position, s.goal + Vector3.yAxis * 3 - root.Position, ctx.params()) then
 					s.integrity = math.max(0, s.integrity - (model:GetAttribute("Kind") == "Juggernaut" and 5 or 1))
 				end
 			end

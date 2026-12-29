@@ -370,7 +370,14 @@ end
 local function populate()
 	local budget = 6
 	local now = os.clock()
-	for character, preyRoot in pairs(findPrey()) do
+	local prey, order = findPrey(), {}
+	for character in pairs(prey) do table.insert(order, character) end
+	-- Rotate priority so a full city does not starve distant players of spawn checks.
+	for i = #order, 1, -1 do
+		local index = random:NextInteger(1, i)
+		local character = order[index]
+		order[index] = order[i]
+		local preyRoot = prey[character]
 		local profile = Population.At(preyRoot.Position)
 		local wanted = DayCycle.IsNight() and profile.night or profile.day
 		local due, heading = isDue(Players:GetPlayerFromCharacter(character), preyRoot, now, profile)
