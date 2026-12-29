@@ -72,11 +72,35 @@ def props(store):
     p.rod("iron_plain", (1.4, 0, 0.45), (1.4, 0, 0.2), 0.12, 0.5, sides=8)
     p.ball("glow_lamp", 1.4, 0, -0.05, 0.33, 8, 5)
     p.light(1.6, 0, -0.4, (1, 0.74, 0.42), 0.8, 26)
+    dead_lamp(store)
+
+
+def dead_lamp(store):
+    """The same lamp, without its light."""
+    p = store.props["Farol"]
+    q = kit.prop(store, "Farol apagado")
+    for mat, group in p["solids"].items():
+        q.prop["solids"]["iron_plain" if mat.startswith("glow") else mat].extend(group)
+
+
+SMOKED = {"brick": "brick_burnt", "brick_old": "brick_burnt", "trav_old": "trav_burnt"}
+
+
+def smoked(store, name):
+    """The same piece of wall, after a fire."""
+    p = store.props[name]
+    q = kit.prop(store, name + " quemado").prop
+    for mat, group in p["solids"].items():
+        q["solids"][SMOKED.get(mat, mat)].extend(group)
+    q["colliders"].extend(p["colliders"])
 
 
 def galleries(k):
+    for name in ("Muro interior", "Muro interior puerta"):
+        smoked(k.store, name)
     for b in range(P.BAYS):
         th, n = P.angle(b), b // 10 + 1
+        fire = lambda floor: " quemado" if P.burnt(b) and b % 5 or left <= floor and abs(b - 27) <= 2 + floor else ""
         q = k.of(f"Galerías {n:02d}")
         left = P.left(b)
         r = ring.ring(q, R, th)
@@ -87,8 +111,8 @@ def galleries(k):
         stairs = [t for t in P.STAIRS if t != P.FALLEN_STAIRS]
         entry = any(abs(th - (t - P.STEP / 2)) < 0.1 for t in P.STAIRS)
         arrive = any(abs(th - (t + P.STEP / 2)) < 0.1 for t in stairs)
-        ring.place(q, "Muro interior" + (" puerta" if entry or team else ""), R, th)
-        ring.place(q, "Muro interior" + (" puerta" if arrive or b in P.CORRIDORS else ""), R, th, P.STOREY)
+        ring.place(q, "Muro interior" + (" puerta" if entry or team else "") + fire(0), R, th)
+        ring.place(q, "Muro interior" + (" puerta" if arrive or b in P.CORRIDORS else "") + fire(1), R, th, P.STOREY)
         for floor in (0, 1):
             if left <= floor:
                 continue
@@ -104,7 +128,7 @@ def galleries(k):
             else:
                 r.box("paving", R - 0.05, -w, z + 25.8, P.OUT, w, z + 26)
             if b % 2 == 0 and not (kind != "Bóveda"):
-                ring.place(q, "Farol", R + 0.02, th, z + 15.2)
+                ring.place(q, "Farol" if b % 4 == 0 or b % 20 == 2 else "Farol apagado", R + 0.02, th, z + 15.2)
         if left == 0:  # The front is not there: a fence where one would fall from the second floor.
             r = ring.ring(q, R, th)
             if b in P.CORRIDORS:

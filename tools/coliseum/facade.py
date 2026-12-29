@@ -12,7 +12,8 @@ R = P.OUT
 W = R * math.radians(P.STEP)  # Of a bay, at the front.
 HALF = 5.0
 SPRING = (11.6, 13.2, 13.2)
-WEAR = ("", "_old", "_worn")
+WEAR = ("", "_old", "_worn", "_burnt")
+WALLS, TRIMS = ("ashlar", "ashlar_old", "ashlar_worn", "ashlar_burnt"), ("trav", "trav_old", "trav_worn", "trav_burnt")
 
 
 def half_lathe(p, mat, x, y, profile, sides=9, wide=100):
@@ -61,7 +62,7 @@ def entablature(p, mat, y0, y1, z0, z1, n=2):
 def bay(store, floor, wear):
     name = f"Fachada {floor + 1}{WEAR[wear]}"
     p = ring.prop(store, name, R)
-    wall, trim = ("ashlar", "ashlar_old", "ashlar_worn")[wear], ("trav", "trav_old", "trav_worn")[wear]
+    wall, trim = WALLS[wear], TRIMS[wear]
     h, s = P.STOREY, SPRING[floor]
     y0, y1 = -W / 2, W / 2
     p.arch(wall, P.FRONT, R, y0, y1, 0, h, 0, HALF, s, 8, trim)
@@ -87,7 +88,7 @@ def bay(store, floor, wear):
 
 def attic(store, wear, window):
     p = ring.prop(store, f"Ático{WEAR[wear]}{' ventana' if window else ''}", R)
-    wall, trim = ("ashlar", "ashlar_old", "ashlar_worn")[wear], ("trav", "trav_old", "trav_worn")[wear]
+    wall, trim = WALLS[wear], TRIMS[wear]
     y0, y1, h, x0 = -W / 2, W / 2, P.ATTIC, R - 3.6
     if window:
         a, b, c, d = -2.1, 2.1, 6.2, 10.8
@@ -111,9 +112,9 @@ def attic(store, wear, window):
 
 def props(store):
     for floor in range(3):
-        for wear in range(3):
+        for wear in range(4):
             bay(store, floor, wear)
-    for wear in range(3):
+    for wear in range(4):
         for window in (False, True):
             attic(store, wear, window)
     for floor in range(3):  # The column that ends a row of bays.
@@ -148,20 +149,34 @@ def roman(n):
 
 def wears(bay_, floor, rng):
     n = P.near_blast(bay_)
-    return int(np.clip(rng.normal(0.55 + 1.1 * n, 0.6), 0, 2) + 0.35)
+    if P.burnt(bay_) and rng.random() < 0.72 or n > 0.75 and rng.random() < 0.35:
+        return 3
+    return int(np.clip(rng.normal(1.0 + 0.9 * n, 0.65), 0, 2) + 0.35)
 
 
 def ragged(k, rng, bay_, z, sector, y0=-W / 2, y1=W / 2):
-    """The courses that are left over a floor that lost what it had on top."""
+    """The courses that are left over a floor that lost what it had on top: more of them beside what still stands."""
+    def high(y):  # As far from a side where the next floor stands, as low.
+        out = 0
+        for e, edge in ((-1, y0), (1, y1)):
+            for i in (1, 2):
+                if P.left(bay_ + e * i) > P.left(bay_):
+                    d = abs(y - edge) + (i - 1) * W
+                    out = max(out, 17 - 1.35 * d)
+                    break
+        return out
+
+    sooty = P.burnt(bay_)
     q = ring.ring(k, R, P.angle(bay_), sector)
     y = y0 + 0.2
     while y < y1 - 0.8:
         w = min(rng.uniform(1.6, 3.4), y1 - y - 0.1)
-        rows = rng.integers(0, 4) if rng.random() < 0.8 else 0
+        rows = max(rng.integers(0, 4) if rng.random() < 0.8 else 0, int(high(y + w / 2) / 1.5 + rng.uniform(-1.5, 1.5)))
         x0, x1 = P.FRONT + rng.uniform(0, 0.8), R - rng.uniform(0, 0.6)
         for i in range(rows):
             d = rng.uniform(0, 0.5, 4)
-            q.box(("ashlar_worn", "trav_worn", "core")[rng.integers(3)], x0 + d[0], y + d[1] * 0.4, z + i * 1.5, x1 - d[2], y + w - d[3] * 0.4, z + (i + 1) * 1.5, 0.22, solid=i == rows - 1)
+            q.box(("ashlar_burnt", "trav_burnt", "core")[rng.integers(3)] if sooty else ("ashlar_worn", "trav_worn", "core")[rng.integers(3)], x0 + d[0], y + d[1] * 0.4, z + i * 1.5, x1 - d[2], y + w - d[3] * 0.4, z + (i + 1) * 1.5, 0.22, solid=False)
+        q.collide(x0, y, z, x1, y + w, z + rows * 1.5)
         y += w
 
 

@@ -55,11 +55,18 @@ SIDE_STAIRS = mirrored(5, 15)  # From the walk up to the first row of the upper 
 
 # How many floors of the front are left at each bay: the wave of the power plant, that is at the west and north-west, took down
 # this side. Elsewhere, 4: three with arches and the attic.
-LEFT = {18: 3, 19: 3, 20: 2, 21: 2, 22: 1, 23: 0, 24: 0, 25: 0, 26: 0, 27: 0, 28: 0, 29: 0, 30: 0, 31: 1, 32: 1, 33: 2, 34: 3, 35: 3}
+# And the years after it took pieces of the rest, that are the gaps in its crown.
+LEFT = {7: 3, 8: 3, 17: 3, 18: 3, 19: 3, 20: 2, 21: 2, 22: 1, 23: 0, 24: 0, 25: 0, 26: 0, 27: 0, 28: 0, 29: 0, 30: 0, 31: 1, 32: 1, 33: 2, 34: 3, 35: 3,
+        43: 3, 44: 2, 45: 3, 50: 3, 51: 3, 57: 3, 58: 3, 62: 3, 63: 2, 64: 2, 65: 2, 66: 3, 71: 3, 72: 3, 73: 3}
+FIRES = {18: 2, 34: 2, 44: 1, 58: 1, 64: 2, 8: 1, 73: 1}  # Where it burnt, and to how many bays at each side.
 
 
 def left(bay):
     return LEFT.get(bay % BAYS, 4)
+
+
+def burnt(bay):
+    return any(abs((bay - f + 40) % 80 - 40) <= n for f, n in FIRES.items())
 
 
 def near_blast(bay):

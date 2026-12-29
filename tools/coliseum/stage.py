@@ -16,7 +16,7 @@ import plan as P
 def sky(night=False):
     if night:
         return emit.sky(0.05, 0.10, (48, 0, 60), (0.25, 0.35, 0.6), (0.6, 0.75, 1))
-    return emit.sky(0.9, 3.6, (50, 0, 28), (0.44, 0.62, 0.94), (1, 0.91, 0.78))  # From the south, a bit to the east.
+    return emit.sky(1.05, 3.9, (54, 0, 28), (0.74, 0.68, 0.58), (1, 0.84, 0.66))  # From the south, a bit to the east.
 
 
 def tune():
@@ -55,8 +55,8 @@ def earth():
     mix = nodes.new("ShaderNodeMix")
     mix.data_type = "RGBA"
     links.new(ramp.outputs[0], mix.inputs["Factor"])
-    links.new(tile("Pasto_Seco", 26, "CFC8A8"), mix.inputs[6])
-    links.new(tile("Tierra_Arcillosa", 34, "D9CBB4"), mix.inputs[7])
+    links.new(tile("Pasto_Seco", 26, "A39A80"), mix.inputs[6])
+    links.new(tile("Tierra_Arcillosa", 34, "A3988A"), mix.inputs[7])
     links.new(mix.outputs[2], shader.inputs["Base Color"])
     return material
 
@@ -98,7 +98,10 @@ def trees():
             x, y, z = r * math.cos(a), r * math.sin(a), rng.uniform(20, 24)
             p.rod("wood_mast", (1, 0.4, 11), (x * 0.5, y * 0.5, 17), 0.55, 0.35, 6)
             p.rod("wood_mast", (x * 0.5, y * 0.5, 17), (x, y, z), 0.35, 0.12, 5)
-            for _ in range(46):  # Tufts of leaves
+            for w_ in range(2):
+                e = np.array([x, y, z]) + rng.normal(0, 2.6, 3) + (0, 0, 1.5)
+                p.rod("wood_mast", (x, y, z), e, 0.14, 0.03, 4)
+            for _ in range(46 if v == 9 else 0):  # Tufts of leaves: none is left.
                 b, q = rng.uniform(0, 6.28), 8.5 * math.sqrt(rng.random())
                 c = np.array([x + q * math.cos(b), y + q * math.sin(b), z + 1.6 - q * q * 0.02 + rng.uniform(-0.8, 0.8)])
                 u, w = rng.normal(size=3), rng.normal(size=3)

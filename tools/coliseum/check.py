@@ -141,7 +141,7 @@ def reach(store):
     crawl = columns([(c, r, s) for c, r, s, n in every if not n.startswith("Rastrillo")], LOW)[0]
     for name, x in (("west", -128), ("east", 128)):
         seen = flood(level, nx, ny, x, 0, F)
-        out = {"own room": (math.copysign(151, x), 6, F), "other gate": (-math.copysign(112, x), 0, F), "dais": (0, 7.5, 4), "north bridge": (0, 52, 10), "south bridge": (0, -52, 10), "wagon 1": (-42, -76, 3.05), "wagon 2": (42, 76, 3.05)}
+        out = {"own room": (math.copysign(151, x), 6, F), "other gate": (-math.copysign(112, x), 0, F), "dais": (0, 7.5, 4), "north bridge": (0, 52, 10), "south bridge": (0, -52, 10), "bus 1": (-42, -76, 2.0), "bus 2": (42, 76, 2.0)}
         print(f"FIGHTERS of the {name}:", {n: "reached" if has(seen, *p) else "NOT REACHED" for n, p in out.items()})
         jumped = flood(crawl, nx, ny, x, 0, F, up=7.2, wide=False)
         far = [q for q in jumped if math.hypot(BOX[0] + (q[0] + 0.5) * CELL, BOX[1] + (q[1] + 0.5) * CELL) > 112 and abs(BOX[1] + (q[1] + 0.5) * CELL) > 18]

@@ -4,6 +4,7 @@ import math
 
 import numpy as np
 
+import arena
 import kit
 import plan as P
 import ring
@@ -41,6 +42,27 @@ def props(store):
     p.box("glass_clear", R + 0.68, -w + 0.2, z0 + 0.3, R + 0.82, w - 0.2, z1 - 0.15, solid=False)
     p.collide(R + 0.5, -w, z0, R + 1.0, w, P.SHIELD)  # What is over the glass is not seen: nobody jumps over it.
 
+    rng = np.random.default_rng(13)
+    for name in ("Vidrio roto 1", "Vidrio roto 2", "Vidrio barrotes", "Vidrio chapas"):  # What broke, and how they closed it again.
+        p = ring.prop(store, name, R)
+        p.box("rusty", R + 0.45, -w - 0.22, z0, R + 1.05, -w + 0.22, z1 + 0.2, solid=False)
+        p.box("rusty", R + 0.5, -w, z0, R + 1.0, w, z0 + 0.3, solid=False)
+        p.collide(R + 0.5, -w, z0, R + 1.0, w, P.SHIELD)
+        if "roto" in name:  # A pane with its upper edge in teeth
+            n = 9
+            line = [(-w + 0.2 + (2 * w - 0.4) * i / n, z0 + (3.9 + rng.uniform(-1.6, 2.4) if 0 < i < n else 5.6)) for i in range(n + 1)]
+            p.prism("glass_clear", [(-w + 0.2, z0 + 0.3), (w - 0.2, z0 + 0.3), *line[::-1]], "x", R + 0.68, R + 0.82)
+        else:
+            p.box("rusty", R + 0.5, -w, z1 - 0.15, R + 1.0, w, z1 + 0.15, solid=False)
+            for i in range(1, 9):
+                y = -w + 2 * w * i / 9
+                p.rod("rusty", (R + 0.75, y, z0), (R + 0.75, y, z1), 0.09, sides=5)
+            for h in (2.2, 4.6):
+                p.rod("rusty", (R + 0.86, -w, z0 + h), (R + 0.86, w, z0 + h), 0.09, sides=5)
+        if "chapas" in name:
+            p.box("sheet_rust", R + 0.92, -w + 0.4, z0 + 0.2, R + 1.02, -0.6, z0 + 3.0, solid=False)
+            p.box("sheet_zinc", R + 0.94, -1.0, z0 + 0.1, R + 1.04, 2.6, z0 + 2.3, solid=False)
+
     R, w = P.UPPER, width(P.UPPER) / 2
     for name, door in (("Muro de las gradas", False), ("Muro de las gradas puerta", True)):
         p = ring.prop(store, name, R)
@@ -70,6 +92,20 @@ def props(store):
     p.lathe("trav", R, 0, [(0.84, z1 - 2), (0.98, z1 - 1.85), (0.88, z1 - 1.6), (1.0, z1 - 0.9), (1.35, z1 - 0.5)], 11)
     p.box("trav", R - 1.4, -1.4, z1 - 0.5, R + 1.4, 1.4, z1, 0.08, solid=False)
     p.collide(R - 0.95, -0.95, z0, R + 0.95, 0.95, z1)
+    for i, high in enumerate((9.5, 5.2)):
+        p = ring.prop(store, f"Columna alta rota {i + 1}", R)
+        p.box("trav_worn", R - 1.35, -1.35, z0, R + 1.35, 1.35, z0 + 0.7, 0.08, solid=False)
+        p.lathe("trav_worn", R, 0, [(1.3, z0 + 0.7), (1.35, z0 + 1.0), (1.05, z0 + 1.3), (1.0, z0 + 1.6), (0.99, z0 + 1.7)], 11)
+        arena.stub(p, rng, R, 0, 0.99, 0.94, z0 + 1.7, z0 + high, 11)
+        p.collide(R - 0.95, -0.95, z0, R + 0.95, 0.95, z0 + high)
+    p = ring.prop(store, "Techo roto", R)  # Its tiles fell, and some of its beams.
+    w = width(R) / 2
+    p.sweep("trav_worn", [(R - 1.15, z1), (R + 1.15, z1), (R + 1.15, z1 + 3), (R - 1.8, z1 + 3), (R - 1.8, z1 + 2.3), (R - 1.3, z1 + 1.9), (R - 1.3, z1 + 1.1), (R - 1.15, z1 + 1.1)], -w, w)
+    p.collide(R - 1.2, -w, z1, R + 1.2, w, z1 + 3)
+    for y in (-w * 0.75, w * 0.25, w * 0.75):
+        p.beam("soot_solid", (R - 3.6, y, z1 + 2.7), (P.OUT - 3.4, y, z1 + 10.4), 0.55, 0.9)
+    p.beam("wood_beam", (P.OUT - 5.2, -w, z1 + 8.6), (P.OUT - 5.2, w, z1 + 8.6), 0.8, 1.1)
+    p.beam("wood_plank", (R + 2.0, -w * 0.9, z1 + 6.0), (R + 3.4, w * 0.9, z1 + 6.9), 1.2, 0.2)
     p = ring.prop(store, "Techo alto", R)
     w = width(R) / 2
     z = z1
@@ -99,7 +135,8 @@ def row(k, rng, b, r0, z, deep, aisle, zone, wear):
     w = width(r0) / 2
     q.box("tread", r0, -w, z - P.RISE - 0.3, r0 + deep, w, z - 0.1, solid=False)  # Lower than the row before it: no slit between them.
     q.collide(r0, -w, z - P.RISE, r0 + deep, w, z)
-    pick = lambda: SEATS[min(len(SEATS) - 1, int(rng.integers(len(SEATS)) + wear * 3))]
+    wear, sooty = 0.5 + 0.5 * wear, P.burnt(b)
+    pick = lambda: "seat_burnt" if sooty and rng.random() < 0.65 else SEATS[min(len(SEATS) - 1, int(rng.integers(len(SEATS)) + wear * 3))]
     if aisle:
         cuts = [(-w, -2.05), (2.05, w)]
         q.box("trav_worn", r0 - 0.05, -2, z - 0.6, r0 + 2, 2, z, 0.08, solid=False)
@@ -135,7 +172,7 @@ def build(k):
             ring.place(f, f"Muro de la arena {1 + b % 2}", P.FIELD, th)
             if not box:
                 ring.place(f, "Pretil de la arena", P.FIELD, th)
-                ring.place(f, "Vidrio de la arena", P.FIELD, th)
+                ring.place(f, ("Vidrio de la arena", "Vidrio de la arena", "Vidrio roto 1", "Vidrio roto 2", "Vidrio roto 1", "Vidrio barrotes", "Vidrio barrotes", "Vidrio chapas")[(b * 7 + b // 5) % 8], P.FIELD, th)
         for j in range(P.ROWS_LOW):
             if (gate or box) and j < 3:
                 continue
@@ -158,10 +195,12 @@ def build(k):
             last = j == P.ROWS_HIGH
             row(k, rng, b, P.UPPER + j * P.DEEP, P.BALTEUS + j * P.RISE, 3 if last else P.DEEP, b in P.AISLES_HIGH, high, wear)
         # Over them
-        if P.left(b) >= 4:
+        if P.left(b) >= 4 and b in (4, 15, 16, 37, 48, 54, 55, 68, 74):
+            ring.place(k.of(f"Galería alta {n:02d}"), "Techo roto", 197, th)
+        elif P.left(b) >= 4:
             ring.place(k.of(f"Galería alta {n:02d}"), "Techo alto", 197, th)
         if P.left(b) >= 3 or P.left(b - 1) >= 3:
-            ring.place(k.of(f"Galería alta {n:02d}"), "Columna alta", 197, th - P.STEP / 2)
+            ring.place(k.of(f"Galería alta {n:02d}"), "Columna alta" if min(P.left(b), P.left(b - 1)) >= 4 or b % 3 == 0 else f"Columna alta rota {1 + b % 2}", 197, th - P.STEP / 2)
     fallen(k, rng)
 
 

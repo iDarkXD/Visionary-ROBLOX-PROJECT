@@ -12,6 +12,7 @@ import kit
 import plan as P
 import ring
 import rocks
+import wrecks
 
 Arc = ring.Ring
 
@@ -28,11 +29,11 @@ LAYOUT = [
     ("Barreras", -58, 66, 38),
     ("Caballete", -92, -31, 70),
     ("Sacos", -90, 33, 100),
-    ("Carro", -42, -76, 24),
+    ("Autobús", -42, -76, 24),
     ("Bloques bajos", -24, 79, -10),
     ("Pilar", -60, -62, 40),
     ("Pilar", -82, 60, 15),
-    ("Barreras", 6, 91, 6),
+    ("Auto 2", 6, 90, 12),
 ]
 CENTRE = [("Estrado", 0, 0, 0)]  # In the middle there is one, that is alike from both sides.
 BRIDGES = [("Arquería", 0, 52, 0)]  # Turned like the others, but alike to left and right too.
@@ -218,7 +219,7 @@ def props(store):
         p.rod("iron_plain", (x - 0.12, 0, 1.9), (x + 0.12, 0, 1.9), 0.5, sides=8)
     p.collide(-5.5, -1.6, 0, 5.5, 1.6, 2.6)
 
-    wagon(new("Carro"), rng)
+    wrecks.bus(new("Autobús"), rng)
     bridge(new("Arquería"), rng)
     dais(new("Estrado"), rng)
 
@@ -334,10 +335,18 @@ def dais(p, rng):
     p.box("trav_old", -4.6, -4.6, h, 4.6, 4.6, h + 1.0, 0.15)
     p.box("marble_dark", -3.9, -3.9, h + 1, 3.9, 3.9, h + 6.0, 0.12)
     p.box("trav_old", -4.4, -4.4, h + 6, 4.4, 4.4, h + 7.0, 0.2)
-    z0, z1 = h + 7, h + 34
-    a, b = 2.9, 1.9
-    p.hexa("panel_red", [(-a, -a, z0), (a, -a, z0), (a, a, z0), (-a, a, z0)], [(-b, -b, z1), (b, -b, z1 + 2.2), (b, b, z1 + 0.8), (-b, b, z1 - 1.8)])
-    for i, z in enumerate((z0 + 0.6, z0 + 9, z0 + 17.5)):  # Bronze bands that hold it.
+    z0, z1 = h + 7, h + 22  # It was twice as high: the rest lies at both sides.
+    a, b = 2.9, 2.35
+    p.hexa("panel_red", [(-a, -a, z0), (a, -a, z0), (a, a, z0), (-a, a, z0)], [(-b, -b, z1), (b, -b, z1 + 3.0), (b, b, z1 + 0.6), (-b, b, z1 - 3.2)])
+    rng = np.random.default_rng(8)
+    for e in (1, -1):
+        q = p.to(0, 0, 0, 0 if e > 0 else 180).to(19.6, 9.5, 0, 63)
+        q.hexa("panel_red", [(-5, -1.9, -0.6), (4.4, -1.6, -0.6), (5.2, 1.6, -0.6), (-4.4, 1.9, -0.6)], [(-4.2, -1.9, 3.2), (5.0, -1.6, 2.5), (4.2, 1.6, 2.7), (-5.2, 1.9, 3.5)])
+        q.box("bronze", 1.6, -1.85, -0.5, 2.4, 1.85, 3.1, 0.06, solid=False)
+        s = np.random.default_rng(3)
+        for x, y in ((-7.4, 1.0), (-6.6, -2.0), (7.0, 0.6)):
+            rocks.put(q, "panel_red", rocks.chip(s, (1.7, 1.4, 1.2)), (x, y, 0.35), rocks.yaw(s))
+    for i, z in enumerate((z0 + 0.6, z0 + 9)):  # Bronze bands that hold it.
         t = a - (a - b) * (z - z0) / (z1 - z0) + 0.14
         p.box("bronze", -t, -t, z, t, t, z + 0.8, 0.06, solid=False)
     for i in range(4):  # Four columns, each broken at its height; turned half a turn they are other two.

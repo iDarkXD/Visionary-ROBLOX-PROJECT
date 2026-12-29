@@ -14,7 +14,8 @@ TOP = Z + P.ATTIC + 0.5
 LAMPS = (5, 13, 47, 53, 67, 75, 37)  # Bays with floodlights: there is no awning before them.
 BOARDS = (0, 40)
 REACH, MAST = 44, Z + 58
-TORN = {46: 0.5, 56: 0.6, 64: 0.35, 72: 0.55, 8: 0.5, 12: 0.3}  # How much is left of these cloths.
+SNAPPED = (4, 12, 16, 36, 38, 41, 48, 55, 61, 69, 77)  # Masts without their upper half.
+TORN = {b: (0.35, 0.6, 1, 0.5, 0.28, 0.75)[b % 6] for b in range(80)}  # How much is left of these cloths.
 
 
 def free(b):
@@ -121,13 +122,13 @@ def build(k):
         if P.left(b) < 4:
             continue
         q = k.of(f"Toldo {b // 10 + 1:02d}")
-        broken = b in (16, 17, 36, 38, 50) or b % 17 == 9
+        broken = b in SNAPPED
         ring.place(q, "Mástil roto" if broken else "Mástil", R, P.angle(b))
         if free(b) and not broken:
             ring.place(q, "Verga", R, P.angle(b))
             c = (b + 1) % P.BAYS
-            if free(c) and not (c in (16, 17, 36, 38, 50) or c % 17 == 9) and b not in (2, 9, 48, 62):
-                sail(q.to(0, 0, 0, P.angle(b + 0.5)), b, ("sail", "sail_red", "sail_old")[(0, 1, 0, 2, 1, 0, 2)[b % 7]], TORN.get(b, 1), rng)
+            if free(c) and c not in SNAPPED and b % 5 != 2:
+                sail(q.to(0, 0, 0, P.angle(b + 0.5)), b, ("sail", "sail_red", "sail_old")[(0, 2, 0, 2, 1, 0, 2)[b % 7]], TORN.get(b, 1), rng)
     for b in LAMPS:
         q = k.of("Reflectores")
         ring.place(q, "Reflectores", R, P.angle(b))
