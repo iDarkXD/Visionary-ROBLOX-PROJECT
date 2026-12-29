@@ -104,10 +104,11 @@ local function think(m,d,now)
 	end
 end
 local worm,ready=nil,0
-local function sand(now)
-	if now<ready then return end
-	local target
+local function sand(now,forced)
+	if not forced and now<ready then return end
+	local target=forced
 	for _,p in Players:GetPlayers() do
+		if target then break end
 		local c=p.Character
 		local r=c and c:FindFirstChild("HumanoidRootPart")
 		if r and c:FindFirstChildOfClass("Humanoid") and c.Humanoid.Health>0 and Regions.In("Pyramid",r.Position) then target=r break end
@@ -180,6 +181,16 @@ local function sand(now)
 		end
 	end)
 end
+function A.SandwormForOps(root)
+	if not game:GetService("RunService"):IsStudio() then return end
+	if not Regions.In("Pyramid",root.Position) then return "Move inside Pyramid." end
+	local now=os.clock()
+	-- Respect a pending strike, but allow a new test after a kill.
+	if ready>now and ready<=now+9 then return "Sandworm encounter already in progress." end
+	sand(now,root)
+	return "Sandworm strike triggered."
+end
+
 function A.Start()
 	folder=Instance.new("Folder")
 	folder.Name="Frontier"

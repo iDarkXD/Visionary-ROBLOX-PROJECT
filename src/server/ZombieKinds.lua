@@ -119,6 +119,11 @@ variant("Screamer", rgb(163, 153, 171), {
 variant("HalfTurned", rgb(179, 146, 123), {
 	health = 93, damage = 10, walk = 5, chase = 12, nightChase = 14, windUp = 0.3, cooldown = 1.1,
 })
+-- Manual OPS encounter only, outside the population rolls.
+variant("Mutant", rgb(99, 137, 108), {
+	health = 235, damage = 22, scale = 1.24, chase = 13, nightChase = 16,
+	charge = { from = 12, to = 42, windUp = 0.9, seconds = 1.1, speed = 26, rest = 7 },
+})
 kinds.Juggernaut.rage = { threshold = 0.4, damage = 55, push = 62, cooldown = 1.9,
 	chase = 15, nightChase = 15, range = 10, reach = 15,
 	charge = { from = 14, to = 84, windUp = 0.85, seconds = 2.8, speed = 38, rest = 5 } }

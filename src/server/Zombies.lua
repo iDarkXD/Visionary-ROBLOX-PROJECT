@@ -317,6 +317,34 @@ local function spawnAt(ground, kindName)
 	return model, data
 end
 
+local function createJuggernaut(ground, character)
+	local model, data = spawnAt(ground, "Juggernaut")
+	juggernaut = model
+	data.home = ground
+	data.target, data.seenAt = character, os.clock()
+	data.humanoid.Died:Once(function()
+		isJuggernautOver = true
+	end)
+	for _, player in ipairs(Players:GetPlayers()) do
+		PlayerInventory.Notify(player, JUGGERNAUT_NEWS)
+	end
+	return model
+end
+
+function Zombies.SpawnForOps(ground, kind, character)
+	if not game:GetService("RunService"):IsStudio() or not ZombieKinds[kind] then return end
+	if count >= MAX_TOTAL - reserved then return nil, "Population limit reached." end
+	if isNearSafeZone(ground + EYES) then return nil, "Too close to safe zone." end
+	if kind == "Juggernaut" then
+		if juggernaut then return nil, "Juggernaut already active." end
+		if not Regions.In("Airfield", character:GetPivot().Position) or not Regions.In("Airfield", ground) then
+			return nil, "Move inside Airfield."
+		end
+		return createJuggernaut(ground, character)
+	end
+	return (spawnAt(ground, kind))
+end
+
 -- At night, one, near somebody. Once it is dead, no more until the next night.
 local function summonJuggernaut()
 	local isNight = DayCycle.IsNight()
@@ -329,16 +357,7 @@ local function summonJuggernaut()
 	for character, root in pairs(findPrey()) do
 		local ground = Regions.In("Airfield",root.Position) and findGround(root.Position, JUGGERNAUT_DISTANCE)
 		if ground and Regions.In("Airfield",ground) then
-			local model, data = spawnAt(ground, "Juggernaut")
-			juggernaut = model
-			data.home = ground
-			data.target, data.seenAt = character, os.clock()
-			data.humanoid.Died:Once(function()
-				isJuggernautOver = true
-			end)
-			for _, player in ipairs(Players:GetPlayers()) do
-				PlayerInventory.Notify(player, JUGGERNAUT_NEWS)
-			end
+			createJuggernaut(ground, character)
 			return
 		end
 	end

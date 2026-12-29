@@ -10,6 +10,12 @@ local Weather=require(game.ReplicatedStorage.Shared.Weather)
 local Console={}
 local pending,working,issues={},{},{}
 local rules={
+	catalog={"team","catalog [filter|all] [page]",true},
+	item={"team","item <id> [tier|max] [quantity]",true},
+	drop={"team","drop <id> [tier|max] [quantity]",true},
+	mob={"team","mob <type|list> [1-6]",true},
+	boss={"team","boss <Juggernaut|Sandworm>",true},
+	airdrop={"team","airdrop",true},
 	help={"all","help"},
 	status={"all","status"},
 	where={"all","where"},
@@ -70,6 +76,9 @@ local function execute(p,line)
 	end
 	if not Console.Allowed(access,name,Studio) then return "Unavailable command. Use help." end
 	local usage="Usage: "..rules[name][2]
+	if name=="catalog" or name=="item" or name=="drop" or name=="mob" or name=="boss" or name=="airdrop" then
+		return require(S.OpsSpawn).Run(p,name,words,usage)
+	end
 	if name=="help" then
 		local list={}
 		for key,rule in pairs(rules) do

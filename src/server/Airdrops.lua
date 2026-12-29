@@ -197,6 +197,17 @@ local function drop(ground, caller)
 	end)
 end
 
+local opsReady = 0
+function Airdrops.SpawnForOps(player)
+	if not RunService:IsStudio() or not player.Character then return end
+	if os.clock() < opsReady then return "Wait for the previous airdrop to land." end
+	local ground = landingNear(player.Character)
+	if not ground then return "No safe landing site nearby." end
+	opsReady = os.clock() + FALL_SECONDS
+	task.spawn(drop, ground, player)
+	return ("Airdrop inbound at %.0f, %.0f, %.0f (%ds)."):format(ground.X, ground.Y, ground.Z, FALL_SECONDS)
+end
+
 function Airdrops.Call(tower, player)
 	local ground = landingNear(tower)
 	if not ground then
