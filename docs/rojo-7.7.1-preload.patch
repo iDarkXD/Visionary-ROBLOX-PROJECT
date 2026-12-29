@@ -1,0 +1,13 @@
+--- a/preloadAssets.lua
++++ b/preloadAssets.lua
+@@ -8,6 +8,10 @@
+ local gatherAssetUrlsRecursive
+ function gatherAssetUrlsRecursive(currentTable, currentUrls)
+ 	currentUrls = currentUrls or {}
++	-- Raw URLs are treated as textures. SoundPlayer loads audio on demand.
++	if currentTable == Assets.Sounds then
++		return currentUrls
++	end
+ 
+ 	for _, value in currentTable do
+ 		if typeof(value) == "string" then
