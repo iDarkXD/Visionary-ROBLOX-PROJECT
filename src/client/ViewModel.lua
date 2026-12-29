@@ -11,6 +11,9 @@
 		ViewModel.Start(CameraController)
 		ViewModel.Attack()     -- The player just shot, or struck, with what they hold.
 		ViewModel.GetMuzzle()  -> Vector3, where their shots come out; nil if it is not on screen
+
+	It also tells Aiming where the glass of the optic is, each frame, for its reticle to be seen in
+	it (see Aiming.PlaceDot).
 ]]
 
 local Players = game:GetService("Players")
@@ -52,6 +55,10 @@ local AT_WALL = CFrame.new(0.05, -0.12, 0.45) * CFrame.Angles(math.rad(18), math
 local SWAY, MAX_SWAY = 0.022, 0.09 -- How much it is left behind when turning.
 local AIM_HAND = 0.2 -- How much lower the right hand is while aiming, so that it does not cover the sight.
 local AIM_STEADY = 0.8 -- Share of all that movement that goes away while aiming.
+-- Sights whose body hides the view ("FadeAimed", see WeaponLook): how much they fade, and from how
+-- much aiming.
+local FADE_AIMED, FADE_FROM = 0.85, 0.7
+local OPTIC_GLASS = 0.8 -- Of an optic without a glass of its own: share of its front that is seen through.
 local RESPONSE = 28 -- How fast it goes from one position to another.
 local RUN_FADE = 0.32 -- Seconds from rest to full sprint, reversible mid-transition.
 local CLIP_RESPONSE = 40 -- From one animation to the next.
@@ -69,6 +76,9 @@ local view
 -- going back to first person does not take it out again.
 local heldModel, heldSince
 local attackedAt = -math.huge
+local punches = 0 -- With nothing in the hands, each attack is a punch: one hand and then the other.
+local PUNCHES = { "Jugador_Puno_Der", "Jugador_Puno_Izq" }
+local GUARD_SECONDS = 3 -- The fists stay up this long after punching.
 local lastCamera
 local muzzle
 local running, sliding, blocked = 0, 0, 0
@@ -240,6 +250,13 @@ local function clipNow(character, hold, now, action, since, duration)
 	usingSince = nil
 	if not prefix or not item then
 		if not hold then
+			-- Punching, and the guard for a while after.
+			local punch = PUNCHES[punches % 2 + 1]
+			if now - attackedAt < clipOf(punch).length then
+				return punch, now - attackedAt
+			elseif now - attackedAt < GUARD_SECONDS and not Movement.IsRunning() then
+				return "Jugador_Punos_Guardia", now - attackedAt
+			end
 			local state = character.Humanoid:GetState()
 			if Movement.GetStance() == "Slide" then
 				return "Jugador_Deslizarse", now
@@ -406,8 +423,16 @@ local function heldFrame(hold, move, seconds, deltaTime)
 	else
 		local aim = Aiming.GetAmount()
 		pose = CFrame.identity:Lerp(AT_WALL, blocked * (1 - aim)) * poses.rest:Lerp(poses.run, running)
+		local backup = hold.sightAt and Aiming.UsesBackup() and view.held:GetAttribute("Backup")
 		local sight = hold.sightAt and view.held:GetAttribute("Sight")
-		if sight then
+		if backup then
+			-- Leaning as much as they lean (to the other side), with them in the middle of the view, as
+			-- far from the eye as the optic would be.
+			local cant = math.rad(view.held:GetAttribute("Cant") or 0) * math.sign(backup.X - (sight and sight.X or 0))
+			local leant = CFrame.Angles(0, 0, cant):VectorToWorldSpace(backup)
+			local depth = sight and sight.Z or backup.Z
+			pose = pose:Lerp(CFrame.new(-leant.X, -leant.Y, -hold.sightAt - depth) * CFrame.Angles(0, 0, cant), aim)
+		elseif sight then
 			-- With the sight in the middle of the view.
 			pose = pose:Lerp(CFrame.new(-sight.X, -sight.Y, -hold.sightAt - sight.Z), aim)
 		end
@@ -442,6 +467,40 @@ local function bareHand(side)
 	local swing = math.sin(phase * TURN) * sign
 	local hand = Vector3.new(BARE_RUN.X * sign - swing * 0.06 * sign, BARE_RUN.Y + swing * 0.16, BARE_RUN.Z - swing * 0.28)
 	return OUT_OF_SIGHT[side]:Lerp(hand, running)
+end
+
+-- Where the glass of the optic is now, for the reticle of a red dot (see Aiming.PlaceDot): the
+-- one nearest the eye; or, if it has none, the front of the optic.
+-- How far a part reaches from its middle along a direction.
+local function reach(part, direction)
+	local frame, size = part.CFrame, part.Size
+	return (math.abs(frame.RightVector:Dot(direction)) * size.X
+		+ math.abs(frame.UpVector:Dot(direction)) * size.Y
+		+ math.abs(frame.LookVector:Dot(direction)) * size.Z) / 2
+end
+
+local function placeDot(camera, held)
+	local nearest, best = nil, math.huge
+	for _, lens in ipairs(view.lenses or {}) do
+		local distance = (lens.Position - camera.Position).Magnitude
+		if distance < best then
+			nearest, best = lens, distance
+		end
+	end
+	if nearest then
+		-- The glass is as wide as the lens across the barrel, not along it.
+		local radius = math.max(reach(nearest, held.RightVector), reach(nearest, held.UpVector))
+		Aiming.PlaceDot(nearest.Position, radius, held.LookVector)
+		return
+	end
+	local optic = view.held:FindFirstChild("Optic")
+	if optic and optic:IsA("Model") then
+		local box, size = optic:GetBoundingBox()
+		local across = math.min(size.X, size.Y, size.Z) -- The optic is longer than it is wide.
+		Aiming.PlaceDot(box.Position, across / 2 * OPTIC_GLASS, held.LookVector)
+	else
+		Aiming.PlaceDot(nil)
+	end
 end
 
 local function update(deltaTime)
@@ -509,6 +568,27 @@ local function update(deltaTime)
 		end
 		local point = view.held:GetAttribute("Muzzle")
 		muzzle = point and frames.Held * point
+		if not view.fading then
+			view.fading = {}
+			for _, part in ipairs(view.held:GetDescendants()) do
+				if part:IsA("BasePart") and part:GetAttribute("FadeAimed") then
+					table.insert(view.fading, part)
+				end
+			end
+		end
+		if not view.lenses then
+			view.lenses = {}
+			for _, part in ipairs(view.held:GetDescendants()) do
+				if part:IsA("BasePart") and part:GetAttribute("OpticLens") then
+					table.insert(view.lenses, part)
+				end
+			end
+		end
+		local fade = Aiming.UsesBackup() and 0
+			or FADE_AIMED * math.clamp((Aiming.GetAmount() - FADE_FROM) / (1 - FADE_FROM), 0, 1)
+		for _, part in ipairs(view.fading) do
+			part.LocalTransparencyModifier = fade
+		end
 	else
 		muzzle = nil
 	end
@@ -546,11 +626,17 @@ local function update(deltaTime)
 		table.insert(places, place)
 	end
 	workspace:BulkMoveTo(moved, places, Enum.BulkMoveMode.FireCFrameChanged)
+	if view.held and frames.Held then
+		placeDot(camera, frames.Held)
+	end
 end
 
 function ViewModel.Attack()
+	if not (view and view.hold) then
+		punches += 1
+	end
 	attackedAt = os.clock()
-	kick.speed += 9 * (view and view.hold and view.hold.kick or 0)
+	kick.speed += 14 * (view and view.hold and view.hold.kick or 0)
 end
 
 function ViewModel.GetMuzzle()

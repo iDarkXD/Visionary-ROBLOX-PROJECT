@@ -32,6 +32,7 @@ local COUNTS = {
 }
 -- The chance that there is a spin too.
 local SPIN = "BranchSpin"
+local BOOSTER = "BoosterSpin" -- Half as likely as the other spins.
 local SPIN_CHANCES = {
 	Common = 0.15,
 	Uncommon = 0.25,
@@ -72,6 +73,7 @@ local ZOMBIE_THINGS = {
 	{ chance = 3, gear = "Common" },
 	{ chance = 1, gear = "Uncommon" },
 	{ chance = 1, id = SPIN, amount = { 1, 1 } },
+	{ chance = 0.5, id = BOOSTER, amount = { 1, 1 } },
 }
 local BAGS = {
 	Zombie = { chance = 0.6, count = { 1, 2 }, virions = { 3, 9 }, things = ZOMBIE_THINGS, always = {} },
@@ -83,6 +85,7 @@ local BAGS = {
 		{ supplies = "Attachments" },
 		{ id = "FirstAidKit", amount = { 2, 3 } },
 		{ id = SPIN, amount = { 1, 2 } },
+		{ id = BOOSTER, amount = { 1, 1 } },
 	} },
 }
 
@@ -215,6 +218,9 @@ function LootTable.Roll(crateRarity, player, boxKind)
 	end
 	if random:NextNumber() < SPIN_CHANCES[crateRarity] then
 		table.insert(loot, { id = SPIN, amount = 1 })
+	end
+	if random:NextNumber() < SPIN_CHANCES[crateRarity] / 2 then
+		table.insert(loot, { id = BOOSTER, amount = 1 })
 	end
 	return loot
 end

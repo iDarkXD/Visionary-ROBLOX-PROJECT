@@ -73,11 +73,13 @@ local ACCESSORIES = {
 	TracerUnit = { "Tracer Unit", "MuzzleLook", "Uncommon", 150 },
 	-- Sights
 	Holographic = { "Holographic Sight", "Optic", "Rare", 320, { sets = { zoom = 1.6 } } },
-	MRO = { "MRO Red Dot", "Optic", "Uncommon", 130, { sets = { zoom = 1.6 } } },
+	-- closed: its body hides what is seen through it, so it fades while aiming (see ViewModel).
+	MRO = { "MRO Red Dot", "Optic", "Uncommon", 130, { sets = { zoom = 1.6 }, closed = true } },
 	MiniReflex = { "Mini Reflex Sight", "Optic", "Uncommon", 60, { sets = { zoom = 1.5 } } },
 	RedDot = { "Red Dot Sight", "Optic", "Common", 150, { sets = { zoom = 1.6 } } },
-	Prism4x = { "4x Prism Scope", "Optic", "Rare", 450, { sets = { zoom = 3 } } },
-	ScopeLPVO = { "LPVO Scope", "Optic", "Epic", 650, { sets = { zoom = 3.5 } } },
+	-- Magnified ones are looked through as scopes; `eyepiece`: how big it is, a share of the screen's height.
+	Prism4x = { "4x Prism Scope", "Optic", "Rare", 450, { sets = { zoom = 3, scope = true, eyepiece = 1.1 } } },
+	ScopeLPVO = { "LPVO Scope", "Optic", "Epic", 650, { sets = { zoom = 3.5, scope = true, eyepiece = 1.2 } } },
 	ScopeSniper = { "Sniper Scope", "Optic", "Epic", 900, { sets = { zoom = 6, scope = true } } },
 	ScopeSunshade = { "Long-Range Scope", "Optic", "Legendary", 1100, { sets = { zoom = 5, scope = true } } },
 	ThermalScope = { "Thermal Scope", "Optic", "Legendary", 800, { sets = { zoom = 3, scope = true } } },
@@ -261,6 +263,7 @@ local function newAccessory(id, row)
 		mods = extra.mods or kind.mods,
 		sets = extra.sets or kind.sets,
 		addZoom = extra.addZoom,
+		closed = extra.closed,
 		capacity = data.capacity,
 		capacityBonus = data.capacityBonus,
 		unused = extra.unused,

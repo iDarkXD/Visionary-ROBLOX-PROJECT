@@ -9,6 +9,7 @@
 		Perks.Share(player, "Tough")   -> the same, over 100: for what is a percentage.
 		Perks.Has(player, "Phantom")   -> boolean
 		Perks.Roll(player, "Miracle")  -> whether it happens this time, if it is a chance.
+		Perks.RollAt(player, "Thrifty", luck, count)  -> the same, but always the same for them.
 		Perks.Best(players, "Looter")  -> the most that it is worth among them, over 100.
 
 	And some of what changes in more than one place (with the traits too: see TraitCatalog):
@@ -74,6 +75,12 @@ end
 
 function Perks.Roll(player, perk)
 	return math.random() < Perks.Share(player, perk)
+end
+
+-- The same as Roll, but the same `luck` and `count` always give the same answer, so that the
+-- server and the client can agree on it (as for which shots of a magazine take no ammo).
+function Perks.RollAt(player, perk, luck, count)
+	return Random.new(luck * 4096 + count):NextNumber() < Perks.Share(player, perk)
 end
 
 function Perks.Best(players, perk)

@@ -5,6 +5,7 @@ local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local Slots = require(script.Parent.Slots)
 local FULL, VAULT_FULL = "Inventory full", "The vault is full"
 local POCKETS_FULL = "No room for what is in its pockets"
+local AUTO_WORN = "Backpack" -- What is put on at once when it is picked up, if nothing is worn there.
 
 -- After changing clothes, moves what was in pockets that are gone to wherever it fits.
 -- Returns false, leaving everything as it was, if it does not fit.
@@ -74,9 +75,23 @@ local function move(inventory, from, to)
 	return true
 end
 
+-- Puts on a backpack picked up, if the player wears none. Returns whether it did.
+local function wearIfFree(inventory, from)
+	local entry = from.contents[from.slot]
+	local item = entry and ItemCatalog.ITEMS[entry.id]
+	local slot = item and item.slot == AUTO_WORN and table.find(InventoryLayout.EQUIPMENT, item.slot)
+	if not slot or from.container == "Equipment" or inventory.Equipment[slot] then
+		return false
+	end
+	return (move(inventory, from, { container = "Equipment", slot = slot, contents = inventory.Equipment }))
+end
+
 -- To where loot is carried, or to the vault: stacks it on what there is and puts the rest in
--- the first empty slots, better where it is not too heavy.
+-- the first empty slots, better where it is not too heavy. A backpack is put on, if none is worn.
 local function store(inventory, from, inVault)
+	if not inVault and wearIfFree(inventory, from) then
+		return true
+	end
 	local changed, reason = false, nil
 	local function try(isFor)
 		Slots.eachSpot(inventory, inVault, function(spot)

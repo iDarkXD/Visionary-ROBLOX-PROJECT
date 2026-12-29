@@ -22,6 +22,8 @@
 		radius, height     to find its way
 		bagScale           how big the bag it leaves is (what there is inside, in LootTable)
 		bounty             Virions for each one who has hurt it, once it is dead
+		bleed, infect      chance that a blow opens a wound, and that it infects (see Survival)
+		blinds             seconds that a blow leaves them blind
 
 	TODO: decision pending. All these numbers are a first proposal for the team to balance.
 ]]
@@ -44,14 +46,16 @@ return {
 		walk = 6,
 		chase = 13,
 		nightChase = 16.5,
-		sight = 55,
-		nightSight = 75,
+		sight = 45,
+		nightSight = 60,
 		lose = 95,
 		loseAfter = 8,
 		forget = 170,
 		radius = 1.6,
 		height = 5,
 		bagScale = 1,
+		bleed = 0.3,
+		infect = 0.35,
 	},
 
 	-- The boss of the night: slow, until it charges.
@@ -82,5 +86,8 @@ return {
 		height = 9,
 		bagScale = 1.8,
 		bounty = 150,
+		bleed = 0.8,
+		infect = 0.2,
+		blinds = 4,
 	},
 }

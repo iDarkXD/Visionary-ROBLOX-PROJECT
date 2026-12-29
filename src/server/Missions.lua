@@ -19,6 +19,7 @@ local DayCycle = require(Shared:WaitForChild("DayCycle"))
 local MissionCatalog = require(Shared:WaitForChild("MissionCatalog"))
 local Combat = require(script.Parent.Combat)
 local Drops = require(script.Parent.Drops)
+local Boosts = require(script.Parent.Boosts)
 local PlayerInventory = require(script.Parent.PlayerInventory)
 local Townsfolk = require(script.Parent.Townsfolk)
 
@@ -93,7 +94,7 @@ local function accept(player, missions, mission)
 end
 
 local function reward(player, mission)
-	PlayerInventory.AddMoney(player, "Virions", mission.virions, "Mission: " .. mission.name)
+	PlayerInventory.AddMoney(player, "Virions", Boosts.Apply(player, "Virions", mission.virions), "Mission: " .. mission.name)
 	local entries = {}
 	for _, entry in ipairs(mission.items or {}) do
 		table.insert(entries, table.clone(entry))

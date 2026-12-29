@@ -9,10 +9,11 @@
 	Besides what ItemCatalog explains, an item may have:
 		found    { fewest, most }: units of it that are found together (see LootTable)
 		value    Virions it is worth (see ShopCatalog)
+		empties  what is left once it is drunk (see Water)
 
-	TODO: decision pending. Every number here is a first proposal for the team to balance. Some of
-	what the kit's data says these things do (thirst, bleeding, sickness...) is not in the game:
-	food and drink give back stamina, and medicine health.
+	TODO: decision pending. Every number here is a first proposal for the team to balance. Food and
+	drink give back stamina, and fill hunger or thirst by as much; medicine gives back health, and
+	what else it cures is in SurvivalCatalog.
 ]]
 
 local SupplyCatalog = {}
@@ -91,7 +92,7 @@ SupplyCatalog.ITEMS = {
 	Chocolate = food("Chocolate Bar", "Common", "Sugar for the road.", 50, 8, 35, 1.5, { stack = 20 }),
 	CookedMeat = food("Cooked Meat", "Uncommon", "Roasted over the fire. Safe to eat.", 300, 20, 60, 3),
 	Crackers = food("Crackers", "Common", "Dry, but they keep forever.", 200, 6, 25, 2),
-	DirtyWater = drink("Dirty Water", "Common", "Better boil it first. Or purify it.", 500, 2, 30, 1.5),
+	DirtyWater = drink("Dirty Water", "Common", "Better boil it first. Or purify it.", 500, 2, 30, 1.5, { empties = "EmptyBottle" }),
 	EnergyBar = food("Energy Bar", "Common", "Made for long marches.", 60, 10, 50, 1.5, { stack = 20 }),
 	EnergyDrink = drink("Energy Drink", "Uncommon", "Wide awake in seconds.", 330, 15, 100, 1.5),
 	InstantNoodles = food("Instant Noodles", "Common", "Just add water. Or don't.", 90, 8, 35, 3),
@@ -119,6 +120,10 @@ SupplyCatalog.ITEMS = {
 
 	-- Things to use or to trade
 	Batteries = thing("Batteries", "Common", "For anything that runs on them.", 100, 8, 10),
+	EmptyBottle = item("Empty Bottle", "Supplies", "Common", "Fill it at a river or a lake.", 60, 1,
+		{ stack = 10, use = { seconds = 2, fill = "DirtyWater" } }),
+	CampfireKit = item("Campfire Kit", "Supplies", "Common", "Planks, kindling and matches. Use it to light a fire on the ground.",
+		2500, 12, { stack = 3, use = { seconds = 3, campfire = true } }),
 	Binoculars = thing("Binoculars", "Uncommon", "See them before they see you.", 700, 50),
 	Cash = thing("Bundle of Cash", "Rare", "Worthless to most. The traders still take it.", 100, 300, 10),
 	GasCan = thing("Gas Can", "Uncommon", "Twenty litres of fuel.", 15000, 60),

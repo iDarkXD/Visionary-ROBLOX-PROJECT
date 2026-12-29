@@ -3,8 +3,9 @@
 
 	The page of the InventoryMenu about the level of the player: how far they are from the next one
 	and, in some tabs, the skills (see SkillTree), the traits of their character, which get better with each
-	level (see TraitList), and what they have done so far. What they are is in
-	LevelCatalog, and the numbers are attributes of the player (see Levels, on the server).
+	level (see TraitList), what they have done so far, and their achievements (see AchievementList).
+	What they are is in LevelCatalog, and the numbers are attributes of the player (see Levels, on the
+	server).
 
 	The skills are drawn over a sky that takes the whole screen. As it is a lot to draw, they are not made
 	until they are seen.
@@ -18,6 +19,7 @@ local Currencies = require(Shared:WaitForChild("Currencies"))
 local LevelCatalog = require(Shared:WaitForChild("LevelCatalog"))
 local SkillCatalog = require(Shared:WaitForChild("SkillCatalog"))
 local TraitCatalog = require(Shared:WaitForChild("TraitCatalog"))
+local AchievementList = require(script.Parent:WaitForChild("AchievementList"))
 local ProgressRing = require(script.Parent:WaitForChild("ProgressRing"))
 local Screen = require(script.Parent:WaitForChild("Screen"))
 local SkillTree = require(script.Parent:WaitForChild("SkillTree"))
@@ -32,7 +34,7 @@ LevelPage.__index = LevelPage
 
 LevelPage.HELP = {}
 
-local BLUE = Color3.fromRGB(104, 178, 255)
+local XP_COLOR = UiKit.GREEN
 local TITLE_HEIGHT = 42 -- There is none on small screens.
 local MEASURES = { left = 270, gap = 36, ring = 132, cell = 78 }
 local SMALL_MEASURES = { left = 196, gap = 20, ring = 104, cell = 66 }
@@ -40,7 +42,7 @@ local RING_TOP = 8 -- Its line is drawn around it.
 local TAB, TAB_GAP, UNDER_TABS = Vector2.new(110, 30), 6, 14
 local STAT_COLUMNS, CELL_GAP = 3, 8
 local HEADING, LINE_HEIGHT = 26, 22
-local SKILLS, TRAITS, STATS = "Skill Tree", "Traits", "Stats" -- The tabs.
+local SKILLS, TRAITS, STATS, ACHIEVEMENTS = "Skill Tree", "Traits", "Stats", "Achievements" -- The tabs.
 local REWARDS_Y = 118 -- Under the name.
 
 local player = Players.LocalPlayer
@@ -65,7 +67,7 @@ local function listStats()
 			name = stat.name,
 			read = function()
 				local value = statOf(stat.id)
-				return stat.id == "Seconds" and writeTime(value) or Currencies.Write(value)
+				return stat.time and writeTime(value) or Currencies.Write(value)
 			end,
 		})
 	end
@@ -89,7 +91,7 @@ end
 -- On the left: the level, the experience, and how to get more.
 function LevelPage:_buildLevel(top)
 	local m = self.measures
-	local ring = ProgressRing.New(self.info, m.ring, BLUE)
+	local ring = ProgressRing.New(self.info, m.ring, XP_COLOR)
 	ring.frame.Position = UDim2.fromOffset((m.left - m.ring) / 2, top + RING_TOP)
 	self.ring = ring
 	local function centered(parent, size, font, y, height, color)
@@ -100,8 +102,8 @@ function LevelPage:_buildLevel(top)
 		text.TextColor3 = color
 		return text
 	end
-	centered(ring.frame, 11, Enum.Font.GothamBold, m.ring / 2 - 36, 14, UiKit.TEXT_DIM).Text = "LEVEL"
-	self.level = centered(ring.frame, 44, Enum.Font.GothamBlack, m.ring / 2 - 22, 46, UiKit.TEXT)
+	centered(ring.frame, 10, UiKit.FONT_TECH, m.ring / 2 - 36, 14, UiKit.TEXT_DIM).Text = "MILITARY EXP."
+	self.level = centered(ring.frame, 46, UiKit.FONT_DISPLAY, m.ring / 2 - 22, 46, UiKit.TEXT)
 
 	local y = top + RING_TOP + m.ring + 16
 	local column = create("Frame", self.info, {
@@ -110,25 +112,25 @@ function LevelPage:_buildLevel(top)
 		Size = UDim2.fromOffset(m.left, 0),
 		BackgroundTransparency = 1,
 	})
-	centered(column, 16, Enum.Font.GothamBold, 0, 20, UiKit.TEXT).Text = player.DisplayName
-	self.traitPoints = centered(column, 13, Enum.Font.GothamBold, 38, 18, UiKit.GOLD)
-	self.class = centered(column, 13, Enum.Font.GothamBold, 64, 18, UiKit.TEXT_DIM)
-	self.xp = centered(column, 13, Enum.Font.Gotham, 20, 18, UiKit.TEXT_DIM)
-	self.points = centered(column, 13, Enum.Font.GothamBold, 82, 18, UiKit.GOLD)
+	centered(column, 18, UiKit.FONT_DISPLAY, 0, 20, UiKit.TEXT).Text = string.upper(player.DisplayName)
+	self.traitPoints = centered(column, 14, UiKit.FONT_BODY, 38, 18, UiKit.GOLD)
+	self.class = centered(column, 14, UiKit.FONT_BODY, 64, 18, UiKit.TEXT_DIM)
+	self.xp = centered(column, 14, UiKit.FONT_BODY, 20, 18, UiKit.TEXT_DIM)
+	self.points = centered(column, 14, UiKit.FONT_BODY, 82, 18, UiKit.CYAN)
 
 	local heading = UiKit.heading(column, "How to earn XP")
 	heading.Position = UDim2.fromOffset(0, REWARDS_Y)
 	for index, reward in ipairs(LevelCatalog.REWARDS) do
 		local lineY = REWARDS_Y + HEADING + (index - 1) * LINE_HEIGHT
-		local name = label(column, reward.name, 12, Enum.Font.Gotham)
+		local name = label(column, reward.name, 13, UiKit.FONT_BODY)
 		name.Position = UDim2.fromOffset(0, lineY)
 		name.Size = UDim2.new(1, -40, 0, 16)
 		name.TextColor3 = UiKit.TEXT_DIM
-		local xp = label(column, "+" .. reward.xp, 12, Enum.Font.GothamBold)
+		local xp = label(column, "+" .. reward.xp, 14, UiKit.FONT_DISPLAY)
 		xp.Position = UDim2.fromOffset(0, lineY)
 		xp.Size = UDim2.new(1, 0, 0, 16)
 		xp.TextXAlignment = Enum.TextXAlignment.Right
-		xp.TextColor3 = BLUE
+		xp.TextColor3 = XP_COLOR
 	end
 end
 
@@ -147,11 +149,11 @@ function LevelPage:_newStats(size)
 			BackgroundTransparency = 0.5,
 			BorderSizePixel = 0,
 		})
-		local name = label(cell, stat.name, 12, Enum.Font.GothamMedium)
+		local name = label(cell, string.upper(stat.name), 10, UiKit.FONT_TECH)
 		name.Position = UDim2.new(0, 16, 0.5, -24)
 		name.Size = UDim2.new(1, -24, 0, 16)
 		name.TextColor3 = UiKit.TEXT_DIM
-		local value = label(cell, "", 24, Enum.Font.GothamBold)
+		local value = label(cell, "", 26, UiKit.FONT_DISPLAY)
 		value.Position = UDim2.new(0, 16, 0.5, -5)
 		value.Size = UDim2.new(1, -24, 0, 28)
 		table.insert(self.stats, { read = stat.read, label = value })
@@ -213,7 +215,7 @@ function LevelPage.New(shell)
 	self.info = create("Frame", self.frame, { Name = "Info", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 	local m, top = self.measures, 0
 	if not shell.isSmall then
-		UiKit.title(self.info, "Levels")
+		UiKit.title(self.info, "Military Experience")
 		top = TITLE_HEIGHT
 	end
 	self:_buildLevel(top)
@@ -226,6 +228,9 @@ function LevelPage.New(shell)
 	self.traits.frame.Position = UDim2.fromOffset(x, top) -- Its header is beside the tabs.
 	self:_addSection(2, TRAITS, x, top, self.traits.frame)
 	self:_addSection(3, STATS, x, top, stats)
+	self.achievements = AchievementList.New(self.frame, Vector2.new(shell.size.X - x, shell.size.Y - statsTop))
+	self.achievements.frame.Position = UDim2.fromOffset(x, statsTop)
+	self:_addSection(4, ACHIEVEMENTS, x, top, self.achievements.frame)
 	for name, section in pairs(self.sections) do
 		section.frame.Visible = name == SKILLS
 		section.light(name == SKILLS)
@@ -280,6 +285,7 @@ function LevelPage:_update()
 	for _, stat in ipairs(self.stats) do
 		stat.label.Text = stat.read(self.state)
 	end
+	self.achievements:Update()
 end
 
 function LevelPage:Refresh(state)

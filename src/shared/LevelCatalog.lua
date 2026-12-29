@@ -10,7 +10,8 @@
 		LevelCatalog.MAX_LEVEL
 		LevelCatalog.Read(xp)               -> level, XP since it began, XP it takes to pass it
 		LevelCatalog.TraitPoints(level)     -> the points for their traits that they have got (see TraitCatalog)
-		LevelCatalog.STATS                  -- A list of { id, name }.
+		LevelCatalog.STATS                  -- A list of { id, name, time? }: time, if it counts seconds.
+		LevelCatalog.IsTime(statId)         -> whether it counts seconds
 		LevelCatalog.STAT                   -- How the names of their attributes start.
 
 	TODO: decision pending. The numbers are a first proposal for the team.
@@ -43,8 +44,22 @@ LevelCatalog.STATS = {
 	{ id = "Missions", name = "Missions completed" },
 	{ id = "Crates", name = "Crates opened" },
 	{ id = "Bags", name = "Bags searched" },
-	{ id = "Seconds", name = "Time played" },
+	{ id = "Seconds", name = "Time played", time = true },
+	{ id = "Wild", name = "Time in the wild", time = true }, -- Out of the safe zone.
+	{ id = "BestLife", name = "Longest life in the wild", time = true }, -- The most, in one life.
+	{ id = "Fires", name = "Campfires lit" },
+	{ id = "Cooked", name = "Cooked at a fire" },
+	{ id = "Cured", name = "Wounds and ills treated" },
 }
+
+function LevelCatalog.IsTime(statId)
+	for _, stat in ipairs(LevelCatalog.STATS) do
+		if stat.id == statId then
+			return stat.time == true
+		end
+	end
+	return false
+end
 
 function LevelCatalog.XpOf(id)
 	for _, reward in ipairs(LevelCatalog.REWARDS) do

@@ -43,19 +43,20 @@ local AT_THE_TOP = {
 local left = math.huge -- Where the ones around the jump button start: see GetLeft.
 
 local function newButton(gui, info, corner)
+	local isAttack = info.action == "Attack"
 	local button = create("TextButton", gui, {
 		Name = info.action,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Text = info.text,
-		TextSize = 11,
-		Font = Enum.Font.GothamBold,
-		TextColor3 = UiKit.TEXT,
+		TextSize = 10,
+		Font = UiKit.FONT_TECH,
+		TextColor3 = isAttack and UiKit.GOLD or UiKit.TEXT,
 		BackgroundColor3 = UiKit.DARK,
-		BackgroundTransparency = 0.5,
+		BackgroundTransparency = 0.35,
 		Selectable = false,
 	})
 	create("UICorner", button, { CornerRadius = UDim.new(1, 0) })
-	UiKit.outline(button, UiKit.TEXT, 0.55)
+	UiKit.outline(button, isAttack and UiKit.GOLD or UiKit.LINE, 0.25, isAttack and 1.5 or 1)
 	Inputs.AddButton(info.action, button)
 	return function(offset, size)
 		button.Position = UDim2.new(1, offset.X, corner, offset.Y)

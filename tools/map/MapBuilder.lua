@@ -83,6 +83,7 @@ function Builder.Things()
 	addLands(map)
 	Places.Draw(map, ORIGIN)
 	local counts = Wilds.Draw(Kit.Group(map, "Wilds"), ORIGIN)
+	require(script.Parent.MinimapSurvey).Install(map)
 	return map, counts
 end
 

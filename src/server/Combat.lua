@@ -168,6 +168,9 @@ end
 local function weaponOf(player)
 	local entry = ItemUse.GetReady(player)
 	local attack = entry and ItemCatalog.GetAttack(entry)
+	if not entry and ItemUse.CanPunch(player) then
+		attack = ItemCatalog.FISTS
+	end
 	local now = os.clock()
 	if not attack or now < (nextAttack[player] or 0) or attack.ammo and not Magazines.Shoot(player, entry) then
 		return nil

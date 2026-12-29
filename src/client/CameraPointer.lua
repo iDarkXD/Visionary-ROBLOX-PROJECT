@@ -12,6 +12,8 @@ local SHOULDER_OFFSET = Vector3.new(1.75, 0, 0)
 
 local cursor
 local crosshair
+local barrel -- In third person, where the barrel shoots (see Weapons).
+local barrelPoint
 local savedIconEnabled
 local shiftLockActive = false
 local shiftLockWanted = true -- The player can turn it off, to use the mouse in third person.
@@ -106,6 +108,22 @@ function CameraPointer.Init()
 		arm.Parent = crosshair
 	end
 
+	barrel = Instance.new("Frame")
+	barrel.Name = "Barrel"
+	barrel.AnchorPoint = Vector2.new(0.5, 0.5)
+	barrel.Size = UDim2.fromOffset(10, 10)
+	barrel.BackgroundTransparency = 1
+	barrel.Visible = false
+	barrel.Parent = gui
+	local ring = Instance.new("UIStroke")
+	ring.Color = Color3.fromRGB(245, 245, 245)
+	ring.Thickness = 1.5
+	ring.Transparency = 0.15
+	ring.Parent = barrel
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(0.5, 0)
+	round.Parent = barrel
+
 	UserInputService.WindowFocusReleased:Connect(function()
 		windowFocused = false
 	end)
@@ -136,6 +154,10 @@ function CameraPointer.SetCrosshairHidden(hidden)
 	crosshairHidden = hidden
 end
 
+function CameraPointer.SetBarrelPoint(point)
+	barrelPoint = point
+end
+
 local function isAlive()
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	return humanoid ~= nil and humanoid.Health > 0
@@ -152,6 +174,10 @@ function CameraPointer.Update(camera, controllable, firstPerson)
 	local active = free and hasMouse
 	local hidden = crosshairHidden and firstPerson
 	local nativeFirstPerson = firstPerson and UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
+	barrel.Visible = barrelPoint ~= nil and free and not firstPerson and isAlive()
+	if barrelPoint then
+		barrel.Position = UDim2.fromOffset(barrelPoint.X, barrelPoint.Y)
+	end
 
 	if not active or (firstPerson and not nativeFirstPerson) or (not firstPerson and not shiftLockWanted) then
 		releaseShiftLock(false)

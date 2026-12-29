@@ -56,6 +56,15 @@
       "Spin": {
         "$className": "RemoteEvent"
       },
+      "Ping": {
+        "$className": "RemoteEvent"
+      },
+      "Report": {
+        "$className": "RemoteFunction"
+      },
+      "ReportAdmin": {
+        "$className": "RemoteFunction"
+      },
       "SaveSetting": {
         "$className": "RemoteEvent"
       },

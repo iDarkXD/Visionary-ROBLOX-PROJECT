@@ -12,12 +12,25 @@ local PlayerInventory = require(script.Parent.PlayerInventory)
 
 local Settings = {}
 
-local TYPES = { LowGraphics = "boolean", LookSensitivity = "number", AimSensitivity = "number" } -- What can be chosen...
-local LEAST, MOST = 0.1, 3 -- ...and, of numbers, between what (see Sensitivity, on the client).
+-- What can be chosen...
+local TYPES = {
+	LowGraphics = "boolean",
+	LookSensitivity = "number",
+	AimSensitivity = "number",
+	ReticleStyle = "number",
+	ReticleColor = "number",
+	HideMinimap = "boolean", -- See HudOptions.
+	HideCompass = "boolean",
+	HideKeyHints = "boolean",
+}
+local LEAST, MOST = 0.1, 3 -- ...and, of numbers, between what (see Sensitivity, on the client)...
+local CHOICES = { ReticleStyle = 6, ReticleColor = 5 } -- ...or which of a list, from 1 (see Reticle).
 
 local function isValid(name, value)
 	if type(value) ~= TYPES[name] then
 		return false
+	elseif CHOICES[name] then
+		return value == math.floor(value) and value >= 1 and value <= CHOICES[name]
 	end
 	return type(value) ~= "number" or value >= LEAST and value <= MOST -- Not NaN either.
 end

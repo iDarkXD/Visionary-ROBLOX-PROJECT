@@ -67,8 +67,13 @@ function Skills.AddBranchXp(player, amount)
 	if not data or not data.class then
 		return false
 	end
+	local before = SkillCatalog.ReadXp(data.xp[data.class])
 	data.xp[data.class] += amount
 	publish(player, data)
+	local level = SkillCatalog.ReadXp(data.xp[data.class])
+	if level > before then
+		PlayerInventory.Notify(player, ("%s branch level %d!"):format(data.class, level), true)
+	end
 	return true
 end
 

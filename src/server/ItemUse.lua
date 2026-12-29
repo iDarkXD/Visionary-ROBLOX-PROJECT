@@ -8,6 +8,8 @@
 
 		ItemUse.GetHeld(player)  -> what they have in the hand, as it is in their inventory, or nil
 		ItemUse.GetReady(player) -> the same, but nil if right now they cannot do anything with it
+		ItemUse.OnUsed(listener)  -- listener(player, itemId, use, healed), once an item is spent
+		ItemUse.AddCheck(check)   -- check(player, itemId, use) -> ok, why: before it starts being used
 
 	Attributes of the player, for the HUD:
 		HeldSlot               slot of what is in the hand
@@ -21,6 +23,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local Perks = require(Shared:WaitForChild("Perks"))
+local SurvivalCatalog = require(Shared:WaitForChild("SurvivalCatalog"))
 local HeldItems = require(script.Parent.HeldItems)
 local PlayerInventory = require(script.Parent.PlayerInventory)
 
@@ -33,6 +36,8 @@ local held = {} -- [player] = { slot, entry }
 local using = {} -- [player] = { slot }
 local lastUse = {}
 local useRemote
+local listeners = {}
+local checks = {}
 
 local function livingHumanoid(player)
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
@@ -64,12 +69,16 @@ local function giveHealth(humanoid, health)
 end
 
 -- What it does, once it is spent.
+-- Returns how much health it gave back, to them and to others.
 local function apply(player, humanoid, use)
 	if not use.health then
-		giveHealth(humanoid, Perks.Of(player, "Iron Gut"))
-		return
+		if use.stamina then -- Food and drink.
+			giveHealth(humanoid, Perks.Of(player, "Iron Gut"))
+		end
+		return 0
 	end
 	local health = use.health * (1 + Perks.Share(player, "First Aid"))
+	local healed = math.min(health, humanoid.MaxHealth - humanoid.Health)
 	giveHealth(humanoid, health)
 	local shared = health * Perks.Share(player, "Field Medic")
 	if shared > 0 then
@@ -77,18 +86,31 @@ local function apply(player, humanoid, use)
 		for _, other in ipairs(Players:GetPlayers()) do
 			local friend = other ~= player and livingHumanoid(other)
 			if friend and (other.Character:GetPivot().Position - position).Magnitude < NEAR and friend.Health < friend.MaxHealth then
+				healed += math.min(shared, friend.MaxHealth - friend.Health)
 				giveHealth(friend, shared)
 				PlayerInventory.Notify(other, player.DisplayName .. " has healed you", true)
 			end
 		end
 	end
+	return healed
 end
 
 local function startUsing(player, slot, entry, use)
 	local humanoid = livingHumanoid(player)
-	if use.health and humanoid.Health >= humanoid.MaxHealth then
+	local helps = SurvivalCatalog.Helps(player, entry.id)
+	if use.health and humanoid.Health >= humanoid.MaxHealth and not helps then
 		PlayerInventory.Notify(player, "You are not hurt")
 		return
+	elseif not use.health and SurvivalCatalog.CURES[entry.id] and not helps and not use.stamina then
+		PlayerInventory.Notify(player, "You do not need it")
+		return
+	end
+	for _, check in ipairs(checks) do
+		local ok, why = check(player, entry.id, use)
+		if not ok then
+			PlayerInventory.Notify(player, why)
+			return
+		end
 	end
 	local turn = { slot = slot }
 	local seconds = use.seconds * (1 - (use.health and Perks.Share(player, "Calm Hands") or 0))
@@ -102,11 +124,14 @@ local function startUsing(player, slot, entry, use)
 		end
 		stopUsing(player)
 		if livingHumanoid(player) == humanoid and PlayerInventory.GetHotbar(player, slot) == entry then
-			apply(player, humanoid, use)
+			local healed = apply(player, humanoid, use)
 			if not (use.health and Perks.Roll(player, "Miracle")) then
 				PlayerInventory.ConsumeHotbar(player, slot)
 			end
 			useRemote:FireClient(player, entry.id)
+			for _, listener in ipairs(listeners) do
+				task.spawn(listener, player, entry.id, use, healed)
+			end
 		end
 	end)
 end
@@ -146,8 +171,22 @@ local function watchPlayer(player)
 	end)
 end
 
+function ItemUse.OnUsed(listener)
+	table.insert(listeners, listener)
+end
+
+function ItemUse.AddCheck(check)
+	table.insert(checks, check)
+end
+
 function ItemUse.GetHeld(player)
 	return held[player] and held[player].entry
+end
+
+-- Whether they can punch: free, alive, and with nothing in their hands.
+function ItemUse.CanPunch(player)
+	return livingHumanoid(player) ~= nil and not using[player] and not player.Character:GetAttribute("Prying")
+		and ItemUse.GetHeld(player) == nil
 end
 
 function ItemUse.GetReady(player)

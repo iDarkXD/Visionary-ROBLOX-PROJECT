@@ -1,9 +1,12 @@
 --[[
 	Zombies (ModuleScript, server only)
 
-	They come out around whoever leaves the safe zone, more of them and faster at night, wander
-	until they see somebody, and go after them. They never enter the safe zone. Dead, some leave a
-	bag (see LootTable). Every night a Juggernaut comes out too, and it knows where to go.
+	They come out as players move out of the safe zone: every so many studs walked, some may come
+	out far ahead of them, where nobody sees (one now and then for who stays still); more of them
+	and faster at night. They wander until they notice somebody (see Perception) and go after
+	them. They never enter the safe zone. Those that have seen nobody for a while go away, if nobody
+	is looking. Far from everybody they think less often. Dead, some leave a bag (see LootTable).
+	Every night a Juggernaut comes out too, and it knows where to go.
 
 		Zombies.Start()
 		Zombies.Alert(zombie, player)  -- They hurt it: it goes after them.
@@ -11,6 +14,8 @@
 		Zombies.IsAfter(zombie, player) -> whether it is going after them
 		Zombies.Shove(zombie, velocity) -- Along the ground, for a moment. The Juggernaut is too heavy.
 		Zombies.Reveal(player)         -- They have attacked: those that cannot be noticed are, for a while.
+		Zombies.Lure(position, seconds) -- Smoke, noise: those that wander near go there, and a horde
+		                               -- comes out around it while somebody is near (see Airdrops).
 
 	Each one is a model tagged "Zombie". The clients move its body (see BodyAnimator), make it
 	growl (see ZombieSounds) and show the Juggernaut (see Juggernauts). Its attributes:
@@ -43,6 +48,7 @@ local Fights = require(script.Parent.Fights)
 local Harm = require(script.Parent.Harm)
 local Hitboxes = require(script.Parent.Hitboxes)
 local LootTable = require(script.Parent.LootTable)
+local Boosts = require(script.Parent.Boosts)
 local PlayerInventory = require(script.Parent.PlayerInventory)
 local Ragdoll = require(script.Parent.Ragdoll)
 local TestWorld = require(script.Parent.TestWorld)
@@ -57,14 +63,28 @@ local CROWD_DISTANCE, CROWD_PUSH = 4, 3 -- They keep this far from one another, 
 local REVEALED_SECONDS = 10
 local SHOVE_SECONDS = 0.2
 
-local NEAR_PLAYER, MAX_BY_DAY, MAX_BY_NIGHT, MAX_TOTAL = 120, 4, 8, 30 -- How many within that distance of each player.
-local SPAWN_SECONDS = 3
-local SPAWN_DISTANCE = NumberRange.new(45, 85)
+local NEAR_PLAYER, MAX_BY_DAY, MAX_BY_NIGHT, MAX_TOTAL = 150, 4, 8, 30 -- How many within that distance of each player.
+local SPAWN_SECONDS = 2
+local SPAWN_DISTANCE = NumberRange.new(90, 140)
 local SPAWN_ATTEMPTS = 6
+local SPAWN_EVERY = 40 -- Studs walked, for each chance of one coming out...
+local SPAWN_CHANCE, SPAWN_NIGHT_CHANCE = 0.55, 0.85 -- ...which is this, by day and by night.
+local STILL_SECONDS = 50 -- Standing still, one chance this often.
+local AHEAD_SPREAD = math.rad(75) -- Each way from where they go.
+local TELEPORT = 200 -- Studs in one go: they did not walk them.
+local UNSEEN_SECONDS = 45 -- With nobody seen for this long, it goes away when nobody looks.
+local IDLE_THINK_SECONDS = 0.6 -- How often those far from everybody think.
+local IDLE_MARGIN = 25 -- Studs beyond their sight that count as far.
 local JUGGERNAUT_CHANCE = 0.06 -- Of coming out, each time that zombies do, at night.
 local JUGGERNAUT_DISTANCE = NumberRange.new(70, 110)
 local JUGGERNAUT_NEWS = "A Juggernaut is out there tonight"
 local CORPSE_SECONDS = 8
+local LURE_REACH = 220 -- Studs: wandering zombies this near a lure go to it.
+local LURE_SPOT = 10 -- ...to somewhere this near it.
+local LURE_HORDE, LURE_NIGHT_HORDE = 5, 8 -- How many come out around it, in all.
+local LURE_SPAWN_EVERY = 6 -- Seconds between them.
+local LURE_SPAWN_DISTANCE = NumberRange.new(60, 110) -- From the lure.
+local LURE_PLAYER_NEAR = 260 -- They come out only while a player is this near it.
 -- Where its arms are when it falls, if it was going after somebody: up to the front, as the
 -- clients show them (see poseZombieArm in BodyAnimator). If not, they hang as at rest.
 local REACHING = {
@@ -92,6 +112,8 @@ local count = 0
 local juggernaut -- The one there is, or nil.
 local wasNight, isJuggernautOver = false, false -- Over for tonight.
 local revealed = {} -- [player] = until when. See Zombies.Reveal.
+local walks = {} -- [player] = { last (position), travel (studs since the last chance), heading, stillAt }
+local lures = {} -- { { position, endsAt, left (to come out), nextAt } }
 local combatRemote
 local folder
 
@@ -152,9 +174,11 @@ local function isInView(position, params)
 	return false
 end
 
--- A spot around there where one can stand, out of everybody's sight, or nil.
-local function findGround(around, distances)
-	local angle = random:NextNumber(0, 2 * math.pi)
+-- A spot around there where one can stand, out of everybody's sight, or nil. `heading`: the way
+-- they go, if they do, for it to be ahead.
+local function findGround(around, distances, heading)
+	local angle = heading and math.atan2(heading.Z, heading.X) + random:NextNumber(-AHEAD_SPREAD, AHEAD_SPREAD)
+		or random:NextNumber(0, 2 * math.pi)
 	local distance = random:NextNumber(distances.Min, distances.Max)
 	local above = around + Vector3.new(math.cos(angle) * distance, 30, math.sin(angle) * distance)
 	local params = worldParams()
@@ -229,7 +253,7 @@ end
 
 local function payBounty(hunters, usual, what)
 	for _, player in ipairs(hunters) do
-		local bounty = math.round(usual * (1 + Perks.Share(player, "Bounty")))
+		local bounty = Boosts.Apply(player, "Virions", math.round(usual * (1 + Perks.Share(player, "Bounty"))))
 		if PlayerInventory.AddMoney(player, "Virions", bounty, what) then
 			PlayerInventory.Notify(player, "+" .. Currencies.Name(bounty, "Virions"), true)
 		end
@@ -242,7 +266,8 @@ local function spawnAt(ground, kindName)
 	local root = model:FindFirstChild("HumanoidRootPart")
 	local turn = CFrame.Angles(0, random:NextNumber(0, 2 * math.pi), 0)
 	model:PivotTo(CFrame.new(ground + Vector3.new(0, 3.2 * kind.scale, 0)) * turn * root.CFrame:ToObjectSpace(model:GetPivot()))
-	local data = { humanoid = humanoid, root = root, kind = kind, hunters = {}, seenAt = 0, attackAt = 0, wanderAt = 0, restUntil = 0 }
+	local data = { humanoid = humanoid, root = root, kind = kind, hunters = {}, seenAt = 0, attackAt = 0, wanderAt = 0, restUntil = 0,
+		lastSeen = os.clock(), thinkAt = 0 }
 	zombies[model] = data
 	count += 1
 	CollectionService:AddTag(model, TAG)
@@ -300,18 +325,45 @@ local function summonJuggernaut()
 	end
 end
 
+-- Whether it is time for one to come out near that player: by what they have walked.
+local function isDue(player, root, now)
+	local walk = walks[player]
+	if not walk then
+		walks[player] = { last = root.Position, travel = 0, stillAt = now }
+		return false, nil
+	end
+	local moved = flat(root.Position - walk.last)
+	walk.last = root.Position
+	if moved.Magnitude < TELEPORT then
+		walk.travel += moved.Magnitude
+	end
+	if moved.Magnitude > 1 then
+		walk.heading = moved.Unit
+	end
+	if walk.travel >= SPAWN_EVERY then
+		walk.travel, walk.stillAt = math.min(walk.travel - SPAWN_EVERY, SPAWN_EVERY), now
+		return random:NextNumber() < (DayCycle.IsNight() and SPAWN_NIGHT_CHANCE or SPAWN_CHANCE), walk.heading
+	elseif now - walk.stillAt > STILL_SECONDS then
+		walk.stillAt = now
+		return true, nil
+	end
+	return false, nil
+end
+
 local function populate()
 	local wanted = DayCycle.IsNight() and MAX_BY_NIGHT or MAX_BY_DAY
-	for _, preyRoot in pairs(findPrey()) do
+	local now = os.clock()
+	for character, preyRoot in pairs(findPrey()) do
+		local due, heading = isDue(Players:GetPlayerFromCharacter(character), preyRoot, now)
 		local near = 0
 		for _, data in pairs(zombies) do
 			if (data.root.Position - preyRoot.Position).Magnitude < NEAR_PLAYER then
 				near += 1
 			end
 		end
-		if near < wanted and count < MAX_TOTAL then
+		if due and near < wanted and count < MAX_TOTAL then
 			for _ = 1, SPAWN_ATTEMPTS do
-				local ground = findGround(preyRoot.Position, SPAWN_DISTANCE)
+				local ground = findGround(preyRoot.Position, SPAWN_DISTANCE, heading)
 				if ground then
 					spawnAt(ground, "Zombie")
 					break
@@ -321,7 +373,57 @@ local function populate()
 	end
 end
 
+-- The nearest lure within reach of there, or nil.
+local function lureNear(position, now)
+	local best, bestDistance = nil, LURE_REACH
+	for _, lure in ipairs(lures) do
+		local distance = (lure.position - position).Magnitude
+		if now < lure.endsAt and distance < bestDistance then
+			best, bestDistance = lure, distance
+		end
+	end
+	return best
+end
+
+-- The horde of each lure, one at a time, while somebody is near it.
+local function feedLures()
+	local now = os.clock()
+	for index = #lures, 1, -1 do
+		local lure = lures[index]
+		if now >= lure.endsAt then
+			table.remove(lures, index)
+		elseif lure.left > 0 and now >= lure.nextAt and count < MAX_TOTAL then
+			local isNear = false
+			for _, root in pairs(findPrey()) do
+				isNear = isNear or (root.Position - lure.position).Magnitude < LURE_PLAYER_NEAR
+			end
+			if isNear then
+				lure.nextAt = now + LURE_SPAWN_EVERY
+				for _ = 1, SPAWN_ATTEMPTS do
+					local ground = findGround(lure.position, LURE_SPAWN_DISTANCE)
+					if ground then
+						local _, data = spawnAt(ground, "Zombie")
+						data.wanderAt = 0 -- Straight to the smoke.
+						lure.left -= 1
+						break
+					end
+				end
+			end
+		end
+	end
+end
+
+function Zombies.Lure(position, seconds)
+	table.insert(lures, {
+		position = position,
+		endsAt = os.clock() + seconds,
+		left = DayCycle.IsNight() and LURE_NIGHT_HORDE or LURE_HORDE,
+		nextAt = 0,
+	})
+end
+
 local function removeFarAway()
+	local now, params = os.clock(), nil
 	for model, data in pairs(table.clone(zombies)) do
 		local isNear = false
 		for _, player in ipairs(Players:GetPlayers()) do
@@ -330,6 +432,12 @@ local function removeFarAway()
 		end
 		if not isNear or not data.root:IsDescendantOf(workspace) then
 			model:Destroy()
+		elseif model ~= juggernaut and not data.target and now - data.lastSeen > UNSEEN_SECONDS
+			and not lureNear(data.root.Position, now) then -- Those at a lure wait there.
+			params = params or worldParams()
+			if not isInView(data.root.Position + EYES, params) then
+				model:Destroy() -- Nobody for a while, and nobody looking: it goes.
+			end
 		end
 	end
 end
@@ -342,7 +450,7 @@ end
 
 local function hit(data, character, root)
 	local kind = data.kind
-	local isHurt = Harm.Hurt(character, kind.damage)
+	local isHurt = Harm.Hurt(character, kind.damage, kind)
 	local player = Players:GetPlayerFromCharacter(character)
 	Fights.Join(player)
 	if isHurt and player and kind.push then
@@ -451,6 +559,14 @@ local function wander(data, now)
 	end
 	data.wanderAt = now + random:NextNumber(WANDER_SECONDS.Min, WANDER_SECONDS.Max)
 	local goal = data.root.Position + random:NextUnitVector() * Vector3.new(WANDER_RADIUS, 0, WANDER_RADIUS)
+	local lure = lureNear(data.root.Position, now)
+	if lure then
+		-- Towards the smoke, a stretch at a time (MoveTo gives up after a few seconds).
+		local spot = lure.position + random:NextUnitVector() * Vector3.new(LURE_SPOT, 0, LURE_SPOT)
+		local toward = flat(spot - data.root.Position)
+		goal = toward.Magnitude > WANDER_RADIUS * 2 and data.root.Position + toward.Unit * WANDER_RADIUS * 2 or spot
+		data.wanderAt = now + WANDER_SECONDS.Min
+	end
 	if not isNearSafeZone(goal) then
 		data.humanoid:MoveTo(goal)
 	end
@@ -471,15 +587,53 @@ local function leaveSafeZone(data)
 	end
 end
 
+-- It stops to look at who it is noticing (see Perception).
+local function look(data)
+	local toward = flat(data.noticing.root.Position - data.root.Position)
+	data.humanoid:MoveTo(data.root.Position)
+	data.humanoid.AutoRotate = false
+	if toward.Magnitude > 0.1 then
+		data.root.CFrame = data.root.CFrame:Lerp(CFrame.lookAlong(data.root.Position, toward), 0.25)
+	end
+	data.wanderAt = os.clock() + 2 -- And then it goes on wandering, if it does not go after them.
+end
+
+-- Whether nobody is near enough for it to notice: then it only wanders, and thinks less often.
+local function isIdle(data, prey)
+	if data.target or data.noticing then
+		return false
+	end
+	local far = math.max(data.kind.sight, data.kind.nightSight) + IDLE_MARGIN
+	for _, root in pairs(prey) do
+		if (root.Position - data.root.Position).Magnitude < far then
+			return false
+		end
+	end
+	return true
+end
+
 local function think(model, data, prey, params, now)
+	if now < data.thinkAt then
+		return
+	end
 	if TestWorld.IsSafePosition(data.root.Position) then
 		data.target = nil
 		leaveSafeZone(data)
 		return
 	end
+	if isIdle(data, prey) then
+		data.thinkAt = now + IDLE_THINK_SECONDS
+		data.perceivedAt = nil
+		wander(data, now)
+		return
+	end
 	local character, root = Perception.chooseTarget(data, prey, params, now, revealed)
 	if character then
+		data.lastSeen = now
 		chase(model, data, character, root, params, now)
+	elseif data.noticing then
+		data.lastSeen = now
+		look(data)
 	else
 		if data.target then
 			data.path, data.wanderAt = nil, 0 -- It has just lost them.
@@ -500,6 +654,7 @@ function Zombies.Alert(zombie, player)
 		return
 	end
 	data.hunters[player] = true
+	data.noticing, data.lastSeen = nil, os.clock()
 	if not data.target then
 		data.target, data.seenAt = player.Character, os.clock()
 	end
@@ -544,6 +699,7 @@ function Zombies.Start()
 	folder.Parent = workspace
 	Players.PlayerRemoving:Connect(function(player)
 		revealed[player] = nil
+		walks[player] = nil
 	end)
 
 	task.spawn(function()
@@ -551,6 +707,7 @@ function Zombies.Start()
 			task.wait(SPAWN_SECONDS)
 			removeFarAway()
 			populate()
+			feedLures()
 			summonJuggernaut()
 		end
 	end)

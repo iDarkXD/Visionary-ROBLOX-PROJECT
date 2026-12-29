@@ -30,7 +30,7 @@ local DUST = Color3.fromRGB(128, 116, 98)
 
 local SHOWN_DISTANCE = 130 -- Of its health.
 local SIZE, TOP = Vector2.new(420, 40), 62 -- Under the sign of the fights (see Hud).
-local COLOR = Color3.fromRGB(196, 40, 32)
+local COLOR = UiKit.WARNING
 local BAR_RESPONSE = 10
 local DESIGN_HEIGHT, MIN_SCALE, MAX_SCALE = 600, 0.75, 1.5
 
@@ -100,21 +100,20 @@ local function newBar()
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()
-	local title = label(frame, "JUGGERNAUT", 18, Enum.Font.GothamBlack)
+	local title = label(frame, "JUGGERNAUT", 20, UiKit.FONT_DISPLAY)
 	title.Size = UDim2.new(1, 0, 0, 22)
 	title.TextXAlignment = Enum.TextXAlignment.Center
+	title.TextColor3 = UiKit.WARNING
 	title.TextStrokeTransparency = 0.5
 	local track = create("Frame", frame, {
 		Position = UDim2.fromOffset(0, 26),
-		Size = UDim2.new(1, 0, 0, 14),
+		Size = UDim2.new(1, 0, 0, 12),
 		BackgroundColor3 = UiKit.DARK,
-		BackgroundTransparency = 0.25,
+		BackgroundTransparency = 0.2,
 		BorderSizePixel = 0,
 	})
-	UiKit.round(track, 7)
-	UiKit.outline(track, Color3.new(), 0.4)
+	UiKit.outline(track, UiKit.WARNING, 0.3, 1)
 	local fill = create("Frame", track, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = COLOR, BorderSizePixel = 0 })
-	UiKit.round(fill, 7)
 	return gui, fill
 end
 

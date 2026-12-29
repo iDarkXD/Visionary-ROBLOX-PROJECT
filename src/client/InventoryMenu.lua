@@ -33,7 +33,7 @@ local InventoryMenu = {}
 local PAGES = {
 	{ name = "Inventory", icon = "Bag", module = InventoryPage },
 	{ name = "Economy", icon = "Coin", module = EconomyPage },
-	{ name = "Levels", icon = "Bars", module = LevelPage },
+	{ name = "Levels", label = "Experience", icon = "Bars", module = LevelPage },
 	{ name = "Spins", icon = "Spark", module = SpinPage },
 	{ name = "Settings", icon = "Sliders", module = SettingsPage },
 }
@@ -124,7 +124,7 @@ local function addLeaveTab(shell)
 	local sureUntil = 0
 	local function show()
 		local fight, isSure = fightSeconds(), os.clock() < sureUntil
-		tab.Title.Text = fight > 0 and IN_FIGHT:format(math.ceil(fight)) or isSure and SURE or LEAVE
+		tab.Content.Title.Text = string.upper(fight > 0 and IN_FIGHT:format(math.ceil(fight)) or isSure and SURE or LEAVE)
 		light(fight == 0 and isSure)
 	end
 	tab.Activated:Connect(function()
@@ -155,7 +155,7 @@ local function build()
 	for index, info in ipairs(PAGES) do
 		local _, light = shell:AddTab(info.name, info.icon, function()
 			InventoryMenu.ShowPage(index)
-		end)
+		end, false, info.label)
 		light(index == view.shown)
 		view.lights[index] = light
 	end

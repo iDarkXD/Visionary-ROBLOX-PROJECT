@@ -10,6 +10,8 @@
 		Currencies.Name(amount, id) -> "1,234 Virions"
 ]]
 
+local Theme = require(script.Parent:WaitForChild("Theme"))
+
 local Currencies = {}
 
 -- Honor Coins are only for winning duels against other players (TODO: there are none yet; they go in the
@@ -17,9 +19,27 @@ local Currencies = {}
 -- Death Tokens are for killing players outside the safe zone, at most two for each victim (TODO: they cannot
 -- hurt each other yet), and they are spent on resetting the traits (see TraitCatalog).
 Currencies.LIST = {
-	{ id = "Virions", name = "Virions", letter = "V", color = Color3.fromRGB(142, 224, 78) },
-	{ id = "HonorCoins", name = "Honor Coins", letter = "H", color = Color3.fromRGB(240, 196, 84) },
-	{ id = "DeathTokens", name = "Death Tokens", letter = "D", color = Color3.fromRGB(232, 84, 78) },
+	{
+		id = "Virions",
+		name = "Virions",
+		letter = "V",
+		color = Theme.GREEN,
+		icon = Theme.ASSETS.COIN_VIRION,
+	},
+	{
+		id = "HonorCoins",
+		name = "Honor Coins",
+		letter = "H",
+		color = Theme.HONOR_GOLD,
+		icon = Theme.ASSETS.COIN_HONOR,
+	},
+	{
+		id = "DeathTokens",
+		name = "Death Tokens",
+		letter = "D",
+		color = Theme.RED,
+		icon = Theme.ASSETS.COIN_DEATH,
+	},
 }
 
 Currencies.BY_ID = {}

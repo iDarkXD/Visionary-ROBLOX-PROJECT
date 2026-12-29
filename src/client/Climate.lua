@@ -2,8 +2,8 @@
 	Climate (ModuleScript, client only)
 
 	What the air is like in each land of the map: it snows in the mountains, the desert has sand in
-	the air, the swamp has mist... The map says which land is where (see tools/map/MapBuilder.lua);
-	without it, the air is the same everywhere.
+	the air, the swamp has mist... Which land is where is Lands'; without a map,
+	the air is the same everywhere.
 
 		Climate.Start(isPaused)           -- isPaused() -> boolean: something else is lighting the scene.
 		Climate.Air(property, value)      -- What that property of the Atmosphere should be here,
@@ -14,6 +14,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Graphics = require(script.Parent:WaitForChild("Graphics"))
+local Lands = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Lands"))
 
 local Climate = {}
 
@@ -52,23 +53,6 @@ local emitters = {}
 local cloud
 -- What the air is like now; it goes towards that of the land little by little.
 local air = table.clone(USUAL)
-
--- The name of the land where a point is, or nil.
-local function landAt(position)
-	local map = workspace:FindFirstChild("Map")
-	local lands = map and map:FindFirstChild("Lands")
-	if not lands then
-		return nil
-	end
-	local step, rows = lands:GetAttribute("Step"), lands:GetAttribute("Rows")
-	local point = lands:GetAttribute("Origin"):PointToObjectSpace(position)
-	local column, row = math.floor(point.X / step), math.floor(point.Z / step)
-	if column < 0 or row < 0 or row >= rows then
-		return nil
-	end
-	local letter = lands.Value:byte(column * rows + row + 1)
-	return letter and lands:GetAttribute("Names"):split(",")[letter - 64]
-end
 
 local function brightness(color)
 	return math.max(color.R, color.G, color.B)
@@ -120,7 +104,7 @@ end
 
 local function check(isPaused)
 	local position = workspace.CurrentCamera.CFrame.Position
-	local climate = not isPaused and CLIMATES[landAt(position)]
+	local climate = not isPaused and CLIMATES[Lands.At(position)]
 	local falls = climate and not isUnderRoof(position) and climate.falls
 	local share = Graphics.IsLow() and LOW_SHARE or 1
 	for name, emitter in pairs(emitters) do

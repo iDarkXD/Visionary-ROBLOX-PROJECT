@@ -20,13 +20,15 @@
 		CameraController.SetDragPaused(paused: boolean)    -- There is none meanwhile, such as when aiming.
 		CameraController.IsFirstPerson()   -> boolean (chosen perspective; ignores wall compression)
 		CameraController.SetCrosshairHidden(hidden: boolean)  -- In first person only.
+		CameraController.SetBarrelPoint(point: Vector2?)  -- Third person: where the barrel shoots.
 		CameraController.SetPointerUnlocked(reason: string, unlocked: boolean)
 			-- Modal UIs: frees the mouse while any reason is active. In first person the
 			-- screen must also contain a visible GuiButton with Modal = true (Roblox rule).
 
 	Weapon systems: build shot rays from GetAimCFrame(). It returns the same value at any
 	point of the frame (input events, RenderStepped, Heartbeat), so the bullet always goes
-	where the on-screen crosshair points. Do not read workspace.CurrentCamera.CFrame directly
+	where the on-screen crosshair points (in third person firearms follow the barrel instead:
+	see Weapons). Do not read workspace.CurrentCamera.CFrame directly
 	for aiming: depending on when it is read it may or may not include what is added to it.
 ]]
 
@@ -145,7 +147,7 @@ end
 -- The camera, after it has turned what it had to now, of what Turn asked for.
 local function turned(camera, deltaTime)
 	local cameraCFrame = camera.CFrame
-	if pendingTurn.Magnitude < 1e-3 then
+	if pendingTurn.Magnitude < 1e-5 then
 		pendingTurn = Vector2.zero
 		return cameraCFrame
 	end
@@ -288,6 +290,11 @@ end
 
 function CameraController.SetCrosshairHidden(hidden)
 	CameraPointer.SetCrosshairHidden(hidden)
+end
+
+-- In third person, where on the screen the barrel shoots (see Weapons); nil hides the mark.
+function CameraController.SetBarrelPoint(point)
+	CameraPointer.SetBarrelPoint(point)
 end
 
 function CameraController.Init()
