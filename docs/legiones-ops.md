@@ -43,7 +43,16 @@ Ejecutar tests/legion_console.lua y tests/community.lua durante Play en el servi
 
 ## Apariciones desde OPS
 
-Abre OPS con F4 o su botón. Los comandos de esta sección están disponibles en Studio para Studio, Admin y Developer. Las apariciones requieren una partida con PlayerData en memoria temporal. Con perfiles persistentes solo se pueden consultar las listas. Los identificadores se escriben sin espacios y admiten mayúsculas o minúsculas.
+Abre OPS con F4 o su botón. Admin y Developer pueden usar las apariciones y los ajustes personales en el juego publicado y en Studio. El servidor registra el uso en su consola. El botín y las recompensas siguen las reglas normales de guardado. Los identificadores no llevan espacios y admiten mayúsculas y minúsculas.
+
+### Ajustes personales
+
+- `cap health 350` y `cap stamina 250` aceptan enteros de 100 a 1000. Conservan el porcentaje actual y nunca reducen el máximo natural del personaje.
+- `resist damage 40` reduce el daño que pasa por Harm después de las defensas habituales. No cubre hambre, sed ni otros efectos directos de supervivencia.
+- `resist radiation 50` reduce la dosis recibida del reactor. `resist heat 50` y `resist cold 50` ralentizan el alejamiento de la temperatura normal. Cada resistencia admite 0 a 95 por ciento.
+- `vitals` consulta los ajustes. `vitals reset` los retira. Solo afectan al personaje del operador y se pierden al reaparecer.
+
+### Catálogo y apariciones
 
 | Comando | Resultado |
 | --- | --- |
