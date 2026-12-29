@@ -9,12 +9,13 @@ pop.Index(workspace.Map)
 for _, name in { "City", "PowerPlant", "Airfield", "Bunker", "Junkyard", "Ruins", "RadioTower", "Quarry" } do
 	local center = places[name]:GetBoundingBox()
 	local profile = pop.At(center.Position)
-	assert(profile.day >= 6 and profile.night >= 10, name)
+	local target = ({ City = {20,32}, Airfield = {16,26}, Bunker = {2,4}, PowerPlant = {8,14} })[name] or {6,12}
+	assert(profile.day == target[1] and profile.night == target[2], name)
 end
 local center = places.City:GetBoundingBox()
 local urban = pop.At(center.Position)
-assert(urban.day == 8 and urban.night == 14)
-assert(pop.At(Vector3.new(30000, 0, 30000)).day == 4)
+assert(urban.day == 20 and urban.night == 32)
+assert(pop.At(Vector3.new(30000, 0, 30000)).day == 6)
 local origin, death = Vector3.zero, Vector3.xAxis * 400
 pop.Killed(origin, death, 10)
 assert(pop.Blocked(origin, 11) and pop.Blocked(death + Vector3.zAxis * 149, 129.99))

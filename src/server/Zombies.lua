@@ -33,6 +33,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Abilities = require(script.Parent.NPC.Abilities)
+local Siege = require(script.Parent.TownSiege)
 local Population = require(script.Parent.NPC.Population)
 local Navigation = require(script.Parent.NPC.Navigation)
 local Perception = require(script.Parent.NPC.Perception)
@@ -66,7 +67,7 @@ local CROWD_DISTANCE, CROWD_PUSH = 4, 3 -- They keep this far from one another, 
 local REVEALED_SECONDS = 10
 local SHOVE_SECONDS = 0.2
 
-local NEAR_PLAYER, MAX_TOTAL = 150, 36 -- How many within that distance of each player.
+local NEAR_PLAYER, MAX_TOTAL = 150, 64 -- How many within that distance of each player.
 local SPAWN_SECONDS = 2
 local SPAWN_DISTANCE = NumberRange.new(90, 140)
 local SPAWN_ATTEMPTS = 6
@@ -108,7 +109,7 @@ local random = Random.new()
 -- [model] = { humanoid, root, kind (of ZombieKinds), target (a character), hunters ({ [player] =
 -- true }), seenAt, attackAt, wanderAt, path, chargeAt and chargeEnds (while it charges), restUntil }
 local zombies = {}
-local count = 0
+local count, reserved = 0, 0
 local juggernaut -- The one there is, or nil.
 local wasNight, isJuggernautOver = false, false -- Over for tonight.
 local revealed = {} -- [player] = until when. See Zombies.Reveal.
@@ -299,6 +300,7 @@ local function spawnAt(ground, kindName)
 	humanoid.Died:Once(function()
 		Population.Killed(ground, root.Position, os.clock())
 		local hunters = Zombies.GetHunters(model)
+		if data.onDefended then data.onDefended(hunters) end
 		Hitboxes.Remove(model)
 		forget(model)
 		Debris:AddItem(model, CORPSE_SECONDS)
@@ -320,7 +322,7 @@ local function summonJuggernaut()
 	if isNight ~= wasNight then
 		wasNight, isJuggernautOver = isNight, false
 	end
-	if count >= MAX_TOTAL or not isNight or juggernaut or isJuggernautOver or random:NextNumber() > JUGGERNAUT_CHANCE then
+	if count >= MAX_TOTAL - reserved or not isNight or juggernaut or isJuggernautOver or random:NextNumber() > JUGGERNAUT_CHANCE then
 		return
 	end
 	for character, root in pairs(findPrey()) do
@@ -366,6 +368,7 @@ local function isDue(player, root, now, profile)
 end
 
 local function populate()
+	local budget = 6
 	local now = os.clock()
 	for character, preyRoot in pairs(findPrey()) do
 		local profile = Population.At(preyRoot.Position)
@@ -378,17 +381,21 @@ local function populate()
 				near += 1
 			end
 		end
-		-- Establish a small group even if the player stops on arrival. One at a time,
-		-- never on cooldown, and without multiplying a group for nearby teammates.
-		if (due or near < profile.initial) and near < wanted and count < MAX_TOTAL then
-			for _ = 1, SPAWN_ATTEMPTS do
-				local ground = findGround(preyRoot.Position, SPAWN_DISTANCE, heading)
-				if ground then
-					spawnAt(ground, Population.Kind(ground, random))
-					break
+		if due or near < profile.initial then
+			local need = due and wanted or profile.initial
+			local pack = math.min(profile.pack or 1, need - near, MAX_TOTAL - reserved - count, budget)
+			for _ = 1, pack do
+				for _ = 1, SPAWN_ATTEMPTS do
+					local ground = findGround(preyRoot.Position, SPAWN_DISTANCE, heading)
+					if ground then
+						spawnAt(ground, Population.Kind(ground, random))
+						budget -= 1
+						break
+					end
 				end
 			end
 		end
+		if budget == 0 then break end
 	end
 end
 
@@ -411,7 +418,7 @@ local function feedLures()
 		local lure = lures[index]
 		if now >= lure.endsAt then
 			table.remove(lures, index)
-		elseif lure.left > 0 and now >= lure.nextAt and count < MAX_TOTAL then
+		elseif lure.left > 0 and now >= lure.nextAt and count < MAX_TOTAL - reserved then
 			local isNear = false
 			for _, root in pairs(findPrey()) do
 				isNear = isNear or (root.Position - lure.position).Magnitude < LURE_PLAYER_NEAR
@@ -444,6 +451,7 @@ end
 local function removeFarAway()
 	local now, params = os.clock(), nil
 	for model, data in pairs(table.clone(zombies)) do
+		if data.siegeGoal then continue end
 		local isNear = false
 		for _, player in ipairs(Players:GetPlayers()) do
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -652,13 +660,32 @@ local function think(model, data, prey, params, now)
 		leaveSafeZone(data)
 		return
 	end
-	if isIdle(data, prey) then
+	if not data.siegeGoal and isIdle(data, prey) then
 		data.thinkAt = now + IDLE_THINK_SECONDS
 		data.perceivedAt = nil
 		wander(data, now)
 		return
 	end
 	local character, root = Perception.chooseTarget(data, prey, params, now, revealed)
+	if data.siegeGoal and (not character or (root.Position - data.siegeGoal).Magnitude > 180) then
+		data.target, data.noticing = nil, nil
+		data.humanoid.AutoRotate = true
+		data.humanoid.WalkSpeed = data.kind.walk + 3
+		local delta = data.siegeGoal - data.root.Position
+		model:SetAttribute("Chasing", true)
+		if delta.Magnitude <= 9 then
+			data.humanoid:MoveTo(data.root.Position)
+			if now - data.attackAt > data.kind.cooldown then
+				data.attackAt = now
+				countUp(model, "Attacks")
+			end
+		elseif not workspace:Raycast(data.root.Position, delta + Vector3.yAxis * 3, params) then
+			data.humanoid:MoveTo(data.siegeGoal + pushOf(data))
+		else
+			Navigation.followPath(data, data.siegeGoal, now)
+		end
+		return
+	end
 	if character then
 		data.lastSeen = now
 		chase(model, data, character, root, params, now)
@@ -723,6 +750,21 @@ function Zombies.GetHunters(zombie)
 	return hunters
 end
 
+local function siegeSpawn(point, kind, goal, onDefended)
+	if count >= MAX_TOTAL then return end
+	if kind == "Juggernaut" and (juggernaut or isJuggernautOver) then kind = "Runner" end
+	local ground = findGround(point, NumberRange.new(0, 4))
+	if not ground then return end
+	local model, data = spawnAt(ground, kind)
+	data.siegeGoal, data.onDefended = goal, onDefended
+	model:SetAttribute("TownAttacker", true)
+	if kind == "Juggernaut" then
+		juggernaut = model
+		data.humanoid.Died:Once(function() isJuggernautOver = true end)
+	end
+	return model
+end
+
 function Zombies.Start()
 	Population.Index(workspace:FindFirstChild("Map"))
 	combatRemote = ReplicatedStorage:WaitForChild("Combat")
@@ -730,6 +772,7 @@ function Zombies.Start()
 	folder = Instance.new("Folder")
 	folder.Name = "Zombies"
 	folder.Parent = workspace
+	Siege.Start({ spawn = siegeSpawn, params = worldParams, reserve = function(n) reserved = n end })
 	Players.PlayerRemoving:Connect(function(player)
 		revealed[player] = nil
 		walks[player] = nil

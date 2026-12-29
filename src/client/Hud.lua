@@ -902,6 +902,47 @@ function Hud.Init(isVisible)
 	local heldPanel, updateHeld = buildHeldItem(gui)
 	local fightSign, updateFight = buildFightSign(gui)
 	local compassStrip, updateCompass = buildCompass(gui)
+	local siege = label(gui, "", 13, Theme.FONT_TECH)
+	siege.Name = "TownDefense"
+	siege.AnchorPoint = Vector2.new(0.5, 0)
+	siege.Size = UDim2.new(0.65, 0, 0, 24)
+	create("UISizeConstraint", siege, { MaxSize = Vector2.new(440, 24) })
+	siege.TextXAlignment = Enum.TextXAlignment.Center
+	siege.TextScaled = true
+	create("UITextSizeConstraint", siege, { MaxTextSize = 13 })
+	siege.BackgroundColor3 = Theme.CHARCOAL
+	siege.BackgroundTransparency = 0.12
+	siege.TextColor3 = Theme.AMBER
+	siege.BorderSizePixel = 0
+	UiKit.outline(siege, Theme.AMBER, 0.4, 1)
+	local objective = label(gui, "", 12, Theme.FONT_TECH)
+	objective.AnchorPoint = Vector2.new(0.5, 0.5)
+	objective.Size = UDim2.fromOffset(122, 21)
+	objective.TextXAlignment = Enum.TextXAlignment.Center
+	objective.TextColor3 = Theme.AMBER
+	objective.BackgroundColor3 = Theme.CHARCOAL
+	objective.BackgroundTransparency = 0.22
+	objective.BorderSizePixel = 0
+	local function updateDefense()
+		local info, goal = player:GetAttribute("SiegeText"), player:GetAttribute("SiegeGoal")
+		siege.Visible, objective.Visible = info ~= nil, false
+		if not info or not goal then return end
+		siege.Text = info
+		local y = fightSign.Visible and fightSign.AbsolutePosition.Y + fightSign.AbsoluteSize.Y + 4 or 37
+		siege.Position = UDim2.new(0.5, 0, 0, y)
+		local camera = workspace.CurrentCamera
+		local point, visible = camera:WorldToViewportPoint(goal + Vector3.yAxis * 11)
+		local distance = (goal - camera.CFrame.Position).Magnitude
+		if distance > 18 and gui.AbsoluteSize.X > 150 then
+			local x = visible and point.X or (point.X < gui.AbsoluteSize.X / 2 and 0 or gui.AbsoluteSize.X)
+			if point.Z < 0 then x = gui.AbsoluteSize.X - x end
+			objective.Visible = true
+			objective.Position = UDim2.fromOffset(math.clamp(x, 67, gui.AbsoluteSize.X - 67),
+				visible and math.max(point.Y, y + 42) or gui.AbsoluteSize.Y / 2)
+			local prefix = visible and "DEFEND" or (x == 0 and "<< GATE" or "GATE >>")
+			objective.Text = ("%s  %d"):format(prefix, math.round(distance))
+		end
+	end
 
 	local vitalsScale = create("UIScale", vitalsPanel, {})
 	local hotbarScale = create("UIScale", hotbarPanel, {})
@@ -1003,6 +1044,7 @@ function Hud.Init(isVisible)
 			updateHeld()
 			updateCompass()
 			updateFight()
+			updateDefense()
 		end
 	end)
 end

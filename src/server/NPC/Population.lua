@@ -2,12 +2,15 @@
 local Population = {}
 local zones, cleared = {}, {}
 local tiers = {
-	City = 2, PowerPlant = 2, Bunker = 2, Airfield = 2, ["Cinder Borough"] = 2,
+	City = 4, PowerPlant = 2, Bunker = 5, Airfield = 3, ["Cinder Borough"] = 2,
 	Junkyard = 1, Ruins = 1, ToxicLake = 1, ["River Works"] = 1, Quarry = 1, RadioTower = 1,
 }
 local profiles = {
-	[0] = { day = 4, night = 8, initial = 0, travel = 40, idle = 50, chance = 0.55, special = 12 },
-	[1] = { day = 6, night = 10, initial = 2, travel = 30, idle = 25, chance = 0.72, special = 22 },
+	[3] = { day = 16, night = 26, initial = 8, travel = 17, idle = 10, chance = 0.94, special = 28, pack = 2 },
+	[4] = { day = 20, night = 32, initial = 10, travel = 14, idle = 8, chance = 1, special = 25, pack = 3 },
+	[5] = { day = 2, night = 4, initial = 0, travel = 65, idle = 80, chance = 0.3, special = 5 },
+	[0] = { day = 6, night = 12, initial = 1, travel = 34, idle = 36, chance = 0.55, special = 12 },
+	[1] = { day = 6, night = 12, initial = 2, travel = 30, idle = 25, chance = 0.72, special = 22 },
 	[2] = { day = 8, night = 14, initial = 4, travel = 22, idle = 16, chance = 0.88, special = 30 },
 }
 local variants = { "Runner", "Runner", "Spitter", "Exploder", "Screamer", "HalfTurned", "HalfTurned" }
