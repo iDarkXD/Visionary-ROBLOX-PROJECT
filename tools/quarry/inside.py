@@ -193,8 +193,20 @@ def vein(k, rock, taken, name, p, angle, rng, most=60, scale=None, spent=False):
     return True
 
 
+def mouth(x, y, z):
+    """Whether a big stone there would be in the way of who comes out of a gallery."""
+    for name, w in mine.WAYS.items():
+        p = w.p[np.abs(w.p[:, 2] - z) < 4]
+        for a, b in zip(p, p[1:]):
+            d = (b - a)[:2]
+            u = np.clip((np.array((x, y)) - a[:2]) @ d / max(d @ d, 1e-9), 0, 1)
+            if math.hypot(*(a[:2] + d * u - (x, y))) < plan.WAYS[name][1] + 2.5:
+                return True
+    return False
+
+
 def boulder(k, rock, taken, name, x, y, z, rng, scale=None):
-    if not taken.free(x, y, z, 3.2) or rock.value((x, y, z + 3)) > -2.6:
+    if not taken.free(x, y, z, 3.2) or rock.value((x, y, z + 3)) > -2.6 or mouth(x, y, z):
         return False
     low = rock.floor(x, y, z + 3)
     k.put(f"Ore{name}Rock", x, y, low - 0.25, rng.uniform(0, 360), scale or rng.uniform(0.95, 1.35))
