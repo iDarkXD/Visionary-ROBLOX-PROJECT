@@ -1,3 +1,4 @@
+local Community = require(script.Parent.Community)
 -- The shooter and target must both be exposed. Check again on impact, even for shots in flight.
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -9,6 +10,7 @@ local Fights = require(script.Parent.Fights)
 local TestWorld = require(script.Parent.TestWorld)
 local ShootingRange = require(script.Parent.ShootingRange)
 
+local Frontier=require(script.Parent.Frontier)
 local PvP = {}
 local listeners = {}
 local contributors = setmetatable({}, { __mode = "k" })
@@ -34,8 +36,12 @@ function PvP.Exposed(player, character)
 end
 
 local function hurt(player, character, target, attack, head, share, remote)
+	if PvP.Exposed(player, character) and Frontier.Hit(player,target,attack.damage*share*(head and 1.5 or 1)) then
+		remote:FireClient(player,"Hit",head,not target.Parent or target.Humanoid.Health<=0)
+		return
+	end
 	local victim = Players:GetPlayerFromCharacter(target)
-	if not victim or victim == player or not PvP.Exposed(player, character) or not PvP.Exposed(victim, target) then return end
+	if not victim or Community.Friendly(player,victim) or victim == player or not PvP.Exposed(player, character) or not PvP.Exposed(victim, target) then return end
 	local humanoid = target:FindFirstChildOfClass("Humanoid")
 	local damage = Damage.Of(player, target, attack, { isHead = head, isPvP = true }) * share
 	if not Harm.Hurt(target, damage, "PvP") then return end
@@ -70,7 +76,7 @@ function PvP.Blow(player, root, hit, attack, reach, remote)
 	local part = hit.part
 	if typeof(part) ~= "Instance" or not part:IsA("BasePart") then return end
 	local target = part:FindFirstAncestorOfClass("Model")
-	if not target or not Players:GetPlayerFromCharacter(target) then return end
+	if not target or not target:FindFirstChildOfClass("Humanoid") then return end
 	local torso = target:FindFirstChild("HumanoidRootPart")
 	local from = root.Position + Vector3.yAxis
 	if not torso or (torso.Position - root.Position).Magnitude > reach + 2
@@ -81,7 +87,7 @@ end
 
 -- Player damage never uses the client-reported bullet hits or blast center.
 function PvP.Fire(player, character, from, directions, attack, free, edge, remote)
-	if #Players:GetPlayers() < 2 or not PvP.Exposed(player, character) or TestWorld.IsSafePosition(from) then return end
+	if not PvP.Exposed(player, character) or TestWorld.IsSafePosition(from) then return end
 	for index, direction in ipairs(directions) do
 		local struck = {}
 		Flight.Fire({

@@ -91,6 +91,7 @@ local function factsOf(entry)
 	local item, loaded = ItemCatalog.ITEMS[entry.id], ItemCatalog.GetLoaded(entry)
 	local armor = item.slot and WeaponBuild.GetArmor(entry) or 0
 	local facts = { UiKit.kilos(ItemCatalog.GetWeight(entry)) }
+	if entry.condition then table.insert(facts, ("%d%% DUR"):format(math.ceil(entry.condition))) end
 	if entry.amount then
 		table.insert(facts, 1, "x" .. entry.amount)
 	end

@@ -1,3 +1,4 @@
+local Guard = require(script.Parent.Guard)
 --[[
 	ItemUse (ModuleScript, server only)
 
@@ -196,7 +197,7 @@ end
 
 function ItemUse.Start()
 	useRemote = ReplicatedStorage:WaitForChild("UseItem")
-	useRemote.OnServerEvent:Connect(onUse)
+	Guard.Connect(useRemote, onUse)
 	PlayerInventory.OnChanged(function(player)
 		local current = held[player]
 		if current and PlayerInventory.GetHotbar(player, current.slot) ~= current.entry then

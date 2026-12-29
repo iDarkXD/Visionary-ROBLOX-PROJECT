@@ -1,3 +1,4 @@
+local Guard = require(script.Parent.Guard)
 --[[
 	Workshop (ModuleScript, server only)
 
@@ -277,7 +278,7 @@ function Workshop.Start()
 	CollectionService:GetInstanceAddedSignal(TAG):Connect(function(model)
 		addPrompt(model, remote)
 	end)
-	remote.OnServerEvent:Connect(function(player, what, ...)
+	Guard.Connect(remote, function(player, what, ...)
 		local action = ACTIONS[what]
 		if action then
 			action(player, ...)

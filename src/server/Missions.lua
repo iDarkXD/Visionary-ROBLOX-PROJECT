@@ -1,3 +1,4 @@
+local Guard = require(script.Parent.Guard)
 --[[
 	Missions (ModuleScript, server only)
 
@@ -151,7 +152,7 @@ end
 
 function Missions.Start()
 	remote = ReplicatedStorage:WaitForChild("Missions")
-	remote.OnServerEvent:Connect(onAsked)
+	Guard.Connect(remote, onAsked)
 	Townsfolk.Add(TAG, CAPTAIN, function(player)
 		remote:FireClient(player, "Open")
 	end)

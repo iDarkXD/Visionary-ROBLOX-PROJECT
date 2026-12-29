@@ -1,3 +1,4 @@
+local Guard = require(script.Parent.Guard)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Tree = require(ReplicatedStorage.Shared.Mutations)
@@ -54,7 +55,7 @@ end
 function Service.Start()
 	Players.PlayerAdded:Connect(restore)
 	for _, player in Players:GetPlayers() do task.spawn(restore, player) end
-	ReplicatedStorage:WaitForChild("MutationChoice").OnServerEvent:Connect(function(player, stage, branch)
+	Guard.Connect(ReplicatedStorage:WaitForChild("MutationChoice"), function(player, stage, branch)
 		local record = Inventory.GetRecord(player)
 		local body = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 		if not record or not body or body.Health <= 0 then return end

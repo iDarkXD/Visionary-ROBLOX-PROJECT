@@ -1,3 +1,4 @@
+local Guard = require(script.Parent.Guard)
 --[[
 	Skills (ModuleScript, server only)
 
@@ -126,7 +127,7 @@ local function onPlayerAdded(player)
 end
 
 function Skills.Start()
-	ReplicatedStorage:WaitForChild("Skills").OnServerEvent:Connect(function(player, what, ...)
+	Guard.Connect(ReplicatedStorage:WaitForChild("Skills"), function(player, what, ...)
 		if what == "Learn" then
 			learn(player, ...)
 		elseif what == "Leave" then

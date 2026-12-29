@@ -1,3 +1,4 @@
+local Regions = require(script.Parent.Regions)
 --[[
 	Survival (ModuleScript, server only)
 
@@ -42,7 +43,7 @@ local FULL = SurvivalCatalog.FULL
 -- Per second, out of the safe zone: from full to empty in 60 and 40 minutes.
 local HUNGER_RATE, THIRST_RATE = FULL / 3600, FULL / 2400
 local COLD_HUNGER, HOT_THIRST = 1.5, 2 -- Times as fast, cold or hot.
-local RADIATION_LAND, RADIATION_RATE, RADIATION_FADES = "Toxic", 0.6, 0.01
+local RADIATION_FADES = 0.15
 local GAS_MASK, GAS_MASK_SHARE = "GasMask", 0.15
 local INFECTION_GROWS = 0.04
 local LIGHT_BLEEDING_SECONDS = 90 -- A light wound closes by itself.
@@ -182,8 +183,9 @@ local function tick(player, humanoid, root)
 	end
 
 	if not isSafe then Mutation.Tick(player, TICK) end
-	local dose = not isSafe and land == RADIATION_LAND and RADIATION_RATE or 0
-	if not isSafe and not env.roof then dose += env.fallout * 0.85 end
+	local dose = not isSafe and Regions.Dose(root.Position) or 0
+	if dose > 0 and not env.roof then dose *= 1 + env.fallout * 0.85 end
+	set(player, "ReactorDose", math.round(dose * 100) / 100)
 	if dose > 0 then
 		if Tree.Has(player, 4, 3) then dose *= 0.5 end
 		Survival.Add(player, "Radiation", dose * (wearsGasMask(player) and GAS_MASK_SHARE or 1) * TICK)
@@ -202,7 +204,7 @@ local function tick(player, humanoid, root)
 
 	local hurt = (bleeding > 0 and BLEEDING[bleeding] or 0)
 		+ staged(get(player, "Infection"), INFECTED)
-		+ staged(get(player, "Radiation"), IRRADIATED)
+		+ (dose > 0 and staged(get(player, "Radiation"), IRRADIATED) or 0)
 		+ (get(player, "Hunger") <= 0 and STARVING or 0)
 		+ (get(player, "Thirst") <= 0 and PARCHED or 0)
 		+ (not isSafe and (temp < SurvivalCatalog.FREEZING or temp > SurvivalCatalog.BURNING) and FREEZING or 0)

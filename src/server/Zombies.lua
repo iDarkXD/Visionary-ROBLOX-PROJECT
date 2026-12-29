@@ -1,3 +1,4 @@
+local Regions = require(script.Parent.Regions)
 --[[
 	Zombies (ModuleScript, server only)
 
@@ -79,7 +80,7 @@ local IDLE_THINK_SECONDS = 0.6 -- How often those far from everybody think.
 local IDLE_MARGIN = 25 -- Studs beyond their sight that count as far.
 local JUGGERNAUT_CHANCE = 0.06 -- Of coming out, each time that zombies do, at night.
 local JUGGERNAUT_DISTANCE = NumberRange.new(70, 110)
-local JUGGERNAUT_NEWS = "A Juggernaut is out there tonight"
+local JUGGERNAUT_NEWS = "Juggernaut sighted at Airfield"
 local CORPSE_SECONDS = 8
 local LURE_REACH = 220 -- Studs: wandering zombies this near a lure go to it.
 local LURE_SPOT = 10 -- ...to somewhere this near it.
@@ -326,10 +327,11 @@ local function summonJuggernaut()
 		return
 	end
 	for character, root in pairs(findPrey()) do
-		local ground = findGround(root.Position, JUGGERNAUT_DISTANCE)
-		if ground then
+		local ground = Regions.In("Airfield",root.Position) and findGround(root.Position, JUGGERNAUT_DISTANCE)
+		if ground and Regions.In("Airfield",ground) then
 			local model, data = spawnAt(ground, "Juggernaut")
 			juggernaut = model
+			data.home = ground
 			data.target, data.seenAt = character, os.clock()
 			data.humanoid.Died:Once(function()
 				isJuggernautOver = true
@@ -658,6 +660,12 @@ local function isIdle(data, prey)
 end
 
 local function think(model, data, prey, params, now)
+	if data.home and not Regions.In("Airfield",data.root.Position) then
+		model:PivotTo(CFrame.new(data.home + Vector3.yAxis*5))
+		data.target=nil
+		data.humanoid:MoveTo(data.home)
+		return
+	end
 	if data.kind.rage then Abilities.Rage(data) end
 	if data.casting or now < data.thinkAt then
 		return
@@ -674,6 +682,7 @@ local function think(model, data, prey, params, now)
 		return
 	end
 	local character, root = Perception.chooseTarget(data, prey, params, now, revealed)
+	if data.home and root and not Regions.In("Airfield",root.Position) then character,root=nil,nil end
 	if data.siegeGoal and (not character or (root.Position - data.siegeGoal).Magnitude > 180) then
 		data.target, data.noticing = nil, nil
 		data.humanoid.AutoRotate = true
@@ -759,7 +768,7 @@ end
 
 local function siegeSpawn(point, kind, goal, onDefended)
 	if count >= MAX_TOTAL then return end
-	if kind == "Juggernaut" and (juggernaut or isJuggernautOver) then kind = "Runner" end
+	if kind == "Juggernaut" then return end
 	local ground = findGround(point, NumberRange.new(0, 4))
 	if not ground then return end
 	local model, data = spawnAt(ground, kind)

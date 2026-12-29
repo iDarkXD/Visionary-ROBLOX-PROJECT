@@ -209,6 +209,9 @@ function Airdrops.Call(tower, player)
 end
 
 local function onCall(tower, player)
+	local console=partOf(tower)
+	if not console or not require(script.Parent.Guard).Near(player,console.Position,11)
+		or not require(script.Parent.Facilities).Can(player,"Radio",1) then return end
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not humanoid or humanoid.Health <= 0 then

@@ -1,3 +1,4 @@
+local Guard = require(script.Parent.Guard)
 --[[
 	Reports (ModuleScript, server only)
 
@@ -179,8 +180,8 @@ local function onAdmin(player, action, userId)
 end
 
 function Reports.Start()
-	ReplicatedStorage:WaitForChild("Report").OnServerInvoke = onReport
-	ReplicatedStorage:WaitForChild("ReportAdmin").OnServerInvoke = onAdmin
+	ReplicatedStorage:WaitForChild("Report").OnServerInvoke = Guard.Wrap("Report", onReport)
+	ReplicatedStorage:WaitForChild("ReportAdmin").OnServerInvoke = Guard.Wrap("ReportAdmin", onAdmin)
 	local function markAdmin(player)
 		if Reports.IsAdmin(player) then
 			player:SetAttribute(ReportCatalog.ADMIN_ATTRIBUTE, true)

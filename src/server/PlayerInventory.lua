@@ -1,3 +1,4 @@
+local Guard = require(script.Parent.Guard)
 --[[
 	PlayerInventory (ModuleScript, server only)
 
@@ -171,6 +172,8 @@ local function growVault(player, inventory)
 end
 
 local function onAction(player, action, container, slot, toContainer, toSlot)
+	if type(action) ~= "string" or (container ~= nil and type(container) ~= "string")
+		or (toContainer ~= nil and type(toContainer) ~= "string") then return end
 	local inventory = inventories[player]
 	if not inventory then
 		return
@@ -566,7 +569,8 @@ end
 -- read. Returns false, without doing it, if they do not have that much.
 function PlayerInventory.AddMoney(player, currency, amount, what)
 	local inventory = inventories[player]
-	if not inventory or inventory.money[currency] + amount < 0 then
+	if not inventory or type(inventory.money[currency]) ~= "number" or type(amount) ~= "number"
+		or amount % 1 ~= 0 or math.abs(amount) > 1e9 or inventory.money[currency] + amount < 0 then
 		return false
 	end
 	inventory.money[currency] += amount
@@ -652,7 +656,7 @@ end
 function PlayerInventory.Start()
 	actionRemote = ReplicatedStorage:WaitForChild("InventoryAction")
 	stateRemote = ReplicatedStorage:WaitForChild("InventoryState")
-	actionRemote.OnServerEvent:Connect(onAction)
+	Guard.Connect(actionRemote, onAction)
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	Players.PlayerRemoving:Connect(onPlayerLeft)
 	for _, player in ipairs(Players:GetPlayers()) do

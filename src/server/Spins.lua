@@ -1,3 +1,4 @@
+local Guard = require(script.Parent.Guard)
 --[[
 	Spins (ModuleScript, server only)
 
@@ -52,7 +53,7 @@ end
 
 function Spins.Start()
 	local remote = ReplicatedStorage:WaitForChild("Spin")
-	remote.OnServerEvent:Connect(function(player, id)
+	Guard.Connect(remote, function(player, id)
 		if type(id) == "string" then
 			remote:FireClient(player, id, spin(player, id))
 		end

@@ -1,3 +1,4 @@
+local Guard = require(script.Parent.Guard)
 --[[
 	Crates (ModuleScript, server only)
 
@@ -389,7 +390,7 @@ function Crates.Start()
 	end)
 	CollectionService:GetInstanceRemovedSignal(LootChest.TAG):Connect(remove)
 	searchRemote = ReplicatedStorage:WaitForChild("SearchCrate")
-	searchRemote.OnServerEvent:Connect(onSearch)
+	Guard.Connect(searchRemote, onSearch)
 	for _, chest in ipairs(CollectionService:GetTagged(LootChest.TAG)) do
 		add(chest)
 	end

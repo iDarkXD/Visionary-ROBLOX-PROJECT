@@ -1,3 +1,4 @@
+local Guard = require(script.Parent.Guard)
 --[[
 	Settings (ModuleScript, server only)
 
@@ -73,7 +74,7 @@ local function save(player, name, value)
 end
 
 function Settings.Start()
-	ReplicatedStorage:WaitForChild("SaveSetting").OnServerEvent:Connect(save)
+	Guard.Connect(ReplicatedStorage:WaitForChild("SaveSetting"), save)
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, player in ipairs(Players:GetPlayers()) do
 		task.spawn(onPlayerAdded, player)

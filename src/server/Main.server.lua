@@ -1,3 +1,4 @@
+local Guard = require(script.Parent.Guard)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -189,7 +190,7 @@ end
 Avatar.Start() -- Before anybody can come into the world.
 
 -- The client asks to come into the world or, with `toMenu`, to leave it.
-requestSpawn.OnServerEvent:Connect(function(player, toMenu)
+Guard.Connect(requestSpawn, function(player, toMenu)
 	if player.Parent ~= Players then
 		return
 	end
@@ -228,20 +229,20 @@ end)
 
 -- The player's own client moves the character (see Movement); the attributes let the others
 -- pose it.
-setStance.OnServerEvent:Connect(function(player, stance)
+Guard.Connect(setStance, function(player, stance)
 	if player.Character then
 		player.Character:SetAttribute("Stance", STANCES[stance] and stance or nil)
 	end
 end)
 
-setLook.OnServerEvent:Connect(function(player, look)
+Guard.Connect(setLook, function(player, look)
 	if player.Character and typeof(look) == "number" and look == look then
 		player.Character:SetAttribute("LookPitch", math.round(math.clamp(look, -90, 90)))
 	end
 end)
 
 -- Its flashlight, on or off (see Flashlight).
-setLight.OnServerEvent:Connect(function(player, isOn)
+Guard.Connect(setLight, function(player, isOn)
 	if player.Character then
 		player.Character:SetAttribute("Light", isOn == true or nil)
 	end
@@ -260,13 +261,13 @@ end
 workspace.DescendantAdded:Connect(useInteractKey)
 
 -- Leaning out to a side (see Peek): -1, 1, or not at all.
-setLean.OnServerEvent:Connect(function(player, side)
+Guard.Connect(setLean, function(player, side)
 	if player.Character then
 		player.Character:SetAttribute("Lean", (side == -1 or side == 1) and side or nil)
 	end
 end)
 
-setAiming.OnServerEvent:Connect(function(player, isAiming)
+Guard.Connect(setAiming, function(player, isAiming)
 	if player.Character then
 		player.Character:SetAttribute("Aiming", isAiming == true or nil)
 	end
@@ -306,7 +307,12 @@ Campfires.Start()
 Falls.Start()
 Water.Start()
 Reports.Start()
+Guard.Start()
+require(script.Parent.Community).Start()
+require(script.Parent.Facilities).Start()
 Airdrops.Start()
+require(script.Parent.Frontier).Start()
+require(script.Parent.FieldEvents).Start()
 
 countTown()
 Players.PlayerAdded:Connect(streamMenuScene)

@@ -1,3 +1,4 @@
+local Guard = require(script.Parent.Guard)
 --[[
 	Traits (ModuleScript, server only)
 
@@ -103,7 +104,7 @@ local function onPlayerAdded(player)
 end
 
 function Traits.Start()
-	ReplicatedStorage:WaitForChild("Upgrade").OnServerEvent:Connect(function(player, what)
+	Guard.Connect(ReplicatedStorage:WaitForChild("Upgrade"), function(player, what)
 		if what == "Reset" then
 			reset(player)
 		else

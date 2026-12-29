@@ -1,3 +1,5 @@
+local Condition = require(script.Parent.Condition)
+local Guard = require(script.Parent.Guard)
 --[[
 	Combat (ModuleScript, server only)
 
@@ -173,9 +175,11 @@ local function weaponOf(player)
 		attack = ItemCatalog.FISTS
 	end
 	local now = os.clock()
+	if entry and entry.condition == 0 then return nil end
 	if not attack or now < (nextAttack[player] or 0) or attack.ammo and not Magazines.Shoot(player, entry) then
 		return nil
 	end
+	if entry then Condition.Wear(entry, attack.ammo and 0.12 or 0.35) end
 	-- A little early is fine, but not time after time.
 	local seconds = attack.seconds / (1 + (attack.ammo and 0 or Perks.Share(player, "Quick Hands")))
 	nextAttack[player] = math.max(now - seconds * (1 - EARLY), nextAttack[player] or 0) + seconds
@@ -391,7 +395,7 @@ end
 
 function Combat.Start()
 	combatRemote = ReplicatedStorage:WaitForChild("Combat")
-	combatRemote.OnServerEvent:Connect(function(player, what, saysEmpty)
+	Guard.Connect(combatRemote, function(player, what, saysEmpty)
 		local character = player.Character
 		if what == "Reload" then
 			Magazines.Reload(player, saysEmpty == true)
@@ -405,7 +409,7 @@ function Combat.Start()
 			character:SetAttribute("Inspecting", nil)
 		end
 	end)
-	ReplicatedStorage:WaitForChild("Attack").OnServerEvent:Connect(onAttack)
+	Guard.Connect(ReplicatedStorage:WaitForChild("Attack"), onAttack)
 	Players.PlayerRemoving:Connect(function(player)
 		nextAttack[player] = nil
 		fired[player] = nil

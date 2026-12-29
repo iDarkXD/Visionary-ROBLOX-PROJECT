@@ -1,3 +1,4 @@
+local Condition = require(script.Parent.Condition)
 --[[
 	Harm (ModuleScript, server only)
 
@@ -36,6 +37,7 @@ local function armorShare(player)
 	for _, entry in ipairs(PlayerInventory.GetEquipment(player) or {}) do
 		if entry then
 			points += WeaponBuild.GetArmor(entry)
+			Condition.Wear(entry, 0.4)
 		end
 	end
 	return points / (points + ARMOR)

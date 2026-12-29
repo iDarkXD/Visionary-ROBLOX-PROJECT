@@ -1,3 +1,4 @@
+local Guard = require(script.Parent.Guard)
 --[[
 	Pings (ModuleScript, server only)
 
@@ -53,7 +54,7 @@ end
 
 function Pings.Start()
 	remote = ReplicatedStorage:WaitForChild("Ping")
-	remote.OnServerEvent:Connect(onPing)
+	Guard.Connect(remote, onPing)
 	Players.PlayerRemoving:Connect(function(player)
 		lastAt[player] = nil
 	end)

@@ -32,6 +32,7 @@ local function readEntry(saved)
 	local magazine = attack and attack.magazine
 	local loaded = type(saved.loaded) == "number" and math.floor(saved.loaded) or magazine
 	entry.loaded = magazine and math.clamp(loaded, 0, magazine * MOST_SKILL) or nil
+	require(script.Parent.Parent.Condition).Restore(entry, saved)
 	return entry
 end
 

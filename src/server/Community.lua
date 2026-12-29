@@ -1,0 +1,198 @@
+-- Squads live in this server. Legion rosters live under a unique founder key;
+-- a saved profile only points to a roster, it never grants membership.
+local Players=game:GetService("Players")
+local studio=game:GetService("RunService"):IsStudio()
+local stores=game:GetService("DataStoreService")
+local I=require(script.Parent.PlayerInventory)
+local Guard=require(script.Parent.Guard)
+local Reports=require(script.Parent.Reports)
+local C={}
+local squads, invites, offers, busy, memory={},{},{},{},{}
+local function update(key, fn)
+	if studio then
+		local result=fn(memory[key] and table.clone(memory[key]))
+		if result then memory[key]=result end
+		return result
+	end
+	return stores:GetDataStore("Community_v1"):UpdateAsync(key,fn)
+end
+local function read(key)
+	if studio then return memory[key] end
+	return stores:GetDataStore("Community_v1"):GetAsync(key)
+end
+local function tell(p,msg) I.Notify(p,msg,true) end
+function C.Friendly(a,b)
+	local s=squads[a]
+	return s~=nil and s==squads[b] and not s.fire
+end
+local function publish(s)
+	for p in pairs(s.members) do
+		p:SetAttribute("Squad",s.leader.UserId)
+		p:SetAttribute("FriendlyFire",s.fire)
+	end
+end
+local function leave(p)
+	local s=squads[p]
+	if not s then return end
+	squads[p],s.members[p]=nil,nil
+	p:SetAttribute("Squad",nil)
+	p:SetAttribute("FriendlyFire",nil)
+	if s.leader==p then s.leader=next(s.members) end
+	if s.leader then publish(s) end
+end
+local function squad(p,action,target)
+	local s=squads[p]
+	if action=="SquadInvite" and target and target~=p and not squads[target] then
+		if not s then
+			s={members={[p]=true},leader=p,fire=false}
+			squads[p]=s
+			publish(s)
+		end
+		if s.leader~=p then return end
+		invites[target]={group=s,expires=os.clock()+60}
+		target:SetAttribute("SquadOffer",p.Name)
+		tell(target,p.Name.." invited you to a squad. Open COMMS.")
+	elseif action=="SquadJoin" and not s and invites[p] then
+		local offer=invites[p]
+		invites[p]=nil
+		p:SetAttribute("SquadOffer",nil)
+		s=offer.group
+		if not s.leader or offer.expires<os.clock() then return end
+		local count=0
+		for _ in s.members do count+=1 end
+		if count>=6 then return tell(p,"Squad full") end
+		squads[p],s.members[p]=s,true
+		publish(s)
+	elseif action=="SquadLeave" then leave(p)
+	elseif action=="SquadKick" and s and s.leader==p and target and squads[target]==s then leave(target)
+	elseif action=="SquadFire" and s and s.leader==p then s.fire=not s.fire publish(s) end
+end
+
+local function sync(p,profile,roster)
+	if roster and roster.members[tostring(p.UserId)] then
+		profile.legion=roster.id
+		p:SetAttribute("Legion",roster.id)
+		local list={}
+		for _,name in pairs(roster.members) do table.insert(list,name) end
+		table.sort(list)
+		p:SetAttribute("Roster",table.concat(list,", "))
+	else
+		profile.legion=nil
+		p:SetAttribute("Legion",nil)
+		p:SetAttribute("Roster",nil)
+	end
+end
+local function legion(p,action,target)
+	local profile=I.GetRecord(p)
+	if not profile then return end
+	local id=profile.legion
+	local me=tostring(p.UserId)
+	if action=="LegionSync" then
+		if id then sync(p,profile,read("L"..id)) end
+		return
+	end
+	if action=="LegionInvite" then
+		if id~=p.UserId or not target or target==p then return end
+		offers[target]={id=id,expires=os.clock()+120}
+		target:SetAttribute("LegionOffer",p.Name)
+		return tell(target,p.Name.." invited you to a Legion. Open COMMS.")
+	end
+	if action=="LegionCreate" and not id then id=p.UserId
+	elseif action=="LegionJoin" and not id and offers[p] and offers[p].expires>=os.clock() then id=offers[p].id
+	elseif action=="LegionLeave" and id then
+	elseif action=="LegionKick" and id==p.UserId and target and target~=p then
+	else return end
+	local roster=update("L"..id,function(old)
+		local members=old and table.clone(old.members) or {}
+		if action=="LegionCreate" then
+			if next(members) and not members[me] then return nil end
+			members[me]=p.Name
+		elseif action=="LegionJoin" then
+			if not members[tostring(id)] then return nil end
+			local n=0
+			for _ in members do n+=1 end
+			if n>=24 then return nil end
+			members[me]=p.Name
+		elseif action=="LegionLeave" then
+			members[me]=nil
+			if id==p.UserId and next(members) then return nil end
+		elseif members[me] then members[tostring(target.UserId)]=nil
+		else return nil end
+		return {id=id,members=members}
+	end)
+	if not roster then return tell(p,"Legion full, unavailable or still has members") end
+	sync(p,profile,roster)
+	offers[p]=nil
+	p:SetAttribute("LegionOffer",nil)
+	for _,other in Players:GetPlayers() do
+		local r=I.GetRecord(other)
+		if other~=p and r and r.legion==id and not busy[other] then sync(other,r,roster) end
+	end
+end
+
+local reasons={Abuse=true,Cheating=true,Spam=true}
+local function moderate(p,action,uid,reason)
+	if p:GetAttribute("Admin")~=true or not Reports.IsAdmin(p) or uid==p.UserId then return end
+	local target=Players:GetPlayerByUserId(uid)
+	local key="M"..uid
+	if action=="History" then
+		local record=read(key)
+		local lines={}
+		for _,e in ipairs(record and record.log or {}) do
+			table.insert(lines,os.date("!%Y-%m-%d %H:%M",e.at).." "..e.action.." "..e.reason.." @"..e.by)
+		end
+		p:SetAttribute("ModLog",tostring(uid).." UTC\n"..table.concat(lines,"\n"))
+		return
+	end
+	if not reasons[reason] or not ({Warn=true,Kick=true,Suspend=true,Revoke=true})[action] then return end
+	if action~="Revoke" and (not target or target:GetAttribute("Admin") or
+		(not studio and Reports.IsAdmin(target))) then return end
+	local now=os.time()
+	update(key,function(old)
+		local data=old or {log={}}
+		if action=="Suspend" then data.untilTime=now+86400 elseif action=="Revoke" then data.untilTime=nil end
+		table.insert(data.log,1,{action=action,reason=reason,by=p.Name,at=now})
+		data.log[31]=nil
+		return data
+	end)
+	tell(p,action.." recorded for "..uid)
+	if action=="Warn" then I.Notify(target,"Moderator warning: "..reason)
+	elseif action=="Suspend" or action=="Kick" then target:Kick(action.." / "..reason) end
+end
+local function perform(p,action,uid,reason)
+	if type(action)~="string" then return end
+	if uid~=nil and (type(uid)~="number" or uid%1~=0) then return end
+	local target=uid and Players:GetPlayerByUserId(uid)
+	if action:sub(1,5)=="Squad" then squad(p,action,target)
+	elseif action:sub(1,6)=="Legion" then legion(p,action,target)
+	elseif uid then moderate(p,action,uid,reason) end
+end
+local function run(p,...)
+	if busy[p] then return end
+	busy[p]=true
+	local ok,err=pcall(perform,p,...)
+	busy[p]=nil
+	if not ok then warn("Community",err) tell(p,"Service unavailable. Try again.") end
+end
+function C.Start()
+	local remote=Instance.new("RemoteEvent")
+	remote.Name="Community"
+	Guard.Connect(remote,function(p,...)
+		if Guard.Allow(p,"community",0.8,4) then run(p,...) end
+	end)
+	remote.Parent=game.ReplicatedStorage
+	local function join(p)
+		local ok,data=pcall(read,"M"..p.UserId)
+		if not ok then warn("Moderation check unavailable",p.UserId)
+		elseif data and (data.untilTime or 0)>os.time() then p:Kick("Suspended until "..os.date("!%Y-%m-%d %H:%M UTC",data.untilTime)) return end
+		I.WaitUntilLoaded(p)
+		while p.Parent==Players do
+			run(p,"LegionSync")
+			task.wait(90)
+		end
+	end
+	Players.PlayerAdded:Connect(join)
+	for _,p in Players:GetPlayers() do task.spawn(join,p) end
+	Players.PlayerRemoving:Connect(function(p) leave(p) invites[p],offers[p]=nil,nil end)
+end
+return C

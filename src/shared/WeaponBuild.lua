@@ -575,7 +575,7 @@ end
 function WeaponBuild.GetArmor(entry)
 	local item = ITEMS[entry.id]
 	local own = item and item.armor or 0
-	return gearSum(entry, "armor") - own + math.round(own * ItemCatalog.TierShare(entry))
+	return math.round((gearSum(entry, "armor") - own + math.round(own * ItemCatalog.TierShare(entry))) * (0.4+0.006*(entry.condition or 100)))
 end
 
 function WeaponBuild.GetPockets(entry)

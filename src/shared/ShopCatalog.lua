@@ -42,6 +42,9 @@ local STORE_OF = { Weapons = "Armory", Ammo = "Armory", Attachments = "Armory", 
 local FOOD = { Food = true, Drink = true } -- By how they are held.
 
 ShopCatalog.STOCK = {
+	{ id = "GasCan" },
+	{ id = "CarKey" },
+	{ id = "Batteries", amount = 2 },
 	{ id = "Ammo_9x19", amount = 30 },
 	{ id = "Ammo_380ACP", amount = 30 },
 	{ id = "Ammo_556x45", amount = 30 },

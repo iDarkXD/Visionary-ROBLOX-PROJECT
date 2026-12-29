@@ -1,3 +1,4 @@
+local Guard = require(script.Parent.Guard)
 --[[
 	Shop (ModuleScript, server only)
 
@@ -105,7 +106,7 @@ function Shop.Start()
 			remote:FireClient(player, "Open", tag)
 		end)
 	end
-	remote.OnServerEvent:Connect(function(player, what, ...)
+	Guard.Connect(remote, function(player, what, ...)
 		if not isNearAny(player) then
 			return
 		elseif what == "Buy" then

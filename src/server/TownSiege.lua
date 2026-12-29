@@ -79,7 +79,6 @@ local function prepare(s, now, wave)
 	s.untilTime = now + (wave == 1 and WARNING or REST)
 	s.left = Siege.Size(wave, defenders())
 	s.sent, s.misses, s.reroutes = 0, 0, 0
-	s.boss = wave == #waves and random:NextNumber() < 0.35
 	ctx.reserve(s.left)
 	for _, p in Players:GetPlayers() do
 		if nearby(p) then Inventory.Notify(p, "Defend Town at " .. gates[s.gate]:gsub("Gate", " Gate")) end
@@ -97,7 +96,7 @@ end
 
 local function send(s)
 	local side = s.direction:Cross(Vector3.yAxis)
-	local kind = s.boss and s.sent == 0 and "Juggernaut" or pool[random:NextInteger(1, s.wave == 1 and 4 or #pool)]
+	local kind = pool[random:NextInteger(1, s.wave == 1 and 4 or #pool)]
 	for _ = 1, 8 do
 		local point = s.goal + s.direction * random:NextNumber(90, 165) + side * random:NextNumber(-75, 75)
 		local model = ctx.spawn(point, kind, s.goal, function(hunters)
