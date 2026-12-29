@@ -120,11 +120,57 @@ TENTS = [
     (-120, -66, 5, dict(what="store", kind="hoop", mat="tent_olive")),
     (-76, -40, 90, PRISON),
 ]
-# The cages of the captured zombies, outside, by where someone can come: x, y, yaw (0: it looks to the south) and which zombie.
-ALARMS = [(x, y, round(math.degrees(math.atan2(x - a, b - y))), kind) for x, y, a, b, kind in (
-    (-220, 18, -150, 18, "chillador"), (-214, -52, -150, -40, "comun"), (-14, -204, -20, -150, "chillador"), (-76, -198, -66, -150, "corredor"),
-    (-196, 148, -130, 100, "comun"), (-40, 200, -36, 146, "semi"), (120, 192, 90, 142, "corredor"), (212, 34, 160, 30, "chillador"), (184, -132, 130, -90, "escupidor"), (-184, -146, -130, -100, "semi"),
+# The cages of the captured zombies, outside. Each notices a player at ALARM studs, and they are where nobody gets to the wall without passing by one:
+# if one moves, run unseen() again.
+ALARM = 60
+
+
+def _outward(x, y):
+    """The turn of a cage that looks away from the wall (0: to the south)."""
+    pts = np.array(outline(), float)
+    d = np.roll(pts, -1, 0) - pts
+    t = np.clip((((x, y) - pts) * d).sum(1) / (d * d).sum(1), 0, 1)
+    away = (x, y) - pts - d * t[:, None]
+    away = away[np.hypot(*away.T).argmin()]
+    return round(math.degrees(math.atan2(away[0], -away[1])))
+
+
+ALARMS = [(x, y, _outward(x, y), kind) for x, y, kind in (
+    (-216, 20, "chillador"), (-196, -92, "comun"), (-20, -199, "chillador"), (-132, -186, "corredor"), (-190, 128, "comun"), (-96, 191, "semi"),
+    (120, 179, "corredor"), (192, 91, "chillador"), (180, -124, "escupidor"), (88, -190, "semi"), (214, -17, "corredor"), (13, 205, "escupidor"),
 )]
+
+
+def unseen(reach=ALARM, step=4):
+    """How many of the points along the wall can be reached from the forest without any cage noticing."""
+    n = 720 // step
+    line = -360 + step * (np.arange(n) + 0.5)
+    x, y = np.meshgrid(line, line, indexing="ij")
+    pts = np.array(outline(), float)
+    stop, wall = np.zeros((n, n), bool), np.zeros((n, n), bool)
+    for a, b in zip(pts, np.roll(pts, -1, 0)):
+        with np.errstate(all="ignore"):
+            stop ^= ((a[1] > y) != (b[1] > y)) & (x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0])
+        d = b - a
+        t = np.clip(((x - a[0]) * d[0] + (y - a[1]) * d[1]) / (d @ d), 0, 1)
+        wall |= np.hypot(x - a[0] - d[0] * t, y - a[1] - d[1] * t) < 8
+    wall &= ~stop
+    for u, v, *_ in ALARMS:
+        stop |= np.hypot(x - u, y - v) < reach
+    free = np.zeros((n, n), bool)
+    free[0] = free[-1] = free[:, 0] = free[:, -1] = True
+    count = 0
+    while free.sum() != count:
+        count = free.sum()
+        more = free.copy()
+        more[1:] |= free[:-1]
+        more[:-1] |= free[1:]
+        more[:, 1:] |= free[:, :-1]
+        more[:, :-1] |= free[:, 1:]
+        free = more & ~stop
+    return int((free & wall).sum()), int(wall.sum())
+
+
 FIRE = (12, -26)
 KITCHEN = (102, -56, 180)
 WORKSHOP = (66, -76, 0)
@@ -161,3 +207,4 @@ def plan():
 
 if __name__ == "__main__":
     print(plan() or "nothing collides")
+    print("points of the wall that no cage watches, of all:", unseen(), "with 5 studs less:", unseen(ALARM - 5))

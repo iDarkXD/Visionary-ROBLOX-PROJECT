@@ -23,7 +23,7 @@ def tin(g, x, y, z, i, up=0.9):
     g.lathe(("scrap_zinc", "scrap_rust", "scrap_pale")[i % 3], x, y, [(0, z + 0.04), (0.3, z + 0.04), (0.3, z - 0.72), (0.24, z - 0.72), (0.24, z - 0.06), (0, z - 0.06)], 9)
 
 
-def cage(k, rng, kind, radius=60):
+def cage(k, rng, kind, radius=layout.ALARM):
     g = k.ghost()
     a, f, h = HALF, FLOOR, HIGH
     for x in (-3.4, 3.4):  # On two trunks, to drag it.
