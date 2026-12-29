@@ -5,7 +5,8 @@
 	TraitCatalog).
 
 		Damage.Of(player, zombie, attack, how) -> number
-			-- attack: the one of ItemCatalog. how: { isHead, isUnaware (the zombie was not after them) }.
+			-- attack: the one of ItemCatalog. how: { isHead, isUnaware (the zombie was not after them),
+			-- armor (share that it stops there; without it, that of the zombie) }.
 		Damage.OnKill(player)  -- They have killed one.
 ]]
 
@@ -56,7 +57,7 @@ function Damage.Of(player, zombie, attack, how)
 	if how.isHead then
 		times = HEAD * (1 + Perks.Share(player, "Executioner"))
 	else
-		times = 1 - (zombie:GetAttribute("Armor") or 0) * (1 - Perks.Share(player, "Weak Spot"))
+		times = 1 - (how.armor or zombie:GetAttribute("Armor") or 0) * (1 - Perks.Share(player, "Weak Spot"))
 	end
 	return attack.damage * (1 + bonus) * times
 end
