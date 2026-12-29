@@ -40,3 +40,24 @@ Para la HUD se replican LegionRank, LegionGoals, LegionBonus, LegionSupplies y L
 ## Pruebas
 
 Ejecutar tests/legion_console.lua y tests/community.lua durante Play en el servidor de Studio. Para probar la integración real entre sesiones se necesitan datos de prueba aislados con API Services habilitado. En Studio, Community utiliza memoria temporal incluso cuando las API están activas.
+
+## Apariciones desde OPS
+
+Abre OPS con F4 o su botón. Los comandos de esta sección están disponibles en Studio para Studio, Admin y Developer. Las apariciones requieren una partida con PlayerData en memoria temporal. Con perfiles persistentes solo se pueden consultar las listas. Los identificadores se escriben sin espacios y admiten mayúsculas o minúsculas.
+
+| Comando | Resultado |
+| --- | --- |
+| `catalog weapons 2` | Busca por ID, nombre, categoría o rareza. Diez resultados por página. Usa `catalog all 1` para empezar. |
+| `item AK47 max` | Entrega el arma al operador con el tier máximo admitido. Si omites el tier se usa T1. |
+| `drop TacticalVest T2` | Deja un objeto recogible delante del personaje. |
+| `item RedDot` | Conserva la rareza fija del accesorio. |
+| `item Bandage max 3` | Entrega tres unidades. El límite es una pila y se informa si faltó espacio. |
+| `mob list` | Lista las variantes de infectados y los roles humanos. |
+| `mob Mutant 3` | Invoca de uno a seis personajes fuera de la zona segura, según el espacio disponible. Mutant es una variante experimental exclusiva de OPS. |
+| `boss Juggernaut` | Invoca un único Juggernaut en Airfield, también de día. |
+| `boss Sandworm` | Activa el encuentro en Pyramid. Permite repetirlo tras una baja y respeta el ataque en curso. |
+| `airdrop` | Lanza suministros a 120–260 studs del operador. El descenso tarda 40 segundos y no consume el turno de la torre. |
+
+Los grupos de OPS y el Juggernaut de prueba comparten un límite de 24 modelos por servidor y duran como máximo cinco minutos. Los infectados respetan también la reserva de población de la horda. Los airdrops de prueba se lanzan de uno en uno. El botín, los ataques y las recompensas funcionan durante la sesión.
+
+Ejecuta `tests/ops_spawn.lua` en el servidor de Play para verificar roles, catálogo y cantidades.
