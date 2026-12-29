@@ -316,6 +316,7 @@ require(script.Parent.Facilities).Start()
 Airdrops.Start()
 require(script.Parent.Frontier).Start()
 require(script.Parent.FieldEvents).Start()
+require(script.Parent.StaffConsole).Start()
 
 countTown()
 Players.PlayerAdded:Connect(streamMenuScene)

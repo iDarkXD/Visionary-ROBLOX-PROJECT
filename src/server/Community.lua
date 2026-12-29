@@ -88,12 +88,27 @@ local function score(n)
 	return math.clamp(tonumber(n) or 0,-100,100)
 end
 
-function C.ChangeStanding(roster,first,second,delta)
-	if not roster or first==second or not roster.members[tostring(first)]
-		or not roster.members[tostring(second)] then return nil end
-	local changed=table.clone(roster)
-	changed.rep=score(score(roster.rep)+delta)
-	return changed
+local Legion=require(script.Parent.Legion)
+C.ChangeStanding=Legion.Standing
+C.ChangeRoster=Legion.Change
+local sync
+local function share(roster)
+	for _,member in Players:GetPlayers() do
+		local profile=I.GetRecord(member)
+		if profile and profile.legion==roster.id then
+			sync(member,profile,roster)
+		end
+	end
+end
+
+function C.Salvage(p)
+	local id=p:GetAttribute("Legion")
+	if not id or (p:GetAttribute("LegionSupplies") or 0)>=6 then return end
+	task.spawn(function()
+		local ok,r=pcall(update,"L"..id,function(old) return Legion.Salvage(old,p.UserId) end)
+		if not ok then warn("Legion objective update failed",id)
+		elseif r then share(r) end
+	end)
 end
 
 local function award(a,b,delta,seen)
@@ -111,12 +126,7 @@ local function award(a,b,delta,seen)
 			return C.ChangeStanding(old,a.UserId,b.UserId,delta)
 		end)
 		if not ok then warn("Legion standing update failed",id) return end
-		if not roster then return end
-		for _,p in Players:GetPlayers() do
-			if p:GetAttribute("Legion")==id and roster.members[tostring(p.UserId)] then
-				p:SetAttribute("LegionRep",roster.rep)
-			end
-		end
+		if roster then share(roster) end
 	end)
 end
 
@@ -134,45 +144,28 @@ function C.TeamKill(a,b)
 	if a~=b then award(a,b,-15,{}) end
 end
 
-local function sync(p,profile,roster)
+sync=function(p,profile,roster)
 	if roster and roster.members[tostring(p.UserId)] then
 		profile.legion=roster.id
 		p:SetAttribute("Legion",roster.id)
 		p:SetAttribute("LegionRep",score(roster.rep))
+		p:SetAttribute("LegionRank",Legion.Rank(roster,p.UserId))
+		p:SetAttribute("LegionGoals",Legion.Summary(roster))
+		p:SetAttribute("LegionBonus",Legion.Bonus(roster))
+		p:SetAttribute("LegionSupplies",roster.supplies or 0)
 		local list={}
-		for member,name in pairs(roster.members) do table.insert(list,name.." #"..member) end
+		for member,name in pairs(roster.members) do table.insert(list,name.." #"..member.." / "..Legion.Rank(roster,tonumber(member))) end
 		table.sort(list)
 		p:SetAttribute("Roster",table.concat(list,", "))
 	else
 		profile.legion=nil
 		p:SetAttribute("Legion",nil)
 		p:SetAttribute("LegionRep",nil)
+		for _,key in {"LegionRank","LegionGoals","LegionBonus","LegionSupplies"} do p:SetAttribute(key,nil) end
+		if remote then remote:FireClient(p,"LegionLog","") end
 		p:SetAttribute("Roster",nil)
 	end
 end
--- Pure transition. UpdateAsync can call this more than once on concurrent edits.
-function C.ChangeRoster(old,id,p,action,target)
-	local me=tostring(p.UserId)
-	if action=="LegionCreate" and id~=p.UserId then return nil end
-	if action=="LegionKick" and (id~=p.UserId or not target or target.UserId==id) then return nil end
-	local members=old and table.clone(old.members) or {}
-	if action=="LegionCreate" then
-		if next(members) and not members[me] then return nil end
-		members[me]=p.Name
-	elseif action=="LegionJoin" then
-		if not members[tostring(id)] then return nil end
-		local n=0
-		for _ in members do n+=1 end
-		if n>=24 then return nil end
-		members[me]=p.Name
-	elseif action=="LegionLeave" then
-		members[me]=nil
-		if id==p.UserId and next(members) then return nil end
-	elseif action=="LegionKick" and members[me] then members[tostring(target.UserId)]=nil
-	else return nil end
-	return {id=id,members=members,rep=next(members) and score(old and old.rep) or 0}
-end
-
 function C.Legion(p,action,target)
 	local profile=I.GetRecord(p)
 	if not profile then return end
@@ -181,9 +174,20 @@ function C.Legion(p,action,target)
 		if id then sync(p,profile,read("L"..id)) end
 		return
 	end
+	if action=="LegionHistory" and id then
+		local roster=read("L"..id)
+		if not Legion.Rank(roster,p.UserId) then return end
+		local lines={}
+		for _,e in ipairs(roster.history or {}) do
+			table.insert(lines,os.date("!%m-%d %H:%M ",e.at)..e.text)
+		end
+		remote:FireClient(p,"LegionLog",#lines>0 and table.concat(lines,"\n") or "No activity")
+		return
+	end
 	if action=="LegionInvite" then
-		if id~=p.UserId or not target or target==p or target:GetAttribute("Legion") then return end
-		offers[target]={id=id,expires=os.clock()+120}
+		if not id or not target or target==p or target:GetAttribute("Legion") then return end
+		if not Legion.CanInvite(read("L"..id),p.UserId) then return tell(p,"Officer rank required") end
+		offers[target]={id=id,inviter=p.UserId,expires=os.clock()+120}
 		target:SetAttribute("LegionOffer",p.Name)
 		local token=offers[target]
 		task.delay(120,function()
@@ -191,15 +195,16 @@ function C.Legion(p,action,target)
 		end)
 		return tell(target,p.Name.." invited you to a Legion. Open COMMS.")
 	end
+	local inviter
 	if action=="LegionCreate" and not id then id=p.UserId
-	elseif action=="LegionJoin" and not id and offers[p] and offers[p].expires>=os.clock() then id=offers[p].id
+	elseif action=="LegionJoin" and not id and offers[p] and offers[p].expires>=os.clock() then id,inviter=offers[p].id,offers[p].inviter
 	elseif action=="LegionLeave" and id then
-	elseif action=="LegionKick" and id==p.UserId and target and target~=p then
+	elseif (action=="LegionKick" or action=="LegionPromote" or action=="LegionDemote") and id and target and target~=p then
 	else return end
 	local roster=update("L"..id,function(old)
-		return C.ChangeRoster(old,id,p,action,target)
+		return C.ChangeRoster(old,id,p,action,target,inviter)
 	end)
-	if not roster then return tell(p,"Legion full, unavailable or still has members") end
+	if not roster then return tell(p,"Check rank, membership, invitation and capacity") end
 	sync(p,profile,roster)
 	offers[p]=nil
 	p:SetAttribute("LegionOffer",nil)
@@ -218,7 +223,7 @@ function C.ApplySanction(old,action,reason,by,now)
 	return {log=log,untilTime=untilTime}
 end
 local reasons={Abuse=true,Cheating=true,Spam=true}
-local function moderate(p,action,uid,reason)
+function C.Moderate(p,action,uid,reason,console)
 	if uid<=0 or uid>1e13 then return end
 	if p:GetAttribute("Admin")~=true or not Reports.IsAdmin(p) or uid==p.UserId then return end
 	local target=Players:GetPlayerByUserId(uid)
@@ -229,7 +234,9 @@ local function moderate(p,action,uid,reason)
 		for _,e in ipairs(record and record.log or {}) do
 			table.insert(lines,os.date("!%Y-%m-%d %H:%M",e.at).." "..e.action.." "..e.reason.." @"..e.by)
 		end
-		remote:FireClient(p,"ModLog",tostring(uid).." UTC\n"..table.concat(lines,"\n"))
+		local result=tostring(uid).." UTC\n"..table.concat(lines,"\n")
+		if console then return result end
+		remote:FireClient(p,"ModLog",result)
 		return
 	end
 	if not reasons[reason] or not ({Warn=true,Kick=true,Suspend=true,Revoke=true})[action] then return end
@@ -242,6 +249,7 @@ local function moderate(p,action,uid,reason)
 	tell(p,action.." recorded for "..uid)
 	if action=="Warn" then I.Notify(target,"Moderator warning: "..reason)
 	elseif action=="Suspend" or action=="Kick" then target:Kick(action.." / "..reason) end
+	return action.." recorded for "..uid
 end
 local function perform(p,action,uid,reason)
 	if type(action)~="string" then return end
@@ -249,9 +257,9 @@ local function perform(p,action,uid,reason)
 	local target=uid and Players:GetPlayerByUserId(uid)
 	if action:sub(1,5)=="Squad" then C.Squad(p,action,target)
 	elseif action:sub(1,6)=="Legion" then
-		if action=="LegionKick" and uid and not target then target={UserId=uid} end
+		if (action=="LegionKick" or action=="LegionPromote" or action=="LegionDemote") and uid and not target then target={UserId=uid} end
 		C.Legion(p,action,target)
-	elseif uid then moderate(p,action,uid,reason) end
+	elseif uid then C.Moderate(p,action,uid,reason) end
 end
 local function run(p,...)
 	if busy[p] then return end

@@ -68,7 +68,7 @@ local reason="Abuse"
 local function button(title,action)
 	row("TextButton",title).Activated:Connect(function()
 		local id=selected()
-		if not id and (action:find("Invite") or action:find("Kick") or action=="History") then
+		if not id and (action:find("Invite") or action:find("Kick") or action=="LegionPromote" or action=="LegionDemote" or action=="History") then
 			target.Text=""
 			target.PlaceholderText="Enter an exact username or numeric ID"
 			target:CaptureFocus()
@@ -81,9 +81,14 @@ local squad=row("TextLabel","",62)
 for _,v in {{"Invite to squad","SquadInvite"},{"Accept squad invite","SquadJoin"},{"Toggle friendly fire","SquadFire"},{"Remove from squad","SquadKick"},{"Leave squad","SquadLeave"}} do button(v[1],v[2]) end
 local legion=row("TextLabel","",70)
 legion.AutomaticSize=Enum.AutomaticSize.Y
-for _,v in {{"Found legion","LegionCreate"},{"Invite to legion","LegionInvite"},{"Accept legion invite","LegionJoin"},{"Remove from legion","LegionKick"},{"Leave legion","LegionLeave"},{"Refresh roster","LegionSync"}} do button(v[1],v[2]) end
+for _,v in {{"Found legion","LegionCreate"},{"Invite to legion","LegionInvite"},{"Accept legion invite","LegionJoin"},{"Promote","LegionPromote"},{"Demote","LegionDemote"},{"Remove from legion","LegionKick"},{"Leave legion","LegionLeave"},{"Refresh roster","LegionSync"}} do button(v[1],v[2]) end
+button("Legion activity / UTC","LegionHistory")
+local activity=row("TextLabel","",40)
+activity.AutomaticSize=Enum.AutomaticSize.Y
+activity.Visible=false
 local history
 remote.OnClientEvent:Connect(function(action,log)
+	if action=="LegionLog" then activity.Text=log activity.Visible=log~="" end
 	if action=="ModLog" and history then history.Text=log end
 end)
 local function admin()
@@ -149,5 +154,5 @@ while task.wait(0.6) do
 	if not body.Visible then continue end
 	stats.Text=("SQUAD REP %+d   /   LEGION REP %+d\nClearance L%s   /   Reactor %.2f\n%s"):format(attr("SquadRep") or 0,attr("LegionRep") or 0,attr("Clearance") or 0,attr("ReactorDose") or 0,workspace:GetAttribute("FieldEvent") or "No field alerts")
 	squad.Text="SQUAD   /   FF "..(attr("FriendlyFire") and "ON" or "OFF").."   /   Invite: "..(attr("SquadOffer") or "-").."\n"..table.concat(team,", ")
-	legion.Text="LEGION "..tostring(attr("Legion") or "-").."   /   Invite: "..(attr("LegionOffer") or "-").."\n"..(attr("Roster") or "")
+	legion.Text="LEGION "..tostring(attr("Legion") or "-").."   /   Invite: "..(attr("LegionOffer") or "-").."\n"..(attr("LegionGoals") or "").."\n"..(attr("Roster") or "")
 end

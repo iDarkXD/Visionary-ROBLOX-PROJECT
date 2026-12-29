@@ -53,6 +53,7 @@ function E.Begin(kind)
 			local id=kind=="Crash" and "GasCan" or kind=="Convoy" and "FirstAidKit" or "Bandage"
 			if I.Give(p,{id=id,amount=id~="GasCan" and 1 or nil}) then
 				claimed[p.UserId]=true
+				require(script.Parent.Community).Salvage(p)
 				left-=1
 				if left==0 then crate:Destroy() end
 			end

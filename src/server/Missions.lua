@@ -95,12 +95,14 @@ local function accept(player, missions, mission)
 end
 
 local function reward(player, mission)
-	PlayerInventory.AddMoney(player, "Virions", Boosts.Apply(player, "Virions", mission.virions), "Mission: " .. mission.name)
+	local amount=Boosts.Apply(player, "Virions", mission.virions)
+	amount=require(script.Parent.Legion).Payout(player:GetAttribute("LegionBonus") or 0,amount)
+	PlayerInventory.AddMoney(player, "Virions", amount, "Mission: " .. mission.name)
 	local entries = {}
 	for _, entry in ipairs(mission.items or {}) do
 		table.insert(entries, table.clone(entry))
 	end
-	if not PlayerInventory.GiveAll(player, entries, "+" .. Currencies.Name(mission.virions, "Virions")) then
+	if not PlayerInventory.GiveAll(player, entries, "+" .. Currencies.Name(amount, "Virions")) then
 		local pivot = player.Character:GetPivot()
 		local ground = workspace:Raycast(pivot * Vector3.new(0, 0, -BAG_DISTANCE), Vector3.yAxis * -8)
 		Drops.Place(entries, ground and ground.Position or pivot.Position - Vector3.yAxis * 3)
