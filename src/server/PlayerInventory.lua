@@ -180,6 +180,9 @@ local function onAction(player, action, container, slot, toContainer, toSlot)
 	elseif action == "CloseVault" then
 		PlayerInventory.CloseVault(player)
 		return
+	elseif inventory.vault and (not inventory.vault:IsDescendantOf(workspace) or not Guard.Near(player,inventory.vault.Position,18)) then
+		PlayerInventory.CloseVault(player)
+		return
 	elseif action == "GrowVault" then
 		local message, isGood = growVault(player, inventory)
 		if message then
@@ -243,6 +246,10 @@ function PlayerInventory.OnDropped(place)
 end
 
 -- Shows the player a short message. isGood: it is good news.
+function PlayerInventory.Refresh(player)
+	send(player)
+end
+
 function PlayerInventory.Notify(player, message, isGood)
 	send(player, message, isGood)
 end
@@ -355,6 +362,7 @@ end
 
 -- Takes that many units of an item from the player. Returns whether they had them.
 function PlayerInventory.Take(player, itemId, amount)
+	if type(amount)~="number" or amount%1~=0 or amount<=0 or not inventories[player] then return false end
 	if PlayerInventory.Count(player, itemId) < amount then
 		return false
 	end

@@ -774,10 +774,6 @@ local function siegeSpawn(point, kind, goal, onDefended)
 	local model, data = spawnAt(ground, kind)
 	data.siegeGoal, data.onDefended = goal, onDefended
 	model:SetAttribute("TownAttacker", true)
-	if kind == "Juggernaut" then
-		juggernaut = model
-		data.humanoid.Died:Once(function() isJuggernautOver = true end)
-	end
 	return model
 end
 

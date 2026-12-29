@@ -20,13 +20,23 @@ end
 F.Part=part
 function F.Prompt(x,title,action,callback)
 	local prompt=Instance.new("ProximityPrompt")
+	prompt.Style=Enum.ProximityPromptStyle.Custom
 	prompt.ObjectText=title
 	prompt.ActionText=action
 	prompt.MaxActivationDistance=9
 	prompt.HoldDuration=0.65
 	prompt.Parent=x
 	prompt.Triggered:Connect(function(p)
-		if x:IsDescendantOf(workspace) and Guard.Near(p,x.Position,10) and Guard.Allow(p,"interact",2,2) then callback(p) end
+		if not prompt.Enabled or not x:IsDescendantOf(workspace) or not Guard.Near(p,x.Position,10)
+			or not Guard.Allow(p,"interact",2,2) then return end
+		local eye=p.Character.HumanoidRootPart.Position+Vector3.yAxis
+		local params=RaycastParams.new()
+		params.FilterDescendantsInstances={p.Character}
+		params.RespectCanCollide=true
+		local hit=workspace:Raycast(eye,x.Position-eye,params)
+		if not hit or hit.Instance==x or hit.Instance:IsDescendantOf(x.Parent) and x.Parent:IsA("Model") then
+			callback(p)
+		end
 	end)
 	return prompt
 end
@@ -76,7 +86,7 @@ local function generator(id,pos)
 end
 local function terminal(name,pos,action,callback)
 	local x=part(folder,name,pos,V(2,4,1),Color3.fromRGB(46,53,53))
-	part(folder,"Reader",pos+V(0,1.1,0),V(2.1,0.6,1.1),Color3.fromRGB(204,158,64))
+	part(folder,"Reader",pos+V(0,1.1,0),V(2.1,0.6,1.1),Color3.fromRGB(204,158,64)).CanCollide=false
 	F.Prompt(x,name,action,callback)
 	return x
 end
@@ -141,6 +151,8 @@ function F.Start()
 	card(base+V(-6,2,0),3,100)
 	local light=Instance.new("PointLight")
 	light.Range=24
+	light.Enabled=false
+	workspace:GetAttributeChangedSignal("AirfieldPower"):Connect(function() light.Enabled=F.Powered("Airfield") end)
 	light.Parent=part(folder,"Ceiling light",base+V(0,9,0),V(4,0.5,2))
 	generator("Bunker",V(-3410,119.5,-2290))
 	terminal("Military bunker L3",V(-3410,120,-2276),"Enter",function(p)

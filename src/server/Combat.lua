@@ -175,11 +175,21 @@ local function weaponOf(player)
 		attack = ItemCatalog.FISTS
 	end
 	local now = os.clock()
-	if entry and entry.condition == 0 then return nil end
+	if entry and entry.condition == 0 then
+		if Guard.Allow(player,"broken",0.3,1) then
+			require(script.Parent.PlayerInventory).Notify(player,"Broken weapon. Visit Field Repair.")
+		end
+		return nil
+	end
 	if not attack or now < (nextAttack[player] or 0) or attack.ammo and not Magazines.Shoot(player, entry) then
 		return nil
 	end
-	if entry then Condition.Wear(entry, attack.ammo and 0.12 or 0.35) end
+	if entry then
+		Condition.Wear(entry, attack.ammo and 0.12 or 0.35)
+		if not attack.ammo and Guard.Allow(player,"condition",1,1) then
+			require(script.Parent.PlayerInventory).Refresh(player)
+		end
+	end
 	-- A little early is fine, but not time after time.
 	local seconds = attack.seconds / (1 + (attack.ammo and 0 or Perks.Share(player, "Quick Hands")))
 	nextAttack[player] = math.max(now - seconds * (1 - EARLY), nextAttack[player] or 0) + seconds

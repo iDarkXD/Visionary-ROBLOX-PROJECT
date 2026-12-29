@@ -7,6 +7,7 @@ local I=require(script.Parent.PlayerInventory)
 local Guard=require(script.Parent.Guard)
 local Reports=require(script.Parent.Reports)
 local C={}
+local remote
 local squads, invites, offers, busy, memory={},{},{},{},{}
 local function update(key, fn)
 	if studio then
@@ -37,10 +38,18 @@ local function leave(p)
 	squads[p],s.members[p]=nil,nil
 	p:SetAttribute("Squad",nil)
 	p:SetAttribute("FriendlyFire",nil)
-	if s.leader==p then s.leader=next(s.members) end
+	if s.leader==p then
+		s.leader=next(s.members)
+		for other,offer in pairs(invites) do
+			if offer.group==s then
+				invites[other]=nil
+				other:SetAttribute("SquadOffer",nil)
+			end
+		end
+	end
 	if s.leader then publish(s) end
 end
-local function squad(p,action,target)
+function C.Squad(p,action,target)
 	local s=squads[p]
 	if action=="SquadInvite" and target and target~=p and not squads[target] then
 		if not s then
@@ -51,6 +60,10 @@ local function squad(p,action,target)
 		if s.leader~=p then return end
 		invites[target]={group=s,expires=os.clock()+60}
 		target:SetAttribute("SquadOffer",p.Name)
+		local token=invites[target]
+		task.delay(60,function()
+			if invites[target]==token then invites[target]=nil target:SetAttribute("SquadOffer",nil) end
+		end)
 		tell(target,p.Name.." invited you to a squad. Open COMMS.")
 	elseif action=="SquadJoin" and not s and invites[p] then
 		local offer=invites[p]
@@ -73,7 +86,7 @@ local function sync(p,profile,roster)
 		profile.legion=roster.id
 		p:SetAttribute("Legion",roster.id)
 		local list={}
-		for _,name in pairs(roster.members) do table.insert(list,name) end
+		for member,name in pairs(roster.members) do table.insert(list,name.." #"..member) end
 		table.sort(list)
 		p:SetAttribute("Roster",table.concat(list,", "))
 	else
@@ -82,7 +95,7 @@ local function sync(p,profile,roster)
 		p:SetAttribute("Roster",nil)
 	end
 end
-local function legion(p,action,target)
+function C.Legion(p,action,target)
 	local profile=I.GetRecord(p)
 	if not profile then return end
 	local id=profile.legion
@@ -92,9 +105,13 @@ local function legion(p,action,target)
 		return
 	end
 	if action=="LegionInvite" then
-		if id~=p.UserId or not target or target==p then return end
+		if id~=p.UserId or not target or target==p or target:GetAttribute("Legion") then return end
 		offers[target]={id=id,expires=os.clock()+120}
 		target:SetAttribute("LegionOffer",p.Name)
+		local token=offers[target]
+		task.delay(120,function()
+			if offers[target]==token then offers[target]=nil target:SetAttribute("LegionOffer",nil) end
+		end)
 		return tell(target,p.Name.." invited you to a Legion. Open COMMS.")
 	end
 	if action=="LegionCreate" and not id then id=p.UserId
@@ -132,6 +149,7 @@ end
 
 local reasons={Abuse=true,Cheating=true,Spam=true}
 local function moderate(p,action,uid,reason)
+	if uid<=0 or uid>1e13 then return end
 	if p:GetAttribute("Admin")~=true or not Reports.IsAdmin(p) or uid==p.UserId then return end
 	local target=Players:GetPlayerByUserId(uid)
 	local key="M"..uid
@@ -141,7 +159,7 @@ local function moderate(p,action,uid,reason)
 		for _,e in ipairs(record and record.log or {}) do
 			table.insert(lines,os.date("!%Y-%m-%d %H:%M",e.at).." "..e.action.." "..e.reason.." @"..e.by)
 		end
-		p:SetAttribute("ModLog",tostring(uid).." UTC\n"..table.concat(lines,"\n"))
+		remote:FireClient(p,"ModLog",tostring(uid).." UTC\n"..table.concat(lines,"\n"))
 		return
 	end
 	if not reasons[reason] or not ({Warn=true,Kick=true,Suspend=true,Revoke=true})[action] then return end
@@ -163,8 +181,10 @@ local function perform(p,action,uid,reason)
 	if type(action)~="string" then return end
 	if uid~=nil and (type(uid)~="number" or uid%1~=0) then return end
 	local target=uid and Players:GetPlayerByUserId(uid)
-	if action:sub(1,5)=="Squad" then squad(p,action,target)
-	elseif action:sub(1,6)=="Legion" then legion(p,action,target)
+	if action:sub(1,5)=="Squad" then C.Squad(p,action,target)
+	elseif action:sub(1,6)=="Legion" then
+		if action=="LegionKick" and uid and not target then target={UserId=uid} end
+		C.Legion(p,action,target)
 	elseif uid then moderate(p,action,uid,reason) end
 end
 local function run(p,...)
@@ -175,7 +195,7 @@ local function run(p,...)
 	if not ok then warn("Community",err) tell(p,"Service unavailable. Try again.") end
 end
 function C.Start()
-	local remote=Instance.new("RemoteEvent")
+	remote=Instance.new("RemoteEvent")
 	remote.Name="Community"
 	Guard.Connect(remote,function(p,...)
 		if Guard.Allow(p,"community",0.8,4) then run(p,...) end

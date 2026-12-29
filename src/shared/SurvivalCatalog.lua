@@ -9,7 +9,7 @@
 	And what can go wrong (CONDITIONS):
 		Bleeding         1 light, 2 heavy. Zombies' blows open wounds; light ones close in time.
 		Infection        0 to 100. Zombies' blows, dirty water and raw meat; it grows by itself.
-		Radiation        0 to 100. The air of the Toxic land, unless a gas mask filters it.
+		Radiation        0 to 100. Exposure near the reactor, reduced by a working gas mask.
 		Blindness        for a few seconds: dust in the eyes, from a Juggernaut's slam.
 		Fatigue          0 to 100. Time out of the safe zone, more if starving or cold; it goes
 		                 away resting in the safe zone.
@@ -136,7 +136,7 @@ function SurvivalCatalog.StaminaFactor(player)
 	if get(player, "Infection") >= 30 then
 		factor *= 0.8
 	end
-	if get(player, "Radiation") >= 40 then
+	if (player:GetAttribute("ReactorDose") or 0) > 0 and get(player, "Radiation") >= 40 then
 		factor *= 0.8
 	end
 	local fatigue = get(player, "Fatigue")

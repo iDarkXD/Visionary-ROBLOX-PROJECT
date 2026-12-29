@@ -151,7 +151,7 @@ local function sand(now)
 		local r=c and c:FindFirstChild("HumanoidRootPart")
 		if r and c:FindFirstChildOfClass("Humanoid") and c.Humanoid.Health>0 and Regions.In("Pyramid",r.Position) then target=r break end
 	end
-	if not target then if worm then worm:Destroy() worm=nil end return end
+	if not target then if worm then actors[worm]=nil worm:Destroy() worm=nil end return end
 	ready=now+9
 	local point=target.Position-V(0,2.8,0)
 	local warning=F.Part(folder,"Tremor",point,V(0.3,24,24),Color3.fromRGB(209,126,51))
@@ -161,6 +161,7 @@ local function sand(now)
 	warning.CanCollide=false
 	game.Debris:AddItem(warning,2)
 	task.delay(2,function()
+		if not target.Parent or not Regions.In("Pyramid",target.Position) or ready>os.clock()+10 then return end
 		if not worm then
 			worm=Instance.new("Model")
 			worm.Name="Sandworm"
@@ -175,6 +176,19 @@ local function sand(now)
 				x.Shape=Enum.PartType.Ball
 				if i==0 then worm.PrimaryPart=x end
 			end
+			local mouth=F.Part(worm,"Maw",V(1.75,12.5,0),V(4.6,0.5,4.6),Color3.fromRGB(54,21,22))
+			mouth.Shape=Enum.PartType.Ball
+			mouth.CanCollide=false
+			for n=1,12 do
+				local angle=n*math.pi/6
+				local tooth=Instance.new("WedgePart")
+				tooth.Size=V(0.55,1.7,0.7)
+				tooth.CFrame=CFrame.new(1.75,13,0)*CFrame.Angles(0,angle,0)*CFrame.new(0,0,2.1)*CFrame.Angles(-0.22,0,0)
+				tooth.Anchored=true
+				tooth.CanCollide=false
+				tooth.Color=Color3.fromRGB(218,200,156)
+				tooth.Parent=worm
+			end
 			worm.Parent=folder
 			actors[worm]={worm=true}
 			h.Died:Once(function()
@@ -186,7 +200,20 @@ local function sand(now)
 			end)
 			worm.Destroying:Once(function() if worm then actors[worm]=nil end end)
 		end
-		worm:PivotTo(CFrame.new(point))
+		local creature=worm
+		task.spawn(function()
+			for step=0,12 do
+				if worm~=creature then return end
+				creature:PivotTo(CFrame.new(point-Vector3.yAxis*14*(1-step/12)^2))
+				task.wait(0.03)
+			end
+			task.wait(4.5)
+			for step=1,12 do
+				if worm~=creature then return end
+				creature:PivotTo(CFrame.new(point-Vector3.yAxis*14*(step/12)^2))
+				task.wait(0.03)
+			end
+		end)
 		for _,p in Players:GetPlayers() do
 			if Guard.Near(p,point,12) and Regions.In("Pyramid",p.Character.HumanoidRootPart.Position) then Harm.Hurt(p.Character,30,"Sandworm") end
 		end

@@ -53,8 +53,8 @@ open.Activated:Connect(toggle)
 row("TextButton","FIELD NETWORK     /     CLOSE").Activated:Connect(toggle)
 local stats=row("TextLabel","",76)
 local target=row("TextBox","")
-target.PlaceholderText="Username or user ID"
 target.ClearTextOnFocus=false
+target.PlaceholderText="Username or user ID"
 local function selected()
 	for _,p in Players:GetPlayers() do if p.Name:lower()==target.Text:lower() then return p.UserId end end
 	return tonumber(target.Text)
@@ -65,9 +65,13 @@ local function button(title,action)
 end
 local squad=row("TextLabel","",62)
 for _,v in {{"Invite to squad","SquadInvite"},{"Accept squad invite","SquadJoin"},{"Toggle friendly fire","SquadFire"},{"Remove from squad","SquadKick"},{"Leave squad","SquadLeave"}} do button(v[1],v[2]) end
-local legion=row("TextLabel","",108)
+local legion=row("TextLabel","",70)
+legion.AutomaticSize=Enum.AutomaticSize.Y
 for _,v in {{"Found legion","LegionCreate"},{"Invite to legion","LegionInvite"},{"Accept legion invite","LegionJoin"},{"Remove from legion","LegionKick"},{"Leave legion","LegionLeave"},{"Refresh roster","LegionSync"}} do button(v[1],v[2]) end
 local history
+remote.OnClientEvent:Connect(function(action,log)
+	if action=="ModLog" and history then history.Text=log end
+end)
 local function admin()
 	if not user:GetAttribute("Admin") or history then return end
 	row("TextLabel","MODERATION  /  confirm target by username or ID")
@@ -96,7 +100,7 @@ local function admin()
 			end
 		end)
 	end
-	history=row("TextLabel","",40)
+	history=row("TextLabel","Select a target and view history",40)
 	history.AutomaticSize=Enum.AutomaticSize.Y
 end
 local function attr(key) return user:GetAttribute(key) end
@@ -132,5 +136,4 @@ while task.wait(0.6) do
 	stats.Text=("VISIONARIES %d   /   MILITARY %d\nClearance L%d   /   Reactor %.2f\n%s"):format(attr("VisionariesRep") or 0,attr("MilitaryRep") or 0,attr("Clearance") or 0,attr("ReactorDose") or 0,workspace:GetAttribute("FieldEvent") or "No field alerts")
 	squad.Text="SQUAD   /   FF "..(attr("FriendlyFire") and "ON" or "OFF").."   /   Invite: "..(attr("SquadOffer") or "-").."\n"..table.concat(team,", ")
 	legion.Text="LEGION "..tostring(attr("Legion") or "-").."   /   Invite: "..(attr("LegionOffer") or "-").."\n"..(attr("Roster") or "")
-	if history then history.Text=attr("ModLog") or "" end
 end

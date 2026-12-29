@@ -244,7 +244,9 @@ end)
 -- Its flashlight, on or off (see Flashlight).
 Guard.Connect(setLight, function(player, isOn)
 	if player.Character then
-		player.Character:SetAttribute("Light", isOn == true or nil)
+		local entry = ItemUse.GetReady(player)
+		local enabled = isOn == true and entry and entry.id == "Flashlight" and entry.condition ~= 0
+		player.Character:SetAttribute("Light", enabled or nil)
 	end
 end)
 
@@ -308,6 +310,7 @@ Falls.Start()
 Water.Start()
 Reports.Start()
 Guard.Start()
+require(script.Parent.Condition).Start()
 require(script.Parent.Community).Start()
 require(script.Parent.Facilities).Start()
 Airdrops.Start()

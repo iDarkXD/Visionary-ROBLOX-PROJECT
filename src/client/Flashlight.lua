@@ -120,7 +120,6 @@ function Flashlight.Start(cameraController, isInControl)
 		local held = flashlightOf(character)
 		if held and isInControl() then
 			local isOn = not character:GetAttribute("Light")
-			character:SetAttribute("Light", isOn or nil) -- Without waiting for the server.
 			setLight:FireServer(isOn)
 			Effects.Sound("LightSwitch", held.PrimaryPart.Position)
 		end

@@ -6,11 +6,14 @@ local InventoryLayout = require(Shared:WaitForChild("InventoryLayout"))
 local ItemCatalog = require(Shared:WaitForChild("ItemCatalog"))
 local Perks = require(Shared:WaitForChild("Perks"))
 local MEDICAL = "Medical"
+local Guard = require(script.Parent.Parent.Guard)
+local lootRange = require(Shared.LootChest).SEARCH_DISTANCE
 
 -- The crate with that name, if the player can reach it.
 local function crateNamed(inventory, container)
 	for _, crate in ipairs(inventory.crates) do
-		if crate.key == container then
+		if crate.key == container and (not inventory.player or (crate.hitbox and crate.hitbox:IsDescendantOf(workspace)
+			and Guard.Near(inventory.player,crate.hitbox.Position,lootRange))) then
 			return crate
 		end
 	end
