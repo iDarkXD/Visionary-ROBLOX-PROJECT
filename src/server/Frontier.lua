@@ -40,6 +40,7 @@ local function label(part,title)
 	t.BackgroundColor3=Color3.fromRGB(20,24,25)
 	t.Parent=b
 end
+local rewards={Medic="FirstAidKit",Scientist="Antidote",Miner="WeaponParts",Farmer="CannedMeat",Mercenary="Batteries"}
 local function soldier(role,pos,temporary)
 	local cfg=profiles[role]
 	local group=role=="Mercenary" and "Visionaries" or "Military"
@@ -76,8 +77,18 @@ local function soldier(role,pos,temporary)
 	end)
 	local item=cfg.supply or "FirstAidKit"
 	F.Prompt(r,role,"Donate "..item.." / +5 rep",function(p)
-		if h.Health>0 and I.Take(p,item,1) then F.Rep(p,group,5) I.Notify(p,group.." +5",true)
-		else I.Notify(p,"Supply required: "..item) end
+		if h.Health<=0 then return end
+		if not I.Take(p,item,1) then return I.Notify(p,"Supply required: "..item) end
+		F.Rep(p,group,5)
+		I.Notify(p,group.." +5",true)
+		local record=I.GetRecord(p)
+		local reward=rewards[role]
+		if reward and record and (p:GetAttribute(group.."Rep") or 0)>=20 then
+			record.factionAid=record.factionAid or {}
+			if os.time()>=(record.factionAid[role] or 0) and I.Give(p,{id=reward,amount=1}) then
+				record.factionAid[role]=os.time()+1800
+			end
+		end
 	end)
 	return m
 end

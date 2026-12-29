@@ -18,6 +18,12 @@ local record=Codec.fromSaved({Bag={{id="Machete",condition=99},{id="Flashlight",
 assert(record.Bag[1].condition==99 and record.Bag[2].condition==0)
 Condition.Wear(record.Bag[1],50)
 assert(Codec.fromSaved(Codec.toSave(record)).Bag[1].condition==49)
+local F=require(S.Facilities)
+for level=1,5 do
+	assert(not F.Authorized(level-1,level,true))
+	assert(not F.Authorized(level,level,false))
+	assert(F.Authorized(level,level,true))
+end
 local tower=workspace.Map.Places.RadioTower
 assert(tower:HasTag("RadioTower") and tower.Console:FindFirstChild("CallAirdrop"))
 assert(workspace.FieldNetwork:FindFirstChild("Airlock"))

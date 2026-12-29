@@ -69,17 +69,18 @@ function Guard.Start()
 				if m and m.root==r and now-m.at<2 then
 					local delta=r.Position-m.cf.Position
 					local horizontal=Vector3.new(delta.X,0,delta.Z).Magnitude
-					local limit=math.max(h.WalkSpeed*1.8,48)*(now-m.at)
+					local limit=math.max(h.WalkSpeed*1.8,40)*(now-m.at)
 					local excess=math.max(0,m.excess+math.max(horizontal,delta.Y)-limit)
 					if excess>60 or not Guard.Valid(r.Position) then
-						r.CFrame=m.cf
+						r.CFrame=m.safe
 						r.AssemblyLinearVelocity=Vector3.zero
 						p:SetAttribute("MovementCorrections",(p:GetAttribute("MovementCorrections") or 0)+1)
 						excess=0
 					end
 					m.excess=excess
+					if excess==0 then m.safe=r.CFrame end
 				else
-					m={root=r,excess=0}
+					m={root=r,excess=0,safe=r.CFrame}
 					s.motion=m
 				end
 				m.at,m.cf=now,r.CFrame

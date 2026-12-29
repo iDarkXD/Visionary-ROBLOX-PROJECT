@@ -25,14 +25,16 @@ open.Position=UDim2.new(1,-94,0,56)
 local body=Instance.new("ScrollingFrame")
 body.AnchorPoint=Vector2.new(0.5,0.5)
 body.Position=UDim2.fromScale(0.5,0.5)
-body.Size=UDim2.fromScale(0.89,0.77)
-local limit=Instance.new("UISizeConstraint")
-limit.MaxSize=Vector2.new(352,560)
-limit.Parent=body
+local function resize()
+	local size=gui.AbsoluteSize
+	body.Size=UDim2.fromOffset(math.min(352,size.X*0.89),math.min(560,size.Y*0.77))
+end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+resize()
 body.BackgroundColor3=Color3.fromRGB(16,23,24)
 body.ScrollBarThickness=4
 body.CanvasSize=UDim2.new()
-body.AutomaticCanvasSize=Enum.AutomaticSize.Y
+body.AutomaticCanvasSize=Enum.AutomaticSize.None
 body.Visible=false
 body.Parent=gui
 local layout=Instance.new("UIListLayout")
@@ -40,6 +42,9 @@ layout.Padding=UDim.new(0,4)
 layout.HorizontalAlignment=Enum.HorizontalAlignment.Center
 layout.SortOrder=Enum.SortOrder.LayoutOrder
 layout.Parent=body
+layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+	body.CanvasSize=UDim2.fromOffset(0,layout.AbsoluteContentSize.Y+12)
+end)
 local function row(kind,text,h)
 	local o=widget(body,kind,text,320,h or 36)
 	o.Size=UDim2.new(1,-16,0,h or 36)
@@ -61,7 +66,16 @@ local function selected()
 end
 local reason="Abuse"
 local function button(title,action)
-	row("TextButton",title).Activated:Connect(function() remote:FireServer(action,selected(),reason) end)
+	row("TextButton",title).Activated:Connect(function()
+		local id=selected()
+		if not id and (action:find("Invite") or action:find("Kick") or action=="History") then
+			target.Text=""
+			target.PlaceholderText="Enter an exact username or numeric ID"
+			target:CaptureFocus()
+			return
+		end
+		remote:FireServer(action,id,reason)
+	end)
 end
 local squad=row("TextLabel","",62)
 for _,v in {{"Invite to squad","SquadInvite"},{"Accept squad invite","SquadJoin"},{"Toggle friendly fire","SquadFire"},{"Remove from squad","SquadKick"},{"Leave squad","SquadLeave"}} do button(v[1],v[2]) end

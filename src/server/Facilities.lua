@@ -54,10 +54,21 @@ function F.Powered(id)
 	local c=circuits[id]
 	return c and c.expires>os.clock()
 end
+function F.Authorized(clearance,level,powered)
+	return type(clearance)=="number" and clearance>=level and powered==true
+end
 function F.Can(p,id,level)
 	local r=I.GetRecord(p)
 	if not r or (r.Clearance or 0)<level then notify(p,"Requires L"..level.." access card") return false end
-	if not F.Powered(id) then notify(p,"Generator offline. Bring a gas can.") return false end
+	if not F.Authorized(r.Clearance,level,F.Powered(id)) then notify(p,"Generator offline. Bring a gas can.") return false end
+	return true
+end
+function F.Fuel(p,id)
+	local c=circuits[id]
+	if not c or F.Powered(id) then return false end
+	if not I.Take(p,"GasCan",1) then notify(p,"Requires 1 Gas Can") return false end
+	c.expires=os.clock()+900
+	notify(p,id.." power online / 15 minutes")
 	return true
 end
 local function generator(id,pos)
@@ -69,9 +80,7 @@ local function generator(id,pos)
 	c.light.Parent=led
 	c.light.Range=16
 	local prompt=F.Prompt(x,id,"Fuel / 1 Gas Can",function(p)
-		if F.Powered(id) then return end
-		if not I.Take(p,"GasCan",1) then return notify(p,"Requires 1 Gas Can") end
-		c.expires=os.clock()+900
+		F.Fuel(p,id)
 	end)
 	task.spawn(function()
 		while x.Parent do
@@ -90,6 +99,13 @@ local function terminal(name,pos,action,callback)
 	F.Prompt(x,name,action,callback)
 	return x
 end
+local function relief(pos,group)
+	terminal(group.." relief",pos,"Donate First Aid Kit / +5 rep",function(p)
+		if not I.Take(p,"FirstAidKit",1) then return notify(p,"First Aid Kit required") end
+		F.Rep(p,group,5)
+		notify(p,group.." reputation +5")
+	end)
+end
 local function card(pos,level,cost)
 	terminal("L"..level.." card issuer",pos,"Authorize / "..cost.." Virions",function(p)
 		local r=I.GetRecord(p)
@@ -104,7 +120,7 @@ local function move(p,pos)
 	Guard.Reset(p)
 	p.Character:PivotTo(CFrame.new(pos))
 end
-local function repair(p)
+function F.Repair(p)
 	local entry=ItemUse.GetHeld(p)
 	if not entry or (entry.condition or 100)>=100 then
 		entry=nil
@@ -129,6 +145,8 @@ function F.Start()
 	game.Players.PlayerAdded:Connect(join)
 	for _,p in game.Players:GetPlayers() do task.spawn(join,p) end
 	local places=workspace.Map.Places
+	relief(V(-3170,117.84,-2292),"Military")
+	relief(V(-2968,-1.76,1550),"Visionaries")
 	local tower=places.RadioTower
 	local console=part(tower,"Console",V(-3259,117,-321),V(2,4,2))
 	generator("Radio",console.Position+V(-7,-0.5,0))
@@ -170,8 +188,8 @@ function F.Start()
 			end
 		end)
 	end
-	terminal("Field repair",V(-3400,120,-2260),"Repair / 1 Scrap Metal",repair)
+	terminal("Field repair",V(-3400,120,-2260),"Repair / 1 Scrap Metal",F.Repair)
 	local spawn=workspace:FindFirstChild("SafeSpawn",true) or workspace:FindFirstChildWhichIsA("SpawnLocation",true)
-	if spawn then terminal("Field repair",spawn.Position+V(8,2,0),"Repair / 1 Scrap Metal",repair) end
+	if spawn then terminal("Field repair",spawn.Position+V(8,2,0),"Repair / 1 Scrap Metal",F.Repair) end
 end
 return F

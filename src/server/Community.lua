@@ -95,11 +95,33 @@ local function sync(p,profile,roster)
 		p:SetAttribute("Roster",nil)
 	end
 end
+-- Pure transition. UpdateAsync can call this more than once on concurrent edits.
+function C.ChangeRoster(old,id,p,action,target)
+	local me=tostring(p.UserId)
+	if action=="LegionCreate" and id~=p.UserId then return nil end
+	if action=="LegionKick" and (id~=p.UserId or not target or target.UserId==id) then return nil end
+	local members=old and table.clone(old.members) or {}
+	if action=="LegionCreate" then
+		if next(members) and not members[me] then return nil end
+		members[me]=p.Name
+	elseif action=="LegionJoin" then
+		if not members[tostring(id)] then return nil end
+		local n=0
+		for _ in members do n+=1 end
+		if n>=24 then return nil end
+		members[me]=p.Name
+	elseif action=="LegionLeave" then
+		members[me]=nil
+		if id==p.UserId and next(members) then return nil end
+	elseif action=="LegionKick" and members[me] then members[tostring(target.UserId)]=nil
+	else return nil end
+	return {id=id,members=members}
+end
+
 function C.Legion(p,action,target)
 	local profile=I.GetRecord(p)
 	if not profile then return end
 	local id=profile.legion
-	local me=tostring(p.UserId)
 	if action=="LegionSync" then
 		if id then sync(p,profile,read("L"..id)) end
 		return
@@ -120,22 +142,7 @@ function C.Legion(p,action,target)
 	elseif action=="LegionKick" and id==p.UserId and target and target~=p then
 	else return end
 	local roster=update("L"..id,function(old)
-		local members=old and table.clone(old.members) or {}
-		if action=="LegionCreate" then
-			if next(members) and not members[me] then return nil end
-			members[me]=p.Name
-		elseif action=="LegionJoin" then
-			if not members[tostring(id)] then return nil end
-			local n=0
-			for _ in members do n+=1 end
-			if n>=24 then return nil end
-			members[me]=p.Name
-		elseif action=="LegionLeave" then
-			members[me]=nil
-			if id==p.UserId and next(members) then return nil end
-		elseif members[me] then members[tostring(target.UserId)]=nil
-		else return nil end
-		return {id=id,members=members}
+		return C.ChangeRoster(old,id,p,action,target)
 	end)
 	if not roster then return tell(p,"Legion full, unavailable or still has members") end
 	sync(p,profile,roster)
@@ -147,6 +154,14 @@ function C.Legion(p,action,target)
 	end
 end
 
+function C.ApplySanction(old,action,reason,by,now)
+	local log=old and table.clone(old.log) or {}
+	local untilTime=old and old.untilTime
+	if action=="Suspend" then untilTime=now+86400 elseif action=="Revoke" then untilTime=nil end
+	table.insert(log,1,{action=action,reason=reason,by=by,at=now})
+	log[31]=nil
+	return {log=log,untilTime=untilTime}
+end
 local reasons={Abuse=true,Cheating=true,Spam=true}
 local function moderate(p,action,uid,reason)
 	if uid<=0 or uid>1e13 then return end
@@ -167,11 +182,7 @@ local function moderate(p,action,uid,reason)
 		(not studio and Reports.IsAdmin(target))) then return end
 	local now=os.time()
 	update(key,function(old)
-		local data=old or {log={}}
-		if action=="Suspend" then data.untilTime=now+86400 elseif action=="Revoke" then data.untilTime=nil end
-		table.insert(data.log,1,{action=action,reason=reason,by=p.Name,at=now})
-		data.log[31]=nil
-		return data
+		return C.ApplySanction(old,action,reason,p.Name,now)
 	end)
 	tell(p,action.." recorded for "..uid)
 	if action=="Warn" then I.Notify(target,"Moderator warning: "..reason)
