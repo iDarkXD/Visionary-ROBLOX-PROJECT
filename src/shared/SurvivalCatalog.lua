@@ -68,7 +68,9 @@ SurvivalCatalog.LIMP = 0.6 -- Share of their speed, with a broken leg.
 
 -- How warm a piece of clothing keeps them, by its slot; some say their own.
 SurvivalCatalog.SLOT_WARMTH = { Shirt = 1, Pants = 1, Gloves = 0.8, Boots = 0.8, Helmet = 0.4, Vest = 0.8, LegArmor = 0.3, Backpack = 0.3 }
-SurvivalCatalog.WARMTH = { Hoodie = 3, CargoPants = 1.5, FieldShirt = 1 }
+SurvivalCatalog.WARMTH = { Hoodie = 3, CargoPants = 1.5, FieldShirt = 1,
+	WoolOvercoat = 4, PatchedJacket = 3, HiVisJacket = 2.5, CourierJacket = 2, WoolMitts = 1.5, HeadScarf = 0.8,
+	MercJacket = 3, MercCloak = 2.5, MercHood = 1, MercBossCoat = 4, HiVisPants = 1.5 }
 
 -- How hot or cold each land feels, by day and by night: degrees of the air, from mild.
 SurvivalCatalog.LANDS = {

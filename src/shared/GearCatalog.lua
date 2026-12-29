@@ -48,6 +48,10 @@ local CIVIL_HELMET = { "Ears", "Eyes", "RailRight", "StickerLeft", "StickerRight
 local FULL_VEST = { "Back", "Chest", "Collar", "Front", "Groin", "Patch", "PlateBack", "PlateFront", "ShoulderLeft",
 	"ShoulderRight", "SideLeft", "SideRight", "StrapLeft", "StrapRight" }
 
+-- The same without the patch, and with a belt of rounds.
+local JUGGERNAUT_VEST = { "Ammo", "Back", "Chest", "Collar", "Front", "Groin", "PlateBack", "PlateFront", "ShoulderLeft",
+	"ShoulderRight", "SideLeft", "SideRight", "StrapLeft", "StrapRight" }
+
 -- id = { name, slot, rarity, grams, description, extra? }. extra: armor, pockets, holds (grams;
 -- GRAMS_PER_POCKET a pocket if it does not say), mounts.
 local GEAR = {
@@ -126,6 +130,27 @@ local GEAR = {
 	DenimVest = { "Denim Vest", "Shirt", "Uncommon", 900, "Cut off at the sleeves, over a hoodie.", { pockets = 2, mounts = HOODED } },
 	Waistcoat = { "Waistcoat", "Shirt", "Uncommon", 500, "Buttoned over a white shirt.", { pockets = 2, mounts = LONG_SLEEVES } },
 	BasketballJersey = { "Basketball Jersey", "Shirt", "Common", 160, "No sleeves to slow you down.", { mounts = SHORT_SLEEVES } },
+	-- The people of the city, at work and out of it
+	CoverallTop = { "Mechanic Coveralls Top", "Shirt", "Common", 650, "Zipped up, with grease older than the outbreak.", { pockets = 3, mounts = SHORT_SLEEVES } },
+	HiVisJacket = { "High Visibility Jacket", "Shirt", "Uncommon", 1100, "Nobody will say they did not see you.", { pockets = 4, mounts = LONG_SLEEVES } },
+	CourierJacket = { "Courier Jacket", "Shirt", "Uncommon", 700, "The last parcels never arrived.", { pockets = 3, mounts = LONG_SLEEVES } },
+	GuardShirt = { "Security Guard Shirt", "Shirt", "Common", 300, "Tucked in, with a tie and a badge.", { pockets = 2, mounts = SHORT_SLEEVES } },
+	ChefJacket = { "Chef Jacket", "Shirt", "Common", 450, "Two rows of buttons and a red kerchief.", { pockets = 1, mounts = {
+		"BandLeft", "BandRight", "Harness", "Wrist" } } },
+	ApronShirt = { "Shopkeeper Apron", "Shirt", "Common", 480, "Canvas over a rolled up shirt. Closed until further notice.", { pockets = 3, mounts = SHORT_SLEEVES } },
+	ReporterVest = { "Press Vest", "Shirt", "Uncommon", 650, "A pocket for every lens, and one for the truth.", { pockets = 7, mounts = SHORT_SLEEVES } },
+	BlazerTee = { "Casual Blazer", "Shirt", "Common", 750, "Over a tee, for the last meeting.", { pockets = 3, mounts = LONG_SLEEVES } },
+	WoolOvercoat = { "Wool Overcoat", "Shirt", "Rare", 1900, "Down to the knee, with a scarf inside.", { pockets = 3, mounts = COAT } },
+	SuspenderShirt = { "Shirt and Suspenders", "Shirt", "Common", 320, "Linen, sleeves up, and leather straps.", { pockets = 1, mounts = SHORT_SLEEVES } },
+	PatchedJacket = { "Patched Jacket", "Shirt", "Common", 950, "It is made of at least five others.", { pockets = 3, mounts = HOODED } },
+	-- The mercenaries of the raven, and the one who gives them orders
+	MercShirt = { "Mercenary Combat Shirt", "Shirt", "Rare", 480, "Leather on the shoulders and the colour of the company at the neck.", {
+		armor = 1, pockets = 2, mounts = { "BandLeft", "BandRight", "Harness", "Wrist" } } },
+	MercJacket = { "Mercenary Jacket", "Shirt", "Epic", 1700, "Waxed canvas, wool inside, and a raven on the back.", { armor = 2, pockets = 4,
+		mounts = { "BandLeft", "BandRight", "Elbows", "Harness", "Wrist" } } },
+	MercCloak = { "Mercenary Scout Cloak", "Shirt", "Epic", 1300, "Wrapped arms, and a torn cape to disappear under.", { pockets = 2, mounts = COAT } },
+	MercBossCoat = { "Raven Lord Coat", "Shirt", "Legendary", 2900, "Leather down to the shins. They all step aside when they see it.", {
+		armor = 8, pockets = 4, mounts = { "ArmLeft", "ArmRight", "BandLeft", "BandRight", "Elbows", "Wrist" } } },
 	-- Pants
 	AthleticShorts = { "Athletic Shorts", "Pants", "Common", 150, "Light, and nothing else." },
 	BohoPants = { "Boho Pants", "Pants", "Common", 300, "Loose, with a sash.", { pockets = 1 } },
@@ -170,6 +195,14 @@ local GEAR = {
 	PajamaPants = { "Pajama Pants", "Pants", "Common", 250, "It started while they slept." },
 	Leggings = { "Leggings", "Pants", "Common", 180, "They stretch as far as you do." },
 	BaggyPants = { "Parachute Pants", "Pants", "Common", 650, "Wide, with a pocket on every side.", { pockets = 6, mounts = DUTY_BELT } },
+	CoverallPants = { "Mechanic Coveralls Pants", "Pants", "Common", 750, "A rag in one pocket, a wrench in the other.", { pockets = 5 } },
+	HiVisPants = { "High Visibility Pants", "Pants", "Uncommon", 850, "Reflective below the knee.", { pockets = 5, mounts = DUTY_BELT } },
+	UniformTrousers = { "Uniform Trousers", "Pants", "Common", 450, "A stripe down each side.", { pockets = 2, mounts = DUTY_BELT } },
+	ChefPants = { "Chef Pants", "Pants", "Common", 380, "Checked, so that nothing shows.", { pockets = 3 } },
+	PatchedPants = { "Patched Pants", "Pants", "Common", 650, "More thread than cloth.", { pockets = 3, mounts = BELT_LOOPS } },
+	MercPants = { "Mercenary Pants", "Pants", "Rare", 1300, "Steel on the knees and bandages on the shins.", { armor = 2, pockets = 5, mounts = DUTY_BELT } },
+	MercBossPants = { "Raven Lord Pants", "Pants", "Legendary", 1500, "Riding leather, with spare rounds on the thigh.", { armor = 4, pockets = 3,
+		mounts = DUTY_BELT } },
 	-- Boots and gloves
 	DesertBoots = { "Desert Boots", "Boots", "Uncommon", 1300, "Light and breathable.", { mounts = LACED_BOOTS } },
 	Sneakers = { "Sneakers", "Boots", "Common", 700, "Quiet on any floor." },
@@ -209,12 +242,20 @@ local GEAR = {
 	BoatShoes = { "Boat Shoes", "Boots", "Common", 650, "They have never seen a boat." },
 	Slides = { "Slides", "Boots", "Common", 300, "Not for running." },
 	Sandals = { "Hiking Sandals", "Boots", "Common", 450, "Three straps and fresh air." },
+	SafetyShoes = { "Safety Shoes", "Boots", "Common", 1100, "Composite toes, for falling bricks.", { armor = 1 } },
+	WornBoots = { "Taped Boots", "Boots", "Common", 1200, "Held together by silver tape.", { mounts = LACED_BOOTS } },
+	LaceBoots = { "Brogue Boots", "Boots", "Uncommon", 1200, "Polished leather that can take a long walk.", { mounts = LACED_BOOTS } },
+	MercBoots = { "Mercenary Boots", "Boots", "Rare", 1900, "Steel toes and two straps each.", { armor = 2, mounts = LACED_BOOTS } },
+	MercBossBoots = { "Raven Lord Boots", "Boots", "Legendary", 2400, "A steel feather up each shin.", { armor = 5, mounts = { "Sole" } } },
 	JuggernautGloves = { "Juggernaut Gloves", "Gloves", "Legendary", 420, "Padded, and heavy enough to be a weapon.", { armor = 3 } },
 	JuggernautBlackOpsGloves = { "Juggernaut Black Ops Gauntlets", "Gloves", "Legendary", 560, "Carbon knuckles and armored wrists.", { armor = 5 } },
 	ArcticMittens = { "Arctic Mittens", "Gloves", "Rare", 260, "One finger free, for the trigger." },
 	GhillieGloves = { "Ghillie Gloves", "Gloves", "Rare", 180, "Grass over the knuckles, a clean trigger finger." },
 	NitrileGloves = { "Nitrile Gloves", "Gloves", "Common", 20, "Thin, clean, and gone in an hour." },
 	HunterGloves = { "Hunting Gloves", "Gloves", "Uncommon", 150, "Warm, with a grip on the palm.", { mounts = KNUCKLES } },
+	WoolMitts = { "Wool Mitts", "Gloves", "Common", 90, "Warm hands, free fingers.", { mounts = KNUCKLES } },
+	MercGloves = { "Mercenary Gloves", "Gloves", "Rare", 260, "Riveted knuckles over old leather.", { armor = 2 } },
+	MercBossGloves = { "Raven Lord Gauntlets", "Gloves", "Legendary", 480, "Four steel points, one for each finger.", { armor = 5 } },
 	-- Hats and masks. They go where the helmet does.
 	Balaclava = { "Balaclava", "Helmet", "Uncommon", 120, "Only the eyes show." },
 	Bandana = { "Bandana", "Helmet", "Common", 50, "Over the nose, against the dust." },
@@ -258,6 +299,12 @@ local GEAR = {
 	ReadingGlasses = { "Reading Glasses", "Helmet", "Common", 30, "At last, time enough to read." },
 	SportGlasses = { "Sport Glasses", "Helmet", "Common", 35, "They wrap around, and stay on." },
 	SkiGoggles = { "Ski Goggles", "Helmet", "Uncommon", 160, "A mirror for the snow." },
+	GuardCap = { "Security Guard Cap", "Helmet", "Uncommon", 160, "Nobody gets in without a pass." },
+	ChefHat = { "Chef Hat", "Helmet", "Common", 80, "As tall as the ego under it." },
+	HeadScarf = { "Head Scarf", "Helmet", "Common", 70, "Tied under the chin." },
+	DustMask = { "Dust Mask", "Helmet", "Common", 15, "One valve, two elastic bands." },
+	MercBalaclava = { "Raven Balaclava", "Helmet", "Rare", 130, "A beak and feathers, where a face should be." },
+	MercHood = { "Mercenary Scout Hood", "Helmet", "Rare", 350, "A deep hood, and the colour of the company up to the eyes." },
 	-- Helmets
 	HelmetBump = { "Bump Helmet", "Helmet", "Uncommon", 700, "Light, with rails for upgrades.", { armor = 5,
 		mounts = RAILED_HELMET } },
@@ -272,6 +319,11 @@ local GEAR = {
 		mounts = CIVIL_HELMET } },
 	HelmetWork = { "Hard Hat", "Helmet", "Uncommon", 420, "Safety first, even now.", { armor = 8,
 		mounts = CIVIL_HELMET } },
+	BikeHelmet = { "Bike Helmet", "Helmet", "Common", 280, "Look both ways.", { armor = 4, mounts = { "Ears", "Eyes" } } },
+	MercHelmet = { "Mercenary Assault Helmet", "Helmet", "Epic", 1900, "A steel brow riveted over a steel pot.", { armor = 26,
+		mounts = CLOSED_HELMET } },
+	MercBossHelmet = { "Raven Lord Helm", "Helmet", "Legendary", 3400, "A crest of blades, swept back like feathers.", { armor = 42,
+		mounts = { "Ears", "Face" } } },
 	BlackOpsHelmet = { "Black Ops Helmet", "Helmet", "Legendary", 1300, "A carbon shell that takes every upgrade.", { armor = 34,
 		mounts = CLOSED_HELMET } },
 	JuggernautHelmet = { "Juggernaut Helmet", "Helmet", "Legendary", 4200, "Steel all around. Add the mask and nothing gets in.", { armor = 42,
@@ -291,8 +343,7 @@ local GEAR = {
 		armor = 42, pockets = 3, holds = 5000, mounts = { "Ammo", "Back", "Chest", "Collar", "Front", "Groin", "Patch",
 			"PlateBack", "PlateFront", "ShoulderLeft", "ShoulderRight", "SideLeft", "SideRight", "StrapLeft", "StrapRight" } } },
 	JuggernautBlackOpsVest = { "Juggernaut Black Ops Cuirass", "Vest", "Legendary", 11500, "The most armor that a person can carry.", {
-		armor = 52, pockets = 3, holds = 5000, mounts = { "Ammo", "Back", "Chest", "Collar", "Front", "Groin", "PlateBack",
-			"PlateFront", "ShoulderLeft", "ShoulderRight", "SideLeft", "SideRight", "StrapLeft", "StrapRight" } } },
+		armor = 52, pockets = 3, holds = 5000, mounts = JUGGERNAUT_VEST } },
 	MedicVest = { "Medic Vest", "Vest", "Rare", 1300, "Everything to keep someone alive.", { armor = 8, pockets = 6, holds = 7000,
 		mounts = { "Back", "Collar", "Patch", "PlateBack", "PlateFront", "ShoulderLeft", "ShoulderRight", "SideLeft", "SideRight" } } },
 	HunterVest = { "Hunting Vest", "Vest", "Uncommon", 700, "Bright enough for the other hunters. Shells in front, game behind.", {
@@ -301,6 +352,13 @@ local GEAR = {
 		pockets = 6, holds = 6000, mounts = { "Collar", "Patch", "PlateBack", "PlateFront", "ShoulderLeft", "ShoulderRight", "SideLeft", "SideRight" } } },
 	LifeVest = { "Naval Life Vest", "Vest", "Uncommon", 900, "It floats. So far, so do you.", { armor = 3, pockets = 2,
 		mounts = { "SideLeft", "SideRight" } } },
+	MercVest = { "Mercenary Plate Carrier", "Vest", "Rare", 1700, "Three magazines and the raven in front.", { armor = 18, pockets = 4,
+		holds = 5000, mounts = { "Back", "Chest", "Collar", "Front", "Groin", "PlateBack", "PlateFront", "ShoulderLeft",
+			"ShoulderRight", "SideLeft", "SideRight", "StrapRight" } } },
+	MercHeavyVest = { "Riveted Assault Cuirass", "Vest", "Epic", 7200, "Steel cut, bent and riveted by hand.", { armor = 34, pockets = 2,
+		mounts = JUGGERNAUT_VEST } },
+	MercBossVest = { "Raven Lord Cuirass", "Vest", "Legendary", 9000, "Steel feathers, a brass raven, and rounds across the chest.", {
+		armor = 46, pockets = 3, holds = 5000, mounts = JUGGERNAUT_VEST } },
 	-- Leg armor
 	ShinGuards = { "Shin Guards", "LegArmor", "Uncommon", 700, "Hard plastic over the shins.", { armor = 8 } },
 	ThighArmor = { "Ballistic Thigh Armor", "LegArmor", "Rare", 1500, "Soft armor for the legs.", { armor = 12 } },
@@ -308,6 +366,8 @@ local GEAR = {
 	JuggernautLegArmor = { "Juggernaut Leg Armor", "LegArmor", "Legendary", 4800, "Plates from the hip to the ankle.", { armor = 28 } },
 	JuggernautBlackOpsLegArmor = { "Juggernaut Black Ops Leg Armor", "LegArmor", "Legendary", 5600, "Cuisses, knees and greaves of carbon and steel.", {
 		armor = 36 } },
+	MercLegArmor = { "Riveted Greaves", "LegArmor", "Epic", 2600, "Steel over leather, from the knee down.", { armor = 16 } },
+	MercBossLegArmor = { "Raven Lord Greaves", "LegArmor", "Legendary", 4300, "Feathers on the thigh, a spike on each knee.", { armor = 30 } },
 	-- Packs
 	AssaultPack = { "Assault Pack", "Backpack", "Rare", 1600, "Made to carry ammo into a fight.", { pockets = 12, holds = 25000 } },
 	Daypack = { "Daypack", "Backpack", "Common", 600, "Small, for a day out.", { pockets = 6, holds = 12000 } },
@@ -419,6 +479,17 @@ local UPGRADES = {
 	JuggernautBlackOpsApron = { "Juggernaut Black Ops Fauld", "Legendary", 1800, VEST, { "Groin" }, { armor = 12 } },
 	JuggernautBlackOpsSpine = { "Cooled Spine Armor", "Legendary", 2600, VEST, { "Back" }, { armor = 8 } },
 	JuggernautBlackOpsArmGuard = { "Juggernaut Black Ops Arm Guard", "Legendary", 1000, SHIRT, { "ArmLeft", "ArmRight" }, { armor = 8 } },
+	-- For the mercenaries, and for the one who gives them orders
+	MercMask = { "Riveted Half Mask", "Rare", 620, HELMET, { "Face" }, { armor = 8 } },
+	MercPauldron = { "Riveted Pauldron", "Rare", 900, VEST, { "ShoulderLeft", "ShoulderRight" }, { armor = 6 } },
+	MercScarf = { "Company Scarf", "Uncommon", 140, SHIRT, { "Neck" } },
+	PatchRaven = { "Raven Patch", "Uncommon", 10, VEST, { "Patch" } },
+	MercBossMask = { "Raven Mask", "Legendary", 1500, HELMET, { "Face" }, { armor = 18 } },
+	MercBossPauldron = { "Feathered Pauldron", "Legendary", 1400, VEST, { "ShoulderLeft", "ShoulderRight" }, { armor = 11 } },
+	MercBossCape = { "Torn Banner Cape", "Epic", 900, VEST, { "Back" } },
+	MercBossCollar = { "Fur Collar and Gorget", "Legendary", 1000, VEST, { "Collar" }, { armor = 7 } },
+	MercBossArmGuard = { "Feathered Arm Guard", "Legendary", 850, SHIRT, { "ArmLeft", "ArmRight" }, { armor = 7 } },
+	MercBossApron = { "War Tabard", "Legendary", 1100, VEST, { "Groin" }, { armor = 8 } },
 	-- For a doctor and for a hunter
 	Stethoscope = { "Stethoscope", "Uncommon", 170, SHIRT, { "Neck" } },
 	ShellBelt = { "Shell Belt", "Uncommon", 450, PANTS, { "Belt" }, { pockets = 1 } },
@@ -454,6 +525,9 @@ local UPGRADES = {
 		note = "The pistol goes in it. Not seen under a vest." } },
 	ShellBandolier = { "Shell Bandolier", "Uncommon", 650, SHIRT, { "Harness" }, { pockets = 2, note = "Not seen under a vest." } },
 	DogTags = { "Dog Tags", "Common", 30, SHIRT, { "Neck" }, { note = "Not seen under a vest." } },
+	MessengerBag = { "Messenger Bag", "Uncommon", 600, SHIRT, { "Harness" }, { pockets = 2, note = "Not seen under a vest." } },
+	IDBadge = { "ID Badge", "Common", 30, SHIRT, { "Neck" }, { note = "Not seen under a vest." } },
+	PhotoCamera = { "Photo Camera", "Uncommon", 620, SHIRT, { "Neck" }, { note = "Not seen under a vest." } },
 	-- On the belt
 	BeltCanteen = { "Belt Canteen", "Common", 420, PANTS, POUCHES, { pockets = 1 } },
 	ToolPouch = { "Tool Pouch", "Uncommon", 900, PANTS, POUCHES, { pockets = 1 } },
