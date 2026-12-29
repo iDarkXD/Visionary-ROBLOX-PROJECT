@@ -332,7 +332,7 @@ local function createJuggernaut(ground, character)
 end
 
 function Zombies.SpawnForOps(ground, kind, character)
-	if not game:GetService("RunService"):IsStudio() or not ZombieKinds[kind] then return end
+	if not ZombieKinds[kind] then return end
 	if count >= MAX_TOTAL - reserved then return nil, "Population limit reached." end
 	if isNearSafeZone(ground + EYES) then return nil, "Too close to safe zone." end
 	if kind == "Juggernaut" then

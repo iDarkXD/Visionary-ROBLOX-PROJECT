@@ -28,12 +28,15 @@ local function update(player)
 	humanoid.JumpHeight = StarterPlayer.CharacterJumpHeight * jump
 	if humanoid.UseJumpPower then humanoid.JumpPower = StarterPlayer.CharacterJumpPower * math.sqrt(jump) end
 	local most = HEALTH * (1 + (Tree.Has(player, 5, 1) and 0.2 or 0) + Perks.Share(player, "Tough") + TraitCatalog.Share(player, "Health"))
+	most = math.max(most, player.Character:GetAttribute("OpsHealth") or 0)
 	if humanoid.MaxHealth ~= most then
 		local share = humanoid.Health / humanoid.MaxHealth
 		humanoid.MaxHealth = most
 		humanoid.Health = share * most
 	end
 end
+
+Physique.Refresh = update
 
 local function watchPlayer(player)
 	player.CharacterAdded:Connect(function(character)

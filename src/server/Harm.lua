@@ -60,6 +60,7 @@ function Harm.Hurt(character, damage, cause)
 	end
 	if Tree.Has(player, 3, 1) then damage *= 0.9 end
 	damage *= (1 - Perks.Share(player, "Thick Skin")) * (1 - TraitCatalog.Share(player, "Resistance")) * (1 - armorShare(player))
+	damage *= 1 - (character:GetAttribute("OpsDamage") or 0) / 100
 	local minutes = Perks.Of(player, "Last Breath")
 	if damage >= humanoid.Health and minutes > 0 and sinceSpared > minutes * 60 then
 		spared[player] = now

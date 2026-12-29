@@ -182,7 +182,6 @@ local function sand(now,forced)
 	end)
 end
 function A.SandwormForOps(root)
-	if not game:GetService("RunService"):IsStudio() then return end
 	if not Regions.In("Pyramid",root.Position) then return "Move inside Pyramid." end
 	local now=os.clock()
 	-- Respect a pending strike, but allow a new test after a kill.

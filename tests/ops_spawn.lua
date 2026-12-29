@@ -2,9 +2,9 @@ local S=game.ServerScriptService.Server
 local console=require(S.StaffConsole)
 local ops=require(S.OpsSpawn)
 local catalog=require(game.ReplicatedStorage.Shared.ItemCatalog)
-for _,cmd in {"item","drop","airdrop","mob","boss","catalog"} do
+for _,cmd in {"item","drop","airdrop","mob","boss","catalog","cap","resist","vitals"} do
 	for _,role in {"Admin","Developer","Studio","Tester","Player"} do
-		assert(not console.Allowed(role,cmd,false))
+		assert(console.Allowed(role,cmd,false)==(role=="Admin" or role=="Developer"))
 		assert(console.Allowed(role,cmd,true)==(role~="Tester" and role~="Player"))
 	end
 end
@@ -27,4 +27,16 @@ assert(not ops.Entry("TacticalVest","1","2"))
 assert(not ops.Entry("M203"))
 for _,n in {"0","-1","inf","2.5","99999999999","1e3"} do assert(not ops.Entry("Bandage","max",n)) end
 assert(ops.Run(nil,"catalog",{"catalog","AK47"},""):find("AK47"))
+local vitals=require(S.OpsVitals)
+local c=Instance.new("Model")
+local h=Instance.new("Humanoid")
+h.Parent=c
+local actor={Character=c}
+for _,bad in {"99","1001","1.1","nan","1e3","-1"} do
+	assert(vitals.Run(actor,"cap",{"cap","stamina",bad},"invalid")=="invalid")
+end
+assert(vitals.Run(actor,"resist",{"resist","damage","96"},"invalid")=="invalid")
+vitals.Run(actor,"resist",{"resist","heat","75"})
+assert(c:GetAttribute("OpsHeat")==75)
+c:Destroy()
 return "OPS checks passed: "..count.." available items"

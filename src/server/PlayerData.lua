@@ -101,10 +101,6 @@ local function open()
 	end
 end
 
-function PlayerData.IsMemoryOnly()
-	return memory ~= nil
-end
-
 function PlayerData.Load(player)
 	open()
 	if memory then

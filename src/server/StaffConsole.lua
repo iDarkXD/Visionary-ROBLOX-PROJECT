@@ -10,12 +10,15 @@ local Weather=require(game.ReplicatedStorage.Shared.Weather)
 local Console={}
 local pending,working,issues={},{},{}
 local rules={
-	catalog={"team","catalog [filter|all] [page]",true},
-	item={"team","item <id> [tier|max] [quantity]",true},
-	drop={"team","drop <id> [tier|max] [quantity]",true},
-	mob={"team","mob <type|list> [1-6]",true},
-	boss={"team","boss <Juggernaut|Sandworm>",true},
-	airdrop={"team","airdrop",true},
+	catalog={"team","catalog [filter|all] [page]"},
+	item={"team","item <id> [tier|max] [quantity]"},
+	drop={"team","drop <id> [tier|max] [quantity]"},
+	mob={"team","mob <type|list> [1-6]"},
+	boss={"team","boss <Juggernaut|Sandworm>"},
+	airdrop={"team","airdrop"},
+	cap={"team","cap <health|stamina> <100-1000>"},
+	resist={"team","resist <damage|radiation|cold|heat> <0-95>"},
+	vitals={"team","vitals [reset]"},
 	help={"all","help"},
 	status={"all","status"},
 	where={"all","where"},
@@ -77,7 +80,13 @@ local function execute(p,line)
 	if not Console.Allowed(access,name,Studio) then return "Unavailable command. Use help." end
 	local usage="Usage: "..rules[name][2]
 	if name=="catalog" or name=="item" or name=="drop" or name=="mob" or name=="boss" or name=="airdrop" then
-		return require(S.OpsSpawn).Run(p,name,words,usage)
+		local result=require(S.OpsSpawn).Run(p,name,words,usage)
+		if name~="catalog" then print("[OPS]",p.UserId,access,name,result) end
+		return result
+	elseif name=="cap" or name=="resist" or name=="vitals" then
+		local result=require(S.OpsVitals).Run(p,name,words,usage)
+		if name~="vitals" or #words>1 then print("[OPS]",p.UserId,access,name,result) end
+		return result
 	end
 	if name=="help" then
 		local list={}

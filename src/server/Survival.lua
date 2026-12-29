@@ -163,6 +163,11 @@ local function tick(player, humanoid, root)
 	local gear = not isSafe and SurvivalCatalog.ProtectionOf(PlayerInventory.GetEquipment(player))
 	local before = get(player, "BodyTemp")
 	local temp, wet = Thermal.Step(before, get(player, "Wetness"), gear, env, TICK)
+	local normal = SurvivalCatalog.BODY_TEMP
+	if not isSafe and ((temp < before and before <= normal) or (temp > before and before >= normal)) then
+		local key = temp < before and "OpsCold" or "OpsHeat"
+		temp += (before-temp) * (root.Parent:GetAttribute(key) or 0) / 100
+	end
 	set(player, "BodyTemp", temp)
 	set(player, "Wetness", wet)
 	if not isSafe then
@@ -189,7 +194,7 @@ local function tick(player, humanoid, root)
 	set(player, "ReactorDose", math.round(dose * 100) / 100)
 	if dose > 0 then
 		if Tree.Has(player, 4, 3) then dose *= 0.5 end
-		Survival.Add(player, "Radiation", dose * (wearsGasMask(player) and GAS_MASK_SHARE or 1) * TICK)
+		Survival.Add(player, "Radiation", dose * (1 - (root.Parent:GetAttribute("OpsRadiation") or 0) / 100) * (wearsGasMask(player) and GAS_MASK_SHARE or 1) * TICK)
 	else
 		Survival.Add(player, "Radiation", -RADIATION_FADES * TICK)
 	end

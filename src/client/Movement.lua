@@ -116,8 +116,12 @@ local function canSpend(amount)
 	return not exhausted and stamina >= amount
 end
 
-local function mostStamina()
+local function naturalStamina()
 	return MAX_STAMINA * (1 + Perks.Share(player, "Endurance") + TraitCatalog.Share(player, "Stamina"))
+end
+
+local function mostStamina()
+	return math.max(naturalStamina(), player.Character and player.Character:GetAttribute("OpsStamina") or 0)
 end
 
 local function recover(amount)
@@ -243,6 +247,13 @@ end
 local function watchCharacter(character)
 	own, running = nil, false
 	stamina, exhausted = mostStamina(), false
+	local previous = character:GetAttribute("OpsStamina") or 0
+	character:GetAttributeChangedSignal("OpsStamina"):Connect(function()
+		if player.Character ~= character then return end
+		local current = mostStamina()
+		stamina = math.min(current, stamina * current / math.max(naturalStamina(),previous))
+		previous = character:GetAttribute("OpsStamina") or 0
+	end)
 	local humanoid = character:WaitForChild("Humanoid", 10)
 	local root = character:WaitForChild("HumanoidRootPart", 10)
 	if not humanoid or not root or player.Character ~= character then

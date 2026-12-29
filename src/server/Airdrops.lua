@@ -199,7 +199,7 @@ end
 
 local opsReady = 0
 function Airdrops.SpawnForOps(player)
-	if not RunService:IsStudio() or not player.Character then return end
+	if not player.Character then return end
 	if os.clock() < opsReady then return "Wait for the previous airdrop to land." end
 	local ground = landingNear(player.Character)
 	if not ground then return "No safe landing site nearby." end

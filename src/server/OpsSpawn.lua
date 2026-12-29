@@ -1,4 +1,4 @@
--- StaffConsole checks role and rate before dispatching. Never grant test loot to saved profiles.
+-- StaffConsole checks role and rate before dispatching. Live rewards follow normal inventory persistence.
 local S = script.Parent
 local Catalog = require(game.ReplicatedStorage.Shared.ItemCatalog)
 local World = require(S.TestWorld)
@@ -120,7 +120,6 @@ local function spawnGroup(root,id,count,boss)
 end
 
 function Ops.Run(p,name,w,usage)
-	if not game:GetService("RunService"):IsStudio() then return "Studio only." end
 	if name=="catalog" then return #w<=3 and catalog(w[2],w[3]) or usage end
 	local arg=(w[2] or ""):lower()
 	if name=="mob" and (arg=="list" or arg=="") then return table.concat(infected,", ").."\n"..table.concat(human,", ") end
@@ -128,7 +127,6 @@ function Ops.Run(p,name,w,usage)
 	local root=c and c:FindFirstChild("HumanoidRootPart")
 	local h=c and c:FindFirstChildOfClass("Humanoid")
 	if not root or not h or h.Health<=0 then return "Enter the game first." end
-	if not require(S.PlayerData).IsMemoryOnly() then return "Test spawns require in-memory Studio profiles." end
 	if name=="item" or name=="drop" then
 		if #w<2 or #w>4 then return usage end
 		local entry,label=Ops.Entry(w[2],w[3],w[4])
