@@ -37,6 +37,15 @@ local function add(zombie)
 	if not zombie:WaitForChild("Humanoid", 10) then
 		return
 	end
+	zombie:GetAttributeChangedSignal("Casting"):Connect(function()
+		local cast = zombie:GetAttribute("Casting")
+		local head = zombie:FindFirstChild("Head")
+		if cast == "Screamer" and head then
+			Effects.Sound("Roar", head.Position)
+		elseif cast then
+			growl(zombie)
+		end
+	end)
 	zombie:GetAttributeChangedSignal("Attacks"):Connect(function()
 		growl(zombie)
 	end)

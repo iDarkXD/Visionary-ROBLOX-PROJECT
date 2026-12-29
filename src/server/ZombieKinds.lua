@@ -30,7 +30,7 @@
 
 local rgb = Color3.fromRGB
 
-return {
+local kinds = {
 	Zombie = {
 		bite = true,
 		health = 100,
@@ -92,3 +92,35 @@ return {
 		blinds = 4,
 	},
 }
+
+-- Variants inherit the normal rig and drop table until their dedicated outfits arrive.
+local function variant(name, color, fields)
+	local kind = table.clone(kinds.Zombie)
+	kind.skins = { color }
+	kind.variant = name
+	for k, v in pairs(fields) do kind[k] = v end
+	kinds[name] = kind
+end
+
+variant("Runner", rgb(152, 122, 97), {
+	health = 78, damage = 9, walk = 9, chase = 16, nightChase = 18, cooldown = 1.2,
+	charge = { from = 13, to = 52, windUp = 0.4, seconds = 1.45, speed = 27, rest = 5 },
+})
+variant("Spitter", rgb(133, 161, 70), {
+	health = 90, damage = 8, bite = false, infect = 0.12, scale = 0.95,
+	chase = 11, nightChase = 13, sight = 68, nightSight = 82,
+})
+variant("Exploder", rgb(164, 87, 53), {
+	health = 108, bite = false, scale = 1.12, chase = 12, nightChase = 14, stop = 2,
+})
+variant("Screamer", rgb(163, 153, 171), {
+	health = 82, damage = 7, sight = 74, nightSight = 88, lose = 115,
+})
+variant("HalfTurned", rgb(179, 146, 123), {
+	health = 93, damage = 10, walk = 5, chase = 12, nightChase = 14, windUp = 0.3, cooldown = 1.1,
+})
+kinds.Juggernaut.rage = { threshold = 0.4, damage = 55, push = 62, cooldown = 1.9,
+	chase = 15, nightChase = 15, range = 10, reach = 15,
+	charge = { from = 14, to = 84, windUp = 0.85, seconds = 2.8, speed = 38, rest = 5 } }
+
+return kinds

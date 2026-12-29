@@ -57,6 +57,12 @@ local function add(model)
 	end
 	local data = { humanoid = humanoid, root = root, walked = 0 }
 	alive[model] = data
+	model:GetAttributeChangedSignal("Enraged"):Connect(function()
+		if model:GetAttribute("Enraged") then
+			Effects.Sound("Roar", root.Position)
+			CameraFeel.Shake(ROAR_SHAKE, root.Position)
+		end
+	end)
 	model:GetAttributeChangedSignal("Charges"):Connect(function()
 		Effects.Sound("Roar", root.Position)
 		CameraFeel.Shake(ROAR_SHAKE, root.Position)
@@ -114,7 +120,7 @@ local function newBar()
 	})
 	UiKit.outline(track, UiKit.WARNING, 0.3, 1)
 	local fill = create("Frame", track, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = COLOR, BorderSizePixel = 0 })
-	return gui, fill
+	return gui, fill, title
 end
 
 -- Goes on with their steps. Returns the nearest one, if it is near enough.
@@ -136,7 +142,7 @@ local function update(deltaTime)
 end
 
 function Juggernauts.Start(isVisible)
-	local gui, fill = newBar()
+	local gui, fill, title = newBar()
 	local share = 1
 	CollectionService:GetInstanceAddedSignal(TAG):Connect(add)
 	for _, model in ipairs(CollectionService:GetTagged(TAG)) do
@@ -146,6 +152,7 @@ function Juggernauts.Start(isVisible)
 		local nearest = update(deltaTime)
 		gui.Enabled = nearest ~= nil and isVisible()
 		if nearest then
+			title.Text = nearest.root.Parent:GetAttribute("Enraged") and "JUGGERNAUT  /  ENRAGED" or "JUGGERNAUT"
 			local health = nearest.humanoid.Health / math.max(nearest.humanoid.MaxHealth, 1)
 			share += (health - share) * (1 - math.exp(-BAR_RESPONSE * deltaTime))
 			fill.Size = UDim2.fromScale(math.clamp(share, 0, 1), 1)
