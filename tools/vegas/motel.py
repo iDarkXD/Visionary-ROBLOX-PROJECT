@@ -97,7 +97,11 @@ def pool(k):
     b.box("p_white", -1.4, -3, 0, 1.4, 3, 2.2)
     b.box("p_teal", -1.2, -3, 2.2, 1.2, 9, 2.5)
     shell.dune(k, x1 - 20, y0 + 6, x1 - 0.4, y1 - 0.4, 3.4, (0.8, 0.6), 21, z=WATER + 0.1)
-    k.put("Wagon1", x0 + 28, y0 + 13, -6.2, 78)  # It did not brake in time.
+    a = math.atan2(-4.4 - WATER, x1 - mid)
+    lean = np.eye(4)
+    lean[0, 0] = lean[2, 2] = math.cos(a)
+    lean[0, 2], lean[2, 0] = math.sin(a), -math.sin(a)
+    k.to(x0 + 30, y0 + 13, -4.4 - math.tan(a) * 12 + 0.05).tilt(lean).put("Wagon1", 0, 0, 0, 78)  # It did not brake in time.
     shell.loot(k, "MilitaryCrate", x0 + 12, y1 - 5, -4.4, 20)
     for i, (x, y, a) in enumerate(((x0 + 4, y1 + 7, 0), (x0 + 11, y1 + 7, 5), (x0 + 24, y1 + 7, -6), (x0 + 6, y0 - 8, 180), (x0 + 34, y0 - 8, 170), (x1 + 8, y0 - 4, 90))):
         k.put("PoolChair", x, y, -0.6, a)

@@ -89,7 +89,7 @@ def hall(k):
     for j in range(9):
         y = 10 + j * 5
         for i, x in enumerate((7, 16.4, 30.3, 39.6, 48.9, 58.2, 67.5, 81.6, 91)):
-            if rng.random() < 0.1:
+            if rng.random() < 0.1 or (j == 3 and x in (30.3, 67.5)):  # The pillars of the balcony.
                 continue
             c.put("TheatreSeats", x, y, 0, 180)
     # The balcony comes down in steps towards the stage.

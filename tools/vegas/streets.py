@@ -183,6 +183,8 @@ def cars(k):
     names = ("Car0", "Car1", "Car2", "Car3", "Car4", "Wagon0", "Wagon1", "Pickup0", "Wreck0", "Wreck1", "Wreck2", "Wreck3", "Wreck0", "Wreck3")
 
     def one(x, y, yaw, n=None):
+        if n is None and y > 0 and (-168 < x < -116 or x < -486):  # The bus and the control are there.
+            return
         n = n or names[rng.integers(len(names))]
         k.put(n, x, y, 0, yaw if n.startswith("Wreck") else yaw - 90)
 

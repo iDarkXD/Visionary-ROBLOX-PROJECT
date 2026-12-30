@@ -62,7 +62,7 @@ def hall(k):
     fit.loot(s, main, "S", 63, "VendingMachine")
     fit.loot(s, main, "S", 34, "VendingMachine")
     fit.rubble(s, main, 5, 30, "wood_old")
-    fit.topple(c, 58, 10, 0.9, 70, 88, "Arcade5")
+    fit.topple(c, 58, 10, 0.1, 250, -88, "Arcade5")
     # Saloon
     b = s.inside(bar)
     for i in range(6):

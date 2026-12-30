@@ -82,7 +82,7 @@ def diner(k):
         for a in (20, 130, 250):
             c.to(x, y, 0, a).put("DinerChair", 0, 2.7)
     fit.put(s, hall, "E", 20, "DrinkFridge")
-    fit.loot_free(s, hall, 36.5, 15, "ToolCart", 40)
+    fit.loot_free(s, hall, 36, 9.5, "ToolCart", 40)
     fit.rubble(s, hall, 4, 12, "ceil")
     fit.fallen(s, hall, 33, 7, 2)
     # Kitchen
@@ -94,7 +94,7 @@ def diner(k):
     fit.loot(s, cook, "N", 28, "WoodenCrate")
     fit.loot(s, cook, "S", 28.5, "WallMedkit")
     # Toilets and pantry
-    fit.restroom(s, wc, "N", 0.6, 3, "W")
+    fit.restroom(s, wc, "N", 0.6, 3, "W", 5.4)
     fit.put(s, store, "N", 5, "PantryShelf")
     fit.put(s, store, "E", 11, "PantryShelf")
     fit.loot(s, store, "W", 12.5, "FilingCabinet")

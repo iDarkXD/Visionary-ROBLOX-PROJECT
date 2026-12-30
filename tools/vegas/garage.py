@@ -88,9 +88,9 @@ def cars(k):
                     continue
                 k.put(kinds[rng.integers(8)], q + rng.uniform(-0.6, 0.6), yy, n * H, 90 * s + rng.uniform(-5, 5))
     k.put("Car1", 62, 60, 0, 14)
-    k.put("Pickup0", 74, 143, H, 40)  # It fell with the slab of the floor of above.
+    k.put("Pickup0", 74, 143, H + 0.8, 40)  # It fell with the slab of the floor of above.
     for i in range(7):
-        shapes.slab_piece(k, rng, "core", rng.uniform(67, 80), rng.uniform(134, 150), H + 0.6 + i * 0.5, rng.uniform(4, 7), rng.uniform(3, 5), 1, solid=i < 3)
+        shapes.slab_piece(k, rng, "core", rng.uniform(67, 80), rng.uniform(134, 150), H + 0.6 + i * 0.5, rng.uniform(4, 7), rng.uniform(3, 5), 1, solid=False)
     shell.debris(k, 62, 130, 84, 154, 24, 3, "core", (0.6, 2.6), H)
     shell.loot(k, "ToolCart", 40, 150, 0, 10)
     shell.loot(k, "WoodenCrate", 46, 164, 0, 0)
@@ -107,7 +107,7 @@ def camp(k):
     for i in range(3):
         f.put("Sandbags", 9 + i * 10.4, 128, 0, 0)
         if i != 1:
-            f.put("Sandbags", 9 + i * 10.4, 127.6, 3.2, 3)
+            f.put("Sandbags", 9 + i * 10.4, 127.6, 3.8, 3)
     f.put("Barrier", 62, 128, 0, 6)
     f.put("Tarp1", 14, 150, 0.02, 0)
     for i in range(3):

@@ -119,7 +119,7 @@ def furnish(s, guests, seed=1, spare=0.1):
             for _ in range(int(x1 / 38)):
                 shell.debris(c, *(lambda q: (q, 1.5, q + 12, 6.5))(rng.uniform(4, x1 - 18)), 6, int(rng.integers(999)), "ceil", (0.4, 1.4))
             if rng.random() < 0.6:
-                c.put("LuggageCart", rng.uniform(30, x1 - 12), 2.4, 0, 90 + rng.uniform(-10, 10))
+                c.put("LuggageCart", 25 * rng.integers(1, max(2, int(x1 / 25))) + rng.uniform(-3, 3), 2.4, 0, 90 + rng.uniform(-10, 10))
             for q in rng.uniform(18, x1 - 8, 2):
                 c.put(("Suitcase0", "Suitcase1", "Trashbags", "SuitcaseOpen")[rng.integers(4)], q, 5.8, 0, rng.uniform(0, 360))
         elif r.name.startswith("Ascensores"):
@@ -150,5 +150,5 @@ def refuge(s, r, f, seed):
     shell.loot(f, "AmmoBox", 17, 13.4, 0, rng.uniform(0, 90))
     f.put("Backpack1", 7.6, 7, 0, 40)
     f.put("BoxOpen", 21, 5, 0, 12)
-    f.put("Chest", 2.6, 1.0, 0, 180)
+    f.put("Chest", 3.2, 1.0, 0, 180)
     shell.debris(f, 2, 2, 23, 18, 12, seed, "ceil", (0.4, 1.4))

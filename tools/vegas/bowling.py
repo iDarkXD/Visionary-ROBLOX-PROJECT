@@ -84,7 +84,7 @@ def build(k):
         c.to(7 + i * 14, 88 + (i % 2) * 14, H - 1.5).put("DownlightOff" if i % 3 else "Downlight", 0, 0)
     # Seats, tables, the desk of the shoes
     for i in range(5):
-        q = 9 + i * 16.4
+        q = 8 + i * 15.2
         c.put("PlasticSeats", q, 36.6, 0, 0)
         c.put("PlasticSeats", q, 41, 0, 180) if i % 2 else c.put("ScoreDesk", q, 41.6)
     for i in range(4):

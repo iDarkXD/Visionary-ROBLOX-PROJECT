@@ -61,7 +61,7 @@ def guest(s, f, w, d, seed, style=0, view=True):
     for a, e, u, v in ((3.5, 3.75, 0, 8), (7.25, 7.5, 0, 8), (3.5, 7.5, 8, 8.3)):
         g.box("wood_dark", b - 0.35, a, u, b + 0.35, e, v)
     if rng.random() < 0.6:
-        f.put("DoorWood", b, 3.75, 0, 90 + rng.uniform(40, 88), 0.7, tag="door")
+        f.put("DoorWood", b, 3.75, 0, 90 + rng.uniform(70, 90), 0.7, tag="door")
     f.put("Bathtub", 4.2, c - 0.3, 0, 0, 1)
     f.put("Washstand", 0.6, 3.0, 0, 90, 0.95)
     f.put("Lavatory", 6.4, 0.6, 0, 180)
@@ -82,9 +82,9 @@ def guest(s, f, w, d, seed, style=0, view=True):
         f.put("TableLamp" if rng.random() < 0.3 else "TableLampOff", x - side * 0.9, y + q, 2.2)
     f.put(f"Painting{rng.integers(3)}", x + side * 0.02, y, 7.2, yaw)
     ox, oyaw = (0.6, 90) if side > 0 else (w - 0.6, -90)
-    f.put(("Television", "Chest")[int(rng.random() < 0.3)], ox, y + 0.6, 0, oyaw)
+    f.put(("Television", "Chest")[int(rng.random() < 0.3)], ox, c + 3.1, 0, oyaw)
     if rng.random() < 0.5:
-        f.put("ArmSeat", ox + side * 0.6, d - 2.6, 0, oyaw + side * 25)
+        f.put("ArmSeat", ox + side * 1.1, d - 2.4, 0, oyaw - side * 12)
     if w > b + 12:
         f.put("Wardrobe", w - 0.6, 3.4, 0, -90)
     if view:
@@ -153,12 +153,12 @@ def topple(f, x, y, z, yaw, lean, name):
     f.to(x, y, z, yaw).tilt(m).put(name, 0, 0)
 
 
-def restroom(s, r, wall, start, n=3, sinks=None):
+def restroom(s, r, wall, start, n=3, sinks=None, at=None):
     """Closets along a wall, and basins in front of them."""
     for i in range(n):
         put(s, r, wall, start + 2.2 + i * 4.3, "ToiletStallOpen" if i % 2 else "ToiletStall")
     other = {"N": "S", "S": "N", "E": "W", "W": "E"}[wall]
-    put(s, r, sinks or other, start + 5.4, "Sinks")
+    put(s, r, sinks or other, start + 5.4 if at is None else at, "Sinks")
 
 
 def office(s, r, wall="N", seed=0):

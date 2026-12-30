@@ -148,7 +148,7 @@ def podium(k):
     # Buffet
     c = s.inside(food)
     fit.put(s, food, "N", 12, "ServingLine", off=1.8)
-    fit.put(s, food, "N", 48, "ServingLine", off=1.8)
+    fit.put(s, food, "N", 47, "ServingLine", off=1.8)
     for i, (x_, y_) in enumerate(((12, 10), (30, 11), (46, 10), (12, 34), (30, 32), (46, 34))):
         c.put("RoundTable", x_, y_)
         for j in range(3):

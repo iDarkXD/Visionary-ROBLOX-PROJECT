@@ -210,7 +210,7 @@ def front(k):
     for x in (3, 24, 46, 176, 198, w - 3):
         k.ghost().lathe("limestone_old", x, -0.7, [(0.8, 28.4), (0.5, 29), (1.6, 30.6), (1.7, 31.4), (1.0, 31.7), (0, 32.4)], 10)
     for q, yaw in ((m - 36, 25), (m + 34, -30)):
-        k.put("LuggageCart", q, -10, 0, yaw)
+        k.put("LuggageCart", q, -7.6, 0, yaw)
 
 
 def crown(k, size, lit=False):

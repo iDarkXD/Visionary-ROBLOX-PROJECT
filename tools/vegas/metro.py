@@ -71,7 +71,7 @@ def hall(k):
         a, b = (a[0] + off[0], a[1] + off[1]), (b[0] + off[0], b[1] + off[1])
         k.wall("metro_tile", a, b, HALL - 3, HIGH, 1.5)
         if i in (1, 3):
-            k.ghost().wall("enamel_red", (a[0] - off[0] * 2.15, a[1] - off[1] * 2.15), (b[0] - off[0] * 2.15, b[1] - off[1] * 2.15), HALL + 7.4, HALL + 8.4, 0.16)
+            k.ghost().wall("enamel_red", (a[0] - off[0] * 1.1, a[1] - off[1] * 1.1), (b[0] - off[0] * 1.1, b[1] - off[1] * 1.1), HALL + 7.4, HALL + 8.4, 0.16)
     f = k.to(0, 0, HALL)
     high = HIGH - HALL
     for x in range(-376, -200, 32):
@@ -126,15 +126,15 @@ def hall(k):
     news.put("Gondola", 6, 9)
     for i in range(3):
         f.put("CotField", -384 + i * 6, -4 + i, 0, 10 * i)
-    f.put("Sandbags", -371, 6, 0, 90)
+    f.put("Sandbags", -367.6, 6, 0, 90)
     f.put("Barrel", -374, 12)
     f.put("Suitcase1", -380, 6, 0, 20)
     f.put("Backpack0", -386, 5, 0, 80)
     shell.loot(f, "MilitaryCrate", -388, 11, 0, 90)
-    shell.loot(f, "WallMedkit", HX0 + 0.8, 20, 4.4, 90)
+    shell.loot(f, "WallMedkit", HX0 + 0.8, 38, 4.4, 90)
     shell.loot(f, "VendingMachine", -262, 45.2, 0, 0)
-    shell.loot(f, "VendingMachine", -257 - 71, -45.2, 0, 180)
-    shell.loot(f, "Locker", -295, 2.4, 0, 0)
+    shell.loot(f, "VendingMachine", -262, -45.2, 0, 180)
+    shell.loot(f, "Locker", -301, 6.7, 0, 180)
     shell.loot(f, "WoodenCrate", -204, 20, 0, 80)
     shell.debris(f, -250, -20, -205, 20, 16, 3, "ceil", (0.4, 1.6))
 
@@ -207,7 +207,7 @@ def tracks(k):
         f.put(q[0], q[1], q[2])
     f.put("Tarp2", -300, -30, 0.02, 4)
     for i in range(2):
-        f.put("CotField", -304 + i * 6, -30, 0, 88)
+        f.put("CotField", -305 + i * 8, -30, 0, 88)
     f.put("Barrel", -288, -26)
     shell.loot(f, "WoodenCrate", -310, -37, 0, 180)
     shell.loot(f, "AmmoBox", -296, -36, 0, 30)
@@ -264,7 +264,7 @@ def train(k, end=False):
     for x in (-20, 0, 20):
         k.put("PanelLamp", x, 0, f + 9.2, 0, 0.8)
     k.light(-10 if end else 10, 0, f + 8, (0.95, 0.95, 0.85), 1, 26)
-    shell.loot(k, "AmmoBox" if end else "WoodenCrate", -24, -0.6, f, 70)
+    shell.loot(k, "AmmoBox" if end else "WoodenCrate", -23.5, 1.3, f, 90)
     k.put("Suitcase0", 6, -0.8, f, 40)
     k.put("Backpack1", -7, 0.6, f, 140)
 

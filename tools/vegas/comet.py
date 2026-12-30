@@ -156,13 +156,13 @@ def wedge(k, z, n, seed, colors):
                 f.put("TableLamp" if r2.random() < 0.3 else "TableLampOff", s * 1.3, y, 2.25)
             f.put(f"Painting{r2.integers(3)}", s * 0.42, 30.5, 7.2, 90 * s)
             f.put("Television", s * 17, y1 + 0.3, 0.05, 180)
-            f.put("ArmSeat", s * 21.5, 31.4, 0.05, 180 + s * -35)
+            f.put("ArmSeat", s * 10.9, 34.7, 0.05, s * -15)
             f.put("FloorLamp" if r2.random() < 0.4 else "FloorLampOff", s * 14, 35, 0.05)
             dice = r2.random()
             if dice < 0.3:
-                shell.loot(f, ("BunkChest", "WoodenCrate", "AmmoBox", "MilitaryCrate")[r2.integers(4)], s * 10.8, 33.6, 0.05, r2.uniform(-25, 25))
+                shell.loot(f, ("BunkChest", "WoodenCrate", "AmmoBox", "MilitaryCrate")[r2.integers(4)], s * 11, 30.6, 0.05, r2.uniform(-8, 8))
             elif dice < 0.6:
-                f.put(("SuitcaseOpen", "Suitcase1", "Backpack0")[r2.integers(3)], s * 11, 32, 0.05, r2.uniform(0, 360))
+                f.put(("SuitcaseOpen", "Suitcase1", "Backpack0")[r2.integers(3)], s * 11, 30, 0.05, r2.uniform(0, 360))
             if r2.random() < 0.5:
                 shell.debris(f, min(s * 9, s * 14), 28.6, max(s * 9, s * 14), 36, 7, seed + i, "ceil", (0.4, 1.4), 0.05)
     # What there is in the corridor: the lifts, a machine, ice.
@@ -254,7 +254,7 @@ def saucer(k):
     shell.loot(f, "MilitaryCrate", -44, -14, 0, 70)
     shell.loot(f, "WeaponCabinet", 21, 17.6, 0, 130)
     shell.loot(f, "AmmoBox", -41, -18, 0, 20)
-    f.put("Sandbags", -49, -22, 0, 65)
+    f.put("Sandbags", -46, -25, 0, 65)
     shell.debris(f, -48, -40, -26, -18, 24, 4, "glass", (0.4, 1.6))
     shell.debris(f, 14, -30, 40, 10, 20, 6, "ceil_dark", (0.5, 2))
     f.put("ChandelierOff", 0, -30, roof - z - 1.3)
@@ -406,8 +406,8 @@ def arcade(s, r):
     c.put("AirHockey", 51, 18, 0, 86)
     c.put("DanceOn", 39, 52, 0, 0)
     c.put("Dance", 39, 53, 0, 180)
-    fit.topple(c, 40, 71, 0.9, 40, 88, "Arcade2")
-    fit.topple(c, 14, 79, 0.9, 200, 86, "Arcade4")
+    fit.topple(c, 40, 71, 0.1, 220, -88, "Arcade2")
+    fit.topple(c, 14, 79, 0.1, 20, -86, "Arcade4")
     fit.put(s, r, "W", 84, "PlushShelf")
     fit.loot(s, r, "E", 7, "VendingMachine")
     fit.loot(s, r, "E", 90, "WoodenCrate")
