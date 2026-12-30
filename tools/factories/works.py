@@ -406,7 +406,7 @@ def gate(k, x, y, w, yaw=0, hut=True, open_=0.6, barrier=True):
         d = np.array([-math.cos(math.radians(72)), 0, math.sin(math.radians(72))])
         p = np.array([w / 2 - 0.9, 3.1, 3.2])
         for i in range(6):
-            g.beam("machine_red" if i % 2 else "enamel_off" if False else "paint_white", p + d * (w * 0.8) * i / 6, p + d * (w * 0.8) * (i + 1) / 6, 0.35, 0.5)
+            g.beam("machine_red" if i % 2 else "paint_white", p + d * (w * 0.8) * i / 6, p + d * (w * 0.8) * (i + 1) / 6, 0.35, 0.5)
     if hut:
         h = c.to(w / 2 + 4, 4)
         h.box("concrete_old", 0, 0, -0.5, 9, 9, 0.35)

@@ -363,8 +363,10 @@ def dye(r):
             v = y + 10 * j / n
             for h in (17.4, 6 + math.sin(j * 1.9 + i) * 1.1):
                 pts.append((x + math.sin(j * 1.3) * 0.35 * (h < 10), v, h))
-        f = [(2 * j, 2 * j + 2, 2 * j + 3, 2 * j + 1) for j in range(n)]
-        g.mesh(m, pts, f + [c[::-1] for c in f])
+        for j in range(n):
+            p = pts[2 * j : 2 * j + 4]
+            s = lambda c, o: (c[0] + o, c[1], c[2])
+            g.mesh(m, [s(p[1], 0), s(p[1], 0.08), s(p[3], 0.08), s(p[3], 0), s(p[0], 0), s(p[0], 0.08), s(p[2], 0.08), s(p[2], 0)], kit.BOX)
         g.rod("timber_grey", (x, y - 0.6, 17.5), (x, y + 10.6, 17.5), 0.14, sides=6)
         for v in (y, y + 10):
             g.rod("steel_dark", (x, v, 17.5), (x, v, 20.4), 0.05, sides=4)
@@ -410,7 +412,7 @@ def yard(r):
             e = [a[j] + (c[j] - a[j]) * (i + 1) / n for j in (0, 1)]
             if (i + int(a[0])) % 5 == 3:
                 l = math.dist(p, e)
-                shapes.broken_wall(r, "brick_bad", p, e, 0, lambda s, l=l: 6 - 5.2 * math.sin(math.pi * s / l) ** 0.7, 1.2, (), "brick_bad", rebar=0)
+                shapes.broken_wall(r, "brick_bad", p, e, 0, lambda s, l=l: max(0.6, 6.5 - 5.4 * math.sin(math.pi * s / l) ** 0.5 + (0.9 * math.sin(s * 1.7) + 0.6 * math.sin(s * 4.1)) * math.sin(math.pi * s / l)), 1.2, (), "brick_bad", rebar=0)
             else:
                 r.wall("brick_old", p, e, -0.4, 6, 1.2)
                 r.ghost().wall("stone_trim", p, e, 6, 6.5, 1.7, solid=False)
