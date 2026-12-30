@@ -189,7 +189,7 @@ def stage(k):
         g.beam("wood_light", (x0 + w * 0.5, y + 0.4, 4.5 + h * 0.7), (x0 + w * 0.5, y + 4, 4.6), 0.4)
     g.rod("p_yellow", (66, 28.6, 27), (66, 29, 27), 5, sides=24)
     N.tube(c.to(0, 28.4), "amber", N.arc(66, 27, 4.9, 0, 360, 24), 0.16, hold=0.3)
-    g.rod("wood_light", (66, 28.8, 32), (66, 28.8, 38), 0.06, sides=4)
+    g.rod("wood_light", (66, 28.8, 31.8), (66, 28, 38), 0.06, sides=4)
     q = c.to(30, 14, 4.5)
     q.ghost().lathe("enamel_cream", 0, 0, [(0, 2.4), (1.4, 2.6), (2, 6), (1.7, 10), (0, 15)], 12)
     for i in range(3):

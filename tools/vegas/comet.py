@@ -257,7 +257,7 @@ def saucer(k):
     f.put("Sandbags", -46, -25, 0, 65)
     shell.debris(f, -48, -40, -26, -18, 24, 4, "glass", (0.4, 1.6))
     shell.debris(f, 14, -30, 40, 10, 20, 6, "ceil_dark", (0.5, 2))
-    f.put("ChandelierOff", 0, -30, roof - z - 1.3)
+    f.put("ChandelierOff", -26, -24, roof - z - 1.3)
     # On its roof: the spire, with a comet.
     t = k.to(0, 22, roof)
     t.ghost().rod("enamel_red", (0, 0, 0), (0, 0, 10), 2.2, 1.2, 12)

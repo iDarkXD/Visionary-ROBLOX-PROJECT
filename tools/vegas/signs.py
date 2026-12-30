@@ -98,7 +98,7 @@ def yard(k):
         f.text(m, c, 0, 0.9, 0, 15, font="COOPER", deep=1.8)
         w = N.advance(c, "COOPER") * 7.5 - 0.5
         N.box(f, "steel_dark", c, -w, 0.9, 0, 15, "COOPER", 1.79, 0.1)
-        f.to(0, 1.1, 0, 180).text(m, c.translate({}), 0, 0, 0, 15, font="COOPER", deep=0) if c in "OT" else None
+        f.to(0, 1.1, 0, 180).text(m, c, 0, 0, 0, 15, font="COOPER", deep=0) if c in "OT" else None
         N.bulbs(f.to(0, -1), [(-3, 1.5), (3, 1.5)], 1.4, 0.3, i)
         k.collide(x - 4, y - 1.2, 0, x + 4, y + 1.2, 11)
     # An arrow of bulbs, thrown over the sand
