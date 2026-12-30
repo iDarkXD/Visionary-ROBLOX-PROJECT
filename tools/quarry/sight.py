@@ -8,9 +8,10 @@ import numpy as np
 import base  # noqa: F401
 import blocks
 import emit
+import lake
 import mats
 import plan
-from field import noise, smooth
+from field import Way, noise, smooth
 
 
 def sky():
@@ -22,6 +23,54 @@ def tune():
     scene.eevee.shadow_resolution_scale = 0.6
     scene.eevee.fast_gi_distance = 60
     scene.view_settings.look = "AgX - Medium High Contrast"
+
+
+def water():
+    """How the water of the game looks: what is deep, darker and bluer. In the game its own water does it."""
+    glass = mats.get("water_lake")
+    nodes, links = glass.node_tree.nodes, glass.node_tree.links
+    shader = nodes["Principled BSDF"]
+    for name in ("Base Color", "Roughness", "Metallic", "Normal"):
+        for link in list(shader.inputs[name].links):
+            links.remove(link)
+    shader.inputs["Base Color"].default_value = (0.01, 0.07, 0.085, 1)
+    shader.inputs["Roughness"].default_value = 0.06
+    shader.inputs["Metallic"].default_value = 0
+    shader.inputs["Alpha"].default_value = 0.42
+    wave, bump, place = nodes.new("ShaderNodeTexNoise"), nodes.new("ShaderNodeBump"), nodes.new("ShaderNodeNewGeometry")
+    wave.inputs["Scale"].default_value, wave.inputs["Detail"].default_value = 0.22, 2
+    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.25, 0.5
+    links.new(place.outputs["Position"], wave.inputs["Vector"])
+    links.new(wave.outputs[0], bump.inputs["Height"])
+    links.new(bump.outputs[0], shader.inputs["Normal"])
+    deep = bpy.data.materials.new("Agua honda (solo imagen)")
+    deep.use_nodes = True
+    s = deep.node_tree.nodes["Principled BSDF"]
+    s.inputs["Base Color"].default_value, s.inputs["Roughness"].default_value, s.inputs["Alpha"].default_value = (0.004, 0.05, 0.065, 1), 1, 0.105
+    s.inputs["Specular IOR Level"].default_value = 0
+    deep.surface_render_method = "BLENDED"
+    deep.use_backface_culling = False
+    where = emit.collection("Agua (solo imagen)")
+    for ob in bpy.data.objects:  # Their light is that of the whole cave: no lamp is seen in the water.
+        if ob.type == "LIGHT" and ob.get("zone") in ("Catedral", "Laguna", "Gruta secreta", "Tunel de agua"):
+            ob.data.specular_factor = 0
+
+    def sheet(points):
+        mesh = bpy.data.meshes.new("Agua")
+        mesh.from_pydata([tuple(p) for p in points], [], [tuple(range(len(points)))])
+        mesh.materials.append(deep)
+        ob = bpy.data.objects.new("Agua", mesh)
+        ob.visible_shadow = False
+        where.objects.link(ob)
+
+    for name, line in lake.EDGE.items():
+        level, most = (plan.WATER, plan.SHORES[name][2]) if name in plan.SHORES else (plan.LAKE[2], 7)
+        for d in np.arange(0.8, most, 0.8):
+            sheet([(x, y, level - d) for x, y in line])
+    way = Way(plan.WAYS["Sifon"][0])
+    for s0 in np.arange(8, way.long - 6, 2):
+        p, t = way.at(s0)
+        sheet([(p[0] - t[1] * u, p[1] + t[0] * u, p[2] + v) for u, v in ((-9, -4), (9, -4), (9, 12), (-9, 12))])
 
 
 def inside(dark, sun):
@@ -48,9 +97,9 @@ def section(path, eye, wide, deep, exposure=0):
 NAMES = {"Distribuidor": "DISTRIBUIDOR", "Carbon": "CARBÓN", "Hierro": "HIERRO", "Cobre": "COBRE", "Azufre": "AZUFRE", "Pozo": "POZO", "PozoFondo": "POZO", "Plomo": "PLOMO", "Cuarzo": "CUARZO", "Catedral": "CUEVA DEL LAGO", "Oro": "ORO", "Uranio": "URANIO",
     "Cruce": "ESTACIÓN OESTE", "Salitre": "SALITRE", "Sal": "SAL", "Estano": "ESTAÑO", "Bauxita": "BAUXITA", "Zinc": "ZINC", "Vieja": "LABORES VIEJAS", "Polvorin": "POLVORÍN", "Plata": "PLATA", "Amatista": "AMATISTA", "Litio": "LITIO", "Cobalto": "COBALTO", "Obsidiana": "OBSIDIANA",
     "Cristales": "CUEVA DE CRISTALES", "Titanio": "TITANIO", "Esmeralda": "ESMERALDA", "Refugio": "REFUGIO", "Rubi": "RUBÍ", "Diamante": "DIAMANTE",
-    "Manto": "MANTO DE CARBÓN", "Tajo": "TAJO DE HIERRO", "Taller": "TALLER", "Frente": "FRENTE NUEVO", "Bombas": "BOMBAS", "HierroHondo": "HIERRO HONDO", "CarbonHondo": "CARBÓN HONDO", "Laguna": "LAGUNA", "Madre": "VETA MADRE (ORO)"}
-BESIDE = {"Salitre": (-398, 132), "Distribuidor": (-258, 48), "Cruce": (-416, 48), "Cuarzo": (-284, 112), "Plomo": (-326, -52), "Azufre": (-212, -124), "Cobre": (-92, -156)}
-ABOVE = ("Cuarzo", "Catedral", "Cristales", "Salitre", "Sal", "Zinc", "Vieja", "Plata", "Amatista", "Litio", "Esmeralda", "Rubi", "Refugio", "Manto", "Tajo", "Taller", "HierroHondo", "Laguna", "Madre")
+    "Manto": "MANTO DE CARBÓN", "Tajo": "TAJO DE HIERRO", "Taller": "TALLER", "Frente": "FRENTE NUEVO", "Bombas": "BOMBAS", "HierroHondo": "HIERRO HONDO", "CarbonHondo": "CARBÓN HONDO", "Laguna": "LAGO", "Gruta": "GRUTA SECRETA", "Madre": "VETA MADRE (ORO)"}
+BESIDE = {"Laguna": (-166, -14), "Salitre": (-398, 132), "Distribuidor": (-258, 48), "Cruce": (-416, 48), "Cuarzo": (-284, 112), "Plomo": (-326, -52), "Azufre": (-212, -124), "Cobre": (-92, -156)}
+ABOVE = ("Cuarzo", "Catedral", "Cristales", "Salitre", "Sal", "Zinc", "Vieja", "Plata", "Amatista", "Litio", "Esmeralda", "Rubi", "Refugio", "Manto", "Tajo", "Taller", "HierroHondo", "Madre")
 
 
 def label(level, eye):
@@ -70,7 +119,7 @@ def label(level, eye):
     elif level == plan.L2:
         places += [("RAMPA AL NIVEL 1", -400, 38), ("RAMPA AL NIVEL 3", -420, -180)]
     else:
-        places += [("RAMPA AL NIVEL 2", -500, -52), ("ESCALERA", -392, 168)]
+        places += [("TÚNEL BAJO EL AGUA", 14, -82), ("RAMPA AL NIVEL 2", -500, -52), ("ESCALERA", -392, 168)]
     for words, x, y in places:
         curve = bpy.data.curves.new("Rotulo", "FONT")
         curve.body, curve.size, curve.align_x = words, 10, "CENTER"

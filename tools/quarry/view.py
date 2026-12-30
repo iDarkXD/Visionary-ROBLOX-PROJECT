@@ -40,6 +40,8 @@ if os.environ.get("AROUND", "0") == "1":
 sun = sight.sky()
 emit.setup(int(os.environ.get("W", "1500")), int(os.environ.get("H", "850")), int(os.environ.get("SAMPLES", "24")))
 sight.tune()
+if "water_lake" in str(args[0]) or any(o.name.startswith("Laguna") for o in bpy.data.collections):
+    sight.water()
 sight.hide()
 for shot in args[1:]:
     name, eye, target, lens, *more = shot.split(":")

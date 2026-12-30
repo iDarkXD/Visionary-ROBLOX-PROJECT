@@ -87,8 +87,10 @@ WAYS = {
     "HierroH": ([(-6, 38, L2), (30, 50, L2), (68, 64, L2)], 6.0, 12.0),
     "CarbonH": ([(-16, 10, L2), (8, -24, L2), (38, -52, L2)], 6.0, 12.0),
     "Vuelta": ([(104, 52, L2), (114, 0, L2), (82, -48, L2)], 5.6, 11.5),
-    "LagunaW": ([(-218, 42, L3), (-170, 38, L3), (-122, 24, L3)], 5.8, 11.5),
-    "MadreW": ([(-32, 14, L3), (20, 24, L3), (68, 16, L3)], 5.8, 11.5),
+    "LagunaW": ([(-218, 42, L3), (-176, 54, L3), (-134, 72, L3), (-98, 76, L3)], 5.8, 11.5),
+    "MadreW": ([(-98, 76, L3), (-40, 74, L3), (18, 52, L3), (68, 20, L3)], 5.8, 11.5),
+    "Orilla": ([(-98, 76, L3), (-90, 54, L3), (-84, 28, L3)], 5.6, 11.0),
+    "Sifon": ([(-60, -44, -223.5), (-44, -70, -224.5), (-66, -90, -224.5), (-60, -110, -222.5)], 4.8, 8.0),
     "Escala": ([(-306, 142, L3), (-338, 158, L3), (-368, 158, L3), (-374, 138, L3), (-359, 131.5, L3)], 5.0, 10.5),
 }
 # name: middle, radii (x, y), height
@@ -131,15 +133,18 @@ ROOMS = {
     "Bombas": ((-30, 28, L2), (30, 24), 18),
     "HierroHondo": ((94, 74, L2), (32, 26), 22),
     "CarbonHondo": ((58, -68, L2), (32, 26), 18),
-    "Laguna": ((-78, 8, L3), (54, 43), 38),
+    "Laguna": ((-78, -14, L3), (64, 48), 40),
+    "Gruta": ((-62, -130, L3), (30, 26), 24),
     "Madre": ((94, 12, L3), (31, 26), 25),
 }
-PILLARS = {"Sal": ((-10, 8, 4.6), (12, -6, 5.2), (-8, -15, 3.8), (16, 14, 4.0)), "Manto": ((-17, 9, 5.0), (13, -9, 5.4), (-12, -15, 4.0), (22, 12, 4.4)), "Laguna": ((-30, 25, 4.0), (32, -24, 5.0), (24, 27, 3.6))}  # Of the room of the salt: where they are from its middle, and how thick.
+PILLARS = {"Sal": ((-10, 8, 4.6), (12, -6, 5.2), (-8, -15, 3.8), (16, 14, 4.0)), "Manto": ((-17, 9, 5.0), (13, -9, 5.4), (-12, -15, 4.0), (22, 12, 4.4)), "Laguna": ((-36, -8, 4.4), (30, 4, 5.0), (-12, -27, 3.6))}  # Of the room of the salt: where they are from its middle, and how thick.
 ESCAPE = (-353.0, 131.5, 3.1)  # The well of the other ladder: from the emeralds up to the quartz.
 SHAFT = (-320, 38, 6.5)  # Middle and half its side: from the roof of the upper station to the lower one.
 LADDER = (-310.2, 37.0, 3.1)  # The well of the ladder, beside that of the cage.
 LAKE = ((-184, 22), (24, 21), -143.0)  # Middle, radii, height of its water.
-POOL = ((-80, -4), (25, 18), -211.0)  # That of the deep level.
+WATER = -211.0  # That of the deep level, the same at both ends of its tunnel.
+# Room: towards where its beach is (y), how far from its middle, how deep its water, and from where to where the bed goes down.
+SHORES = {"Laguna": (1, 26, 16.0, 10, -40), "Gruta": (-1, 1, 15.0, 8, -24)}
 
 # Which mineral each room has, and how much.
 VEINS = {
@@ -147,6 +152,11 @@ VEINS = {
     "Salitre": "Saltpeter", "Sal": "Salt", "Estano": "Tin", "Bauxita": "Bauxite", "Zinc": "Zinc", "Plata": "Silver", "Amatista": "Amethyst", "Litio": "Lithium", "Cobalto": "Cobalt", "Obsidiana": "Obsidian",
     "Titanio": "Titanium", "Esmeralda": "Emerald", "Rubi": "Ruby", "Diamante": "Diamond",
     "Manto": "Coal", "Tajo": "Iron", "Frente": "Coal", "HierroHondo": "Iron", "CarbonHondo": "Coal", "Madre": "Gold",
+}
+# How many of them there are in its room: on the wall, and on the floor under those. The rarer, the fewer; the rest of the room is bare rock.
+AMOUNT = {
+    "Coal": (3, 2), "Iron": (3, 2), "Copper": (3, 2), "Salt": (3, 2), "Tin": (3, 2), "Sulfur": (3, 1), "Lead": (3, 1), "Saltpeter": (3, 1), "Zinc": (3, 1), "Bauxite": (3, 1),
+    "Quartz": (2, 1), "Lithium": (2, 1), "Silver": (2, 1), "Cobalt": (2, 1), "Obsidian": (2, 1), "Gold": (2, 1), "Amethyst": (2, 1), "Titanium": (2, 1), "Emerald": (2, 1), "Uranium": (1, 1), "Ruby": (1, 1), "Diamond": (1, 1),
 }
 # What has to be mined to go on. name: gallery, how far along it, what it is made of, blows of the pick, and from which side one comes (1: along the gallery).
 # Fall: the roof came down. Wall: rock that nobody opened. Boards: it was closed on purpose. Any other: a wall of that mineral.

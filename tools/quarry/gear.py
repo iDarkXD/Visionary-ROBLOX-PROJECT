@@ -137,6 +137,7 @@ def cart(p, mat):
             g.rod("cart_dark", (x, y + e * 0.14, z + 0.62), (x, y + e * 0.3, z + 0.62), 0.24, sides=8)
     for y in (-1.35, 1.35):
         g.box("cart_dark", -3.2, y - 0.22, z + 0.72, 3.2, y + 0.22, z + 1.2, 0.04)
+    g.box("cart_dark", -3.1, -1.5, z + 1.05, 3.1, 1.5, z + 1.3, 0.03)  # What its body stands on.
     for x in (-3.2, 3.2):
         g.box("cart_dark", x - 0.2, -1.6, z + 0.7, x + 0.2, 1.6, z + 1.25, 0.04)
         g.box("cart_dark", x - 0.12 + np.sign(x) * 0.36, -0.45, z + 0.75, x + 0.12 + np.sign(x) * 0.36, 0.45, z + 1.2, 0.06)
@@ -158,24 +159,23 @@ def cart(p, mat):
 def load(p, name, rng):
     """What a full cart carries."""
     g = p.ghost()
+    # From the floor of the cart to its walls, that open upwards.
+    wide = lambda z, a, b: a + (b - a) * (z - 2.05) / 3.25 - 0.19
+    top = lambda u, v: 4.55 + 1.35 * math.sin(math.pi * u) ** 0.8 * math.sin(math.pi * v) ** 0.8
+    heap, inner = stone.fill(rng, lambda z: (-wide(z, 2.6, 3.1), wide(z, 2.6, 3.1)), lambda z: wide(z, 1.35, 2.15), lambda x: 2.23, top, 14, 10, 0.16)
+    host = "ore_host" if name == "Rock" else ores.HOST[name]
+    stone.put(g, host, heap)
     if name == "Rock":
         for i in range(46):
-            x, y = rng.uniform(-2.5, 2.5), rng.uniform(-1.6, 1.6)
-            z = 4.5 + 1.3 * (1 - (x / 3) ** 2) * (1 - (y / 2.2) ** 2) + rng.uniform(-0.35, 0.1)
+            x, y = rng.uniform(-2.3, 2.3), rng.uniform(-1.4, 1.4)
+            z = top(x / 5.6 + 0.5, y / 3.8 + 0.5) + rng.uniform(-0.3, 0.1)
             stone.put(g, "ore_host" if i % 3 else "mine_dark", stone.chip(rng, rng.uniform((0.8, 0.8, 0.7), (1.6, 1.5, 1.3)), 11), (x, y, z), stone.turned(rng))
         return
-    host = ores.HOST[name]
-    p0, f0 = stone.lump(rng, (5.8, 4.0, 3.0), 3, 0.35, 4)
-    p0 = p0 + (0, 0, 4.7)
-    p0[:, 2] = np.maximum(p0[:, 2], 4.3)  # Flat below, for it not to come out of the sides.
-    p0[:, :2] = np.clip(p0[:, :2], (-2.75, -1.85), (2.75, 1.85))
-    heap = p0, f0
-    stone.put(g, host, heap)
     for i in range(16):
-        x, y = rng.uniform(-2.5, 2.5), rng.uniform(-1.6, 1.6)
-        z = 4.7 + 1.2 * (1 - (x / 3) ** 2) * (1 - (y / 2.2) ** 2)
+        x, y = rng.uniform(-2.3, 2.3), rng.uniform(-1.4, 1.4)
+        z = top(x / 5.6 + 0.5, y / 3.8 + 0.5) - 0.1
         stone.put(g, host, stone.chip(rng, rng.uniform((0.7, 0.7, 0.6), (1.4, 1.3, 1.1)), 11), (x, y, z), stone.turned(rng))
-    ores.GROW[name](g, rng, heap, 0.62, (0, 0, 1))
+    ores.GROW[name](g, rng, inner, 0.62, (0, 0, 1))
 
 
 def loco(p):
@@ -215,15 +215,60 @@ def loco(p):
     g.light(8, 0, 4.2, WARM, 0.9, 30)
 
 
+def lathe(store):
+    """The lathe of the workshop, 8 long: two feet that go up to the bed, and all the rest on the bed."""
+    p = kit.prop(store, "MineLathe")
+    g = p.ghost()
+    g.box("steel_dark", -4.1, -1.3, 0, -1.4, 1.3, 0.3, 0.05)
+    g.box("steel_dark", 2.1, -1.3, 0, 4.1, 1.3, 0.3, 0.05)
+    g.box("steel_green", -4, -1.2, 0.25, -1.5, 1.2, 5.0, 0.14)  # Foot and head in one.
+    g.box("steel_green", 2.2, -1.2, 0.25, 4, 1.2, 2.5, 0.1)
+    g.box("steel_green", -1.6, 0.75, 0.6, 2.3, 1.1, 2.5)  # The back, from foot to foot.
+    g.box("steel_grey", -1.6, -1.35, 1.35, 2.3, 1.1, 1.55, 0.04)  # Tray of the chips.
+    g.box("steel_green", -1.6, -1.05, 2.1, 4.05, 1.05, 3.0, 0.06)  # Bed, with its two rails.
+    for y in (-0.72, 0.72):
+        g.box("steel_light", -1.6, y - 0.16, 2.95, 4.0, y + 0.16, 3.14)
+    g.box("steel_dark", -3.75, -1.24, 0.7, -1.75, -1.15, 2.3, 0.03)  # Door, name and buttons.
+    g.box("steel_grey", -3.75, -1.24, 3.3, -2.4, -1.15, 4.6, 0.03)
+    for i, mat in enumerate(("glow_red", "glow_green")):
+        g.rod(mat, (-2.0, -1.15, 4.4 - i * 0.45), (-2.0, -1.28, 4.4 - i * 0.45), 0.13, sides=10)
+    for x, z in ((-3.4, 4.2), (-2.75, 3.7)):
+        g.rod("steel_dark", (x, -1.2, z), (x, -1.45, z), 0.2, sides=12)
+        g.beam("steel_light", (x, -1.4, z), (x + 0.3, -1.45, z + 0.32), 0.09)
+    g.rod("steel_dark", (-1.55, 0, 4.1), (-1.25, 0, 4.1), 0.62, sides=18)  # Chuck, its jaws and a bar in it.
+    g.rod("steel_light", (-1.25, 0, 4.1), (-0.8, 0, 4.1), 0.7, sides=18)
+    for i in range(3):
+        a = i * 2 * math.pi / 3 + 0.5
+        g.box("steel_dark", -0.85, math.cos(a) * 0.42 - 0.12, 4.1 + math.sin(a) * 0.42 - 0.12, -0.6, math.cos(a) * 0.42 + 0.12, 4.1 + math.sin(a) * 0.42 + 0.12)
+    g.rod("steel_light", (-0.9, 0, 4.1), (2.15, 0, 4.1), 0.3, sides=12)
+    g.box("steel_dark", 2.3, -0.95, 3.08, 3.7, 0.95, 3.45, 0.05)  # Tail, on the rails.
+    g.box("steel_green", 2.45, -0.5, 3.4, 3.6, 0.5, 4.6, 0.12)
+    g.rod("steel_light", (2.05, 0, 4.1), (2.5, 0, 4.1), 0.06, 0.24, sides=10)
+    g.rod("steel_light", (3.55, 0, 4.1), (3.95, 0, 4.1), 0.1, sides=8)
+    g.rod("steel_dark", (3.85, 0, 4.1), (3.97, 0, 4.1), 0.5, sides=16)
+    g.box("steel_dark", 0.1, -1.2, 3.08, 1.3, 1.1, 3.42, 0.04)  # Carriage: over the bed and down its front.
+    g.box("steel_green", 0.1, -1.42, 2.15, 1.3, -1.0, 3.35, 0.06)
+    g.rod("steel_dark", (0.45, -1.4, 2.75), (0.45, -1.62, 2.75), 0.34, sides=16)
+    g.box("steel_grey", 0.4, -1.1, 3.38, 1.0, 0.1, 3.68, 0.03)
+    g.box("steel_dark", 0.5, -0.95, 3.64, 0.9, -0.5, 4.12, 0.03)
+    g.beam("steel_light", (0.7, -0.7, 4.0), (0.62, -0.26, 4.05), 0.13)
+    g.rod("steel_light", (-1.6, -1.2, 2.45), (3.95, -1.2, 2.45), 0.07, sides=8)  # Its screw.
+    g.box("steel_dark", 3.75, -1.3, 2.3, 3.95, -1.0, 2.6)
+    p.collide(-4.1, -1.35, 0, 4.1, 1.3, 4.7)
+
+
 def library(store):
     ores.library(store)
     if "OreCart" in store.props:
         return
+    lathe(store)
     rng = np.random.default_rng(9)
     cart(kit.prop(store, "OreCart"), "cart")
     cart(kit.prop(store, "OreCartGrey"), "steel_slate")
     for name in ("Rock", *ores.GROW):
         load(kit.prop(store, "Load" + name).ghost(), name, rng)
+    for name in [n for n in store.props if n.startswith(("Load", "Ore")) and not n.startswith("OreCart")]:
+        stone.gather(store.props[name])
     loco(kit.prop(store, "MineLoco"))
 
     p = kit.prop(store, "CageLamp").ghost()  # Hangs: its hook is at z = 0.

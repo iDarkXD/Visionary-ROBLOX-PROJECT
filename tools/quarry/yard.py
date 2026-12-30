@@ -378,7 +378,7 @@ def shed(k, land):
 
     # North side: benches and tools. South side: wheels, iron and boxes.
     g.put("PartsWall", -9.6, d - 0.1, f)
-    g.put("Lathe", 1.0, d - 2.2, f)
+    g.put("MineLathe", 1.0, d - 2.2, f)
     g.put("DrillPress", 7.0, d - 2.0, f, 10)
     loot("ToolCart", 10.8, d - 2.2, 0)
     loot("Locker", 14.2, d - 1.6, 0)
@@ -388,10 +388,11 @@ def shed(k, land):
     g.put("Barrel", 13.0, -d + 1.9, f)
     g.put("Barrel", 14.4, -d + 4.2, f, 50)
     g.put("Jerrycan", 12.2, -d + 4.1, f, 40)
-    for i in range(3):  # Wheels of carts against the wall
-        a = 0.22
-        q.rod("cart_dark", (-3.2 + i * 1.5, -d + 1.5, f + 0.95), (-3.2 + i * 1.5 + 0.3, -d + 1.5, f + 0.98), 0.95, sides=18)
-        q.rod("rail_top", (-3.25 + i * 1.5, -d + 1.5, f + 0.95), (-3.2 + i * 1.5 + 0.35, -d + 1.5, f + 0.98), 0.25, sides=10)
+    for i in range(5):  # Wheels of carts, in two piles on the floor
+        x, y, z = (-2.6, -d + 1.7, f + i * 0.34) if i < 3 else (-0.4, -d + 1.8, f + (i - 3) * 0.34)
+        x, y = x + 0.09 * (i % 2), y + 0.07 * (i % 3)
+        q.rod("cart_dark", (x, y, z - 0.02), (x, y, z + 0.33), 0.95, sides=18)
+        q.rod("rail_top", (x, y, z), (x, y, z + 0.38), 0.25, sides=10)
     # A cart on the rails, with a chain hoist over it.
     k.put("OreCartGrey", cx - 3, cy, BOTTOM, 0, tag="cart")
     k.put("OreCart", cx + 9, cy, BOTTOM, 180, tag="cart")
@@ -510,7 +511,7 @@ def odds(k, land, stairs):
     # Ore that can be seen in the walls
     v = k.of("Minerales")
     many = 0
-    for level, d, name in ((1, 20, "Iron"), (1, 112, "Coal"), (1, -110, "Iron"), (2, 60, "Copper"), (2, 150, "Iron"), (2, -62, "Coal"), (3, 100, "Iron"), (3, 26, "Coal"), (4, 118, "Copper"), (4, 60, "Iron"), (4, 200, "Coal"), (5, 105, "Iron"), (5, 27, "Copper"), (5, 248, "Coal"), (5, 335, "Iron")):
+    for level, d, name in ((1, 112, "Coal"), (2, 150, "Iron"), (3, 26, "Coal"), (4, 60, "Iron"), (5, 27, "Copper"), (5, 248, "Coal")):
         a, b = land.ledge(d, level) if level < 5 else (0, 56)
         x, y = polar(d, max(a + 6, b - 9))
         z = land.at(x, y)

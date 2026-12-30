@@ -84,6 +84,7 @@ def make(k, rock, name):
     kind = plan.BLOCKS[name][2]
     p, t, half = where(name)
     left = np.array((-t[1], t[0], 0))
+    ahead = np.array((t[0], t[1], 0))
     stones = pieces(rock, name)
     a, b = (min(rock.far(p + (0, 0, h), left * e, half + 5) for h in (2, 5)) for e in (1, -1))
     for stage in (1, 2, 3):
@@ -96,7 +97,7 @@ def make(k, rock, name):
         if kind in ores.HOST:
             # The mineral comes out of the middle of both faces.
             for e in (-1, 1):
-                for y, z in ((-2.6, 3.0), (2.4, 4.2), (-0.6, 7.6), (-half * 0.95, 6.4), (half * 0.95, 2.4)):
+                for y, z in ((-2.6, 3.0), (2.0, 5.2), (half * 0.95, 2.4)):
                     if goes(stage, y, z, 0):
                         continue
                     body = stone.lump(rng, (2.0, 4.6, 4.2), 2, 0.25, 6)
@@ -122,7 +123,7 @@ def make(k, rock, name):
                         f = lambda y: (x1, y, z + tilt * (y - y0) / (y1 - y0))
                         g.beam(mat, f(u), f(v), 0.22, 1.2)
             if stage < 3:
-                s = g.to(-4.75, 0, 6.0 if stage == 1 else 3.1, -90)
+                s = g.to(-4.5, 0, 6.0 if stage == 1 else 3.1, -90)
                 s.box("timber_dark", -3.1, -0.16, -0.9, 3.1, 0.0, 0.9, 0.05)
                 s.text("paint_white", "CLOSED", 0, -0.16, -0.5, 1.25, font="STENCIL")
         if stage > 1:  # What fell from it, at the sides.
@@ -135,6 +136,8 @@ def make(k, rock, name):
                 low = rock.floor(*q) - p[2]
                 size = rng.uniform(0.6, 1.5)
                 stone.put(g, "fresh_stone" if i % 3 else "ore_host", stone.chip(rng, (size, size * 0.85, size * 0.7), 10), (u, v, low + size * 0.2), stone.turned(rng))
+        # A stone that lost what was under it goes against the next one, and nothing hangs in the air.
+        stone.gather(k.store.props[f"Block{name}{stage}"], lambda q: any(rock.value(p + ahead * x + left * y + (0, 0, z)) > 0.1 for x, y, z in q), 0.3)
         wide = half + 5
         if stage < 3:
             prop.collide(-2.6, -wide, -3, 2.6, wide, 17)

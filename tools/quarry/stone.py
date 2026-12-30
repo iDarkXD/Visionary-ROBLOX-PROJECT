@@ -4,6 +4,7 @@ import math
 
 import bmesh
 import numpy as np
+from mathutils.bvhtree import BVHTree
 
 import kit
 
@@ -86,11 +87,116 @@ def lump(rng, size, level=3, rough=0.22, cuts=9):
     return p * np.array(size, float) / 2, f
 
 
+def fill(rng, ends, side, floor, top, nx=20, ny=14, rough=0.12):
+    """What fills a box up to its walls: a solid from its floor to a rough top, and the part of that top far from the walls.
+    ends(z): its two x at a height. side(z): half of its width. floor(x), top(u, v): heights, u and v from 0 to 1."""
+    up, down = [], []
+    for i in range(nx + 1):
+        for j in range(ny + 1):
+            u, v = i / nx, j / ny
+            z = top(u, v)
+            if 0 < i < nx and 0 < j < ny:
+                z += rng.uniform(-rough, rough)
+            a, b = ends(z)
+            up.append((a + (b - a) * u, side(z) * (2 * v - 1), z))
+            a, b = ends(floor(a + (b - a) * u))
+            x = a + (b - a) * u
+            down.append((x, side(floor(x)) * (2 * v - 1), floor(x)))
+    n, w = len(up), ny + 1
+    cells = [(i * w + j, (i + 1) * w + j, (i + 1) * w + j + 1, i * w + j + 1) for i in range(nx) for j in range(ny)]
+    faces = [t for a, b, c, d in cells for t in ((a, b, c), (a, c, d))]
+    faces += [tuple(q + n for q in c[::-1]) for c in cells]
+    ring = [i * w for i in range(nx)] + [nx * w + j for j in range(ny)] + [i * w + ny for i in range(nx, 0, -1)] + [j for j in range(ny, 0, -1)]
+    faces += [(a + n, b + n, b, a) for a, b in zip(ring, ring[1:] + ring[:1])]
+    inner = [t for m, (a, b, c, d) in enumerate(cells) if 2 <= m // ny < nx - 2 and 2 <= m % ny < ny - 2 for t in ((a, b, c), (a, c, d))]
+    p = np.array(up + down)
+    return (p, faces), (p, inner)
+
+
 def put(k, mat, shape, at=(0, 0, 0), turn=None):
     p, f = shape
     if turn is not None:
         p = p @ np.asarray(turn).T
     k.mesh(mat, p + np.array(at, float), f)
+
+
+def groups(units):
+    """Which solids of a prop hold each other: lists of their numbers. units: (points, faces)"""
+    trees = [BVHTree.FromPolygons(p.tolist(), f) for p, f in units]
+    low, high = np.array([p.min(0) for p, _ in units]), np.array([p.max(0) for p, _ in units])
+    root = list(range(len(units)))
+
+    def find(i):
+        while root[i] != i:
+            root[i] = root[root[i]]
+            i = root[i]
+        return i
+
+    def within(i, j):  # One inside of the other does not cut its skin.
+        q, n, _, _ = trees[j].find_nearest(units[i][0][0].tolist())
+        return q is not None and (units[i][0][0] - np.array(q)) @ np.array(n) < 0 and ((low[i] >= low[j]) & (high[i] <= high[j])).all()
+
+    for i in range(len(units)):
+        for j in np.flatnonzero(((low <= high[i]) & (high >= low[i])).all(1)):
+            if j > i and find(i) != find(int(j)) and (trees[i].overlap(trees[j]) or within(i, j) or within(j, i)):
+                root[find(i)] = find(int(j))
+    out = {}
+    for i in range(len(units)):
+        out.setdefault(find(i), []).append(i)
+    return list(out.values())
+
+
+def gather(entry, held=None, sink=0.12):
+    """Moves what hangs in the air in a prop until it goes into the rest of it. held(points): whether something outside holds a solid;
+    without it, the biggest group holds the others. Gives how many it moved."""
+    where = [(mat, i) for mat, g in entry["solids"].items() for i in range(len(g))]
+    get = lambda n: entry["solids"][where[n][0]][where[n][1]]
+    parts_ = groups([(get(n)[1], get(n)[2]) for n in range(len(where))])
+    if held is None:
+        size = lambda g: np.prod(np.ptp(np.vstack([get(n)[1] for n in g]), 0))
+        biggest = max(parts_, key=size)
+        firm, loose = [biggest], [g for g in parts_ if g is not biggest]
+    else:
+        firm = [g for g in parts_ if any(held(get(n)[1]) for n in g)]
+        loose = [g for g in parts_ if g not in firm]
+    if not firm:
+        return 0
+
+    def tree(g):
+        points, faces, m = [], [], 0
+        for n in g:
+            s = get(n)
+            points.append(s[1])
+            faces += [tuple(q + m for q in f) for f in s[2]]
+            m += len(s[1])
+        points = np.vstack(points)
+        return points, BVHTree.FromPolygons(points.tolist(), faces)
+
+    rest = [n for g in firm for n in g]
+    moved = len(loose)
+    while loose:
+        points, whole = tree(rest)
+        best = None
+        for g in loose:
+            mine_, own = tree(g)
+            for p in mine_.tolist():
+                q, _, _, d = whole.find_nearest(p)
+                if best is None or d < best[0]:
+                    best = d, np.array(q) - p, g
+            close = points[((points >= mine_.min(0) - best[0]) & (points <= mine_.max(0) + best[0])).all(1)]
+            for p in close.tolist():
+                q, _, _, d = own.find_nearest(p)
+                if d < best[0]:
+                    best = d, p - np.array(q), g
+        d, way, g = best
+        way = way * (1 + sink / max(d, 1e-6)) if d > 1e-6 else way
+        for n in g:
+            mat, i = where[n]
+            local, world, faces, uv = get(n)
+            entry["solids"][mat][i] = (local + way, world + way, faces, uv)
+        rest += g
+        loose = [x for x in loose if x is not g]
+    return moved
 
 
 def crystal(k, mat, at, axis, long, r, rng, sides=6, tip=0.34, foot=0.75, flat=1.0):

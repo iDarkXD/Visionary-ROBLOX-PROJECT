@@ -196,8 +196,8 @@ def skin(f, low, step):
     return points, np.vstack(quads)
 
 
-def simplify(points, faces, ratio, walls=False):
-    """Fewer triangles where the skin is flat. walls: takes them before from the floors. Gives triangles."""
+def simplify(points, faces, ratio, walls=False, keep=None):
+    """Fewer triangles where the skin is flat. walls: takes them before from the floors. keep: points of the floor to be as careful with as with walls. Gives triangles."""
     mesh = bpy.data.meshes.new("skin")
     mesh.vertices.add(len(points))
     mesh.vertices.foreach_set("co", points.astype(np.float32).ravel())
@@ -218,6 +218,8 @@ def simplify(points, faces, ratio, walls=False):
             weight = np.zeros(len(points))
             for i in range(4):
                 np.maximum.at(weight, faces[:, i], 1 - smooth(0.6, 0.95, up))
+            if keep is not None:
+                weight[keep] = 1
             group = ob.vertex_groups.new(name="walls")
             for level in range(11):
                 ids = np.flatnonzero(np.round(weight * 10) == level)

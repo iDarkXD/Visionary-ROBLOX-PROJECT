@@ -32,9 +32,13 @@ def air(xs, ys, zs):
     rough = crag(x[:, :, None], y[:, :, None], z).astype(np.float32)
     ground = (noise(67, 9, x, y) * 0.32 + noise(68, 3.4, x, y) * 0.12).astype(np.float32)
     dips = {}
-    for room, (lake, radii, level) in (("Catedral", plan.LAKE), ("Laguna", plan.POOL)):
-        away = np.hypot((x - lake[0]) / radii[0], (y - lake[1]) / radii[1]) + noise(69, 14, x, y) * 0.16
-        dips[room] = smooth(1.15, 0.5, away) * 7.5
+    lake, radii, level = plan.LAKE
+    dips["Catedral"] = smooth(1.15, 0.5, np.hypot((x - lake[0]) / radii[0], (y - lake[1]) / radii[1]) + noise(69, 14, x, y) * 0.2 + noise(70, 6, x, y) * 0.08) * 7.5
+    for room, (side, off, deep, high, down) in plan.SHORES.items():
+        inland = (y - plan.ROOMS[room][0][1]) * side - off + noise(69, 24, x, y) * 9 + noise(70, 11, x, y) * 5 + noise(73, 5, x, y) * 2
+        dips[room] = smooth(high, down, inland) * deep
+    for room, dip in dips.items():  # A slope that is all even would cut the water in a straight line.
+        dips[room] = dip + smooth(0.2, 2.0, dip) * smooth(9, 4.5, dip) * (noise(74, 7.5, x, y) * 1.3 + noise(75, 3.6, x, y) * 0.6)
     out = np.full((len(xs), len(ys), len(zs)), -30.0, np.float32)
 
     def add(body, low, where, soft=5.0):
@@ -62,7 +66,7 @@ def air(xs, ys, zs):
         add(body, (low + ground[q])[:, :, None], i)
     for name, (middle, radii, high) in plan.ROOMS.items():
         e = 9
-        i = window(middle[0] - radii[0] - e, middle[0] + radii[0] + e, middle[1] - radii[1] - e, middle[1] + radii[1] + e, middle[2] - 10, middle[2] + high + 8)
+        i = window(middle[0] - radii[0] - e, middle[0] + radii[0] + e, middle[1] - radii[1] - e, middle[1] + radii[1] + e, middle[2] - 24, middle[2] + high + 8)
         q = slice(i[0], i[1]), slice(i[2], i[3])
         u, v = (x[q] - middle[0]) / radii[0], (y[q] - middle[1]) / radii[1]
         flat = np.sqrt(np.sqrt(u**4 + v**4) * 0.5 + np.hypot(u, v) ** 2 * 0.5)[:, :, None]  # Between round and square.
@@ -100,8 +104,12 @@ def kinds(points, tris):
     out = np.where(z < -168 + noise(86, 30, x, y) * 6, np.where(cells(87, np.floor(lean / 6.8)) > 0.35, 8, 2), out)
     m, r, _ = plan.ROOMS["Sal"]
     out = np.where((np.hypot((x - m[0]) / r[0], (y - m[1]) / r[1]) < 1.35) & (z > plan.L1 - 6), 7, out)
-    for lake, radii, level in (plan.LAKE, plan.POOL):
-        out = np.where((z > level - 9) & (z < level + 2.4 + noise(85, 8, x, y)) & (np.hypot((x - lake[0]) / radii[0], (y - lake[1]) / radii[1]) < 1.5), 3, out)
+    for lake, radii, level in (plan.LAKE, *((plan.ROOMS[n][0], plan.ROOMS[n][1], plan.WATER) for n in plan.SHORES)):
+        out = np.where((z > level - 18) & (z < level + 2.4 + noise(85, 8, x, y)) & (np.hypot((x - lake[0]) / radii[0], (y - lake[1]) / radii[1]) < 1.5), 3, out)
+    beach = np.zeros(len(z), bool)
+    for n in plan.SHORES:
+        c, q, _ = plan.ROOMS[n]
+        beach |= (np.hypot((x - c[0]) / q[0], (y - c[1]) / q[1]) < 1.12) & (z < plan.L3 + 2)
     out = np.where((up < -0.72) & (out != 7), 6, out)
     out = np.where((up > 0.55) & ~((out == 7) & (z > plan.L1 + 1.6)), 4, out)
     # A stone of the wall alone in the floor, or the other way, takes what is around it.
@@ -115,19 +123,23 @@ def kinds(points, tris):
         out = np.where((out != 4) & (around >= 2) & (up > -0.2), 4, out)
         out = np.where((out == 4) & (around <= 0), 0, out)
     salt = (np.hypot((x - m[0]) / r[0], (y - m[1]) / r[1]) < 1.04) & (z > plan.L1 - 6)
-    return np.where(out == 4, np.where(z < -170, 9, np.where(salt, 10, 4)), out)
+    return np.where(out == 4, np.where(beach | (z < plan.WATER - 6), 5, np.where(z < -170, 9, np.where(salt, 10, 4))), out)
 
 
 def build(k):
     xs = np.arange(-696, 138, STEP, dtype=np.float32)
     ys = np.arange(-242, 312, STEP, dtype=np.float32)
-    zs = np.arange(-219, -44, STEP, dtype=np.float32)
+    zs = np.arange(-247.5, -44, STEP, dtype=np.float32)
     f = -air(xs, ys, zs)
     points, quads = skin(f, (xs[0], ys[0], zs[0]), STEP)
     middle = points[quads].mean(1)
     quads = quads[(middle[:, 0] < START) | (middle[:, 2] < -100) | (middle[:, 1] > 100)]  # Out of its mouth, only what is under the pit and behind it.
     used, quads = np.unique(quads, return_inverse=True)
-    points, tris = simplify(points[used], quads.reshape(-1, 4), 0.5, True)
+    points = points[used]
+    shore = np.zeros(len(points), bool)  # Where water ends over the floor, that no big triangle cuts it straight.
+    for lake, radii, level in (plan.LAKE, *((plan.ROOMS[n][0], plan.ROOMS[n][1], plan.WATER) for n in plan.SHORES)):
+        shore |= (np.abs(points[:, 2] - level) < 2.4) & (np.hypot((points[:, 0] - lake[0]) / radii[0], (points[:, 1] - lake[1]) / radii[1]) < 1.6)
+    points, tris = simplify(points, quads.reshape(-1, 4), 0.5, True, shore)
     k.store.mine = (f, (xs, ys, zs))
     Rock("Mina", points, tris, kinds(points, tris), NAMES, box_uv, tile=90, crisp=0.5)
     print("mine", len(tris))

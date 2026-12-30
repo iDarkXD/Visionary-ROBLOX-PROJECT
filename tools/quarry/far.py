@@ -5,6 +5,7 @@ import math
 import numpy as np
 
 import inside
+import lake
 import mine
 import plan
 
@@ -13,17 +14,13 @@ L1, L2, L3 = plan.L1, plan.L2, plan.L3
 
 # Seams: gallery, mineral, from, to, and at which side (1: left).
 ALONG = (
-    ("Norte", "Coal", 44, 78, 1), ("Norte", "Coal", 96, 134, -1), ("Hierro", "Iron", 14, 48, 1), ("Hierro", "Iron", 58, 98, -1), ("Ronda", "Iron", 34, 60, 1), ("Ronda", "Coal", 72, 104, -1),
-    ("Sur", "Coal", 26, 48, -1), ("Azufre", "Iron", 12, 44, 1), ("Rampa", "Coal", 60, 92, 1), ("Rampa", "Iron", 128, 164, -1), ("Cuarzo", "Iron", 18, 46, 1), ("Derrumbe", "Coal", 26, 58, 1), ("Plomo", "Coal", 14, 40, 1),
-    ("MantoW", "Coal", 8, 20, 1), ("MantoW", "Coal", 8, 20, -1), ("TajoW", "Iron", 10, 26, 1), ("TajoW", "Iron", 12, 26, -1), ("TajoS", "Iron", 12, 26, 1), ("TallerW", "Coal", 18, 48, 1), ("TallerW", "Iron", 24, 50, -1), ("TallerW", "Iron", 76, 100, 1), ("TallerW", "Coal", 74, 98, -1),
-    ("FrenteN", "Coal", 48, 62, 1), ("ZincW", "Iron", 46, 62, 1), ("ViejaN", "Coal", 14, 28, 1), ("Alta", "Coal", 30, 58, -1), ("BauxitaW", "Iron", 18, 50, 1),
-    ("BombasW", "Coal", 18, 42, 1), ("BombasW", "Iron", 68, 92, -1), ("HierroH", "Iron", 12, 26, 1), ("HierroH", "Iron", 50, 62, -1), ("CarbonH", "Coal", 14, 46, 1), ("CarbonH", "Coal", 14, 46, -1), ("Vuelta", "Iron", 16, 42, 1), ("Vuelta", "Coal", 68, 94, -1),
-    ("LagunaW", "Iron", 16, 38, 1), ("Honda", "Coal", 70, 102, 1), ("Honda", "Iron", 170, 206, -1),
+    ("Norte", "Coal", 44, 58, 1), ("Hierro", "Iron", 58, 72, -1), ("Rampa", "Iron", 128, 142, -1), ("TallerW", "Coal", 20, 34, 1), ("TallerW", "Iron", 80, 94, 1),
+    ("BombasW", "Coal", 18, 32, 1), ("Vuelta", "Iron", 18, 32, 1), ("Honda", "Coal", 74, 88, 1),
 )
 # And around rooms: room, mineral, from, to (degrees from the east).
 AROUND = (
-    ("Carbon", "Coal", 20, 120), ("Hierro", "Iron", 95, 165), ("Manto", "Coal", 330, 430), ("Manto", "Coal", 100, 190), ("Tajo", "Iron", 20, 130), ("Tajo", "Iron", 160, 240), ("Frente", "Coal", 150, 250), ("Frente", "Coal", 285, 370),
-    ("HierroHondo", "Iron", 330, 440), ("HierroHondo", "Iron", 95, 160), ("CarbonHondo", "Coal", 190, 300), ("CarbonHondo", "Coal", 320, 390), ("Madre", "Gold", 20, 80), ("Madre", "Gold", 100, 150), ("Madre", "Gold", 275, 340), ("Pozo", "Iron", 262, 300), ("PozoFondo", "Coal", 62, 88),
+    ("Carbon", "Coal", 50, 95), ("Hierro", "Iron", 105, 150), ("Manto", "Coal", 105, 160), ("Tajo", "Iron", 50, 105), ("Frente", "Coal", 170, 215),
+    ("HierroHondo", "Iron", 345, 395), ("CarbonHondo", "Coal", 215, 265), ("Madre", "Gold", 30, 70),
 )
 PITCH = 6.3
 
@@ -108,44 +105,8 @@ def pumps(k, rock, taken, rng):
                 k.ghost().rod("steel_dark", q + (0, 0, up * 0.55), q + (0, 0, up * 0.55 + 0.4), 0.55, sides=10)
 
 
-def lagoon(k, rock, taken, rng):
-    """Water that no lamp had ever reached, and columns of stone that go from the floor to the roof."""
-    k = k.of("Laguna")
-    m, r, h = plan.ROOMS["Laguna"]
-    (lx, ly), radii, level = plan.POOL
-    line = [(lx + math.cos(a) * radii[0] * 1.32, ly + math.sin(a) * radii[1] * 1.32) for a in np.linspace(0, 2 * math.pi, 40, endpoint=False)]
-    k.ghost().prism("water_mine", line, "z", level - 0.3, level)
-    k.mark("Water", lx, ly, level, 0, radius_x=radii[0], radius_y=radii[1])
-    taken.add(lx, ly, L3, 20)
-    for a, name in ((60, "MilitaryCrate"), (118, "WoodenCrate"), (300, "MilitaryCrate")):
-        inside.by_wall(k, rock, taken, name, m, a, name, 2.3, 2.4)
-    many = 0
-    for i in range(260):
-        a, d = rng.uniform(0, 6.28), math.sqrt(rng.uniform(0.02, 0.88))
-        x, y = m[0] + math.cos(a) * d * r[0], m[1] + math.sin(a) * d * r[1]
-        up = rock.far((x, y, L3 + 8), UP, 50)
-        if many < 40 and 9 < up < 45:
-            k.put(f"DripDown{int(rng.integers(4))}", x, y, L3 + 8 + up + 0.2, rng.uniform(0, 360), rng.uniform(0.6, min(1.2, up / 15)))
-            many += 1
-    many = 0
-    mouths = [mine.WAYS["LagunaW"].p[-1], mine.WAYS["MadreW"].p[0]]
-    for i in range(300):
-        a, d = rng.uniform(0, 6.28), rng.uniform(0.7, 0.96)
-        x, y = m[0] + math.cos(a) * d * r[0], m[1] + math.sin(a) * d * r[1]
-        if many < 16 and min(math.hypot(x - q[0], y - q[1]) for q in mouths) > 15 and taken.free(x, y, L3, 2.6) and rock.value((x, y, L3 + 5)) < -1.5:
-            inside.lie(k, rock, f"DripUp{int(rng.integers(4))}", x, y, L3, rng.uniform(0, 360), rng.uniform(0.6, 1.2), sink=0.4)
-            taken.add(x, y, L3, 2.2)
-            many += 1
-    for dx, dy, z, color, power, far in ((-2, -12, 9, (0.35, 0.8, 0.95), 2.8, 64), (-34, 12, 15, (1, 0.8, 0.52), 2.4, 60), (34, 6, 15, (1, 0.8, 0.52), 2.2, 60), (0, 26, 20, (0.6, 0.82, 1), 2.4, 66)):
-        k.light(m[0] + dx, m[1] + dy, L3 + z, color, power, far)
-    for dx, dy in ((-40, 16), (-14, 24), (12, 20), (38, 8)):
-        x, y = m[0] + dx, m[1] + dy
-        if taken.free(x, y, L3, 1) and rock.value((x, y, L3 + 3)) < -1.5:
-            k.put("Lantern", x, y, rock.floor(x, y, L3 + 4) - 0.05)
-
-
 def build(k, rock, taken, rng):
     workshop(k, rock, taken, rng)
     front(k, rock, taken, rng)
     pumps(k, rock, taken, rng)
-    lagoon(k, rock, taken, rng)
+    lake.build(k, rock, taken, rng)

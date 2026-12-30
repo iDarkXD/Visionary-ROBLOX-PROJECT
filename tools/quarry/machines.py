@@ -109,16 +109,23 @@ def truck(store):
     p.collide(-9.7, -6.8, 0, -3.1, 6.8, 5.6)
     p = kit.prop(store, "HaulLoad").ghost()
     rng = np.random.default_rng(3)
-    body = stone.lump(rng, (17, 13.6, 9), 3, 0.3, 4)
-    q = body[0] + (0, 0, 0)
-    q[:, 2] = np.maximum(q[:, 2], -1.2)
-    q[:, :2] = np.clip(q[:, :2], (-8.2, -6.15), (8.2, 6.15))
-    p.mesh("scree", q + (-4, 0, 11.4), body[1])
-    for i in range(40):
-        x, y1 = rng.uniform(-7, 7), rng.uniform(-5, 5)
-        s = rng.uniform(1.2, 2.8)
-        z = 11.4 + 4.3 * math.sqrt(max(0.05, 1 - (x / 8.5) ** 2 - (y1 / 6.4) ** 2))
-        stone.put(p, "rock_red" if i % 3 else "wall_pale", stone.chip(rng, (s, s * 0.9, s * 0.7), 12), (x - 4, y1, z), stone.turned(rng))
+    # It lies on the floor of the tray, against its sides and its front, and goes down towards the open back.
+    front = lambda z: 4.2 + (z - 7.2) * 0.1875
+    floor = lambda x: 6.2 + max(0, -12 - x) * 2.83 + max(0, x + 12) * 0.0617 + 0.03
+
+    def top(u, v):
+        back = 8.95 + 13 * u
+        crown = 12.5 + 3.4 * math.sin(math.pi * min(1, 0.12 + u * 0.9)) * (1 - (2 * v - 1) ** 2)
+        return -math.log(math.exp(-back) + math.exp(-crown))  # The lower of both, without an edge.
+
+    body, _ = stone.fill(rng, lambda z: (-12.92, front(z) - 0.04), lambda z: 6.08, floor, top, 26, 18, 0.2)
+    p.mesh("scree", *body)
+    for i in range(46):
+        u, v = rng.uniform(0.04, 0.95), rng.uniform(0.12, 0.88)
+        s = rng.uniform(1.0, 2.6)
+        z = top(u, v)
+        stone.put(p, "rock_red" if i % 3 else "wall_pale", stone.chip(rng, (s, s * 0.9, s * 0.7), 12), (-12.92 + (front(z) + 12.92) * u, 6.08 * (2 * v - 1), z), stone.turned(rng))
+    stone.gather(store.props["HaulLoad"])
 
 
 def excavator(store):

@@ -1,4 +1,4 @@
-"""Looks for what floats, for what is inside of something else and for places that nobody can reach. audit.py [-- floating overlap reach]
+"""Looks for what floats, for what is inside of something else and for places that nobody can reach. audit.py [-- floating resting overlap reach]
 
 reach is to be run with BLOCKS=1, that says where one gets without mining, and with BLOCKS=3, that says if all is reached once everything
 is open, and what each block opens: they are closed again, and opened one by one."""
@@ -28,7 +28,7 @@ store = kit.Store()
 base.library(store)
 build.build(kit.Kit(store, "Prueba"))
 what = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
-what = what or ["floating", "overlap", "reach"]
+what = what or ["floating", "resting", "overlap", "reach"]
 PIT, MINE = Probe(*store.pit), Probe(*store.mine)
 
 
@@ -108,7 +108,7 @@ def floating():
         if name not in {i[1] for i in store.instances} or not p["solids"]:
             continue
         units = [(s[1], s[2], mat) for mat, g in p["solids"].items() for s in g]
-        if name.startswith(("Ore", "Load", "Rubble", "HaulLoad", "Boulder")):
+        if name.startswith("Rubble"):
             continue
         who = touching(units, 0.05)
         groups = defaultdict(list)
@@ -118,7 +118,11 @@ def floating():
         for g in groups.values():
             if g is not main:
                 q = np.vstack([units[i][0] for i in g])
-                if q[:, 2].min() > 0.15:
+                if name.startswith("Block"):  # The walls and the roof hold it too.
+                    m = next(i[2] for i in store.instances if i[1] == name)
+                    if rock(q @ m[:3, :3].T + m[:3, 3]).max() > 0:
+                        continue
+                if name.startswith("Block") or q[:, 2].min() > 0.15:
                     print("  PROP", name, Counter(units[i][2] for i in g).most_common(2), np.round(q.min(0), 1), np.round(q.max(0), 1))
     units = []
     for zone, mats_ in store.solids.items():
@@ -157,6 +161,61 @@ def floating():
     print("FLOATING", sum(seen.values()))
     for key, c in seen.most_common(60):
         print(" ", c, key, where[key][:2])
+
+
+def resting():
+    """What has nothing under its middle: it may touch something with a side and still hang in the air."""
+    units = []
+    for zone, mats_ in store.solids.items():
+        for mat, group in mats_.items():
+            units += [(s[1], s[2], (zone, mat), None) for s in group]
+    solid = len(units)
+    for zone, name, m, _ in store.instances:
+        p = store.props[name]
+        if "meshes" in p:
+            pts, faces, n = [], [], 0
+            for _, mesh in p["meshes"]:
+                v = np.empty(len(mesh.vertices) * 3)
+                mesh.vertices.foreach_get("co", v)
+                pts.append(v.reshape(-1, 3))
+                faces += [tuple(i + n for i in q.vertices) for q in mesh.polygons]
+                n += len(mesh.vertices)
+            pts = np.vstack(pts)
+        else:
+            pts, faces = shape([s for g in p["solids"].values() for s in g])
+        units.append((pts @ m[:3, :3].T + m[:3, 3], faces, (zone, name), m))
+    low, high = np.array([u[0].min(0) for u in units]), np.array([u[0].max(0) for u in units])
+    trees, seen = {}, defaultdict(list)
+
+    def tree(i):
+        if i not in trees:
+            trees[i] = BVHTree.FromPolygons(units[i][0].tolist(), units[i][1])
+        return trees[i]
+
+    for i in range(solid, len(units)):
+        c, h = (low[i] + high[i]) / 2, (high[i] - low[i]) / 2
+        least = 99.0
+        near = np.flatnonzero((low[:, :2] <= high[i, :2]).all(1) & (high[:, :2] >= low[i, :2]).all(1) & (low[:, 2] <= high[i, 2]) & (high[:, 2] >= low[i, 2] - 12))
+        for u in (-0.5, -0.25, 0, 0.25, 0.5):
+            for v in (-0.5, -0.25, 0, 0.25, 0.5):
+                x, y = c[0] + u * h[0], c[1] + v * h[1]
+                hit = tree(i).ray_cast((x, y, low[i, 2] - 1), (0, 0, 1))[0]
+                if hit is None:
+                    continue
+                line = np.array([(x, y, hit.z - t) for t in np.arange(0, 12, 0.1)])
+                inside = np.flatnonzero(rock(line) > 0)
+                if len(inside):
+                    least = min(least, inside[0] * 0.1)
+                for j in near:
+                    if j != i and least > 0.3:
+                        q = tree(int(j)).ray_cast((x, y, hit.z + 0.3), (0, 0, -1), 12)
+                        if q[0] is not None:
+                            least = min(least, max(0, hit.z - q[0].z))
+        if least > 0.3:
+            seen[units[i][2][1]].append((round(least, 1), np.round((c[0], c[1], low[i, 2]), 1).tolist()))
+    print("HANGING", {n: len(v) for n, v in seen.items()})
+    for n, v in sorted(seen.items()):
+        print("  HANGS", n, len(v), sorted(v)[-3:])
 
 
 def depth(ca, ra, ha, cb, rb, hb):
@@ -216,8 +275,8 @@ def overlap():
 
 def reach():
     """A walker of 2 x 2 x 5 that starts at the gate. It goes up two studs at most, and down four."""
-    x0, y0, z0 = -700, -306, -222
-    nx, ny, nz = 1006, 626, 258
+    x0, y0, z0 = -700, -306, -250
+    nx, ny, nz = 1006, 626, 286
     shut = np.zeros((nx, ny, nz), bool)
     gx, gy, gz = x0 + np.arange(nx) + 0.5, y0 + np.arange(ny) + 0.5, z0 + np.arange(nz) + 0.5
     X, Y = np.meshgrid(gx, gy, indexing="ij")
@@ -335,7 +394,7 @@ def reach():
     np.savez_compressed(os.path.join(os.environ["OUT"], "walk.npz"), seen=seen, stand=stand, at=(x0, y0, z0))
 
 
-for name in ("floating", "overlap", "reach"):
+for name in ("floating", "resting", "overlap", "reach"):
     if name in what:
         t = time.time()
         globals()[name]()

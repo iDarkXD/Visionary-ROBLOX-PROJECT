@@ -55,6 +55,7 @@ mats.TABLE.update({
     "mine_gravel": ("Grava_Oscura", "B7A79A", 10),
     "mine_roof": ("Piedra_Gris", "6E645E", 17),
     "water_mine": ("VidrioVentana_Verdoso", "2F5B57", 18),
+    "water_lake": ("VidrioVentana_Verdoso", "2A5F66", 18),  # In the game it is water of the terrain, to swim in it.
     # Timber and iron of the miners
     "timber": ("Contrachapado_Oscuro", "C6AE96", 13),
     "timber_dark": ("Contrachapado_Oscuro", "8E7A68", 13),
@@ -135,9 +136,11 @@ mats.TABLE.update({
     "fresh_stone": ("Piedra_Gris", "DCC4B0", 9),
 })
 mats.CLEAR["water_mine"] = 0.28
+mats.CLEAR["water_lake"] = 0.5
 mats.CLEAR["bulb_glass"] = 0.5
 mats.GLOW.update({
     "glow_lamp": ("FFC878", 9),
+    "glow_worm": ("5FE6F2", 7),
     "glow_uranium": ("6CFF3A", 1.5),
     "glow_uranium_deep": ("2FA81E", 0.8),
 })
