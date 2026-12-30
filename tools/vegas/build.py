@@ -1,0 +1,10 @@
+"""All of Lost Vegas, in one go."""
+
+import importlib
+
+MODULES = ("streets", "wheel", "crown", "reef", "comet", "theatre", "coyote", "bowling", "shops", "motel", "diner", "signs", "garage", "metro")
+
+
+def build(k):
+    for name in MODULES:
+        importlib.import_module(name).build(k)

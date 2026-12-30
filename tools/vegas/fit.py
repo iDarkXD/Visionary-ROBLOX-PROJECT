@@ -153,12 +153,12 @@ def topple(f, x, y, z, yaw, lean, name):
     f.to(x, y, z, yaw).tilt(m).put(name, 0, 0)
 
 
-def restroom(s, r, wall, start, n=3):
+def restroom(s, r, wall, start, n=3, sinks=None):
     """Closets along a wall, and basins in front of them."""
     for i in range(n):
         put(s, r, wall, start + 2.2 + i * 4.3, "ToiletStallOpen" if i % 2 else "ToiletStall")
     other = {"N": "S", "S": "N", "E": "W", "W": "E"}[wall]
-    put(s, r, other, start + 5.4, "Sinks")
+    put(s, r, sinks or other, start + 5.4, "Sinks")
 
 
 def office(s, r, wall="N", seed=0):

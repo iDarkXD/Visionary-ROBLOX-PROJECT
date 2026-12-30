@@ -15,6 +15,7 @@ import shapes
 
 STOREY = 14  # Of the floors over the ground one, from floor to floor.
 SLAB = 1.2
+ALL = []  # Every room, for the review: zone, name, frame, height of its floor, box.
 WELL = (12, 23)  # Of the room of the stairs.
 
 
@@ -98,6 +99,8 @@ class Shell:
 
     def room(self, *a, **q):
         self.rooms.append(Room(*a, **q))
+        r = self.rooms[-1]
+        ALL.append((self.k.zone, r.name, self.k.m, self.level(r.n), r.box))
         return self.rooms[-1]
 
     def door(self, *a, **q):
@@ -141,8 +144,8 @@ class Shell:
                 w = (a - 1.8) / 2
                 parts.stairs(f.to(0.5 + w / 2, 6), w, rise * 0.22, (b - 11.5) * 0.44, "core", rails=(False, False))
                 for i in range(4):
-                    shapes.slab_piece(f, rng, "core", rng.uniform(3, a - 3), rng.uniform(10, b - 5), 0.4 + i * 0.9, rng.uniform(4, 6), rng.uniform(3, 5), 0.8, solid=i < 2)
-                debris(f, 1.5, 7, a - 1.5, b - 1.5, 26, n, "core", (0.7, 2.6))
+                    shapes.slab_piece(f, rng, "core", rng.uniform(2.6, 3.8), 7.6 + i * 1.3, 0.9 + i * 0.75, rng.uniform(3, 4), rng.uniform(2.4, 3.6), 0.8, solid=False)
+                debris(f, 1.2, 1.5, a / 2, 5.4, 12, n, "core", (0.5, 1.5))
                 for i in range(9):  # Bars of the flights that were there.
                     q = f.to(rng.uniform(1, a - 1), b - 5.4, rise / 2 + rng.uniform(-0.3, 0))
                     q.ghost().rod("rusty", (0, 0, 0), (rng.uniform(-0.6, 0.6), -rng.uniform(1.5, 3.5), -rng.uniform(0, 1.6)), 0.09, sides=5)
@@ -393,3 +396,13 @@ def shutdown(k, w, h, rng, mat="shutter_old"):
         z = low + i * (h - low) / n
         k.ghost().box(mat, -w / 2, -0.16, z, w / 2, 0.1, z + (h - low) / n - 0.1)
     k.collide(-w / 2, -0.2, low, w / 2, 0.2, h)
+
+
+def slope(k, mat, x0, x1, y0, z0, y1, z1, thick=1.2):
+    """A slab that goes up or down along y, with a collider that has its same slope: that of a hexa is a whole box."""
+    k.ghost().hexa(mat, [(x0, y0, z0 - thick), (x1, y0, z0 - thick), (x1, y1, z1 - thick), (x0, y1, z1 - thick)], [(x0, y0, z0), (x1, y0, z0), (x1, y1, z1), (x0, y1, z1)])
+    a = math.atan2(z1 - z0, y1 - y0)
+    m = np.eye(4)
+    m[1:3, 1:3] = [[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]]
+    m[:3, 3] = (0, y0, z0)
+    k.collide(x0, 0, -thick * math.cos(a), x1, math.hypot(y1 - y0, z1 - z0), 0, m)

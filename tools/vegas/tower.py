@@ -25,6 +25,7 @@ def tower(k, zone, count, skin, shut=(), cut_west=(), cut_east=(), ends=None, co
     s = shell.Shell(k, W, D, z, skin, deep, seed)
     ends = ends or {}
     guests = []
+    s.gaps[1] = [(x + 0.5, NORTH + 6, x + 11.5, NORTH + 22.5) for x in (0, W - 12)]  # The stairs come from the floor of below.
     for n, x in ends.items():
         s.outline[n] = (0, 0, x, D)
         s.opened.add((n, 1))

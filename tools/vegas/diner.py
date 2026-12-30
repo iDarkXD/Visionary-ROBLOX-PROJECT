@@ -94,7 +94,7 @@ def diner(k):
     fit.loot(s, cook, "N", 28, "WoodenCrate")
     fit.loot(s, cook, "S", 28.5, "WallMedkit")
     # Toilets and pantry
-    fit.restroom(s, wc, "N", 0.6, 3)
+    fit.restroom(s, wc, "N", 0.6, 3, "W")
     fit.put(s, store, "N", 5, "PantryShelf")
     fit.put(s, store, "E", 11, "PantryShelf")
     fit.loot(s, store, "W", 12.5, "FilingCabinet")

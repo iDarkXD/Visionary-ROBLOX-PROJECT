@@ -107,13 +107,13 @@ def build(k):
     parts.rail(k, [(14, -8), (14, 8), (4.4, 8), (4.4, 4)], z, 3.6, "enamel_teal")
     parts.rail(k, [(8, -8), (4.4, -8), (4.4, -4)], z, 3.6, "enamel_teal")
     shell.loot(k, "MilitaryCrate", 11.6, 5.6, z, 0)
-    b = k.to(-16, -1, 0.6)  # Tickets and the levers
+    b = k.to(-15, 16, 0.6)  # Tickets and the levers
     b.box("board_red", -4, -4, 0, 4, 4, 3.6)
     for u, v in ((-3.7, -3.7), (3.7, -3.7), (3.7, 3.7), (-3.7, 3.7)):
         b.box("enamel_cream", u - 0.3, v - 0.3, 3.6, u + 0.3, v + 0.3, 8)
     b.ghost().hexa("enamel_red", [(-5, -5, 8), (5, -5, 8), (5, 5, 8), (-5, 5, 8)], [(-0.5, -0.5, 11.4), (0.5, -0.5, 11.4), (0.5, 0.5, 11.4), (-0.5, 0.5, 11.4)])
     N.letters(b.to(-5.1, 0, 0, -90), "THE GREAT COMET", 0, 8.2, 1.2, "amber", "BROADWAY", 0.8, 2)
-    shell.loot(k, "ToolCart", -16, 7, 0.6, 90)
+    shell.loot(k, "ToolCart", -21, 8, 0.6, 90)
     # The ladder inside a mast, to the deck of the axle: one can see the whole city from there.
     x = -10.4
     shapes.lattice(k.to(x - 2.6, 0), 1.9, 1.9, 0.6, HUB - 6, 12, ("enamel_cream", "enamel_cream"), 0.35, 0.18)

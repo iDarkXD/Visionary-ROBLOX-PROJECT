@@ -62,6 +62,7 @@ def build(k):
     s.door(1, "y", 0, 133, 8, 10, "DoorWhite", 60, True, trim="p_blue")
     s.door(1, "y", 62, 124, 6, 9.2, "DoorGrey", 80)
     s.door(1, "x", 60, 79, 6, 9.2, "DoorGrey", 60)
+    s.door(1, "x", 60, 68, 5.4, 9.2, "DoorGrey", 75, trim="steel_red")
     s.door(1, "x", 106, 79, 6, 9.2, "DoorGrey", 60)
     s.door(1, "x", D, 73, 9, 11, "DoorGrey", 75, True)
     s.door(1, "y", W, 52, 7, 9.6, "DoorGrey", 65, True)

@@ -67,6 +67,7 @@ def circle(k):
     k = k.of("Rotonda")
     cx, r, isle = P.HUB, P.CIRCLE, P.ISLAND
     shapes.ring(k, "road", cx, 0, isle, r, -0.6, 0, 48)
+    k.collide(SQ[0], SQ[1], -0.6, SQ[2], SQ[3], 0)
     n = 72
     x0, y0, x1, y1 = SQ
 
@@ -84,10 +85,12 @@ def circle(k):
             continue
         way = 149 < m < 211 or m < 24 or m > 336 or 247 < m < 293
         if way:
-            q = [q[0], q[1], q[2], q[3]]
-            k.hexa("road", [(*p, -0.6) for p in q], [(*p, 0) for p in q])
+            k.ghost().hexa("road", [(*p, -0.6) for p in q], [(*p, 0) for p in q])
         else:
-            k.hexa("sidewalk", [(*p, -0.6) for p in q], [(*p, P.KERB) for p in q])
+            k.ghost().hexa("sidewalk", [(*p, -0.6) for p in q], [(*p, P.KERB) for p in q])
+            far = (math.dist(q[1], (cx, 0)) + math.dist(q[2], (cx, 0))) / 2
+            half = math.tan((b - a) / 2) * (r + far) / 2
+            k.to(cx, 0, 0, math.degrees((a + b) / 2)).collide(r, -half, -0.6, far, half, P.KERB)
     shapes.ring(k.ghost(), "paint_amber", cx, 0, isle + 1.2, isle + 1.8, 0, 0.03, 48)
     for i in range(24):
         a = math.radians(i * 15)

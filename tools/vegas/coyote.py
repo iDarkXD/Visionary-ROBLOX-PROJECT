@@ -84,7 +84,7 @@ def hall(k):
     fit.loot(s, bar, "E", 38, "Locker")
     b.ghost().text("neon_amber", "SARSAPARILLA SALOON", 22, 59.2, 11.4, 2.2, font="PLAYBILL", deep=0.2)
     fit.rubble(s, bar, 8, 10, "wood_old")
-    for a, n in ((7, "KitchenSink"), (34, "SteelCounter")):
+    for a, n in ((7, "KitchenSink"), (17, "SteelCounter")):
         fit.put(s, cook, "N", a, n)
     fit.put(s, cook, "S", 36, "Oven")
     fit.put(s, cook, "E", 9, "Fridge")

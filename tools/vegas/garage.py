@@ -24,14 +24,13 @@ def build(k):
         z = n * H
         if n == 0:
             parts.plate(k, "slab", 0, 0, W, D, -1.6, 0)
-            k.hexa("slab", [(34, -4, -1.6), (80, -4, -1.6), (80, 0, -1.6), (34, 0, -1.6)], [(34, -4, -0.6), (80, -4, -0.6), (80, 0, 0), (34, 0, 0)])
+            shell.slope(k, "slab", 34, 80, -4, -0.6, 0, 0, 1.0)
         else:
             parts.plate(k, "slab", 0, 0, W, D, z - 1.2, z, [RAMP] + ([(66, 134, 80, 150)] if n == 2 else []))
         if n < LEVELS - 1:
-            low, high = z - 1.2, z + H - 1.2
-            k.hexa("asphalt", [(a, b, low), (c, b, low), (c, e, high), (a, e, high)], [(a, b, z), (c, b, z), (c, e, z + H), (a, e, z + H)])
+            shell.slope(k, "asphalt", a, c, b, z, e, z + H)
             for q in (a + 0.3, c - 0.3):
-                k.hexa("kerb", [(q - 0.3, b, z), (q + 0.3, b, z), (q + 0.3, e, z + H), (q - 0.3, e, z + H)], [(q - 0.3, b, z + 1), (q + 0.3, b, z + 1), (q + 0.3, e, z + H + 1), (q - 0.3, e, z + H + 1)])
+                shell.slope(k, "kerb", q - 0.3, q + 0.3, b, z + 1, e, z + H + 1, 1.0)
             for t in (0.25, 0.5, 0.75):
                 arrow(g, (a + c) / 2, b + (e - b) * t, z + H * t + 0.06, H / (e - b))
         # Walls of half height around, columns, and rails at the hole of the ramp

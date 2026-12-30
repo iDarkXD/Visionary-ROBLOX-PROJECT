@@ -84,19 +84,19 @@ def pool(k):
     g = k.ghost()
     mid = x0 + 18
     # Floor: shallow at the west, deep at the east. The stairs are in the shallow end.
-    k.hexa("tile_pool", [(x0, y0, WATER - 1), (mid, y0, WATER - 1), (mid, y1, WATER - 1), (x0, y1, WATER - 1)], [(x0, y0, -4.4), (mid, y0, -4.4), (mid, y1, -4.4), (x0, y1, -4.4)])
-    k.hexa("tile_pool", [(mid, y0, WATER - 1), (x1, y0, WATER - 1), (x1, y1, WATER - 1), (mid, y1, WATER - 1)], [(mid, y0, -4.4), (x1, y0, WATER), (x1, y1, WATER), (mid, y1, -4.4)])
+    k.box("tile_pool", x0, y0, WATER - 1, mid, y1, -4.4)
+    shell.slope(k.to(0, 0, 0, -90), "tile_pool", -y1, -y0, mid, -4.4, x1, WATER, 1.0)
     for a, b in (((x0 - 0.5, y0), (x0 - 0.5, y1)), ((x1 + 0.5, y1), (x1 + 0.5, y0)), ((x1 + 1, y0 - 0.5), (x0 - 1, y0 - 0.5)), ((x0 - 1, y1 + 0.5), (x1 + 1, y1 + 0.5))):
         k.wall("tile_pool", a, b, WATER - 1, -0.6, 1)
     for a, b, c, d in ((x0 - 2, y0 - 2, x1 + 2, y0), (x0 - 2, y1, x1 + 2, y1 + 2), (x0 - 2, y0, x0, y1), (x1, y0, x1 + 2, y1)):
         g.box("marble_white", a, b, -0.7, c, d, -0.25)
     for i in range(4):
         k.box("tile_teal", x0 + i * 2, y0 + 6, -4.6, x0 + (i + 1) * 2, y1 - 6, -0.6 - (i + 1) * 0.95)
-    parts.ladder(k, x1 - 0.6, y0 + 6, WATER, 1.5, -90)
+    parts.ladder(k, x1 - 0.6, y0 + 3, WATER, 1.5, -90)
     b = k.to(x1 + 6, (y0 + y1) / 2, -0.6, 90)
     b.box("p_white", -1.4, -3, 0, 1.4, 3, 2.2)
     b.box("p_teal", -1.2, -3, 2.2, 1.2, 9, 2.5)
-    shell.dune(k, x1 - 20, y0 + 0.4, x1 - 0.4, y1 - 0.4, 3.4, (0.8, 0.6), 21, z=WATER + 0.1)
+    shell.dune(k, x1 - 20, y0 + 6, x1 - 0.4, y1 - 0.4, 3.4, (0.8, 0.6), 21, z=WATER + 0.1)
     k.put("Wagon1", x0 + 28, y0 + 13, -6.2, 78)  # It did not brake in time.
     shell.loot(k, "MilitaryCrate", x0 + 12, y1 - 5, -4.4, 20)
     for i, (x, y, a) in enumerate(((x0 + 4, y1 + 7, 0), (x0 + 11, y1 + 7, 5), (x0 + 24, y1 + 7, -6), (x0 + 6, y0 - 8, 180), (x0 + 34, y0 - 8, 170), (x1 + 8, y0 - 4, 90))):
