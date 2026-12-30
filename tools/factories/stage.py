@@ -33,7 +33,10 @@ def tile(nodes, links, stem, scale, at, tint):
     mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
     mix.inputs["Factor"].default_value = 1
     mix.inputs[7].default_value = (*mats.linear(tint), 1)
-    links.new(node.outputs[0], mix.inputs[6])
+    dull = nodes.new("ShaderNodeHueSaturation")
+    dull.inputs["Saturation"].default_value = 0.5 if stem == "Pasto_Seco" else 0.8
+    links.new(node.outputs[0], dull.inputs["Color"])
+    links.new(dull.outputs[0], mix.inputs[6])
     return mix.outputs[2]
 
 
@@ -52,7 +55,7 @@ def earth():
     spot = nodes.new("ShaderNodeTexNoise")
     spot.inputs["Scale"].default_value, spot.inputs["Detail"].default_value = 0.05, 8
     links.new(where, spot.inputs[0])
-    seen = tile(nodes, links, "Pasto_Seco", 30, where, "B2AE8C")
+    seen = tile(nodes, links, "Pasto_Seco", 30, where, "8F9078")
     for out, stem, scale, tint in ((0, "Tierra_Marron", 34, "AC9C86"), (2, "Barro_Marron", 22, "8A7E70"), (1, "Piedra_Gris", 60, "A0968A")):
         add = nodes.new("ShaderNodeMath")
         links.new(split.outputs[out], add.inputs[0])

@@ -48,7 +48,7 @@ P = "BunkerAceroNegro_BlancoTotal"  # Painted steel
 mats.TABLE.update({
     # Ground
     "asphalt": ("Pavimento@2_Negro", "A5A6AA", 22), "asphalt_old": ("Pavimento@2_GrisGastado", "B4B1AA", 24), "yard": ("ConcretoDesgastado@2_Gris", "B9B5AB", 26), "yard_dark": ("ConcretoDesgastado@2_Oscuro", "B0ABA2", 26),
-    "slab": ("ConcretoDesgastado@1_Gris", None, 26), "kerb": ("ConcretoPulido@2_GrisClaro", "B9B6AC", 10), "walk": ("ConcretoArmado@2_Gris", "C2BFB6", 14), "gravel_grey": ("Grava_Gris", "A9A49A", 14), "gravel_dark": ("Grava_Oscura", "8E8982", 12),
+    "slab": ("ConcretoDesgastado@1_Gris", None, 26), "kerb": ("ConcretoPulido@2_GrisClaro", "B9B6AC", 10), "walk": ("ConcretoDesgastado@1_Gris", "BDB8AC", 12), "gravel_grey": ("Grava_Gris", "A9A49A", 14), "gravel_dark": ("Grava_Oscura", "8E8982", 12),
     "mud": ("Barro_Marron", "9C8F80", 16), "dirt": ("Tierra_Marron", "A89C8C", 24), "dry_grass": ("Pasto_Seco", "B9B79C", 18), "weed": ("Hojarasca_Seca", "9C9468", 3), "ivy": ("Hojarasca_Verde", "6E7F52", 3), "ivy_dry": ("Hojarasca_Seca", "8E7A55", 3), "bark_dead": ("MaderaEnvejecida_Gris", "8B8278", 5),
     "floor_mill": ("ConcretoPulido@2_Grafito", "A9A6A0", 22), "floor_oil": ("ConcretoPulido@3_Grafito", "7D7870", 22), "floor_grey": ("ConcretoPulido@2_GrisClaro", "A9A69E", 22), "floor_green": ("BunkerPisoEpoxico_BlancoTotal", "61766A", 20), "floor_red": ("BunkerPisoEpoxico_BlancoTotal", "7B5A4E", 20),
     "oil": ("ConcretoPulido@1_Grafito", "2B2825", 9), "puddle": ("VidrioTemplado_Gris", "5C6468", 9), "rust_stain": ("MetalOxidado@1_Marron", "7A5B48", 9),

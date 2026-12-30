@@ -199,9 +199,9 @@ def hall(r):
 
 
 def cold(r):
-    """x 134..206, y 52..118; its floor is as high as that of a lorry. The dock is at its north."""
+    """x 134..206, y 38..104; its floor is as high as that of a lorry. The dock is at its north."""
     up = 4.4
-    q = r.to(134, 52)
+    q = r.to(134, 38)
     w, d, h = 72, 66, 17
     b = S.Building(q, w, d, h, 1, 15, seed=82, base_z=up, name="Frigorífico")
     for i, x in enumerate((10, 27, 45, 62)):
@@ -260,8 +260,9 @@ def cold(r):
     q.box("concrete_old", -1.05, 53, -0.5, -1, 59, up)
     parts.stairs(q.to(w + 1 + 6.4, 48, 0, 90), 5, up, 6.4, "concrete_old", rails=(True, True))
     S.put(q, ("BoxPallet", 18.6, d + 4, up, 0), ("Forklift", 36, d + 4.6, up, 90))
-    machines.truck(r, "Tractor0", "TrailerBox0", 134 + 10, 52 + d + 9.8 + 46.4, 0, 180)
-    g2 = r.to(134 + 62, 52 + d + 9.8 + 44, 0, 180)
+    r.put("TrailerBox0", 134 + 10, 38 + d + 9.8 + 44, 0, 180)
+    r.put("Tractor0", 180, 142, 0, 60)
+    g2 = r.to(134 + 62, 38 + d + 9.8 + 44, 0, 180)
     g2.put("TrailerBox1", 0, 0, 0, 0)
     W.letters(q, "RIVERSIDE", 36, d + 1.1, up + 12.2, 3.2, 180, "machine_blue", lost=(6,))
     for i in range(3):  # Condensers on the roof
@@ -299,8 +300,8 @@ def engine(r):
 
 
 def canteen(r):
-    """x 146..206, y 10..40: where they ate, and their lockers."""
-    q = r.to(146, 10)
+    """x 146..206, y 2..32: where they ate, and their lockers."""
+    q = r.to(146, 2)
     w, d = 60, 30
     b = S.Building(q, w, d, 13, 1, 10.6, seed=84, name="Comedor")
     b.door(1, "x", d, 14, 7, both=True).door(1, "x", d, 50, swing=80).door(1, "y", 38, 22, swing=70).door(1, "x", 12, 32, swing=70).door(1, "y", w, 8, swing=-70)
