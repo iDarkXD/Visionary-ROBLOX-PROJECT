@@ -38,3 +38,9 @@ LOTS = {
 
 def to_map(x, y, z=0):
     return AT[0] + x, HEIGHT + z, AT[1] - y
+
+# What goes under the ground: x0, y0, x1, y1 of each hole. The land has to be open there.
+STAIRS = [(x0, e, d) for e in (1, -1) for x0, d in ((-330, -1), (-255, 1))]  # Of the metro: x where one goes in, side of the boulevard, direction down.
+STAIR_Y, STAIR_RUN, STAIR_OPEN = (34.5, 43.5), 28, 19.5
+POOLS = [(-435, 150, -389, 176), (278, -192, 356, -154), (198, -184, 250, -156)]
+PITS = POOLS + [(min(x, x + d * STAIR_OPEN), min(e * a for a in STAIR_Y), max(x, x + d * STAIR_OPEN), max(e * a for a in STAIR_Y)) for x, e, d in STAIRS]

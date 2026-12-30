@@ -62,22 +62,22 @@ def earth():
 def height(x, y):
     d = max(abs(x) - P.X, abs(y) - P.Y)
     if d <= 0:
-        return -0.3
+        return -0.5
     t = min(1, d / 420)
     n = noise.noise((x / 260, y / 260, 2.3)) * 34 + noise.noise((x / 70, y / 70, 5.1)) * 7
     return -0.3 - 146 * t * t * (3 - 2 * t) + n * min(1, d / 200)
 
 
-def ground(hole=None):
-    """hole(x, y): where there is no ground, for what goes under it."""
-    xs = np.unique(np.concatenate([np.linspace(-P.X, P.X, 105), P.X + np.linspace(0, 1, 40) ** 1.7 * 2600, -P.X - np.linspace(0, 1, 40) ** 1.7 * 2600]))
-    ys = np.unique(np.concatenate([np.linspace(-P.Y, P.Y, 61), P.Y + np.linspace(0, 1, 40) ** 1.7 * 2600, -P.Y - np.linspace(0, 1, 40) ** 1.7 * 2600]))
+def ground():
+    hole = lambda x, y: any(a < x < c and b < y < d for a, b, c, d in P.PITS)  # Where there is no ground, for what goes under it.
+    xs = np.unique(np.concatenate([np.linspace(-P.X, P.X, 105), P.X + np.linspace(0, 1, 40) ** 1.7 * 2600, -P.X - np.linspace(0, 1, 40) ** 1.7 * 2600, [v for q in P.PITS for v in (q[0], q[2])]]))
+    ys = np.unique(np.concatenate([np.linspace(-P.Y, P.Y, 61), P.Y + np.linspace(0, 1, 40) ** 1.7 * 2600, -P.Y - np.linspace(0, 1, 40) ** 1.7 * 2600, [v for q in P.PITS for v in (q[1], q[3])]]))
     pts = [(x, y, height(x, y)) for y in ys for x in xs]
     m = len(xs)
     faces = []
     for j in range(len(ys) - 1):
         for i in range(m - 1):
-            if hole is None or not hole((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2):
+            if not hole((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2):
                 faces.append((j * m + i, j * m + i + 1, (j + 1) * m + i + 1, (j + 1) * m + i))
     mesh = bpy.data.meshes.new("Suelo")
     mesh.from_pydata(pts, [], faces)

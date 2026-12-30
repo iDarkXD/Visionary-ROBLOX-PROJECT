@@ -135,7 +135,7 @@ mats.TABLE.update({
     "enamel_pink": ("AceroCorten@1_BlancoTotal", "C4607E", 10), "enamel_yellow": ("AceroCorten@1_BlancoTotal", "D8A236", 10), "enamel_violet": ("AceroCorten@1_BlancoTotal", "5B4A86", 10), "enamel_dark": ("AceroCorten@1_BlancoTotal", "2A2C34", 10),
     "chrome": ("AluminioCepillado@1_Natural", "D6DADC", 6), "chrome_old": ("AluminioCepillado@2_Natural", "AEB2B2", 6), "mirror": ("Espejo_Plata", "B9C3C8", 9),
     # Ground
-    "sand": ("Arena@0_Dorada", "D8BE98", 26), "sand_red": ("Arena@0_Rojiza", "E2BFA0", 30), "sidewalk": ("ConcretoPulido@1_Arena", "D2C8B6", 15), "sidewalk_red": ("Adoquin@1_Rojizo", "D6B8A8", 13), "kerb": ("ConcretoPulido@1_Arena", "C8C0B0", 9),
+    "sand": ("Arena@0_Dorada", "D8BE98", 26), "sand_red": ("Arena@0_Rojiza", "CDBBA8", 30), "sidewalk": ("ConcretoPulido@1_Arena", "D2C8B6", 15), "sidewalk_red": ("Adoquin@1_Rojizo", "D6B8A8", 13), "kerb": ("ConcretoPulido@1_Arena", "C8C0B0", 9),
     "road": ("Pavimento@2_GrisGastado", "B6AEA4", 26), "road_new": ("Pavimento@1_Negro", "A8A4A0", 24), "paint_old": ("ConcretoPulido@2_BlancoTotal", "D8D2C2", 12), "paint_amber": ("ConcretoPulido@2_BlancoTotal", "D29A2C", 12),
     # Inside
     "carpet_star": ("Alfombra@1_BlancoTotal", "3C3468", 10), "carpet_wine": ("Alfombra@1_RojoVino", "C8B0B0", 10), "carpet_gold": ("Alfombra@1_BlancoTotal", "8E6A3A", 10), "carpet_teal": ("Alfombra@1_BlancoTotal", "2C5C64", 10), "carpet_sand": ("Alfombra@2_Arena", "CFC2AE", 10),
@@ -151,6 +151,10 @@ mats.TABLE.update({
     "tube_off": ("PlasticoIndustrial_BlancoTotal", "A9A296", 5), "bulb_off": ("PlasticoIndustrial_BlancoTotal", "8E8672", 5), "window_dark": ("VidrioTemplado@1_Gris", "3A4348", 9), "window_teal": ("VidrioTemplado@1_Azulado", "2F5058", 9),
     "tank_glass": ("VidrioVentana_Azulado", "8FC4CC", 9), "palm_bark": ("MaderaEnvejecida@2_Marron", "A88E70", 6), "palm_leaf": ("Hojarasca@1_Seca", "B9A470", 5), "palm_green": ("Hojarasca@1_Verde", "8C9560", 5), "coral": ("Travertino@1_Rojizo", "D89A84", 6),
     "rusty": ("MetalOxidado@1_Marron", "B49E90", 8), "cactus": ("PlasticoIndustrial@1_BlancoTotal", "66774E", 5), "rubble_sand": ("ConcretoRoto@1_Arena", "CDBFA8", 9), "roof_tar": ("Grava@1_Gris", "A9A296", 14), "roof_tile": ("TejaBarro@2_Terracota", "C49C84", 12), "track_bed": ("Grava@1_Oscura", "9A948C", 12), "rail_steel": ("AceroSolido@2_Natural", "A8A09A", 6),
+})
+mats.TABLE.update({
+    "car_blue": ("AceroCorten@2_BlancoTotal", "5C6A70", 9), "car_white": ("AceroCorten@2_BlancoTotal", "A69E90", 9), "tyre": ("GomaAntideslizante_Negra", None, 6),
+    "metro_tile": ("Ceramica@1_Azul", "C8D4D2", 6), "metro_wall": ("ConcretoEncofrado@1_Gris", "B9BAB4", 13), "metro_floor": ("Terrazo@1_Claro", "BDBBB0", 14),
 })
 mats.CLEAR["tank_glass"] = 0.72
 mats.CLEAR["window_teal"] = 0.0
@@ -223,3 +227,6 @@ def library(store):
     import props
 
     props.library(store)
+    import wrecks
+
+    wrecks.props(store)
