@@ -94,6 +94,7 @@ function AI.Target(m,d,now)
 	local best,target=85,nil
 	for _,p in Players:GetPlayers() do
 		local c=p.Character
+		if c and c:GetAttribute("OpsInvisible") then continue end
 		local root=c and c:FindFirstChild("HumanoidRootPart")
 		local h=c and c:FindFirstChildOfClass("Humanoid")
 		if not root or not h or h.Health<=0 or c:FindFirstChildOfClass("ForceField") then continue end
@@ -162,6 +163,7 @@ end
 function AI.Step(m,d,actors,now)
 	local r=m.HumanoidRootPart
 	local target,distance=AI.Target(m,d,now)
+	m:SetAttribute("OpsTarget",target and target.Parent.Name)
 	if target then
 		d.report=target.Position
 		d.untilTime=now+9

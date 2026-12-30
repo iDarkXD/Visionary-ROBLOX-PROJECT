@@ -40,7 +40,7 @@ panel.BorderSizePixel=0
 panel.Visible=false
 panel.Parent=gui
 local limit=Instance.new("UISizeConstraint")
-limit.MaxSize=Vector2.new(630,416)
+limit.MaxSize=Vector2.new(710,480)
 limit.Parent=panel
 local edge=Instance.new("UIStroke")
 edge.Color=Color3.fromRGB(77,89,86)
@@ -55,7 +55,7 @@ output.BackgroundTransparency=1
 output.BorderSizePixel=0
 output.ScrollBarThickness=4
 output.ScrollBarImageColor3=gold
-output.Size=UDim2.new(1,-24,1,-144)
+output.Size=UDim2.new(1,-24,1,-187)
 output.Position=UDim2.fromOffset(12,83)
 output.CanvasSize=UDim2.new()
 output.Parent=panel
@@ -89,8 +89,89 @@ pad.Parent=input
 local submit=text(panel,"TextButton","Submit","RUN  >",UDim2.fromOffset(78,40),UDim2.new(1,-90,1,-51))
 submit.BackgroundColor3=gold
 submit.TextColor3=dark
+local history,index={},1
+local catalog=require(game.ReplicatedStorage.Shared.ItemCatalog)
+local buttons={}
+local usages={}
+local function complete(value)
+	input:CaptureFocus()
+	input.Text=value
+	input.CursorPosition=#value+1
+end
+for i=1,3 do
+	local b=text(panel,"TextButton","Option"..i,"",UDim2.new(1/3,-10,0,32),UDim2.new((i-1)/3,5,1,-91))
+	b.TextSize=13
+	b.TextColor3=gold
+	b.TextTruncate=Enum.TextTruncate.AtEnd
+	b.Activated:Connect(function() complete(b:GetAttribute("Fill") or "") end)
+	buttons[i]=b
+end
+local args={
+	mob=string.split("Zombie Mutant Soldier Runner Spitter Screamer Exploder HalfTurned Mercenary BlackOps Farmer Miner Scientist Medic"," "),
+	boss={"Juggernaut","Sandworm"},kit={"blackops","medic","survivor"},cap={"health","stamina"},
+	resist={"heat","cold","damage","radiation"},tp=string.split("Town DeadCity Bunker Airfield Pyramid PowerPlant Camp ToxicLake RadioTower"," "),
+	weather={"Storm","Blizzard","Thunderstorm","Rain","Sandstorm","RadioactiveRain"},
+}
+local function suggest()
+	local line=input.Text:lower()
+	local command,part=line:match("^(%S+) (.*)$")
+	local list={}
+	local function add(label,value) table.insert(list,{label,value}) end
+	if not command then
+		for id in pairs(usages) do if id:sub(1,#line)==line then add(id,id.." ") end end
+	elseif usages[command] then
+		if command=="item" or command=="drop" or command=="catalog" then
+			local token,tier=part:match("^(%S+) (.*)$")
+			for id,item in pairs(catalog.ITEMS) do
+				if item.unused or item.accessory and item.accessory.unused then continue end
+				local max=catalog.HasTiers(id) and catalog.MostTier(id)
+				if token==id:lower() and command~="catalog" then
+					for n=1,max or 1 do
+						local value=max and ("T"..n) or "max"
+						if value:lower():sub(1,#tier)==tier then add(value,command.." "..id.." "..value) end
+					end
+					if max then add("MAX",command.." "..id.." max") end
+				elseif not token and (id:lower():find(part,1,true) or item.name:lower():find(part,1,true)) then
+					add(id.." / "..(max and ("T1-"..max) or item.rarity),command.." "..id..(command=="catalog" and "" or " "))
+				end
+			end
+		else
+			local options=args[command] or {}
+			if usages[command]:find("<player",1,true) then
+				options={}
+				for _,other in game.Players:GetPlayers() do table.insert(options,other.Name) end
+			elseif #options==0 and usages[command]:find("on|off",1,true) then options={"on","off"} end
+			for _,value in options do
+				if value:lower():sub(1,#part)==part then add(value,command.." "..value) end
+			end
+		end
+	end
+	table.sort(list,function(a,b) return a[1]<b[1] end)
+	for i,b in buttons do
+		local option=list[i]
+		b.Visible=option~=nil
+		b.Text=option and option[1] or ""
+		b:SetAttribute("Fill",option and option[2])
+	end
+	title.Text="  OPS / "..role:upper().."    "..(usages[command or line] or (player:GetAttribute("OpsDuty") and "ON DUTY  /  XP PAUSED" or "COMMAND CENTER"))
+end
+title.TextTruncate=Enum.TextTruncate.AtEnd
+input:GetPropertyChangedSignal("Text"):Connect(suggest)
+player:GetAttributeChangedSignal("OpsDuty"):Connect(suggest)
+inputService.InputBegan:Connect(function(key)
+	if not input:IsFocused() then return end
+	local k=key.KeyCode
+	if k==Enum.KeyCode.Up or k==Enum.KeyCode.Down then
+		index=math.clamp(index+(k==Enum.KeyCode.Up and -1 or 1),1,#history+1)
+		task.defer(complete,history[index] or "")
+	elseif k==Enum.KeyCode.Tab and buttons[1].Visible then task.defer(complete,buttons[1]:GetAttribute("Fill")) end
+end)
 local function run(line)
 	if not line:match("%S") or #line>128 then return end
+	line=line:match("^%s*(.-)%s*$")
+	if history[#history]~=line then table.insert(history,line) end
+	if #history>40 then table.remove(history,1) end
+	index=#history+1
 	input.Text=""
 	append("> "..line)
 	remote:FireServer(line)
@@ -103,19 +184,41 @@ local function change()
 		if inputService.KeyboardEnabled then input:CaptureFocus() end
 	else input:ReleaseFocus() end
 end
-local shortcuts={"help","status","where",role=="Tester" and "bug" or "issues"}
+local shortcuts={"help","status","where",role=="Tester" and "bug" or "catalog"}
 for i,name in ipairs(shortcuts) do
 	local b=text(panel,"TextButton",name,name:upper(),UDim2.new(.25,-9,0,29),UDim2.new((i-1)*.25,6,0,45))
 	b.TextSize=13
 	b.Activated:Connect(function()
-		if name=="bug" then input.Text="bug " input:CaptureFocus() else run(name) end
+		if name=="bug" or name=="catalog" then complete(name.." ") else run(name) end
 	end)
 end
-remote.OnClientEvent:Connect(append)
+remote.OnClientEvent:Connect(function(message,isHelp)
+	if isHelp then
+		usages={}
+		for line in message:gmatch("[^\n]+") do usages[line:match("^%S+")]=line end
+		suggest()
+	end
+	append(message)
+end)
+local function refresh()
+	role=player:GetAttribute("StaffRole") or "Player"
+	gui.Enabled=role~="Player"
+	if panel.Visible then change() end
+	entries={}
+	history={}
+	usages={}
+	log.Text=""
+	index=1
+	input.Text=""
+	suggest()
+end
+player:GetAttributeChangedSignal("StaffRole"):Connect(refresh)
+refresh()
+require(script.Parent.OpsView)(gui)
 toggle.Activated:Connect(change)
 close.Activated:Connect(change)
 submit.Activated:Connect(function() run(input.Text) end)
 input.FocusLost:Connect(function(enter) if enter then run(input.Text) end end)
 inputService.InputBegan:Connect(function(key,used)
-	if key.KeyCode==Enum.KeyCode.F4 and (not used or input:IsFocused()) then change() end
+	if gui.Enabled and key.KeyCode==Enum.KeyCode.F4 and (not used or input:IsFocused()) then change() end
 end)

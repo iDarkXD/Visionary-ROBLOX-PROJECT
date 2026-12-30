@@ -18,7 +18,7 @@ function Condition.Start()
 				if not e or e.id~="Flashlight" then
 					c:SetAttribute("Light",nil)
 				else
-					Condition.Wear(e,0.5)
+					if not c:GetAttribute("OpsNoWear") then Condition.Wear(e,0.5) end
 					if e.condition==0 then c:SetAttribute("Light",nil) end
 					I.Refresh(p)
 				end

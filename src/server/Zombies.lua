@@ -136,7 +136,7 @@ local function findPrey()
 	local prey = {}
 	for _, player in ipairs(Players:GetPlayers()) do
 		local root = livingRoot(player.Character)
-		if root and not TestWorld.IsSafePosition(root.Position) then
+		if root and not player.Character:GetAttribute("OpsInvisible") and not TestWorld.IsSafePosition(root.Position) then
 			prey[player.Character] = root
 		end
 	end
@@ -279,6 +279,7 @@ end
 local function spawnAt(ground, kindName)
 	local kind = ZombieKinds[kindName]
 	local model, humanoid = newBody(kindName)
+	model:SetAttribute("OpsOrigin",ground)
 	local root = model:FindFirstChild("HumanoidRootPart")
 	local turn = CFrame.Angles(0, random:NextNumber(0, 2 * math.pi), 0)
 	model:PivotTo(CFrame.new(ground + Vector3.new(0, 3.2 * kind.scale, 0)) * turn * root.CFrame:ToObjectSpace(model:GetPivot()))
@@ -734,6 +735,8 @@ local function think(model, data, prey, params, now)
 		wander(data, now)
 	end
 	data.target = character
+	local targetName=character and character.Name
+	if model:GetAttribute("OpsTarget")~=targetName then model:SetAttribute("OpsTarget",targetName) end
 	if model:GetAttribute("Chasing") ~= (character ~= nil) then
 		model:SetAttribute("Chasing", character ~= nil)
 	end

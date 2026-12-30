@@ -65,7 +65,7 @@ function Damage.Of(player, zombie, attack, how)
 	else
 		times = 1 - (zombie:GetAttribute("Armor") or 0) * (1 - Perks.Share(player, "Weak Spot"))
 	end
-	return attack.damage * (1 + bonus) * times
+	return (player.Character:GetAttribute("OpsMultiplier") or 1) * attack.damage * (1 + bonus) * times
 end
 
 function Damage.OnKill(player)

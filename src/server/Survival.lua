@@ -138,7 +138,7 @@ end
 local function wearsGasMask(player)
 	for _, entry in ipairs(PlayerInventory.GetEquipment(player) or {}) do
 		if entry and entry.id == GAS_MASK and entry.condition ~= 0 then
-			require(script.Parent.Condition).Wear(entry, TICK * 0.03)
+			if not player.Character:GetAttribute("OpsNoWear") then require(script.Parent.Condition).Wear(entry, TICK * 0.03) end
 			return true
 		end
 	end

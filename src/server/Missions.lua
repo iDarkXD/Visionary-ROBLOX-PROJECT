@@ -53,6 +53,7 @@ end
 
 -- Something of that kind has been done by the player.
 local function advance(player, event)
+	if player:GetAttribute("OpsDuty") then return end
 	local missions = missionsOf(player)
 	local changed = MissionProgress.advance(missions, event, function(mission)
 		PlayerInventory.Notify(player, ("Mission complete: %s. See the captain."):format(mission.name), true)

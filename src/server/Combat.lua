@@ -185,7 +185,7 @@ local function weaponOf(player)
 		return nil
 	end
 	if entry then
-		Condition.Wear(entry, attack.ammo and 0.12 or 0.35)
+		if not player.Character:GetAttribute("OpsNoWear") then Condition.Wear(entry, attack.ammo and 0.12 or 0.35) end
 		if not attack.ammo and Guard.Allow(player,"condition",1,1) then
 			require(script.Parent.PlayerInventory).Refresh(player)
 		end

@@ -40,6 +40,17 @@ function Service.Cure(player)
 	return true
 end
 
+function Service.OpsStage(player,n,path)
+	local record=Inventory.GetRecord(player)
+	if not record or not n or n%1~=0 or n<1 or n>5 then return false end
+	local prior=record.mutation and record.mutation.path or ""
+	local state={stage=n,path=path or (prior..string.rep("1",5)):sub(1,n-1),seconds=0}
+	if not Tree.Valid(state) then return false end
+	record.mutation=state
+	publish(player,state)
+	return true
+end
+
 function Service.Tick(player, seconds)
 	local record = Inventory.GetRecord(player)
 	local state = record and record.mutation

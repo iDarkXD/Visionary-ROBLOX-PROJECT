@@ -25,7 +25,7 @@ local rules={
 	bug={"all","bug <ai|combat|map|ui|legion|inventory>"},
 	issues={"team","issues"},
 	server={"team","server"},
-	weather={"dev","weather <region> <event> [seconds]",true},
+	weather={"team","weather <event> | <region> <event> [seconds]"},
 	event={"dev","event <Crash|Convoy|Supplies|Patrol>",true},
 	assets={"dev","assets"},
 	players={"admin","players"},
@@ -35,17 +35,25 @@ local rules={
 	suspend={"admin","suspend <name|id> <Abuse|Cheating|Spam>"},
 	revoke={"admin","revoke <id> <Abuse|Cheating|Spam>"},
 }
+local Tools=require(S.OpsTools)
+for name,rule in pairs(Tools.Rules) do rules[name]=rule end
 local actions={warn="Warn",kick="Kick",suspend="Suspend",revoke="Revoke",history="History"}
 local function role(p)
 	local forced=Roles[p.UserId]
 	if forced then return forced end
 	if Studio then return "Studio" end
+	if game.CreatorType==Enum.CreatorType.User and p.UserId==game.CreatorId then return "Owner" end
 	return Reports.IsAdmin(p) and "Admin" or "Player"
 end
 function Console.Allowed(access,name,inStudio)
 	local rule=rules[name]
 	if not rule or (rule[3] and not inStudio) then return false end
 	if access=="Studio" then return inStudio==true end
+	if access=="Owner" then return true end
+	if rule[1]=="owner" then return false end
+	if access=="Moderator" then
+		return rule[1]=="all" or rule[1]=="observe" or name=="warn" or name=="kick" or name=="history" or name=="issues"
+	end
 	if access=="Tester" then return rule[1]=="all" end
 	if access=="Developer" then return rule[1]~="admin" end
 	if access=="Admin" then return rule[1]~="dev" end
@@ -75,10 +83,22 @@ local function execute(p,line)
 	if name=="confirm" and #words==1 then
 		if not prior or prior.expires<os.clock() then return "No active confirmation." end
 		if not Console.Allowed(access,prior.name,Studio) then return "Access denied." end
+		if prior.name=="clearinventory" then
+			if not p.Character or p.Character~=prior.character then return "Character changed." end
+			Tools.Audit(p,"confirm",words,"")
+			return "Cleared "..#require(S.PlayerInventory).Empty(p).." carried entries."
+		end
+		Tools.Audit(p,"confirm",words,"")
 		return Community.Moderate(p,actions[prior.name],prior.uid,prior.reason,true) or "Request denied or target unavailable."
 	end
 	if not Console.Allowed(access,name,Studio) then return "Unavailable command. Use help." end
 	local usage="Usage: "..rules[name][2]
+	if name=="clearinventory" then
+		if #words~=1 or not p.Character then return usage end
+		pending[p]={name=name,character=p.Character,expires=os.clock()+10}
+		return "Permanently erase carried gear and items? Type confirm within 10s. Vault excluded."
+	end
+	if Tools.Rules[name] then return Tools.Run(p,name,words,usage,access) end
 	if name=="catalog" or name=="item" or name=="drop" or name=="mob" or name=="boss" or name=="airdrop" then
 		local result=require(S.OpsSpawn).Run(p,name,words,usage)
 		if name~="catalog" then print("[OPS]",p.UserId,access,name,result) end
@@ -126,6 +146,11 @@ local function execute(p,line)
 		if not kind or #words~=2 then return usage end
 		return require(S.FieldEvents).Begin(kind) and "Started "..kind or "An incident is already running."
 	elseif name=="weather" then
+		if #words==2 then
+			for region,events in pairs(Weather.Regions) do
+				if canonical(events,words[2]) then table.insert(words,2,region) break end
+			end
+		end
 		local region=canonical({"Temperate","Alpine","Arid"},words[2])
 		local event=region and canonical(Weather.Regions[region],words[3])
 		if region and (words[3] or ""):lower()=="clear" then event="Clear" end
@@ -152,13 +177,31 @@ function Console.Start()
 		if type(line)~="string" or #line>128 or working[p] or not Guard.Allow(p,"console",2,5) then return end
 		if not p:GetAttribute("StaffRole") then return end
 		working[p]=true
-		local ok,result=pcall(execute,p,line)
+		local ok,result=pcall(function()
+			local words={}
+			for word in line:gmatch("%S+") do table.insert(words,word) end
+			local name=(words[1] or ""):lower()
+			local result=execute(p,line)
+			if result and Console.Allowed(role(p),name,Studio) then
+				Tools.Audit(p,name,words,result)
+				local passive={catalog=true,help=true,server=true,issues=true,assets=true,commandlogs=true,inspect=true,viewinventory=true,serverstats=true,role=true,players=true}
+				if not passive[name] and not result:match("^Usage") and result~="Enter the game first." and
+					(rules[name][1]=="team" or name=="event" or name=="spectate") and not (name=="mob" and (not words[2] or words[2]=="list") or name=="vitals" and not words[2]) then
+					Tools.Duty(p)
+				end
+			end
+			return result
+		end)
 		working[p]=nil
 		if not ok then warn("Staff console",result) end
-		if p.Parent==Players then remote:FireClient(p,ok and result or "Command failed. Check the server log.") end
+		if p.Parent==Players then remote:FireClient(p,ok and result or "Command failed. Check the server log.",line:lower()=="help") end
 	end)
 	remote.Parent=game.ReplicatedStorage
 	local function join(p)
+		p.CharacterRemoving:Connect(function()
+			p:SetAttribute("OpsDuty",nil)
+			p.ReplicationFocus=nil
+		end)
 		local access=role(p)
 		if Console.Allowed(access,"help",Studio) then p:SetAttribute("StaffRole",access) end
 	end

@@ -105,6 +105,7 @@ local sentLook, sentLookAt = 0, 0
 ------------------------------------------------------------------------------- Stamina
 
 local function spend(amount)
+	if player.Character and player.Character:GetAttribute("OpsInfiniteStamina") then return end
 	stamina = math.max(0, stamina - amount)
 	lastSpent = os.clock()
 	if stamina == 0 then
@@ -247,6 +248,9 @@ end
 local function watchCharacter(character)
 	own, running = nil, false
 	stamina, exhausted = mostStamina(), false
+	character:GetAttributeChangedSignal("OpsFill"):Connect(function()
+		if player.Character==character then stamina,exhausted=mostStamina(),false end
+	end)
 	local previous = character:GetAttribute("OpsStamina") or 0
 	character:GetAttributeChangedSignal("OpsStamina"):Connect(function()
 		if player.Character ~= character then return end
@@ -389,7 +393,7 @@ local function speedOf(stance)
 	if SurvivalCatalog.IsLimping(player) then
 		speed *= SurvivalCatalog.LIMP
 	end
-	return speed
+	return own.character:GetAttribute("OpsSpeed") or speed
 end
 
 local function updateOwn(deltaTime, blend)

@@ -457,7 +457,7 @@ function PlayerInventory.Shoot(player, weapon)
 		return false
 	end
 	-- With so many shots left, one shot at most takes no ammo; it is the same on the client.
-	local free = weapon.freeAt ~= loaded and Perks.RollAt(player, "Thrifty", weapon.luck or 0, loaded)
+	local free = player.Character:GetAttribute("OpsAmmo") or weapon.freeAt ~= loaded and Perks.RollAt(player, "Thrifty", weapon.luck or 0, loaded)
 	weapon.loaded, weapon.freeAt = free and loaded or loaded - 1, free and loaded or nil
 	if not inventory.shooting then
 		inventory.shooting = true
@@ -608,6 +608,22 @@ function PlayerInventory.GetRecord(player)
 end
 
 -- Takes from the player everything they carry. Returns it as a list.
+function PlayerInventory.OpsCarried(player,repair)
+	local inventory=inventories[player]
+	if not inventory then return "Not loaded" end
+	local lines={}
+	for _,container in {"Hotbar","Equipment",table.unpack(InventoryLayout.STORAGE)} do
+		for slot,e in ipairs(inventory[container]) do
+			if e and (not repair or (e.condition or 100)<100) then
+				if repair then e.condition=100 end
+				table.insert(lines,("%s %s %s x%d T%d"):format(container,slot,e.id,e.amount or 1,e.tier or 1))
+			end
+		end
+	end
+	if repair then send(player) return #lines end
+	return #lines>0 and table.concat(lines,"\n") or "Empty"
+end
+
 function PlayerInventory.Empty(player)
 	local inventory = inventories[player]
 	local entries = {}

@@ -36,7 +36,7 @@ function PvP.Exposed(player, character)
 end
 
 local function hurt(player, character, target, attack, head, share, remote)
-	if PvP.Exposed(player, character) and Frontier.Hit(player,target,attack.damage*share*(head and 1.5 or 1)) then
+	if PvP.Exposed(player, character) and Frontier.Hit(player,target,(character:GetAttribute("OpsMultiplier") or 1)*attack.damage*share*(head and 1.5 or 1)) then
 		remote:FireClient(player,"Hit",head,not target.Parent or target.Humanoid.Health<=0)
 		return
 	end

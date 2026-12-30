@@ -199,7 +199,10 @@ local function empty(crate)
 	updatePrompt(crate)
 	LootChest.SetLit(crate.chest, false)
 	refreshAll()
+	local cycle={}
+	crate.refill=cycle
 	task.delay(crate.temporary and GONE_SECONDS or REFILL_SECONDS, function()
+		if crate.refill~=cycle then return end
 		if crates[crate.chest] ~= crate then
 			return
 		elseif crate.temporary then
@@ -382,6 +385,18 @@ end
 
 function Crates.OnOpened(listener)
 	table.insert(listeners, listener)
+end
+
+function Crates.Restock()
+	local count=0
+	for _,crate in pairs(crates) do
+		if not crate.temporary and crate.openedAt and not crate.contents then
+			crate.refill=nil
+			close(crate)
+			count+=1
+		end
+	end
+	return count
 end
 
 function Crates.Start()

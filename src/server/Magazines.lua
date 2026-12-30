@@ -48,7 +48,7 @@ end
 
 local function begin(player, reload)
 	local isEmpty = reload.isEmpty and not reload.attack.oneByOne
-	reload.doneAt = os.clock() + Perks.ReloadSeconds(player, reload.attack, isEmpty)
+	reload.doneAt = os.clock() + (reload.character:GetAttribute("OpsInstant") and 0 or Perks.ReloadSeconds(player, reload.attack, isEmpty))
 	reload.character:SetAttribute("Inspecting", nil)
 	-- Before "Reloading", which is what the clients wait for.
 	reload.character:SetAttribute("ReloadEmpty", isEmpty or nil)

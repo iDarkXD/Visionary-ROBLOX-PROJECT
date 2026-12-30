@@ -43,6 +43,7 @@ local WALK_SECONDS = 2 -- How often the ground covered is measured...
 local MOST_STEP = 120 -- ...and more than this in that time is not walking (a teleport, a fall).
 
 local function give(player, className, amount)
+	if player:GetAttribute("OpsDuty") then return end
 	if amount > 0 and player:GetAttribute("Class") == className then
 		Skills.AddBranchXp(player, Boosts.Apply(player, "BranchXp", amount))
 	end

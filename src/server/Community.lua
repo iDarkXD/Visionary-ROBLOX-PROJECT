@@ -102,6 +102,7 @@ local function share(roster)
 end
 
 function C.Salvage(p)
+	if p:GetAttribute("OpsDuty") then return end
 	local id=p:GetAttribute("Legion")
 	if not id or (p:GetAttribute("LegionSupplies") or 0)>=6 then return end
 	task.spawn(function()
@@ -133,6 +134,7 @@ end
 function C.Defended(credit)
 	local previous,seen={},{}
 	for p,count in pairs(credit) do
+		if p:GetAttribute("OpsDuty") then continue end
 		if count>0 and p.Parent==Players then
 			for _,other in previous do award(p,other,5,seen) end
 			table.insert(previous,p)
@@ -225,7 +227,9 @@ end
 local reasons={Abuse=true,Cheating=true,Spam=true}
 function C.Moderate(p,action,uid,reason,console)
 	if uid<=0 or uid>1e13 then return end
-	if p:GetAttribute("Admin")~=true or not Reports.IsAdmin(p) or uid==p.UserId then return end
+	local moderator=console and require(script.Parent.StaffRoles)[p.UserId]=="Moderator"
+		and (action=="History" or action=="Warn" or action=="Kick")
+	if uid==p.UserId or not moderator and (p:GetAttribute("Admin")~=true or not Reports.IsAdmin(p)) then return end
 	local target=Players:GetPlayerByUserId(uid)
 	local key="M"..uid
 	if action=="History" then

@@ -16,8 +16,26 @@ local DayCycle = {}
 local DAY, NIGHT = 16 * 60, 8 * 60
 local SUNRISE, SUNSET = 6, 18
 
+function DayCycle.SetHour(hour,moon)
+	local now=workspace:GetAttribute("OpsClock") or workspace:GetServerTimeNow()
+	local day=math.floor((now+(workspace:GetAttribute("DayOffset") or 0))/(DAY+NIGHT))
+	if moon then day+=3-day%4 end
+	local phase=hour>=SUNRISE and hour<SUNSET and (hour-SUNRISE)*DAY/12 or DAY+(hour-SUNSET)%24*NIGHT/12
+	workspace:SetAttribute("DayOffset",day*(DAY+NIGHT)+phase-now)
+end
+
+function DayCycle.Freeze(on)
+	local frozen=workspace:GetAttribute("OpsClock")
+	if on and not frozen then
+		workspace:SetAttribute("OpsClock",workspace:GetServerTimeNow())
+	elseif not on and frozen then
+		workspace:SetAttribute("DayOffset",(workspace:GetAttribute("DayOffset") or 0)+frozen-workspace:GetServerTimeNow())
+		workspace:SetAttribute("OpsClock",nil)
+	end
+end
+
 function DayCycle.GetHour()
-	local seconds = workspace:GetServerTimeNow() + (workspace:GetAttribute("DayOffset") or 0)
+	local seconds = (workspace:GetAttribute("OpsClock") or workspace:GetServerTimeNow()) + (workspace:GetAttribute("DayOffset") or 0)
 	local time = seconds % (DAY + NIGHT)
 	if time < DAY then
 		return SUNRISE + (SUNSET - SUNRISE) * time / DAY
@@ -32,7 +50,7 @@ end
 
 -- Every fourth night. DayOffset also advances the event calendar in Studio.
 function DayCycle.IsBloodMoon()
-	local seconds = workspace:GetServerTimeNow() + (workspace:GetAttribute("DayOffset") or 0)
+	local seconds = (workspace:GetAttribute("OpsClock") or workspace:GetServerTimeNow()) + (workspace:GetAttribute("DayOffset") or 0)
 	return math.floor(seconds / (DAY + NIGHT)) % 4 == 3 and DayCycle.IsNight()
 end
 

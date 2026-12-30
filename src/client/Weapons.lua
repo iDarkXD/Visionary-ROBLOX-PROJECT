@@ -448,7 +448,7 @@ local function attack()
 	BodyAnimator.Attack(root.Parent)
 	if loaded then
 		-- The server takes no ammo for the same shots (see PlayerInventory.Shoot).
-		local free = freeAt ~= loaded and Perks.RollAt(player, "Thrifty", entry.luck or 0, loaded)
+		local free = root.Parent:GetAttribute("OpsAmmo") or freeAt ~= loaded and Perks.RollAt(player, "Thrifty", entry.luck or 0, loaded)
 		left, freeAt, shotAt = free and loaded or loaded - 1, free and loaded or nil, now
 		shoot(weapon, root)
 	else

@@ -39,6 +39,7 @@ local function soldier(role,pos,temporary)
 	local group=role=="Mercenary" and "Visionaries" or "Military"
 	local m=Avatar.NewBody()
 	m.Name=role
+	m:SetAttribute("OpsOrigin",pos)
 	m:SetAttribute("Faction",group)
 	local h,r=m.Humanoid,m.HumanoidRootPart
 	h.MaxHealth=cfg.hp or 80
@@ -111,7 +112,7 @@ local function sand(now,forced)
 		if target then break end
 		local c=p.Character
 		local r=c and c:FindFirstChild("HumanoidRootPart")
-		if r and c:FindFirstChildOfClass("Humanoid") and c.Humanoid.Health>0 and Regions.In("Pyramid",r.Position) then target=r break end
+		if r and not c:GetAttribute("OpsInvisible") and c:FindFirstChildOfClass("Humanoid") and c.Humanoid.Health>0 and Regions.In("Pyramid",r.Position) then target=r break end
 	end
 	if not target then if worm then actors[worm]=nil worm:Destroy() worm=nil end return end
 	ready=now+9

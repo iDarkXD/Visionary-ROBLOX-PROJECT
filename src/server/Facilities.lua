@@ -45,7 +45,7 @@ local function publish(p,r)
 end
 function F.Powered(id)
 	local c=circuits[id]
-	return c and c.expires>os.clock()
+	return not workspace:GetAttribute("OpsBlackout") and c and c.expires>os.clock()
 end
 function F.Authorized(clearance,level,powered)
 	return type(clearance)=="number" and clearance>=level and powered==true
@@ -58,7 +58,7 @@ function F.Can(p,id,level)
 end
 function F.Fuel(p,id)
 	local c=circuits[id]
-	if not c or F.Powered(id) then return false end
+	if workspace:GetAttribute("OpsBlackout") or not c or F.Powered(id) then return false end
 	if not I.Take(p,"GasCan",1) then notify(p,"Requires 1 Gas Can") return false end
 	c.expires=os.clock()+900
 	notify(p,id.." power online / 15 minutes")

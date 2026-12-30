@@ -156,6 +156,7 @@ end
 
 -- How much of that the player carries: 1 is all of it, and there can be more.
 function InventoryLayout.GetLoad(inventory, player)
+	if player and player.Character and player.Character:GetAttribute("OpsWeight") then return 0 end
 	return InventoryLayout.GetTotalWeight(inventory) / InventoryLayout.GetCapacity(inventory.Equipment, player)
 end
 

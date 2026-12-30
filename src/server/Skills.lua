@@ -64,6 +64,7 @@ local function publish(player, data)
 end
 
 function Skills.AddBranchXp(player, amount)
+	if player:GetAttribute("OpsDuty") then return end
 	local data = dataOf(player)
 	if not data or not data.class then
 		return false

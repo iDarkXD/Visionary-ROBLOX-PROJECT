@@ -48,6 +48,7 @@ local function dataOf(player)
 end
 
 local function addStat(player, id, amount)
+	if player:GetAttribute("OpsDuty") then return end
 	local data = dataOf(player)
 	if data then
 		data.stats[id] = (tonumber(data.stats[id]) or 0) + (amount or 1)
@@ -57,6 +58,7 @@ end
 
 -- Only if it is more than it was.
 local function setBest(player, id, value)
+	if player:GetAttribute("OpsDuty") then return end
 	local data = dataOf(player)
 	if data and value > (tonumber(data.stats[id]) or 0) then
 		addStat(player, id, value - (tonumber(data.stats[id]) or 0))
@@ -64,6 +66,7 @@ local function setBest(player, id, value)
 end
 
 local function giveXp(player, amount)
+	if player:GetAttribute("OpsDuty") then return end
 	local data = dataOf(player)
 	if not data then
 		return

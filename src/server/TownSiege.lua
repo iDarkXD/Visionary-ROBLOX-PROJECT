@@ -78,7 +78,7 @@ local function prepare(s, now, wave)
 	if not s.goal then finish(s, false, "Town siege cancelled") return end
 	s.phase = "Prepare"
 	s.untilTime = now + (wave == 1 and WARNING or REST)
-	s.left = Siege.Size(wave, defenders())
+	s.left = s.counts and s.counts[wave] or Siege.Size(wave, defenders())
 	s.sent, s.misses, s.reroutes = 0, 0, 0
 	ctx.reserve(s.left)
 	for _, p in Players:GetPlayers() do
@@ -87,9 +87,13 @@ local function prepare(s, now, wave)
 end
 
 -- Only the server can start an event. Automatic starts defer while the town is empty.
-function Siege.Begin()
+function Siege.Begin(total)
 	if not center or active or defenders() == 0 or workspace:GetAttribute("BloodMoon") then return false end
 	local s = { first = random:NextInteger(1, #gates), live = {}, credit = {}, integrity = 100 }
+	if total then
+		local n=math.floor(total/3)
+		s.counts={n,n,total-2*n}
+	end
 	active = s
 	prepare(s, os.clock(), 1)
 	return active ~= nil

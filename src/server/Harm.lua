@@ -37,7 +37,7 @@ local function armorShare(player)
 	for _, entry in ipairs(PlayerInventory.GetEquipment(player) or {}) do
 		if entry then
 			points += WeaponBuild.GetArmor(entry)
-			Condition.Wear(entry, 0.4)
+			if not player.Character:GetAttribute("OpsNoWear") then Condition.Wear(entry, 0.4) end
 		end
 	end
 	return points / (points + ARMOR)
@@ -53,6 +53,7 @@ function Harm.Hurt(character, damage, cause)
 		humanoid:TakeDamage(damage)
 		return true
 	end
+	if character:GetAttribute("OpsGod") then return false end
 	local now = os.clock()
 	local sinceSpared = now - (spared[player] or -math.huge)
 	if sinceSpared < SPARED_SECONDS or Perks.Has(player, "Phantom") and isDiving(player) then

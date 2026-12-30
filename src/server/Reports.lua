@@ -113,7 +113,7 @@ end
 
 function Reports.IsAdmin(player)
 	local role = require(script.Parent.StaffRoles)[player.UserId]
-	if role then return role == "Admin" end
+	if role then return role == "Admin" or role=="Owner" end
 	if RunService:IsStudio() or table.find(ReportCatalog.ADMINS, player.UserId) then
 		return true
 	elseif game.CreatorType == Enum.CreatorType.User then
