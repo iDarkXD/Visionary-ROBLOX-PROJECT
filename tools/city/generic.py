@@ -266,7 +266,7 @@ def bungalow(k, name, x, y, yaw, skin="stucco_yellow", seed=1, hole=None, garage
     e, rise = 3.4, 9.5
     for s in (0, 1):  # Two slopes, along x
         y0, y1 = (-e, d / 2) if s == 0 else (d + e, d / 2)
-        a, b = z - 0.6, z + rise
+        a, b = z - 1.0, z + rise - 0.4
         q = [(-e, y0, a), (w + e, y0, a), (w + e, y1, b), (-e, y1, b)]
         if s:
             q = [q[1], q[0], q[3], q[2]]

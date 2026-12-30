@@ -263,8 +263,8 @@ def station(k, name, seed, colour, tile):
     v = b.to(0, 0, MEZZ + 0.05)
     for i in range(12):  # The gates
         yy = -22 + i * 4
-        if i not in (4, 7):
-            v.put("Turnstile", 5.5, yy, 0, 0 if False else 0)
+        if i != 7 and not -7 < yy < 1:
+            v.put("Turnstile", 5.5, yy, 0, 0)
     for yy in (-30, 30):
         v.box("steel_dark", 5.2, yy - 6.8, 0, 5.8, yy + 5.6 if yy < 0 else yy + 6.8, 3.6)
     v.box("cabinet_white", 2, -4.5, 0, 9, -1.0, 3.2)  # The booth
@@ -379,7 +379,7 @@ def build(k):
         shapes.chunk(q, rng, "rubble" if i % 3 else "brick_old" if "brick_old" in _table() else "core", u + s * rng.uniform(3.6, 5), rng.uniform(-43.5, -34), MEZZ, rng.uniform(0.8, 2.2))
     for z, y1 in ((4.5, -39), (7.5, -41.5)):
         q.ghost().beam("wood_old", (u - 4.2, y1, MEZZ + z + 1), (u + 4.2, y1, MEZZ + z + 1.3), 0.6)
-    b.to(0, 0, 0)
+    q.box("rubble", u - 4.4, -42.6, MEZZ - 0.5, u + 4.4, -40.2, MEZZ + 0.85)  # A step up to the floor of the bank
     rooms.hangars.loot(k.of("Metro boquete"), "ToolCart", u + 8, -33, MEZZ + 0.05, 30)
     # Eastgate: flooded
     a, b = station(k, "Eastgate", 23, "sign_yellow", "tile_metro")

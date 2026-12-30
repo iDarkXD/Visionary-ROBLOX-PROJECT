@@ -66,12 +66,12 @@ def hall(p):
     for i in range(40):  # Notes that flew away
         x, y, a = rng.uniform(20, 72), rng.uniform(4, 34), rng.uniform(0, 180)
         k.to(x, y, 0.1 + i * 0.0005, a).ghost().mesh("cash", [(-0.35, -0.16, 0), (0.35, -0.16, 0), (0.35, 0.16, 0), (-0.35, 0.16, 0)], [(0, 1, 2, 3)])
-    q = k.to(45, 47.35, 13).ghost()  # The clock over the tellers
+    q = k.to(45, 48.5, 13).ghost()  # The clock over the tellers
     q.rod("brass", (0, 0, 0), (0, -0.4, 0), 2.9, sides=28)
     q.rod("goods_white", (0, -0.4, 0), (0, -0.48, 0), 2.5, sides=28)
     q.beam("sign_black", (0, -0.52, 0), (0.9, -0.52, 1.2), 0.2)
     q.beam("sign_black", (0, -0.52, 0), (-1.7, -0.52, 1.1), 0.14)
-    k.ghost().text("brass", "GOLDEN MERIDIAN BANK", 45, 47.3, 17.4, 2.2)
+    k.ghost().text("brass", "GOLDEN MERIDIAN BANK", 45, 48.48, 17.4, 2.2)
     p.mess(26, 1)
     p.loot("money", 3)
 

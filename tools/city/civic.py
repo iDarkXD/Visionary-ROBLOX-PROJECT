@@ -101,16 +101,16 @@ def tanks(p):
 
 def council(p):
     """The benches of the public and the great table of the councillors."""
-    for j in range(5):
+    for j in range(4):
         for c in (0.27, 0.73):
-            p.put("Seats" if (j + int(c * 4)) % 3 else "SeatsOld", p.x0 + p.w * c, p.y0 + 8 + j * 5, 180, walk=False)
+            p.put("Seats" if (j + int(c * 4)) % 3 else "SeatsOld", p.x0 + p.w * c, p.y1 - 9 - j * 4, 0, walk=False)
     k = p.k
-    k.box("boards", p.x0 + 6, p.y1 - 15, 0, p.x1 - 6, p.y1 - 1, 1.6)
+    k.box("boards", p.x0 + 6, p.y0 + 0.4, 0, p.x1 - 6, p.y0 + 11, 1.2)
     for i in range(3):
         x = p.cx + (i - 1) * 13
-        k.box("boards_dark", x - 6, p.y1 - 12, 1.6, x + 6, p.y1 - 9, 5)
-        k.ghost().box("granite_rose", x - 6.3, p.y1 - 12.3, 5, x + 6.3, p.y1 - 8.7, 5.3)
-        k.put("SwivelChair", x, p.y1 - 6.4, 1.6, 0)
+        k.box("boards_dark", x - 6, p.y0 + 6.4, 1.2, x + 6, p.y0 + 9.4, 4.6)
+        k.ghost().box("granite_rose", x - 6.3, p.y0 + 6.1, 4.6, x + 6.3, p.y0 + 9.7, 4.9)
+        k.put("SwivelChair", x, p.y0 + 3.4, 1.2, 180)
     p.wall("Bookcase", "W")
     p.mess(12, 0.8)
     p.loot("office", 2)
@@ -166,7 +166,7 @@ def props(store):
         p.collide(-3, -3, 0, 3, 3, 11)
     p = kit.prop(store, "Hoop")  # Of basketball, against a wall at +y: its ring is 10 high.
     g = p.ghost()
-    g.box("sign_white", -3, -1.4, 9.4, 3, -1.2, 13)
+    g.box("sign_white", -3, -1.4, 9.4, 3, -1.1, 13)
     g.box("sign_red", -1, -1.45, 10, 1, -1.4, 11.4)
     g.beam("steel_dark", (0, 0, 11), (0, -1.2, 11), 0.5)
     shapes.ring(g, "sign_orange" if "sign_orange" in _table() else "sign_red", 0, -2.5, 0.85, 1.0, 9.9, 10.0, 14)
@@ -439,8 +439,8 @@ def school(k):
     g.build(rooms.furnish)
     t = g.floor(0)
     court(t.to(38, 33, 0.07), 32, 19, "paint_white")
-    t.put("Hoop", 1.4, 33, 0, 90)
-    t.put("Hoop", 74.6, 33, 0, -90)
+    t.put("Hoop", 0.5, 33, 0, 90)
+    t.put("Hoop", 75.5, 33, 0, -90)
     for i in range(4):  # The stand
         t.box("boards", 22, 61 - 2.6 * (4 - i) if False else 50.6 + 2.6 * i, 0, 70, 61.2, 1.4 * (i + 1))
     for u, v, a in ((20, 20, 20), (28, 30, 80), (48, 24, 60), (56, 38, 0), (14, 40, 90)):  # People slept here
@@ -567,7 +567,11 @@ def city_hall(k):
     parts.rail(t, [(-14, -14), (14, -14), (14, 14), (-14, 14), (-14, -14)], 35.2, 3.6, "steel_dark")
     t.box("stone", -13, -13, 49, 13, 13, 51)
     shapes_dome(t.to(0, 0, 51), 11.6)
-    t.ghost().lathe("deco_gold", [(0.3, 44), (2.2, 44), (3.4, 40), (4.4, 38.6), (4.0, 38.6), (3, 40), (1.8, 43.4), (0.3, 43.6)], 0, 0, 0, 16) if False else t.ghost().drum("deco_gold", 0, 0, 40, 3.6, 4.6, 16, 1.8)
+    t.ghost().drum("deco_gold", 0, 0, 40, 3.6, 4.6, 16, 1.8)
+    t.ghost().box("wood_old", -11, -0.5, 45.4, 11, 0.5, 46.4)
+    t.ghost().rod("steel_dark", (0, 0, 44.4), (0, 0, 45.6), 0.4, sides=6)
+    for s in (-1, 1):
+        t.ghost().box("wood_old", s * 10.5 - 0.5, -10, 45.6, s * 10.5 + 0.5, 10, 46.6)
     t.mark("Loot", 8, -8, 35.2, 0, kind="rare")
     for q in range(4):
         c = t.to(0, 0, 0, 90 * q).to(0, -13, 24).ghost()

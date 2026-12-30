@@ -34,6 +34,8 @@ def bay(p):
     for x in (12, 33):  # The pipes for the smoke of the engines, along the ceiling
         g = k.ghost()
         g.rod("steel_yellow", (x + 5, 2, 17), (x + 5, 44, 17), 0.5, sides=10)
+        for y in (6, 22, 40):
+            g.rod("steel_dark", (x + 5, y, 17.4), (x + 5, y, 19), 0.12, sides=6)
         g.rod("steel_yellow", (x + 5, 30, 17), (x + 5, 34, 12), 0.35, sides=8)
     p.mess(6, 0.7)
     p.loot("fire", 3)

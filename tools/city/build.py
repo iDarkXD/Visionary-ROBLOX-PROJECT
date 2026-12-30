@@ -17,3 +17,5 @@ def build(k):
             m.build(k)
     if os.environ.get("STREETS", "1") == "1":
         streets.build(k)
+    import tidy
+    tidy.tidy(k.store)

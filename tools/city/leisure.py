@@ -194,7 +194,7 @@ def supermarket(k):
     yards.parking(k, "Supermercado Patio", -100, 224, -36, 314, 42, "y")
     q = k.of("Supermercado Patio").to(0, 0, 0.62)
     for i in range(7):
-        q.put("Cart", -96.5 + (i > 3) * 3, 262 + (i % 4) * 2.4, 4 * i - 8)
+        q.put("Cart", -96.5 + (i > 3) * 3, 262 + (i % 4) * 2.4, 0.02, 4 * i - 8)
     return h
 
 
@@ -220,13 +220,15 @@ def theatre(k):
         h.door(n, "x", 28, 89, leaf="DoorWood")
         h.door(n, "x", 84, 89, leaf="DoorGrey")
         h.room(n, "dressing", 82, 84, 96, 120, floor="boards", wall="paper_green")
-        h.room(n, "dressing" if n < 2 else "storage", 0, 84, 14, 120, floor="boards", wall="paper_blue")
+        h.room(n, "dressing" if n < 2 else "storage", 0, 84, 14, 120, floor="boards", wall="paper_blue", free=[(1, 111, 13.4, 119.4)])
     # The hall and the stage, as high as the building
     for n in range(3):
         more = dict(VOID, ceiling="ceiling_tile" if n == 2 else None)
         h.room(n, "nothing", 14, 28, 82, 84, wall="paper_rose", **{**more, "floor": "carpet_wine" if n < 2 else None})
         h.room(n, "nothing", 14, 84, 82, 120, wall="brick_dark", **{**more, "floor": "boards_dark" if n == 0 else None})
     h.hole(1, 14.5, 50, 81.5, 119.5)
+    h.hole(1, 1.4, 114.2, 5.6, 119.4)  # Two ladders, for those who work behind the stage
+    h.hole(2, 7, 114.2, 11.2, 119.4)
     h.hole(2, 14.5, 28.5, 81.5, 119.5)
     for c in (27, 69):
         h.door(0, "x", 28, c, 9, 10, "DoorWood", both=True)
@@ -247,6 +249,8 @@ def theatre(k):
     h.row([0, 1, 2], "W", 100, 12, 2, 5, 6, 4)
     h.build(rooms.furnish)
     k0, k1 = h.floor(0), h.floor(1)
+    parts.ladder(k0, 3.5, 118.9, 0, h.z[1] - h.z[0])
+    parts.ladder(k1, 9.1, 118.9, 0, h.z[2] - h.z[1])
     # Seats: below, flat; the balcony goes up
     rng = np.random.default_rng(43)
     for j in range(8):
@@ -368,7 +372,8 @@ def cinema(k):
     h.room(0, "corridor", 74, 28, 84, 106, floor="carpet_wine", wall="paper_rose")
     h.room(1, "corridor", 74, 28, 84, 106, floor="carpet_wine", wall="paper_rose")
     h.open(0, "x", 28, 79, 8, 10)
-    h.door(1, "x", 28, 76.4 + 0.0, 3.0, 9, "none") if False else None
+    h.door(1, "x", 28, 81.4, 4.2, leaf="DoorGrey")
+    h.door(1, "y", 84, 70, leaf="DoorGrey")
     halls = ((0, 38, 48), (38, 74, 49))
     for a, b, s in halls:
         for n in (0, 1):

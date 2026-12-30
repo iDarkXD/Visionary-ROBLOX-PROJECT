@@ -197,7 +197,7 @@ def roof(h, seed=1, units=2, tank=False, vents=3, stuff=True):
     for _ in range(vents):
         q = place(None, 3, 3)
         if q:
-            k.drum("steel_grey", q[0], q[1], 0, 0.8, rng.uniform(1.6, 3), 10)
+            k.drum("steel_grey", q[0], q[1], 0, 0.8, 2.95, 10)
             k.ghost().drum("rust", q[0], q[1], 2.9, 1.2, 0.35, 10, 0.3)
     if stuff:
         shapes.disc(k.ghost(), "road_bad", rng.uniform(8, h.w - 8), rng.uniform(8, h.d - 8), rng.uniform(4, 7), 0.03, seed, 0.4, 20)

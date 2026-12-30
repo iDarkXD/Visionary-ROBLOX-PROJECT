@@ -183,7 +183,7 @@ def car_park(k):
     f = h.k.of(h.zone(1)).to(0, 0, h.z[2])
     f.put("Car2", 51, 1.5, 0.3, -4)  # That one stopped at the edge
     f = h.k.of(h.zone(0)).to(0, 0, h.z[0])
-    f.box("office_wall", 30, -1.6, 12.2, 66, -0.6, 17.4)
+    f.box("office_wall", 30, -1.6, 12.2, 66, 0.2, 17.4)
     f.text("paint_white", "PARKING", 48, -1.62, 13.2, 3.0)
     f.box("sign_blue", 30.4, -1.61, 12.6, 65.6, -1.6, 17)
     f.put("GateControl" if False else "Barrier", 40, 3, 0, 0)

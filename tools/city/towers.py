@@ -120,6 +120,7 @@ def tower(k, name, cx, cy, segs, skin, glass, seed, opened, ways, words=None, ru
     """segs: (width, depth, floors) from below. opened: {floor: plan}. ways: for each of the two stairs, from which floor to which it goes on; the last
     floor + 1 is the roof. Returns its parts."""
     total = sum(s[2] for s in segs)
+    opened = {0: "lobby", **opened}
     a = math.radians(yaw)
     out, g, z = [], 0, 0.7
     for i, (w, d, n) in enumerate(segs):
@@ -288,6 +289,7 @@ def round_tower(k, name, cx, cy, n, opened, ways, seed=1, r=47.0, floor=12.0, wo
         t = h.k.of(h.zone(n - 1)).to(s, s - r + 1, h.top + 3.2)
         t.text("sign_red", words, 0, -0.4, 5.2, 7, 0, deep=0.8)
         t.box("steel_dark", -len(words) * 2.5, -0.3, 0, len(words) * 2.5, 0.1, 1)
+        t.ghost().box("steel_dark", -len(words) * 2.5, -0.45, 6.5, len(words) * 2.5, -0.05, 7.1)
         for i in range(5):
             x = (i - 2) * len(words) * 1.15
             t.ghost().beam("steel_dark", (x, 0, 0), (x, 0, 8), 0.4)

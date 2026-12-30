@@ -16,6 +16,7 @@ import shapes
 SLAB = 1.2  # Thickness of a floor.
 OUT = 1.0  # And of the outer skin, that is outside of the lines of the plan. The rooms make the inner one.
 _bounds = {}
+ALL = []  # Every house that was made, for check.py.
 
 
 def bounds(store, name):
@@ -47,6 +48,7 @@ class House:
         self.footing, self.capped, self.over = True, False, []  # For a tower in parts: whether it goes to the ground, has another part on top, and where.
         self.blind, self.blind_glass = [], "glass_tower"  # Windows of floors that are shut: (floor, side, c, w, h, sill)
         self.trim = "boards_dark"  # Of its doors.
+        ALL.append(self)
         self.lit = 0.35  # How many of its lamps still work.
 
     @property
