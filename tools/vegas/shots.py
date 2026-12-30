@@ -37,7 +37,7 @@ night = os.environ.get("NIGHT", "0") == "1"
 emit.add_lights(store, float(os.environ.get("LAMPS", "1")))
 sun = stage.sky(night)
 if os.environ.get("STAGE", "1") == "1":
-    stage.ground()
+    stage.ground(args[0].split(","))
     stage.trees()
 if os.environ.get("SAVE"):  # Before the pictures: the camera and the size are of no use there.
     bpy.data.orphans_purge(do_recursive=True)
