@@ -136,6 +136,12 @@ def main():
     texto = "".join(open(os.path.join(p.carpeta, n), encoding="utf-8").read() for n in os.listdir(p.carpeta))
     ver("CLAVE-SECRETA" not in texto and p.s.claves == {"CLAVE-SECRETA"}, "la clave no queda en ningún archivo")
 
+    e = p.estado
+    e.escribir(muestra_bien=True)
+    ver(e.muestra_bien < p.cat.tanda and nucleo.Estado(p.carpeta).muestra_bien < p.cat.tanda, "el visto bueno de la primera muestra no vale para la segunda")
+    e.escribir(muestra_bien=p.cat.tanda)
+    ver(nucleo.Estado(p.carpeta).muestra_bien >= p.cat.tanda, "y el de la segunda, sí")
+
     p = Prueba(limite_en=5)
     u = p.subida()
     u.lanzar(lista)
@@ -223,7 +229,7 @@ def main():
     import xml.etree.ElementTree as ET
     ET.fromstring(texto)
     refs = re.findall(r'referent="([^"]+)"', texto)
-    ver(m == 199 and n == 182 and len(refs) == len(set(refs)), "el plugin lleva %d modelos y %d imágenes (%.1f MB)" % (m, n, len(texto) / 1e6))
+    ver(m == sum(a.tipo == "Model" for a in cat.archivos) and m + n == len(cat.archivos) and len(refs) == len(set(refs)), "el plugin lleva %d modelos y %d imágenes (%.1f MB)" % (m, n, len(texto) / 1e6))
     with open(os.path.join(sys.argv[2] if len(sys.argv) > 2 else p.carpeta, "prueba.rbxmx"), "w", encoding="utf-8") as x:
         x.write(texto)
     print("TODO BIEN" if ok else "HAY FALLOS")

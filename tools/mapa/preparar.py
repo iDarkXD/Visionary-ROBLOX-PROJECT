@@ -1,4 +1,4 @@
-"""Leaves the folder of the uploader of the map ready to open: preparar.py original folder base central bunker piezas pueblo mesas zombis mutaciones images
+"""Leaves the folder of the uploader of the map ready to open: preparar.py original folder base central bunker piezas pueblo mesas zombis mutaciones images places
 
 original: the uploader that already works, only read: its fbx.py, its catalogue and the ids of what it uploaded.
 Each file goes as it will be sent: the .fbx straight, with no pictures nor names of materials, and the pictures with their colour.
@@ -24,18 +24,18 @@ from PIL import Image, ImageChops
 METAL = {"MallaCentral_Negra_0": "75", "MallaCentral_Natural_0": "75", "RejillaCentral_Negra_0": "92", "RejillaCentral_Galvanizada_0": "92", "Piedra_Gris_0": "00"}
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ORIGINAL, OUT, BASE, CENTRAL, BUNKER, PROPS, TOWN, TABLES, ZOMBIES, MUTANTS, PICTURES = sys.argv[1:12]
+ORIGINAL, OUT, BASE, CENTRAL, BUNKER, PROPS, TOWN, TABLES, ZOMBIES, MUTANTS, PICTURES, PLACES = sys.argv[1:13]
 sys.dont_write_bytecode = True
 sys.path.insert(0, ORIGINAL)
 import fbx
 
 fbx.MAXIMO = 2000.0  # Two pieces of the plant have 1,065 and 1,054 studs, and Roblox takes up to 2,048.
-LOTS = {"pueblo": "Pueblo", "mesas": "Mesas del pueblo", "piezas": "Piezas sueltas", "base": "Base militar", "central": "Central nuclear", "bunker": "Búnker", "zombis": "Zombis", "mutaciones": "Mutaciones"}
+LOTS = {"pueblo": "Pueblo", "mesas": "Mesas del pueblo", "piezas": "Piezas sueltas", "base": "Base militar", "central": "Central nuclear", "bunker": "Búnker", "campamento": "Campamento", "cantera": "Cantera y mina", "coliseo": "Coliseo", "radio": "Torre de radio", "zombis": "Zombis", "mutaciones": "Mutaciones"}
+NEW = {"campamento": "camp", "cantera": "quarry", "coliseo": "coliseum", "radio": "radio"}  # What lugares.py wrote for each one.
+ROUND = 2  # Of the sample: the first one was approved on 2026-12-26. This is what is new since then: one whole place, and a piece of each other.
 SAMPLE = {
-    "pueblo/Pueblo_Piezas_01.fbx", *("pueblo/imagenes/%s" % n for n in ("Madera_color.jpg", "Madera_normal.jpg", "Madera_rough.jpg", "Hierro_color.jpg", "Hierro_normal.jpg", "Hierro_rough.jpg", "TBrick_color.jpg", "Ladrillo_normal.jpg", "Ladrillo_rough.jpg")),
-    "mesas/Mesas_del_pueblo_01.fbx", "mesas/imagenes/Mesas_Atlas.png", "piezas/Piezas_01.fbx",
-    "base/Torre_de_control.fbx", "base/imagenes/emblem.png", "base/imagenes/screen_radar.png", "central/Chimenea_1.fbx", "bunker/Bunker_21.fbx",
-    "zombis/Zombis_01.fbx", "zombis/imagenes/Simple_Comun_Cuerpo_Color.png", "zombis/imagenes/Simple_Comun_Cuerpo_Normal.png", "zombis/imagenes/Simple_Comun_Pelo_Color.png",
+    "central/Arreglos_1.fbx", "bunker/Bunker_22.fbx", *("campamento/Campamento_Obra_0%d.fbx" % n for n in range(1, 6)), "campamento/Campamento_Piezas_01.fbx", "campamento/imagenes/campamento_warmap.png",
+    "cantera/Cantera_Terreno_03.fbx", "coliseo/Coliseo_Piezas_01.fbx", "radio/Torre_de_radio_Piezas_02.fbx", "radio/imagenes/radio_screen_airdrop.png",
 }
 WORDS = (("AceroNegro", "AceroOscuro"), ("Negro", "Carbon"), ("Negra", "Carbon"), ("Explosivo", "Hinchado"), ("Espada", "Hoja"), ("Danos", "Desgaste"), ("HQ", "Edificio central"), ("Abandono", "Desorden"), ("Combustible gastado", "Piscina de barras"), ("Left", ""), ("target", "disco de practica"))
 ALIAS = {"RejillaCentral": "RejillaMetalica", "MallaCentral": "MallaTitanio"}  # See PLAIN in airbase/mats.py: today both have a flat tone.
@@ -61,6 +61,8 @@ def shown(lot, stem):
     for old, new in WORDS:
         name = name.replace(old, new)
     name = re.sub(r"\s+", " ", name).strip()
+    if lot in NEW and name.startswith(lot + " "):
+        name = name[len(lot) + 1 :]
     title = plain(LOTS[lot]).replace("_", " ")
     first = title.split()[0]
     if lot == "piezas" or name == first:
@@ -75,6 +77,15 @@ def forget(node):
             p[1] = b""
     for child in node.hijos:
         forget(child)
+
+
+def texts(node):
+    """What is written in it. Not the numbers: they are compressed, and may say anything."""
+    for p in node.props:
+        if isinstance(p[1], bytes):
+            yield p[1]
+    for child in node.hijos:
+        yield from texts(child)
 
 
 def model(data):
@@ -127,7 +138,7 @@ def model(data):
                         fbx._poner(layer.hijo(kind).props[0], a)
     assert len(set(names)) == len(names)
     out = fbx.escribir(version, nodes)
-    assert not re.search(rb"(?i)[a-z]:[\\/]users|\.blend\b|\.png|\.jpg", out)
+    assert not any(re.search(rb"(?i)[a-z]:[\\/]users|\.blend\b|\.png|\.jpg", t) for node in nodes for t in texts(node))
     return out, names, {called[k]: v for k, v in boxes.items()}
 
 
@@ -232,7 +243,7 @@ def main():
     data_folder = os.path.join(OUT, "studio", "datos")
     os.makedirs(data_folder)
     datos, used, boxes = {}, {}, {}
-    for lot, source in (("pueblo", TOWN), ("mesas", TABLES), ("piezas", PROPS), ("base", os.path.join(BASE, "mallas")), ("central", os.path.join(CENTRAL, "mallas")), ("bunker", BUNKER), ("zombis", ZOMBIES), ("mutaciones", MUTANTS)):
+    for lot, source in (("pueblo", TOWN), ("mesas", TABLES), ("piezas", PROPS), ("base", os.path.join(BASE, "mallas")), ("central", os.path.join(CENTRAL, "mallas")), ("bunker", BUNKER), *((lot, os.path.join(PLACES, place, "mallas")) for lot, place in NEW.items()), ("zombis", ZOMBIES), ("mutaciones", MUTANTS)):
         for name in sorted(os.listdir(source)):
             if name.endswith(".fbx"):
                 data, names, its = model(read(os.path.join(source, name)))
@@ -249,6 +260,12 @@ def main():
             with open(os.path.join(data_folder, os.path.basename(module)), "w", encoding="utf-8", newline="\n") as f:
                 f.write(written(text, datos[lot]))
             assert rbxmx(f.name)[1] == datos[lot]
+            used[lot] = {m["v"] for m in datos[lot]["meshes"].values()}
+        elif lot in NEW:
+            datos[lot] = load(os.path.join(os.path.dirname(source), lot + ".json"))
+            fixed = measure(datos[lot]["meshes"], boxes[lot])
+            with open(os.path.join(data_folder, lot + ".json"), "w", encoding="utf-8") as f:
+                json.dump(datos[lot], f, separators=(",", ":"))
             used[lot] = {m["v"] for m in datos[lot]["meshes"].values()}
         else:
             datos[lot] = load(os.path.join(source, {"piezas": "bunker", "bunker": "bunker"}.get(lot, lot) + ".json"))
@@ -269,7 +286,7 @@ def main():
     for path in sorted(os.scandir(os.path.join(TOWN, "img")), key=lambda e: e.name):
         put("pueblo", path.name, picture(path.path), "Image", 1 if os.path.splitext(path.name)[0] in objects else 2)
     put("mesas", "Mesas_Atlas.png", picture(os.path.join(PICTURES, "Mesas_Atlas.png")), "Image", 1)
-    for lot, source in (("base", BASE), ("central", CENTRAL)):
+    for lot, source in (("base", BASE), ("central", CENTRAL), *((lot, os.path.join(PLACES, place)) for lot, place in NEW.items())):
         for path in sorted(os.scandir(os.path.join(source, "mallas", "imagenes")), key=lambda e: e.name):
             put(lot, path.name, picture(path.path), "Image", 1)
     owners = {}
@@ -322,7 +339,7 @@ def main():
         json.dump(list(materials.values()), f, separators=(",", ":"))
     files.sort(key=lambda f: (f["fase"], list(LOTS).index(f["lote"]), f["k"]))
     with open(os.path.join(OUT, "catalogo.json"), "w", encoding="utf-8") as f:
-        json.dump({"lotes": LOTS, "archivos": files, "lisos": flats, "mallas": meshes_of}, f, ensure_ascii=False, indent=0)
+        json.dump({"tanda": ROUND, "lotes": LOTS, "archivos": files, "lisos": flats, "mallas": meshes_of}, f, ensure_ascii=False, indent=0)
     assert not [f["nombre"] for f in files if re.search("negr", f["nombre"], re.I)]
     assert len({f["nombre"] for f in files}) == len(files), "nombres repetidos"
     print(len(files), "archivos:", {t: sum(f["tipo"] == t for f in files) for t in ("Model", "Image")}, "muestra", sum(f["muestra"] for f in files), round(sum(f["largo"] for f in files) / 1e6), "MB, mayor", max(f["largo"] for f in files) / 1e6)

@@ -128,7 +128,7 @@ class UDim2(engine.Plain):
 
 for tipo, nombres in {"AlphaMode": "Overlay Transparency", "MaterialPattern": "Regular Organic", "HumanoidRigType": "R6 R15", "Font": "SourceSans SourceSansBold"}.items():
     engine.Enums.all[tipo] = engine.EnumList(tipo, nombres)
-engine.Enums.all["Material"] = engine.EnumList("Material", engine.ENUMS["Material"] + " Air Leather RoofShingles ClayRollTiles")
+engine.Enums.all["Material"] = engine.EnumList("Material", engine.ENUMS["Material"] + " Air Water Leather RoofShingles ClayRoofTiles")
 mapas = {"ColorMap": str, "NormalMap": str, "RoughnessMap": str, "MetalnessMap": str}
 N = engine.NUMBER
 C = engine.CLASSES
@@ -312,7 +312,7 @@ for lote in LOTES:
     ver(r[0] == len(montar.get("subido").get("modelos").get(lote).arr) - 1 and not r[1].arr[1:], f"traer {lote}: {r[0]} archivos, con todas sus mallas y sus medidas")
 total = sum(pedidos.values())
 montar.get("cargar")("mesas")
-ver(total == 201 == sum(pedidos.values()), "lo ya traído no se vuelve a pedir")
+ver(total == sum(a["tipo"] == "Model" for a in catalogo["archivos"]) == sum(pedidos.values()), "lo ya traído no se vuelve a pedir")
 casa = guarda.FindFirstChild("VisionaryMapa")
 casa.FindFirstChild("zombis").ClearAllChildren()
 malo = next(n for n, a in ficha.items() if a["k"] == "zombis/Zombis_01.fbx")
@@ -381,7 +381,11 @@ copiar, pegar = tierra_de["CopyRegion"], tierra_de["PasteRegion"]
 dentro = lambda low: low[0] >= 240
 
 
-def rellenar(s, cf, medida, _):
+echado = []
+
+
+def rellenar(s, cf, medida, material):
+    echado.append((str(material).split(".")[-1], cf, medida))
     low, high = (cf.p - np.array(medida.v) / 2) / 4, (cf.p + np.array(medida.v) / 2) / 4
     if dentro(low):
         w_ = s.window(low.round(), high.round())
@@ -404,6 +408,35 @@ for lote in LOTES:
         p, e = p[p[:, 1] < 1000], e[p[:, 1] < 1000]
     sitios[lote] = (p - e).min(0), (p + e).max(0)
     ver(len(mallas) > 5, f"prueba, {lote}: {dicho}; {len(mallas)} partes de {sitios[lote][0].round().tolist()} a {sitios[lote][1].round().tolist()} ({time.time() - t:.0f} s)")
+# Los cuatro lugares del sur: sus bloques, sus marcas y lo que cambia de estado.
+agua = [q for q in echado if q[0] == "Water"]
+for lote, nombre in (("campamento", "VisionaryCamp"), ("cantera", "Quarry"), ("coliseo", "Coliseum"), ("radio", "RadioTower")):
+    d = dato(lote)
+    m = espacio.FindFirstChild("VisionaryPrueba").FindFirstChild(lote).FindFirstChild(nombre)
+    quiere = sum(len(z["solid"]) for z in d["zones"].values()) + sum(len(h["solid"]) for h in d["leaves"])
+    hay, hojas = sum(q.name == "Solid" for q in m.below()), m.FindFirstChild("Leaves").kids.values()
+    puertas = m.FindFirstChild("PuertasDePrueba")
+    ver(hay == quiere and len(m.FindFirstChild("Places").kids) == len(d["marks"]) and len(hojas) == len(d["leaves"]) and bool(puertas) == bool(d["leaves"]), f"{lote}: {hay} bloques de choque, {len(d['marks'])} marcas y {len(hojas)} hojas")
+    mal = [h for h in hojas if h.GetAttribute("State") != 1 and any(q.props.get("Transparency") != 1 or q.props.get("CanCollide") for q in h.kids.values())]
+    ver(not mal, f"{lote}: lo que aún no toca ver está escondido y no choca")
+    if puertas:  # Se pulsa cada botón una vuelta entera.
+        antes_, codigo = huella(m.FindFirstChild("Leaves")), luau.load(puertas.props["Source"], "PuertasDePrueba", {**w, "script": puertas})
+        grupos_ = {h["g"] for h in d["leaves"]}
+        distintos = 0
+        pulsar = [q for q in m.below() if q.kind == "ProximityPrompt"]
+        for q in pulsar:
+            q.events["Triggered"].fire()
+        distintos = huella(m.FindFirstChild("Leaves")) != antes_
+        for q in pulsar:
+            for _ in range(2 if q.props["ObjectText"] == "Rocas" else 1):
+                q.events["Triggered"].fire()
+        vuelve = huella(m.FindFirstChild("Leaves"))
+        queda = lambda h: collections.Counter({(*k[1:5], k[5] is not False): n for k, n in h.items()})
+        igual = queda(vuelve) == queda(antes_)
+        ver(len(pulsar) == len(grupos_) and distintos and igual, f"{lote}: {len(pulsar)} botones para pasar en la prueba")
+torre = espacio.FindFirstChild("VisionaryPrueba").FindFirstChild("radio").FindFirstChild("RadioTower")
+ver(torre.HasTag("RadioTower") and torre.FindFirstChild("Console", True) and torre.GetAttribute("Origin"), "la torre lleva su etiqueta, su consola y su centro")
+ver(len(agua) == len(dato("cantera")["water"]), f"el lago de la mina: {len(agua)} cajas de agua")
 nombres = list(sitios)
 pisan = [(a, b) for i, a in enumerate(nombres) for b in nombres[i + 1 :] if all(sitios[a][0][k] < sitios[b][1][k] and sitios[b][0][k] < sitios[a][1][k] for k in (0, 2))]
 hondo = ((tierra.solid[16:504, :, 24:560].sum(1) - 24) * 4).round(1)  # La altura del suelo en cada columna.

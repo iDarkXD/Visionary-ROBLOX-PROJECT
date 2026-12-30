@@ -135,8 +135,8 @@ class Ventana:
         libre, avisos = not self.ocupada, self.estado.avisos()
         muestra = not all(self.estado.id(a) for a in self.cat.muestra())
         for b, si in ((self.b_muestra, libre and not avisos and (muestra or not self.muestra_lista())),
-                      (self.b_bien, libre and not avisos and self.muestra_lista() and not self.estado.muestra_bien),
-                      (self.b_todo, libre and not avisos and self.estado.muestra_bien),
+                      (self.b_bien, libre and not avisos and self.muestra_lista() and self.estado.muestra_bien < self.cat.tanda),
+                      (self.b_todo, libre and not avisos and self.estado.muestra_bien >= self.cat.tanda),
                       (self.b_studio, libre), (self.b_parar, not libre and self.subida and not self.subida.parar.is_set())):
             b["state"] = "normal" if si else "disabled"
         self.b_resuelto.grid() if avisos and libre else self.b_resuelto.grid_remove()
@@ -162,9 +162,9 @@ class Ventana:
         avisos = self.estado.avisos()
         if avisos:
             self.linea["text"] = "Todo parado: Roblox moderó %s. Resuelve el aviso o la apelación antes de seguir." % avisos[0][0]
-        elif not self.estado.muestra_bien and not self.muestra_lista():
+        elif self.estado.muestra_bien < self.cat.tanda and not self.muestra_lista():
             self.linea["text"] = "Primero, la muestra: %d archivos por subir." % len(s.pendientes(self.cat.muestra()))
-        elif not self.estado.muestra_bien:
+        elif self.estado.muestra_bien < self.cat.tanda:
             self.linea["text"] = "La muestra está subida y comprobada. Pulsa 3, mírala en un lugar de prueba del grupo y, si se ve bien, dilo con el botón."
         else:
             faltan = s.pendientes(self.elegidos())
@@ -182,7 +182,7 @@ class Ventana:
         if not clave:
             messagebox.showinfo("Visionary", "Falta pegar la clave de Roblox. El LEEME explica cómo crearla.")
             return
-        if not muestra and not self.estado.muestra_bien:
+        if not muestra and self.estado.muestra_bien < self.cat.tanda:
             return
         s = self.subida = nucleo.Subida(self.cat, self.estado, clave, avisar=lambda t: self.cola.put(lambda: self.escribir(t)))
         archivos = self.cat.muestra() if muestra else self.elegidos()
@@ -235,7 +235,7 @@ class Ventana:
 
     def muestra_bien(self):
         if messagebox.askyesno("Visionary", "¿Montaste la muestra en un lugar de prueba del grupo y todo se ve bien: derecho, con su tamaño y con sus texturas?"):
-            self.estado.escribir(muestra_bien=True)
+            self.estado.escribir(muestra_bien=self.cat.tanda)
             self.pintar(marcar=True)
 
     def resuelto(self):

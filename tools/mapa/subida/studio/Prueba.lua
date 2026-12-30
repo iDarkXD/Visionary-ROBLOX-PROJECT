@@ -18,6 +18,11 @@ local GIRO = math.pi / 2
 local SITIOS = {
 	base = { en = CFrame.new(0, 0, -1606) }, -- Su módulo ya pone el suyo.
 	central = { en = CFrame.new(1964, 0, -340) * CFrame.Angles(0, -GIRO, 0), suelo = { Vector3.new(1024, -96, -1440), Vector3.new(2976, 0, 704) } },
+	-- Los cuatro del sur, uno al lado de otro, cada uno con su entrada hacia la placa.
+	campamento = { en = CFrame.new(-788, 0, 1240) * CFrame.Angles(0, 2 * GIRO, 0), suelo = { Vector3.new(-1020, -8, 1024), Vector3.new(-556, 0, 1456) } },
+	cantera = { en = CFrame.new(-228, 0, 1344) * CFrame.Angles(0, GIRO, 0), suelo = { Vector3.new(-540, -240, 1024), Vector3.new(84, 0, 2044) }, hoyo = 298 },
+	coliseo = { en = CFrame.new(364, 0, 1292) * CFrame.Angles(0, -GIRO, 0), suelo = { Vector3.new(100, -8, 1024), Vector3.new(628, 0, 1556) } },
+	radio = { en = CFrame.new(836, 0, 1192) * CFrame.Angles(0, 2 * GIRO, 0), suelo = { Vector3.new(644, -8, 1024), Vector3.new(1052, 0, 1360) } },
 	bunker = { en = CFrame.new(-2056, 0, 0) * CFrame.Angles(0, GIRO, 0), suelo = { Vector3.new(-2208, -8, -224), Vector3.new(-1024, 0, 224) } },
 }
 -- Dónde empieza la fila de los lotes pequeños.
@@ -62,9 +67,32 @@ local function allanar(lote, avisar)
 				Vector3int16.new(x2 // CELDA, b.Y // CELDA, z2 // CELDA)))
 			copia:SetAttribute("Esquina", desde)
 			copia.Parent = guarda
-			terreno:FillBlock(CFrame.new((x + x2) / 2, (a.Y + b.Y) / 2, (z + z2) / 2), Vector3.new(x2 - x, b.Y - a.Y, z2 - z), Enum.Material.Ground)
+			if not SITIOS[lote].hoyo then
+				terreno:FillBlock(CFrame.new((x + x2) / 2, (a.Y + b.Y) / 2, (z + z2) / 2), Vector3.new(x2 - x, b.Y - a.Y, z2 - z), Enum.Material.Ground)
+			end
 		end
 		task.wait()
+	end
+end
+
+-- Suelo fino alrededor de un hoyo redondo, por tiras: debajo va la mina, que está hueca.
+local function alrededor(lote)
+	local sitio = SITIOS[lote]
+	local a, b, c, r = sitio.suelo[1], sitio.suelo[2], sitio.en.Position, sitio.hoyo
+	local function tira(x, x2, z)
+		if x2 > x then
+			workspace.Terrain:FillBlock(CFrame.new((x + x2) / 2, -4, z + CELDA / 2), Vector3.new(x2 - x, 8, CELDA), Enum.Material.Ground)
+		end
+	end
+	for z = a.Z, b.Z - 1, CELDA do
+		local lejos = math.abs(z + CELDA / 2 - c.Z)
+		if lejos >= r then
+			tira(a.X, b.X, z)
+		else
+			local medio = math.sqrt(r * r - lejos * lejos)
+			tira(a.X, math.floor((c.X - medio) / CELDA) * CELDA, z)
+			tira(math.ceil((c.X + medio) / CELDA) * CELDA, b.X, z)
+		end
 	end
 end
 
@@ -95,6 +123,34 @@ function Prueba.modulo(lote, modulo, avisar)
 	allanar(lote, avisar)
 	avisar("Armando el sitio entero: tarda un poco")
 	modulo.build(SITIOS[lote].en)
+end
+
+-- Uno de los cuatro del sur: ver Lugares. modelo: ya armado en Prueba.donde(lote). agua: las cajas del lago, en las medidas del sitio.
+function Prueba.donde(lote)
+	return SITIOS[lote].en
+end
+
+function Prueba.lugar(lote, armar, agua, puertas, avisar)
+	Prueba.quitar(lote)
+	allanar(lote, avisar)
+	if SITIOS[lote].hoyo then
+		alrededor(lote)
+	end
+	local en = SITIOS[lote].en
+	for i, w in ipairs(agua or {}) do
+		workspace.Terrain:FillBlock(en * CFrame.new(w[1], w[2], w[3]), Vector3.new(w[4], w[5], w[6]), Enum.Material.Water)
+		if i % 200 == 0 then
+			task.wait()
+		end
+	end
+	local modelo = armar(en)
+	if puertas then
+		local s = puertas:Clone()
+		s.Parent = modelo
+		s.Disabled = false
+	end
+	modelo.Parent = carpeta(carpeta(workspace, Prueba.NOMBRE), lote)
+	return modelo
 end
 
 -- El búnker, por salas. bloques: lo que se pisa y lo que para, que en el juego real son sus piezas de siempre.

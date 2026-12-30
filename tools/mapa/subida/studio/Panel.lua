@@ -114,7 +114,7 @@ end)
 crear("TextButton", "2. Ponerlo a la vista, con su nombre", 38, Color3.fromRGB(40, 84, 130)).Activated:Connect(function()
 	lanzar("filas", function(lotes)
 		local n, m = Montar.filas(lotes, avisar)
-		return ("%d modelos y %d materiales en Workspace.VisionaryFilas, encima del mapa: selecciónala y pulsa F para verla. La base, la central y el búnker salen enteros."):format(n, m) .. Montar.texturas()
+		return ("%d modelos y %d materiales en Workspace.VisionaryFilas, encima del mapa: selecciónala y pulsa F para verla. Los sitios grandes salen enteros."):format(n, m) .. Montar.texturas()
 	end)
 end)
 crear("TextButton", "Quitar lo puesto a la vista", 28, APAGADO).Activated:Connect(function()
@@ -175,7 +175,7 @@ crear("TextButton", "3. Montarlo aquí", 38, ENCENDIDO).Activated:Connect(functi
 			task.wait()
 			table.insert(dicho, Montar.subido.nombres[lote] .. ": " .. Montar.poner(lote, avisar))
 		end
-		return table.concat(dicho, ". ") .. (Montar.dePrueba() and ". Pulsa Play para recorrerlo: la base queda al norte, la central al este, y el búnker y las filas al oeste."
+		return table.concat(dicho, ". ") .. (Montar.dePrueba() and ". Pulsa Play para recorrerlo: la base queda al norte, la central al este, el búnker y las filas al oeste, y al sur el campamento, la cantera, el coliseo y la torre."
 			or ". Revísalo antes de guardar.") .. Montar.texturas()
 	end)
 end)

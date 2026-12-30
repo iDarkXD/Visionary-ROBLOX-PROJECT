@@ -20,6 +20,7 @@ local root = script.Parent
 local Bunker = require(root.Bunker)
 local Criaturas = require(root.Criaturas)
 local Filas = require(root.Filas)
+local Lugares = require(root.Lugares)
 local Prueba = require(root.Prueba)
 local Pueblo = require(root.Pueblo)
 local TableBuilder = require(root.TableBuilder)
@@ -28,7 +29,7 @@ local Texturas = require(root.Texturas)
 
 local M = {}
 
-M.LOTES = { "pueblo", "mesas", "piezas", "base", "central", "bunker", "zombis", "mutaciones" }
+M.LOTES = { "pueblo", "mesas", "piezas", "base", "central", "bunker", "campamento", "cantera", "coliseo", "radio", "zombis", "mutaciones" }
 M.A_LA_VEZ = 3 -- modelos que se piden a la vez
 M.ESPERA = 120 -- segundos que se espera a Roblox por cada modelo
 M.parar = false
@@ -322,6 +323,10 @@ local function modelosDe(lote, avisar, sueltas)
 		if #entero:GetChildren() > 0 then
 			table.insert(modelos, entero)
 		end
+	elseif Lugares.NOMBRES[lote] then
+		local todo = Lugares.armar(lote, datos, mallas, M.subido.fotos, CFrame.new(), false, avisar, task.wait)
+		todo.Name = M.subido.nombres[lote]
+		table.insert(modelos, todo)
 	elseif MODULOS[lote] then
 		-- Entera, con sus puertas, sus escaleras de mano y sus bloques de choque: igual que quedará en el juego.
 		avisar("Armando " .. M.subido.nombres[lote])
@@ -428,6 +433,15 @@ local function enPrueba(lote, avisar)
 		Prueba.modulo(lote, require(root[MODULOS[lote]]), avisar)
 		return "entera, con sus puertas"
 	end
+	if Lugares.NOMBRES[lote] then
+		local datos, n = datosDe(lote), 0
+		Prueba.lugar(lote, function(en)
+			local modelo, _, puestas = Lugares.armar(lote, datos, mallasDe(lote), M.subido.fotos, en, true, avisar, task.wait)
+			n = puestas
+			return modelo
+		end, datos.water, #datos.leaves > 0 and root.PuertasDePrueba or nil, avisar)
+		return ("entero, %d mallas"):format(n)
+	end
 	local modelos = modelosDe(lote, avisar, true)
 	if lote == "bunker" then
 		return ("entero, %d salas"):format(Prueba.bunker(modelos, leer(root.Datos.bunker_solidos).blocks, avisar))
@@ -448,6 +462,8 @@ function M.falta(lote)
 		return not (sitios and sitios:FindFirstChild("Airfield")) and "el aeropuerto del mapa" or nil
 	elseif lote == "central" then
 		return not (sitios and sitios:FindFirstChild("ToxicLake")) and "el lago tóxico del mapa" or nil
+	elseif Lugares.NOMBRES[lote] then
+		return "preparar en el mapa el terreno de " .. M.subido.nombres[lote]
 	elseif lote == "bunker" then
 		return not (sitios and sitios:FindFirstChild("Bunker")) and "el búnker del mapa" or nil
 	end

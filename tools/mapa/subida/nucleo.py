@@ -19,6 +19,7 @@ API = os.environ.get("VISIONARY_API", "https://apis.roblox.com/assets/v1")  # la
 GRUPO = "8078665"  # el dueño de todo: no se puede cambiar en la ventana
 PLUGIN = "Visionary_Mapa.rbxmx"
 TIPOS = {".fbx": "model/fbx", ".png": "image/png", ".jpg": "image/jpeg"}
+LUGARES = ("campamento", "cantera", "coliseo", "radio")
 VARIANTES = "variantes"  # la última fila: superficies del resto del pueblo y colores de las mutaciones
 
 Archivo = namedtuple("Archivo", "k lote tipo nombre crc largo fase muestra")
@@ -41,6 +42,7 @@ class Catalogo:
         with open(os.path.join(carpeta, "catalogo.json"), encoding="utf-8") as f:
             c = json.load(f)
         self.carpeta, self.lisos, self.mallas = carpeta, c["lisos"], c["mallas"]
+        self.tanda = c.get("tanda", 1)  # cada muestra tiene su visto bueno: ver Estado.muestra_bien
         self.archivos = [Archivo(**a) for a in c["archivos"]]  # ya vienen en el orden de subida
         self.lotes = {**c["lotes"], VARIANTES: "Colores y variantes (al final)"}
 
@@ -64,6 +66,7 @@ class Estado:
     """Lo que ya se ha subido, una línea por hecho. Solo se añade al final: un corte no lo estropea."""
 
     def __init__(self, carpeta=AQUI):
+        # muestra_bien: hasta qué muestra dio el visto bueno. La primera se apuntó como true, que vale 1.
         self.ruta = os.path.join(carpeta, "subido_mapa_grupo_%s.jsonl" % GRUPO)
         self.ids, self.ops, self.vistos, self.no, self.malos = {}, {}, set(), {}, {}
         self.resueltos, self.muestra_bien, self.candado = set(), False, threading.RLock()
@@ -509,11 +512,16 @@ def montaje(cat, estado):
             fotos[a.lote][nombre] = "rbxassetid://%d" % n
         else:
             imagenes[nombre] = "rbxassetid://%d" % n
+    # Los lugares nuevos usan pantallas de la base y de la central además de las suyas.
+    nuevos = {os.path.splitext(a.k.split("/")[-1])[0] for a in cat.archivos if a.tipo == "Image" and a.lote in LUGARES}
+    para_lugares = {**fotos["base"], **fotos["central"], **{k: v for k, v in imagenes.items() if k in nuevos}}
     total = {lote: sum(a.tipo == "Model" and a.lote == lote for a in cat.archivos) for lote in cat.lotes if lote != VARIANTES}
-    subido = {"modelos": modelos, "imagenes": imagenes, "total": total, "nombres": {k: cat.lotes[k] for k in total}}
+    subido = {"modelos": modelos, "imagenes": imagenes, "fotos": para_lugares, "total": total, "nombres": {k: cat.lotes[k] for k in total}}
     hijos, datos = [], [arbol.datos("subido", json.dumps(subido, separators=(",", ":")))]
     for nombre in sorted(os.listdir(studio)):
-        if nombre.endswith(".lua"):
+        if nombre.endswith(".server.lua"):  # apagado: dentro del plugin no corre, solo en el sitio donde se ponga
+            hijos.append(arbol.item("Script", nombre[:-11], '<bool name="Disabled">true</bool><ProtectedString name="Source"><![CDATA[%s]]></ProtectedString>' % _leer(studio, nombre)))
+        elif nombre.endswith(".lua"):
             hijos.append(arbol.codigo("Script" if nombre == "Panel.lua" else "ModuleScript", nombre[:-4], _leer(studio, nombre)))
     for nombre in sorted(os.listdir(os.path.join(studio, "datos"))):
         texto = _leer(studio, "datos", nombre)
