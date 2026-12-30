@@ -51,6 +51,12 @@ class Town:
         if r:
             self.taken.append((x - r, y - r, x + r, y + r))
 
+    def fence(self, q, path, *a, **o):
+        B.fence(q, path, *a, **o)
+        for (x0, y0), (x1, y1) in zip(path, path[1:]):
+            n = max(1, int(math.dist((x0, y0), (x1, y1)) / 3))
+            self.taken += [(x0 + (x1 - x0) * i / n - 1, y0 + (y1 - y0) * i / n - 1, x0 + (x1 - x0) * i / n + 1, y0 + (y1 - y0) * i / n + 1) for i in range(n + 1)]
+
     def free(self, x, y, r=1.0):
         return not any(a - r < x < c + r and b - r < y < d + r for a, b, c, d in self.taken)
 
@@ -144,10 +150,10 @@ def snow(k):
         t.put("FirewoodStack", x, y, yaw, r=3)
     t.thing("Pozo", -20, -112, 0, B.well, 4, 0.8)
     q = t.k.of(f"{t.name} - Cercas")
-    B.fence(q, [(76, 80), (76, 108), (130, 108), (130, 80)], r, "rail", 0.2)
-    B.fence(q, [(138, 88), (138, 104), (204, 104)], r, "rail", 0.15)
-    B.fence(q, [(-16, -154), (-16, -104), (44, -104), (44, -154)], r, "rail", 0.35)
-    B.fence(q, [(-160, -154), (-160, -112), (-104, -112)], r, "rail", 0.2)
+    t.fence(q, [(76, 80), (76, 108), (130, 108), (130, 80)], r, "rail", 0.2)
+    t.fence(q, [(138, 88), (138, 104), (204, 104)], r, "rail", 0.15)
+    t.fence(q, [(-16, -154), (-16, -104), (44, -104), (44, -154)], r, "rail", 0.35)
+    t.fence(q, [(-160, -154), (-160, -112), (-104, -112)], r, "rail", 0.2)
     t.poles([-204, -160 + 24, -58, 7, 68, 134, 202], 23.5, (4,))
     for x, y, yaw, name in ((-120, -9, 84, "Car0"), (48, 10, 96, "Wagon1"), (118, -8, 60, "Pickup0"), (-32, 12, -80, "Car3")):
         t.put(name, x, y, yaw, 0.02, r=9)
@@ -206,7 +212,7 @@ def farm(k):
     t.lot("Granja", 100, f + 9, 0, 40, 34, H.two_floors, 8, "white", 20, 0.4, hurt=2)
     t.lot("Granero", 168, f + 9, 0, 48, 64, B.barn, 4, "barn", 3, 0.35)
     t.thing("Silo", 148, 122, 0, B.silo, 10, 8, 40, 3)
-    t.thing("Silo", 170, 126, 180, B.silo, 9, 7, 30, 5, "galva")
+    t.thing("Silo", 170, 126, 90, B.silo, 9, 7, 30, 5, "galva")
     t.thing("Molino", 100, 108, 0, B.windmill, 11, 4)
     t.thing("Tanque", -192, 112, 0, B.tank, 9, 5, 30)
     t.lot("Cobertizo", 54, 112, 0, 24, 20, H.shack, 5, "shed", 9, 0.5, kind="shed")
@@ -227,14 +233,14 @@ def farm(k):
             corn.put(f"Corn{int(r.integers(2))}", x, y, 0, r.uniform(-7, 7), r.uniform(0.9, 1.2))
     t.taken.append((-172, 94, 30, 158))
     q = t.k.of(f"{t.name} - Cercas")
-    B.fence(q, [(-174, 92), (-108, 92)], r, "rail", 0.15)
-    B.fence(q, [(-100, 92), (30, 92), (30, 158)], r, "rail", 0.2)
-    B.fence(q, [(-174, 92), (-174, 158)], r, "rail", 0.12)
-    B.fence(q, [(112, 156), (112, 136), (204, 136), (204, 40)], r, "wire", 0.1)
+    t.fence(q, [(-174, 92), (-108, 92)], r, "rail", 0.15)
+    t.fence(q, [(-100, 92), (30, 92), (30, 158)], r, "rail", 0.2)
+    t.fence(q, [(-174, 92), (-174, 158)], r, "rail", 0.12)
+    t.fence(q, [(112, 156), (112, 136), (204, 136), (204, 40)], r, "wire", 0.1)
     for a, b, gate in ((2, 46, 24), (66, 110, 88), (136, 178, 156)):
-        B.fence(q, [(a, -22.4), (gate - 5, -22.4)], r, "picket", 0.15)
-        B.fence(q, [(gate + 5, -22.4), (b, -22.4)], r, "picket", 0.2)
-        B.fence(q, [(b, -22.4), (b, -60)], r, "picket", 0.15)
+        t.fence(q, [(a, -22.4), (gate - 5, -22.4)], r, "picket", 0.15)
+        t.fence(q, [(gate + 5, -22.4), (b, -22.4)], r, "picket", 0.2)
+        t.fence(q, [(b, -22.4), (b, -60)], r, "picket", 0.15)
         t.taken.append((a, -23, b, -22))
         B.mailbox(q.to(gate + 6.6, -21, 0, 180), a)
     B.mailbox(q.to(44, 21.4), 2)
@@ -309,10 +315,10 @@ def mine(k):
     shapes.heap(w, "rubble", (-140, -142, -98, -114), lambda x, y: max(0, 9 * (1 - ((x + 119) / 20) ** 2 - ((y + 128) / 13) ** 2)), 3, 4, 0.5)
     t.taken.append((-142, -144, -96, -112))
     q = t.k.of(f"{t.name} - Cercas")
-    B.fence(q, [(20, 94), (20, 74), (62, 74), (62, 94)], r, "rail", 0.3)
-    B.fence(q, [(76, 74), (120, 74)], r, "wire")
-    B.fence(q, [(24, -76), (68, -76)], r, "rail", 0.3)
-    B.fence(q, [(84, -76), (126, -76)], r, "wire")
+    t.fence(q, [(20, 94), (20, 74), (62, 74), (62, 94)], r, "rail", 0.3)
+    t.fence(q, [(76, 74), (120, 74)], r, "wire")
+    t.fence(q, [(24, -76), (68, -76)], r, "rail", 0.3)
+    t.fence(q, [(84, -76), (126, -76)], r, "wire")
     t.poles([-202, -128, -60, 10, 70, 129, 200], 23.5, (5,))
     for x, y, yaw, name in ((-134, -9, 88, "Pickup0"), (8, 9, 100, "Car0"), (72, -9, 76, "Wagon0"), (134, 9, 50, "Car2")):
         t.put(name, x, y, yaw, 0.02, r=9)

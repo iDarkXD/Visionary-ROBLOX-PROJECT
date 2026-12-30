@@ -120,9 +120,9 @@ def rubble(k, x, y, rx, ry, high, seed=1, mat="rubble", extra=("Planks0", "Brick
 def barricade(k, seed=1, long=24):
     """Across a street, along x: a wreck, pallets, barrels, tyres and sandbags. Somebody defended this, and lost."""
     rng = np.random.default_rng(seed)
-    k.put("Wreck0" if seed % 2 else "Wreck3", -long * 0.22, 0, 0.02, rng.uniform(-12, 12))
-    x = long * 0.12
-    for i, (name, w) in enumerate((("Sandbags", 7), ("Barrel", 3), ("Tyres", 4.6), ("BarrelRust", 3))):
+    k.put("Wreck0" if seed % 2 else "Wreck3", -long * 0.3, 0, 0.02, rng.uniform(-12, 12))
+    x = long * 0.02
+    for i, (name, w) in enumerate((("Sandbags", 10.2), ("Barrel", 2.2), ("Tyres", 4.6))):
         if name in k.store.props:
             k.put(name, x + w / 2, rng.uniform(-0.6, 0.6), 0.02, 0 if name == "Sandbags" else rng.uniform(0, 360))
             x += w
@@ -207,7 +207,7 @@ def shell(k, w=40, d=30, seed=1, snow=0, base=1.2):
         shapes.heap(g, "ash", (px - r, py - r * 0.8, px + r, py + r * 0.8), lambda a, b, px=px, py=py, r=r: max(0, 1.1 * (1 - ((a - px) / r) ** 2 - ((b - py) / r / 0.8) ** 2)), 1.2, seed + i, 0.12, base)
         k.put(("Planks1", "Bricks0", "Bricks1")[i], px, py, base + 0.5, i * 70)
     back = d - 1.0
-    for name, px, yaw in (("Bathtub", w * 0.12, 0), ("StoveHome", w * 0.24, 0), ("Washer", w * 0.88, 0)):
+    for name, px, yaw in (("Bathtub", w * 0.12, 0), ("StoveHome", w * 0.12 + 6.4, 0), ("Washer", w * 0.88, 0)):
         k.put(name, px, back - 0.2, base, yaw)
     k.put("Safe", w - 1.0, d * 0.62, base, -90, 1, "loot")
     k.mark("Container", w - 1.0, d * 0.62, base, -90, prop="Safe")

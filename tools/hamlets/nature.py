@@ -208,7 +208,11 @@ def strip(k, mat, path, w, z=0.03, rough=1.2, seed=1, step=5.0):
     for i in range(m - 1):
         q = 3 * i
         faces += [(q + 1, q + 4, q + 3, q), (q + 2, q + 5, q + 4, q + 1)]
-    k.ghost().mesh(mat, out, faces)
+    g, some = k.ghost(), 2 * max(8, int(90 / step))
+    for i in range(0, len(faces), some):  # In stretches of 90: a block is not longer than that
+        part = faces[i : i + some]
+        a, b = min(min(f) for f in part), max(max(f) for f in part) + 1
+        g.mesh(mat, out[a:b], [tuple(q - a for q in f) for f in part])
 
 
 def patch(k, mat, x, y, r, z, seed=1, rough=0.45, stretch=1.0):
@@ -218,7 +222,7 @@ def patch(k, mat, x, y, r, z, seed=1, rough=0.45, stretch=1.0):
 def drift(k, x, y, rx, ry, high, seed=1, mat="snow", z=0.0):
     """A heap of snow with soft edges."""
     n = shapes.Noise(seed, (4, 0.5), (1.7, 0.3))
-    shapes.heap(k, mat, (x - rx, y - ry, x + rx, y + ry), lambda a, b: max(0, high * (1 - ((a - x) / rx) ** 2 - ((b - y) / ry) ** 2) * (1 + 0.35 * n(a + b + 99)) - 0.02), max(1.1, min(rx, ry) / 3.2), seed, 0.06, z - 0.02)
+    shapes.heap(k, mat, (x - rx, y - ry, x + rx, y + ry), lambda a, b: max(-0.5, high * (1 - ((a - x) / rx) ** 2 - ((b - y) / ry) ** 2) * (1 + 0.35 * n(a + b + 99)) - 0.02), max(1.1, min(rx, ry) / 3.2), seed, 0.06, z - 0.02)
 
 
 def street(k, half=210, w=16, seed=1, kind="farm"):

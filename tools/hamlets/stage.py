@@ -1,5 +1,7 @@
 """The place for the pictures: sky, ground and trees of each of the three zones. None of it goes to the game, that has its own terrain and trees."""
 
+import os
+
 import bpy
 import numpy as np
 from mathutils import noise
@@ -63,8 +65,9 @@ def earth(where):
     return material
 
 
-def land(where, store, flat=(212, 162)):
+def land(where, store, flat=None):
     """Flat where the town is; further out there are low hills."""
+    flat = flat or tuple(float(v) for v in os.environ.get("FLAT", "212,162").split(","))
     n, size = 160, 1400
     line = np.linspace(-1, 1, n + 1)
     line = np.sign(line) * (0.35 * np.abs(line) + 0.65 * np.abs(line) ** 3) * size

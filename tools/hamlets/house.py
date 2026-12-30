@@ -81,7 +81,7 @@ class House:
         """Outside, a positive swing opens inwards; inside, to the north or to the west."""
         line, at = self._turned(axis, line, at)
         if swing is None:
-            swing = self.rng.uniform(68, 112)
+            swing = self.rng.uniform(66, 91)
         self.doors.append(dict(axis=axis, line=line, at=at, leaf=leaf, swing=swing, w=w, h=h, both=both, n=n, trim=trim))
         return self
 
@@ -239,7 +239,7 @@ class House:
         elif L["kind"] in ("batten", "log"):
             skin.batten(f, L["mat"] if L["kind"] == "batten" else "lap_brown", *ends, z0, z0 + rise, vent, self.rng, -0.5 if L["kind"] == "batten" else -0.55, 0.02, lambda s: z0 + rise * (1 - abs(s - mid) / half))
         for a, b, c, d in vent:
-            y = -o - (0.3 if L["kind"] != "flat" else 0.05)
+            y = -(0.6 if L["kind"] == "log" else o) - (0.3 if L["kind"] in ("lap", "batten") else 0.05)
             g.box("trim_dark", a, y + 0.28, c, b, y + 0.34, d)
             for p, q, r, s in ((a - 0.4, a, c - 0.4, d + 0.4), (b, b + 0.4, c - 0.4, d + 0.4), (a, b, d, d + 0.4), (a, b, c - 0.4, c)):
                 g.box(L["trim"], p, y - 0.1, r, q, y + 0.35, s)
@@ -434,7 +434,8 @@ class House:
         parts.plate(k.ghost(), "tar", 0, 0, w, d, z + 0.35, z + 0.5, [(a - 0.4, b, c + 0.4, e) for a, b, c, e in sky])
         for x in np.arange(3, w, 4):
             for a, b in skin.spans(0, d, x - 0.2, x + 0.2, [(b, e, a, c) for a, b, c, e in sky if self.rng.random() < 0.6]):
-                k.ghost().box("stud_old", x - 0.2, a, z - 1.1, x + 0.2, b, z - 0.1)
+                if b - a > 2 and (a < 0.5 or b > d - 0.5):
+                    k.ghost().box("stud_old", x - 0.2, a, z - 1.1, x + 0.2, b, z - 0.1)
         for i, (axis, line, a, b) in enumerate(self.sides()):
             f = k.to(a[0], a[1], 0, (0, 90, 180, -90)[i])
             long, e = math.dist(a, b), o if axis == "x" else 0

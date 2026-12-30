@@ -15,24 +15,24 @@ import shapes
 
 # name: width, depth, height, whether its origin is in its middle and not at its back
 PIECES = {
-    "BedDouble": (6.2, 8.4, 5.0, 0), "BedSingle": (4.0, 8.0, 4.4, 0), "BedBare": (4.0, 8.0, 4.4, 0), "MilitaryBed": (4.2, 8.4, 4.6, 0), "Mattress": (3.8, 7.8, 0.9, 1), "CotField": (3.0, 7.8, 2, 1),
+    "BedDouble": (6.2, 8.4, 5.0, 0), "BedSingle": (4.0, 8.3, 4.4, 0), "BedBare": (4.0, 8.3, 4.4, 0), "MilitaryBed": (4.2, 8.4, 4.6, 0), "Mattress": (3.8, 7.8, 0.9, 1), "CotField": (3.0, 7.8, 2, 1),
     "Wardrobe": (5.0, 2.5, 8.2, 0), "WardrobeOpen": (5.0, 2.5, 8.2, 0), "Dresser": (5.0, 2.0, 3.7, 0), "DresserMirror": (5.0, 2.0, 7.4, 0), "NightTable": (1.8, 1.7, 2.6, 0), "Trunk": (4.0, 2.2, 2.3, 0),
     "SofaOld0": (7.8, 3.4, 3.6, 0), "SofaOld1": (7.8, 3.4, 3.6, 0), "SofaOld2": (7.8, 3.4, 3.6, 0), "ArmchairOld0": (3.8, 3.4, 3.8, 0), "ArmchairOld1": (3.8, 3.4, 3.8, 0), "RockingChair": (2.6, 3.4, 4.6, 1),
     "TvStand": (4.6, 2.0, 5.2, 0), "CoffeeTable": (4.6, 2.4, 1.7, 1), "DiningTable": (7.0, 4.0, 3.2, 1), "RoundTable": (4.4, 4.4, 3.2, 1), "ChairHome": (1.9, 2.0, 4.2, 1), "ChairFallen": (3.2, 2.2, 2, 1),
     "Bookcase": (6.0, 1.7, 9.0, 0), "BookcaseLow": (4.4, 1.5, 4.0, 0), "DeskHome": (5.6, 2.6, 3.2, 0), "Piano": (6.0, 2.8, 4.8, 0), "FloorLamp": (1.6, 1.6, 6.2, 1), "CoatRack": (1.6, 1.6, 6.6, 1), "ClockTall": (2.0, 1.5, 8.0, 0),
     "CabBase": (4.0, 2.6, 3.4, 0), "CabDrawers": (4.0, 2.6, 3.4, 0), "CabSink": (4.0, 2.6, 4.6, 0), "StoveHome": (3.4, 2.7, 4.4, 0), "FridgeHome": (3.4, 3.0, 7.4, 0), "FridgeOpen": (3.4, 5.6, 7.4, 0), "PantryHome": (4.4, 1.8, 8.0, 0),
     "Washer": (2.9, 2.8, 3.6, 0), "WaterHeater": (2.0, 2.0, 6.4, 0), "Bathtub": (7.0, 3.3, 2.4, 0), "ToiletHome": (2.0, 3.0, 3.8, 0), "BasinHome": (2.6, 1.9, 7.0, 0), "TowelShelf": (2.6, 1.2, 6.0, 0),
-    "Woodstove": (3.0, 2.8, 4.0, 0), "FirewoodStack": (5.0, 1.8, 2.8, 0), "Boxes0": (3.6, 2.8, 2.6, 1), "Boxes1": (3.0, 2.6, 3.4, 1), "Junk0": (4.0, 3.4, 1.0, 1), "Junk1": (3.4, 3.0, 1.0, 1),
+    "Woodstove": (3.0, 2.8, 4.0, 0), "FirewoodStack": (5.0, 1.8, 2.8, 0), "Boxes0": (3.6, 2.8, 2.6, 1), "Boxes1": (3.0, 2.6, 3.4, 1), "Junk0": (4.0, 3.4, 1.0, 1), "Junk1": (3.4, 3.0, 1.0, 1), "Junk2": (3.8, 3.2, 1.0, 1), "Junk3": (3.8, 3.2, 1.0, 1), "Junk4": (3.8, 3.2, 1.0, 1),
     "ShopShelf0": (8.0, 1.8, 6.4, 0), "ShopShelf1": (8.0, 1.8, 6.4, 0), "Gondola0": (8.0, 3.2, 4.8, 1), "Gondola1": (8.0, 3.2, 4.8, 1), "GondolaFallen": (8.4, 5.4, 3.0, 1), "ShopCounter": (8.0, 2.6, 5.0, 1), "ColdCase": (6.0, 2.9, 7.6, 0),
     "BarCounter": (14.0, 2.6, 3.9, 1), "BackBar": (12.0, 1.8, 8.6, 0), "Stool": (1.5, 1.5, 2.7, 1), "Booth": (6.0, 8.2, 4.4, 0), "PoolTable": (9.4, 5.4, 3.2, 1), "Jukebox": (3.0, 2.0, 5.6, 0), "Barrels": (5.0, 2.6, 3.0, 0),
-    "Pew": (11.0, 2.4, 3.8, 1), "PewFallen": (11.0, 3.4, 2.2, 1), "Altar": (7.0, 2.8, 3.6, 1), "Pulpit": (3.2, 3.0, 5.4, 1), "SchoolDesk": (2.6, 3.8, 3.2, 1), "Blackboard": (10.0, 0.6, 8.0, 0), "TeacherDesk": (6.4, 3.0, 3.2, 1),
-    "Workbench": (9.0, 3.2, 4.0, 0), "WorkbenchHome": (8.0, 2.8, 7.4, 0), "ToolCart": (3.4, 2.2, 3.6, 1), "PartsRack": (9.0, 2.8, 8.4, 0), "HayBales": (8.0, 5.0, 5.0, 1), "HayBale": (4.6, 2.6, 2.4, 1), "HayRound": (5.4, 5.0, 5.4, 1), "Sacks": (5.0, 3.0, 2.4, 1), "Trough": (7.0, 2.2, 2.2, 1), "MilkCans": (3.4, 2.4, 3.0, 1),
-    "Safe": (3.0, 2.8, 4.4, 0), "FilingCabinet": (3.0, 2.8, 6.0, 1), "Locker": (3.0, 2.4, 8.0, 1), "WoodenCrate": (4.0, 3.2, 3.2, 1), "MilitaryCrate": (5.0, 3.0, 3.0, 1), "AmmoBox": (2.2, 1.6, 1.6, 1), "VendingMachine": (4.0, 3.4, 8.4, 1), "WeaponCabinet": (4.6, 2.4, 8.2, 1),
+    "Pew": (11.0, 2.4, 3.8, 1), "PewFallen": (11.0, 6.0, 2.2, 1), "Altar": (7.0, 2.8, 3.6, 1), "Pulpit": (3.2, 3.0, 5.4, 1), "SchoolDesk": (2.6, 3.8, 3.2, 1), "Blackboard": (10.0, 0.6, 8.0, 0), "TeacherDesk": (6.4, 3.0, 3.2, 1),
+    "Workbench": (10.1, 3.6, 8.0, 1), "WorkbenchHome": (8.0, 2.8, 7.4, 0), "ToolCart": (4.7, 2.5, 3.6, 1), "PartsRack": (10.1, 3.3, 11.0, 1), "HayBales": (8.8, 5.0, 5.0, 1), "HayBale": (4.6, 2.6, 2.4, 1), "HayRound": (5.4, 5.0, 5.4, 1), "Sacks": (5.0, 3.0, 2.4, 1), "Trough": (7.0, 2.2, 2.2, 1), "MilkCans": (3.4, 2.4, 3.0, 1),
+    "Safe": (3.0, 2.8, 4.4, 0), "FilingCabinet": (3.0, 2.8, 6.0, 1), "Locker": (2.4, 2.9, 8.0, 1), "WoodenCrate": (4.5, 3.2, 3.2, 1), "MilitaryCrate": (5.3, 3.5, 3.0, 1), "AmmoBox": (2.2, 1.6, 1.6, 1), "VendingMachine": (4.5, 3.4, 8.4, 1), "WeaponCabinet": (5.3, 2.9, 8.2, 1),
     "PostBoxes": (7.0, 1.4, 7.4, 0), "ExamBed": (3.0, 7.0, 3.4, 0), "MedShelf": (8.0, 1.8, 8.0, 0), "OfficeDesk": (7.0, 3.4, 4.6, 1), "Armchair": (2.8, 2.6, 5.2, 1), "Barrel": (2.6, 2.6, 3.7, 1), "Tyres": (4.2, 4.2, 3.2, 1), "FireBarrel": (3.0, 3.0, 4.0, 1), "Nightstand": (2.1, 1.9, 4, 0),
     "LogTable": (6.0, 3.2, 3.1, 1), "Fireplace": (8.0, 2.4, 11.0, 0), "GunRackHome": (4.4, 0.9, 7.0, 0), "Hammock": (9.0, 3.0, 5.0, 1), "OreBench": (8.0, 3.0, 5.2, 0), "Vat": (3.4, 3.4, 4.0, 1),
 }
 LOOT = ("Wardrobe", "WardrobeOpen", "Dresser", "DresserMirror", "Trunk", "FridgeHome", "FridgeOpen", "PantryHome", "CabDrawers", "FilingCabinet", "Locker", "WoodenCrate", "MilitaryCrate", "AmmoBox", "VendingMachine", "WeaponCabinet", "Safe", "ToolCart", "NightTable", "DeskHome", "ColdCase", "MedShelf", "PostBoxes")
-WALL = {"Picture0": (2.6, 0), "Picture1": (3.2, 0), "Picture2": (2.0, 0), "WallShelf": (4.0, 0), "WallCab": (4.0, 0), "WallClock": (1.4, 0), "WallMedkit": (2.2, 0), "Antlers": (3.0, 0), "Calendar": (1.4, 0)}
+WALL = {"Picture0": (2.6, 0), "Picture1": (3.2, 0), "Picture2": (2.0, 0), "WallShelf": (4.0, 0), "WallCab": (4.0, 0), "WallClock": (1.4, 0), "WallMedkit": (3.0, 0), "Antlers": (3.0, 0), "Calendar": (1.4, 0)}
 
 
 def screenless(g, x, y, z, w, h, d):
@@ -141,7 +141,7 @@ def props(store):
             g.rod("brass", (-2.38, -1.2, 7.1), (0, -1.2, 7.1), 0.06, sides=6)
             for i, m in enumerate(("cloth_brown", "cloth_green")):
                 x = -1.9 + i * 0.7
-                g.hexa(m, [(x - 0.12, -1.9, 3.2), (x + 0.12, -1.9, 3.2), (x + 0.14, -0.5, 3.4), (x - 0.14, -0.5, 3.4)], [(x - 0.06, -1.7, 6.8), (x + 0.06, -1.7, 6.8), (x + 0.06, -0.7, 6.8), (x - 0.06, -0.7, 6.8)])
+                g.hexa(m, [(x - 0.12, -1.9, 3.2), (x + 0.12, -1.9, 3.2), (x + 0.14, -0.5, 3.4), (x - 0.14, -0.5, 3.4)], [(x - 0.06, -1.7, 7.05), (x + 0.06, -1.7, 7.05), (x + 0.06, -0.7, 7.05), (x - 0.06, -0.7, 7.05)])
             g.box("cloth_cream", 0.4, -1.7, 2.5, 1.7, -0.5, 2.8, 0.1)
             q = g.to(-2.5, -2.3, 0, -104)
             q.box("oak_dark", 0, -0.12, 0.4, 2.44, 0, 7.85)
@@ -544,7 +544,7 @@ def props(store):
             x = -2.0 + i * 0.57 + (0.28 if row % 2 else 0)
             if row == 4 and i % 3 == 1:
                 continue
-            g.rod("bark_dead", (x, -1.7 + rng.uniform(-0.1, 0.1), 0.28 + row * 0.5), (x, -0.1, 0.28 + row * 0.5), 0.27, sides=6)
+            g.rod("bark_dead", (x, -1.7 + rng.uniform(-0.1, 0.1), 0.28 + row * 0.46), (x, -0.1, 0.28 + row * 0.46), 0.31, sides=6)
     p.collide(-2.4, -1.7, 0, 2.4, 0, 2.6)
 
     # ---------------------------------------------------------------- What was left
@@ -555,7 +555,7 @@ def props(store):
             q.box("card", -w / 2, -w * 0.42, 0, w / 2, w * 0.42, w * 0.8)
             q.box("paper_old", -w / 2 - 0.01, -0.1, w * 0.45, w / 2 + 0.01, 0.1, w * 0.8 + 0.012)
         p.collide(-1.6, -0.9, 0, 1.6, 0.9, 1.5)
-    for i in range(2):
+    for i in range(5):
         p, g = new(f"Junk{i}")
         for _ in range(9):
             x, y, a = rng.uniform(-1.8, 1.8), rng.uniform(-1.5, 1.5), rng.uniform(0, 360)
@@ -708,6 +708,8 @@ def props(store):
     g.rod("alloy", (0, 0, 0), (0, 0, 2.4), 0.13, sides=8)
     g.drum("alloy", 0, 0, 0, 0.65, 0.1, 14)
     g.lathe("alloy", 0, 0, [(0.55, 0.8), (0.62, 0.8), (0.62, 0.88), (0.55, 0.88), (0.55, 0.8)], 12)
+    for a in (0, 90):
+        g.to(0, 0, 0, a).box("alloy", -0.58, -0.04, 0.81, 0.58, 0.04, 0.87)
     p.collide(-0.5, -0.5, 0, 0.5, 0.5, 2.7)
     p, g = new("Booth")  # Two benches and a table between them; its back is a wall.
     for y, s in ((-1.0, 1), (-7.2, -1)):
@@ -1143,9 +1145,13 @@ class Space:
                 a, b = s - w / 2 - clear, s + w / 2 + clear
                 if any(q == wall and a < c + dw / 2 + 0.6 and b > c - dw / 2 - 0.6 for q, c, dw in self.doors) or any(q == wall and a < v + 1.5 and b > u - 1.5 for q, u, v, *_ in self.windows):
                     continue
-                box, (px, py) = self.spot(wall, s, w, 0.8, 0)
-                if any(self.hit(box, q) for q in self.tall) or any(q == wall and a < v and b > u for q, u, v in self.hung):
+                box, (px, py) = self.spot(wall, s, w, 1.6 if name == "WallMedkit" else 0.8, 0)
+                if any(self.hit(box, q) for q in self.tall) or name == "WallMedkit" and any(self.hit(box, q) for q in self.free) or any(q == wall and a < v and b > u for q, u, v in self.hung):
                     continue
+                if name == "WallMedkit":  # Its origin is in its middle, at its foot.
+                    u = {"N": (0, -1), "S": (0, 1), "E": (-1, 0), "W": (1, 0)}[wall]
+                    px, py, z = px + u[0] * 0.75, py + u[1] * 0.75, 3.6
+                    self.solid.append(box)
                 self.k.put(name, px, py, self.z + z, self.YAW[wall], 1, "loot" if name == "WallMedkit" else None)
                 if name == "WallMedkit":
                     self.k.mark("Container", px, py, self.z + z, self.YAW[wall], prop=name)
@@ -1174,7 +1180,7 @@ def space(h, name, seed=None, holes=()):
         for m, ax, l, p, q, s, t in h.gaps:
             if (m, ax, l) == (n, axis, line) and lo < (p + q) / 2 < hi and s < 0.5:
                 doors.append((wall, (p + q) / 2, q - p))
-    down = [h2 for m, *h2 in h.floor_holes if m == n]
+    down = [h2 for m, *h2 in h.floor_holes if m in (n, n + 1)]  # The stairs too, on the floor under it
     s = Space(h.k, (x0, y0, x1, y1), h.level(n), h.high, doors, windows, seed or h.seed * 31 + int(x0 * 3 + y0 * 7) + n, [*holes, *down])
     for (axis, line, a, b, z0, z1, low) in h.wounds:  # What the wall left on the floor.
         if z0 < h.level(n) + 6 and z1 > h.level(n):

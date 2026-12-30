@@ -16,10 +16,10 @@ def cottage(k, style="white", seed=1, broken=0.35, snow=0, flip=False, hurt=0, t
     h = House(k, 44, 32, look(style, rise=tall), seed, broken=broken, snow=snow, flip=flip)
     p = [PAPERS[(seed * 5 + i * 3) % 6] for i in range(4)]
     h.curtain, h.shutters = ("curtain_a", "curtain_b", "curtain_c")[seed % 3], (None, "trim_green", "trim_blue", "trim_red")[seed % 4]
-    h.room("living", 0, 0, 24, 18, p[0]).room("bed", 24, 0, 44, 18, p[1]).room("kitchen", 0, 18, 20, 32, "paper_cream", ("floor_checks", "floor_blue", "floor_green")[seed % 3])
+    h.room("living", 0, 0, 25.4, 18, p[0]).room("bed", 25.4, 0, 44, 18, p[1]).room("kitchen", 0, 18, 20, 32, "paper_cream", ("floor_checks", "floor_blue", "floor_green")[seed % 3])
     h.room("bath", 20, 18, 30, 32, "tile_wall", "floor_bath").room("bed2", 30, 18, 44, 32, p[2])
     front, back = f"DoorHome{seed % 5}", "DoorHome3"
-    h.door("x", 0, 12, front).door("y", 24, 9).door("x", 18, 8).door("x", 18, 22, w=5).door("x", 18, 36).door("x", 32, 5, back)
+    h.door("x", 0, 12, front).door("y", 25.4, 9).door("x", 18, 8).door("x", 18, 22.8, w=5).door("x", 18, 36).door("x", 32, 5, back)
     h.window("x", 0, (5, 19, 34)).window("y", 0, 9).window("y", 0, 25, h=4.2, sill=4.4).window("y", 44, (9, 25)).window("x", 32, 14, h=4.2, sill=4.4).window("x", 32, 25, w=3, h=3.2, sill=5.2).window("x", 32, 37)
     if hurt & 1:
         h.tear("y", 44, 21, 32, 0, h.top - 1.5)
@@ -74,23 +74,23 @@ def two_floors(k, style="yellow", seed=1, broken=0.35, snow=0, flip=False, hurt=
     h = House(k, 40, 34, look(style, rise=10), seed, floors=2, high=11, broken=broken, snow=snow, flip=flip)
     p = [PAPERS[(seed * 5 + i * 2) % 6] for i in range(5)]
     h.curtain, h.shutters = "curtain_a", "trim_green" if seed % 2 else None
-    h.room("living", 0, 0, 17, 34 - 14, p[0]).room("hall", 17, 0, 25, 34, p[1]).room("study", 25, 0, 40, 16, p[2]).room("kitchen", 0, 20, 17, 34, "paper_cream", "floor_checks").room("laundry", 25, 16, 40, 34, "paper_white", "floor_old")
-    hole = (17.6, 13.6, 22.8, 27.4)
+    h.room("living", 0, 0, 17, 34 - 14, p[0]).room("hall", 17, 0, 26.5, 34, p[1]).room("study", 26.5, 0, 40, 16, p[2]).room("kitchen", 0, 20, 17, 34, "paper_cream", "floor_checks").room("laundry", 26.5, 16, 40, 34, "paper_white", "floor_old")
+    hole = (17.5, 13.6, 22.2, 27.4)
     a, b = h.X(hole[0], hole[2])
     h.floor_holes.append((2, a, hole[1], b, hole[3]))
-    h.room("landing", 17, 0, 25, 34, p[1], n=2, kind="none").room("bed", 0, 0, 17, 20, p[3], n=2).room("bath", 0, 20, 17, 34, "tile_wall", "floor_bath", n=2).room("bed2", 25, 0, 40, 17, p[4], n=2).room("bed3", 25, 17, 40, 34, p[0], n=2)
-    h.door("x", 0, 21, f"DoorHome{seed % 5}").door("y", 17, 5).door("y", 25, 6).door("x", 20, 8).door("y", 25, 30.6).door("x", 34, 32, "DoorHome3").door("y", 17, 30.4)
-    h.door("y", 17, 8, n=2).door("y", 17, 30.4, n=2).door("y", 25, 8, n=2).door("y", 25, 30.4, n=2)
+    h.room("landing", 17, 0, 26.5, 34, p[1], n=2, kind="none").room("bed", 0, 0, 17, 20, p[3], n=2).room("bath", 0, 20, 17, 34, "tile_wall", "floor_bath", n=2).room("bed2", 26.5, 0, 40, 17, p[4], n=2).room("bed3", 26.5, 17, 40, 34, p[0], n=2)
+    h.door("x", 0, 21, f"DoorHome{seed % 5}").door("y", 17, 5).door("y", 26.5, 6).door("x", 20, 8).door("y", 26.5, 30.6).door("x", 34, 32, "DoorHome3").door("y", 17, 30.4)
+    h.door("y", 17, 8, n=2).door("y", 17, 30.4, n=2).door("y", 26.5, 8, n=2).door("y", 26.5, 30.4, n=2)
     h.window("x", 0, (8, 32)).window("y", 0, (10,)).window("y", 0, 27, h=4.2, sill=4.4).window("y", 40, (8, 25)).window("x", 34, 8, h=4.2, sill=4.4)
     h.window("x", 0, (8, 21, 32), n=2).window("y", 0, 10, n=2).window("y", 0, 27, w=3, h=3.2, sill=5.2, n=2).window("y", 40, (8, 26), n=2).window("x", 34, (21, 32), n=2)
     if hurt & 1:
         h.tear("y", 40, 20, 34, 9, h.top - 0.5, False)
     if hurt & 2:
-        h.open_sky(27, 19, 38, 31)
+        h.open_sky(28.5, 19, 38, 31)
     h.build()
     rise = h.storey
     m = (a + b) / 2
-    stairs(k.to(m, 27.2, h.base, 180), 4.9, rise, 13.4, side="trim_white", rails=(flip, not flip))
+    stairs(k.to(m, 27.2, h.base, 180), 4.6, rise, 13.4, side="trim_white", rails=(flip, not flip))
     for p0, p1 in (((a - 0.2 if flip else b + 0.2, 13.4), (a - 0.2 if flip else b + 0.2, 27.6)), ((a, 27.6), (b, 27.6))):
         railing(k, p0, p1, h.level(2), "trim_white")
     porch(h, 0, 0, 40, gate=21)

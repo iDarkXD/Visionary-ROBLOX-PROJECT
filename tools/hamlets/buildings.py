@@ -15,7 +15,7 @@ from homes import look
 from house import House, chimney, porch, railing, steps, stovepipe
 
 
-def board(k, words, x, y, z, w, h, mat="sign_white", ink="trim_dark", font="SERIF", size=None, broken=0):
+def board(k, words, x, y, z, w, h, mat="sign_white", ink="trim_dark", font="SERIF", size=None, broken=0, hung=0):
     """A painted board on a wall that is at +y; broken: how many degrees it hangs."""
     s = k.to(x, y, z).ghost()
     if broken:
@@ -26,6 +26,8 @@ def board(k, words, x, y, z, w, h, mat="sign_white", ink="trim_dark", font="SERI
     s.box(mat, -w / 2, -0.3, -h / 2, w / 2, 0, h / 2)
     for a, b, c, d in ((-w / 2 - 0.2, -h / 2 - 0.2, w / 2 + 0.2, -h / 2), (-w / 2 - 0.2, h / 2, w / 2 + 0.2, h / 2 + 0.2), (-w / 2 - 0.2, -h / 2, -w / 2, h / 2), (w / 2, -h / 2, w / 2 + 0.2, h / 2)):
         s.box(ink, a, -0.42, b, c, 0, d)
+    for q in (-w * 0.36, w * 0.36) if hung else ():  # What it hangs from
+        s.box(ink, q - 0.12, 0.0, -h / 2 - 1.5, q + 0.12, hung, h / 2)
     lines = words.split("\n")
     size = size or min(h / len(lines) * 0.62, w * 1.42 / max(len(l) for l in lines))
     for i, l in enumerate(lines):
@@ -35,6 +37,8 @@ def board(k, words, x, y, z, w, h, mat="sign_white", ink="trim_dark", font="SERI
 def lamps(h, spots):
     """Lamps that hang from the ceiling, without power."""
     for x, y in spots:
+        if any(a - 1 < h.X(x) < c + 1 and b - 1 < y < d + 1 for a, b, c, d in h.sky):
+            continue
         h.k.put("CeilingLamp", h.X(x), y, h.level(1) + h.high)
 
 
@@ -161,7 +165,8 @@ def steeple(h, x, y, w, z0, tall, spire, mat=None, roof="shingle_grey", bell=Tru
         f.ghost().prism(trim, [(-a + 0.9, 6.4), (a - 0.9, 6.4), (a - 0.9, 4.6), (a * 0.5, 5.7), (0, 6.0), (-a * 0.5, 5.7), (-a + 0.9, 4.6)], "y", -a + 0.2, -a + 0.7)
     if bell:
         g.lathe("brass", x, y, [(0.0, z + 5.2), (0.5, z + 5.2), (0.8, z + 4.6), (1.0, z + 3.4), (1.5, z + 2.7), (1.4, z + 2.65), (0.0, z + 3.2)][::-1], 16)
-        g.beam("stud_old", (x - a + 0.6, y, z + 5.5), (x + a - 0.6, y, z + 5.5), 0.5)
+        g.beam("stud_old", (x - a + 0.3, y, z + 6.75), (x + a - 0.3, y, z + 6.75), 0.5)
+        g.rod("iron_old", (x, y, z + 5.1), (x, y, z + 6.7), 0.14, sides=6)
     z += 7
     g.box(trim, x - a - 0.8, y - a - 0.8, z, x + a + 0.8, y + a + 0.8, z + 0.5)
     e = a + 1.0
@@ -218,7 +223,8 @@ def chapel(k, style="white", seed=1, broken=0.35, snow=0, flip=False, hurt=0):
     s.z += 0.64
     s.middle("Altar", 17, 41.8, 0)
     s.z -= 0.64
-    s.middle("Pulpit", 25.4, 36.4, 0) or s.against("Pulpit", front=0)
+    k.put("Pulpit", 24.6, 39.6, h.base + 0.7, 0)
+    s.solid.append((7, 37.4, 27, 45.4))
     f = k.to(17, 45.35, h.base).ghost()
     f.box("oak_dark", -0.35, -0.3, 4.6, 0.35, 0, 12)
     f.box("oak_dark", -2.4, -0.3, 8.8, 2.4, 0, 9.5)
@@ -268,7 +274,7 @@ def garage(k, name="REPAIR & TIRES", style="brick_old", seed=1, broken=0.4, snow
     for x in (10, 28):
         s.free.append((h.X(x) - 6, 0, h.X(x) + 6, 4))
     x = h.X(28)
-    k.put(car, x, 17, h.base + 0.06, 90 if car.startswith(("Pickup", "Car", "Wagon")) else 0)
+    k.put(car, x, 17, h.base + 0.06, 180)
     s.solid.append((x - 5, 6.5, x + 5, 28))
     x = h.X(10)  # A pit with its grating at the other one
     k.ghost().box("steel_dark", x - 2.6, 9, h.base + 0.05, x + 2.6, 25, h.base + 0.09)
@@ -337,9 +343,9 @@ def office(k, name="SHERIFF", style="brick", seed=1, broken=0.35, snow=0, flip=F
     steps(k, h.X(26), 34.9, 180, 6, h.base)
     o = house.OUT[h.look["kind"]]
     if kind == "assay":
-        board(k, name, 23, -o - 0.4, h.top + 2.7, 30, 3.6)
+        board(k, name, 23, -o - 0.05, h.top + 2.7, 30, 3.6)
     else:
-        board(k, name, h.X(14), y0 - 0.02, h.base + 11.2, 15, 2.4, {"sheriff": "trim_dark", "clinic": "sign_white", "ranger": "trim_green"}[kind], "trim_green" if kind == "clinic" else "sign_white")
+        board(k, name, h.X(14), y0 - 0.02, h.base + 11.2, 15, 2.4, {"sheriff": "trim_dark", "clinic": "sign_white", "ranger": "trim_green"}[kind], "trim_green" if kind == "clinic" else "sign_white", hung=0.5)
     s = F.space(h, "front")
     if kind == "clinic":
         for _ in range(2):
@@ -620,14 +626,16 @@ def sawmill(k, seed=1, snow=1):
     k.box("green_paint", 34.5, 8.5, 0.3, 37.5, 12.6, 5.2, 0.1)
     g.rod("steel_dark", (36, 12.6, 5), (36, 15.4, 5), 0.35, sides=10)
     g.rod("steel_dark", (36, 8.0, 3.2), (36, 8.5, 3.2), 1.4, sides=16)
+    for x in (44, 54):
+        g.box("stud_old", x - 0.3, 15.8, 0.3, x + 0.3, 17.8, 3.02)
     for i, z in enumerate((3.0, 3.5, 4.0)):
         g.box("pine", 42, 15.6 + i * 0.1, z, 56, 18.0, z + 0.42)
     for x, y, n in ((63, 8, 6), (63, 24, 4), (52, 28, 5)):  # Boards in piles
         for i in range(n):
             for j in range(4):
-                g.to(x, y, 0.3 + i * 1.0, 0).box("pine", -7, -3.6 + j * 1.85 + rng.uniform(-0.1, 0.1), 0.35, 7, -1.85 + j * 1.85, 0.85)
+                g.to(x, y, 0.3 + i * 1.0, 0).box("pine", -7, -3.6 + j * 1.85 + rng.uniform(-0.1, 0.1), 0.3, 7, -1.85 + j * 1.85, 0.92)
             for a in (-5, 0, 5):
-                g.box("stud_old", x + a - 0.2, y - 3.7, 0.3 + i, x + a + 0.2, y + 3.8, 0.65 + i)
+                g.box("stud_old", x + a - 0.2, y - 3.7, 0.2 + i, x + a + 0.2, y + 3.8, 0.65 + i)
         k.collide(x - 7, y - 3.7, 0.3, x + 7, y + 3.8, 0.3 + n)
     logpile(k.to(7, 27, 0.3, 90), rng, 4, 12)
     shapes.heap(k, "straw", (30, 20.5, 42, 29), lambda x, y: max(0, 2.6 * (1 - ((x - 36) / 6) ** 2 - ((y - 24.7) / 4.2) ** 2)), 1.6, seed, 0.15, 0.3)
@@ -643,17 +651,17 @@ def logpile(k, rng, rows=3, long=16, n=5, mat="log", snow=0):
     r = 1.05
     for j in range(rows):
         for i in range(n - j):
-            y = (i - (n - j - 1) / 2) * 2 * r
+            y = (i - (n - j - 1) / 2) * 1.86 * r
             a = rng.uniform(-0.8, 0.8)
-            z = r + j * r * 1.74
+            z = r * 0.95 + j * r * 1.58
             g.rod(mat, (-long / 2 + a, y, z), (long / 2 + a, y, z), r * rng.uniform(0.9, 1), r * rng.uniform(0.82, 0.95), 10, caps=False)
             for x, d in ((-long / 2 + a, 0.02), (long / 2 + a, 0.02)):
                 g.rod("log_end", (x - d, y, z), (x + d, y, z), r * 0.93, sides=10)
     k.collide(-long / 2, -n * r, 0, long / 2, n * r, r * 2)
     if rows > 1:
-        k.collide(-long / 2, -(n - 1.5) * r, r * 2, long / 2, (n - 1.5) * r, rows * r * 1.74 + 0.4)
+        k.collide(-long / 2, -(n - 1.5) * r, r * 2, long / 2, (n - 1.5) * r, rows * r * 1.58 + 0.5)
     if snow:
-        g.box("snow", -long / 2, -(n - rows + 1) * r, rows * r * 1.74 + 0.1, long / 2, (n - rows + 1) * r, rows * r * 1.74 + 0.75, 0.3)
+        g.box("snow", -long / 2, -(n - rows + 1) * r, rows * r * 1.58 + 0.15, long / 2, (n - rows + 1) * r, rows * r * 1.58 + 0.8, 0.3)
 
 
 def bunkhouse(k, name="BUNKHOUSE", style="block", seed=1, broken=0.4, snow=0, flip=False, hurt=1):
@@ -668,7 +676,7 @@ def bunkhouse(k, name="BUNKHOUSE", style="block", seed=1, broken=0.4, snow=0, fl
     h.build()
     porch(h, 0, 0, 64, gate=33, deep=7, rail=False, mat="slab_new")
     steps(k, h.X(52), 30.8, 180, 6, h.base, "slab_new")
-    board(k, name, h.X(33), -8.0, h.base + 11.0, 16, 2.2)
+    board(k, name, h.X(33), -8.0, h.base + 11.0, 16, 2.2, hung=0.6)
     rooms.furnish(h)
     return h
 
@@ -690,6 +698,15 @@ def silo(k, r=8, high=38, seed=1, mat="galva_old"):
         q.collide(-r * 0.42, -r, 0, r * 0.42, -r + 1.2, top)
     parts.ladder(k, 0, -r - 0.9, 0.4, top, 0, cage=True, mat="rusty")
     g.box("steel_dark", -1.5, -r - 0.2, 1.2, 1.5, -r + 0.2, 4.4)
+    y0 = -r - 4.4  # A landing beside the end of the ladder: from there one sees far
+    parts.plate(k, "deck_wood", 1.3, y0, 6.6, -r + 2.6, top - 0.35, top)
+    for a, b in (((1.5, y0 + 0.2), (6.4, y0 + 0.2)), ((6.4, y0 + 0.2), (6.4, -r + 2.4))):
+        railing(k, a, b, top, "rusty")
+    for x in (1.6, 6.2):
+        g.beam("rusty", (x, y0 + 0.3, top - 0.3), (x, -r + 1.6, top - 4.6), 0.3)
+        g.box("rusty", x - 0.12, y0 + 0.1, top, x + 0.12, y0 + 0.34, top + 3.4)
+    k.put("AmmoBox", 5.2, y0 + 1.6, top, 15, 1, "loot")
+    k.mark("Container", 5.2, y0 + 1.6, top, 15, prop="AmmoBox")
 
 
 def windmill(k, seed=1, high=36, broken=True):
@@ -756,7 +773,7 @@ def tank(k, seed=1, high=26, r=7, mat="stud_old", snow=0):
             continue
         a, b = 2 * math.pi * i / n + 0.01, 2 * math.pi * (i + 1) / n - 0.01
         g.hexa(mat, [(math.cos(a) * r, math.sin(a) * r, z), (math.cos(b) * r, math.sin(b) * r, z), (math.cos(b) * (r - 0.4), math.sin(b) * (r - 0.4), z), (math.cos(a) * (r - 0.4), math.sin(a) * (r - 0.4), z)],
-               [(math.cos(a) * r * 0.96, math.sin(a) * r * 0.96, z + 11), (math.cos(b) * r * 0.96, math.sin(b) * r * 0.96, z + 11), (math.cos(b) * (r * 0.96 - 0.4), math.sin(b) * (r * 0.96 - 0.4), z + 11), (math.cos(a) * (r * 0.96 - 0.4), math.sin(a) * (r * 0.96 - 0.4), z + 11)])
+               [(math.cos(a) * r * 0.96, math.sin(a) * r * 0.96, z + 11), (math.cos(b) * r * 0.96, math.sin(b) * r * 0.96, z + 11), (math.cos(b) * (r * 0.96 - 0.4), math.sin(b) * (r * 0.96 - 0.4), z + 11), (math.cos(a) * (r * 0.96 - 0.4), math.sin(a) * (r * 0.96 - 0.4), z + 11.45)])
     for zz in (0.8, 3.6, 6.4, 9.4):
         q = r * (1 - 0.04 * zz / 11) + 0.05
         g.rod("rusty_dark", (0, 0, z + zz), (0, 0, z + zz + 0.3), q, sides=26, caps=False)
@@ -857,7 +874,7 @@ def well(k, snow=0):
     g.lathe("water_pond", 0, 0, [(2.1, 0.2), (0, 0.2)], 18)
     k.collide(-2.7, -2.7, 0, 2.7, 2.7, 2.8)
     for s in (-1, 1):
-        g.box("stud_old", s * 2.6 - 0.25, -0.25, 2, s * 2.6 + 0.25, 0.25, 9)
+        g.box("stud_old", s * 2.6 - 0.25, -0.25, 2, s * 2.6 + 0.25, 0.25, 10)
     g.rod("stud_old", (-2.6, 0, 6.4), (2.6, 0, 6.4), 0.4, sides=8)
     g.rod("wood_light", (0.3, 0, 3.4), (0.3, 0, 6.2), 0.06, sides=5)
     g.drum("galva_old", 0.3, 0, 2.3, 0.6, 1.1, 10, 0.75)
@@ -922,7 +939,9 @@ def tractor(k, mat="green_paint", flat=True):
     g.rod("rusty", (3.6, 0.6, 5.7), (3.6, 0.6, 9.0), 0.2, sides=8)
     g.box("leather_brown", -4.0, -1.1, 4.8, -2.2, 1.1, 5.2, 0.1)
     g.box("leather_brown", -4.3, -1.1, 5.0, -3.9, 1.1, 6.8, 0.1)
-    g.rod("steel_dark", (0.2, 0, 5.4), (-1.0, 0, 6.6), 0.1, sides=6)
+    g.box("steel_dark", -3.5, -0.5, 3.0, -2.7, 0.5, 4.9)
+    g.rod("steel_dark", (0.5, 0, 5.1), (-1.0, 0, 6.6), 0.12, sides=6)
+    g.box("steel_dark", -1.08, -0.92, 6.52, -0.92, 0.92, 6.68)
     g.pipe("rubber", [(-1.0 + 0.5 * math.sin(a), math.cos(a) * 0.95, 6.6 + math.sin(a) * 0.75) for a in np.linspace(0, 2 * math.pi, 15)], 0.1, 5)
     k.collide(-6, -3.9, 0, 0, 3.9, 6.2)
     k.collide(0, -2.8, 0, 6, 2.8, 5.7)

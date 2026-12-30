@@ -96,7 +96,7 @@ def lantern(s, on=None, name="Lantern"):
 
 def mess(s, n=1):
     for i in range(n):
-        s.low(f"Junk{int(s.rng.integers(2))}")
+        s.low(f"Junk{int(s.rng.integers(5))}")
 
 
 def living(s):

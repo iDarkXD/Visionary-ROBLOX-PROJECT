@@ -39,7 +39,11 @@ class Lot(Town):
                 self.taken.append((x - w / 2, y - w / 2, x + w / 2, y + w / 2))
 
     def plants(self, names, n, r=1.0, scale=(0.8, 1.25), keep=0):
+        if keep:  # The tall ones do not cover the house from the road
+            self.taken.append((-32, -46, 32, -4))
         self.grow(names, n, "Plantas", r, scale, (-44, -44, 44, 44), keep)
+        if keep:
+            self.taken.remove((-32, -46, 32, -4))
 
     def ring(self, x, y, w, d, make, yaw=0, *a, front=9, zone="Casa", **o):
         return self.lot(zone, x, y, yaw, w, d, make, front, *a, **o)
@@ -152,6 +156,10 @@ def tower(k, high=42, seed=1, snow=0):
                 railing(k, a, b, z, "stud_old")
     for a, b in (((-12, -12), (12, -12)), ((12, -12), (12, 12)), ((12, 12), (-12, 12)), ((-12, 12), (-12, -12))):
         railing(k, a, b, high, "stud_old")
+    for a in (-11.9, 0, 11.9):
+        for b in (-11.9, 0, 11.9):
+            if a or b:
+                g.box("stud_old", a - 0.25, b - 0.25, high, a + 0.25, b + 0.25, high + 3.7)
     # The cabin: a low wall, posts, glass and its hat. The hatch is inside of it.
     z = high
     for i in range(4):
@@ -162,7 +170,7 @@ def tower(k, high=42, seed=1, snow=0):
             q.ghost().box("trim_green", a, -r - 0.15, z + 3.4, b, -r + 0.6, z + 3.7)
         for x in (-r + 0.25, -r / 3, 2.0, r - 1.0 if not i else r / 3 + 1):
             q.box("trim_green", x - 0.2, -r + 0.05, z + 3.4 if i else z, x + 0.2, -r + 0.45, z + 9.4)
-        q.box("trim_green", -r, -r, z + 9.0, r, -r + 0.5, z + 9.8)
+        q.box("trim_green", -r, -r, z + 9.0, r, -r + 0.5, z + 10.5)
         q.ghost().box("glass_home", -r + 0.4, -r + 0.2, z + 3.7, -r / 3 - 0.2, -r + 0.26, z + 9.0) if i % 2 else None
     g.mesh("snow" if snow else "shingle_green", [(-10.6, -10.6, z + 9.4), (10.6, -10.6, z + 9.4), (10.6, 10.6, z + 9.4), (-10.6, 10.6, z + 9.4), (0, 0, z + 14.6)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)])
     g.mesh("deck_wood", [(-10.6, -10.6, z + 9.35), (10.6, -10.6, z + 9.35), (10.6, 10.6, z + 9.35), (-10.6, 10.6, z + 9.35), (0, 0, z + 14.3)], [(1, 0, 4), (2, 1, 4), (3, 2, 4), (0, 3, 4)])
@@ -172,7 +180,7 @@ def tower(k, high=42, seed=1, snow=0):
         if name.startswith(F.LOOT):
             k.mark("Container", x, y, z, yaw, prop=name)
     k.put("FieldRadio", -4.4, 6.2, z + 3.2, 0) if "FieldRadio" in k.store.props else None
-    k.put("Lantern", -2.0, 6.0, z + 3.2, 0)
+    k.put("Lantern", -2.0, 6.0, z + 3.0, 0)
     return None
 
 
@@ -228,7 +236,7 @@ def one(k):
     t.put("Wreck1", -23, -26, 74, 0.02, r=8)
     t.thing("Patio", 34, -24, 0, B.well, 4)
     t.thing("Patio", 14, 36, 180, R.rubble, 9, 0, 0, 8, 5, 2.4, 4, "ash")
-    B.fence(t.k.of("Casa 1 - Patio"), [(-14, -43), (43, -43), (43, 30)], t.rng, "picket", 0.45)
+    t.fence(t.k.of("Casa 1 - Patio"), [(-14, -43), (43, -43), (43, 30)], t.rng, "picket", 0.45)
     B.mailbox(t.k.of("Casa 1 - Patio").to(-14, -47), 3)
     t.put("Trash1", 25, -22, 20, r=4)
     t.plants(["Oak1", "Oak1"], 3, 9, (0.8, 1.1), 9)
@@ -297,7 +305,7 @@ def five(k):
     t.thing("Patio", -32, 34, 0, B.windmill, 9, 7)
     t.thing("Patio", 28, -22, 150, B.tractor, 8, "red_paint")
     t.put("HayRound", 0, 38, 20, r=4)
-    B.fence(t.k.of("Casa 5 - Patio"), [(18, -43), (-43, -43), (-43, 24)], t.rng, "rail", 0.25)
+    t.fence(t.k.of("Casa 5 - Patio"), [(18, -43), (-43, -43), (-43, 24)], t.rng, "rail", 0.25)
     B.mailbox(t.k.of("Casa 5 - Patio").to(34, -47), 5)
     t.plants(["Oak0"], 2, 8, (0.8, 1.0), 9)
     t.plants(["Tuft0", "Tuft1", "Grass0", "Tuft2"], 60)
@@ -329,12 +337,12 @@ def seven(k):
     t.ring(-22, -6, 40, 28, H.tin_house, 0, "adobe", 37, 0.4)
     t.lot("Establo", 24, 18, 0, 24, 20, H.shack, 5, "barn", 27, 0.4, kind="shed")
     q = t.k.of("Casa 7 - Corral")
-    B.fence(q, [(8, 8), (8, -28), (43, -28), (43, 8)], t.rng, "rail", 0.18)
+    t.fence(q, [(8, 8), (8, -28), (43, -28), (43, 8)], t.rng, "rail", 0.18)
     t.taken.append((8, -28, 43, 8))
     q.put("Trough", 20, -12, 0, 10)
     q.put("HayBales", 34, -4, 0, 80)
     q.put("HayBale", 28, -20, 0, 30)
-    t.thing("Patio", -30, 34, 0, B.tank, 9, 7, 20)
+    t.thing("Patio", -30, 34, 90, B.tank, 9, 7, 20)
     t.put("Wreck0", -2, -34, 80, 0.03, r=8)
     t.plants(["Oak1", "Oak0"], 2, 8, (0.8, 1.0), 9)
     t.plants(["Tuft0", "Tuft1", "Tuft2", "Bush0"], 55)
@@ -355,7 +363,7 @@ def eight(k):
     t.put("Trash0", 20, 12, 200, r=4)
     t.put("SofaOld2", -20, -22, 200, r=4)
     t.put("FireBarrel", -20, -30, 0, r=2)
-    B.fence(t.k.of("Casa 8 - Patio"), [(22, -43), (-43, -43), (-43, 43), (43, 43)], t.rng, "wire", 0.2)
+    t.fence(t.k.of("Casa 8 - Patio"), [(22, -43), (-43, -43), (-43, 43), (43, 43)], t.rng, "wire", 0.2)
     t.plants(["Oak1"], 2, 8, (0.7, 0.9), 9)
     t.plants(["Tuft0", "Tuft1", "Tuft2", "Bush0"], 50)
     return t
@@ -374,11 +382,11 @@ def nine(k):
             if t.rng.random() < 0.7:
                 q.put(("Grass2", "Tuft2", "Bush1", "Fern0")[i], x, y, 0, t.rng.uniform(0, 360), 0.55 if i > 1 else 0.9)
     t.taken.append((-37, 24, 13, 44))
-    B.fence(q, [(-37, 24), (-37, 43), (13, 43), (13, 24)], t.rng, "picket", 0.25)
+    t.fence(q, [(-37, 24), (-37, 43), (13, 43), (13, 24)], t.rng, "picket", 0.25)
     t.lot("Cobertizo", 30, 16, 0, 24, 20, H.shack, 5, "green", 29, 0.35, kind="shed")
     t.put("Car1", 28, -24, 4, 0.03, r=8)
-    B.fence(t.k.of("Casa 9 - Patio"), [(-43, 10), (-43, -43), (-13, -43)], t.rng, "picket", 0.15)
-    B.fence(t.k.of("Casa 9 - Patio"), [(-3, -43), (20, -43)], t.rng, "picket", 0.2)
+    t.fence(t.k.of("Casa 9 - Patio"), [(-43, 10), (-43, -43), (-13, -43)], t.rng, "picket", 0.15)
+    t.fence(t.k.of("Casa 9 - Patio"), [(-3, -43), (20, -43)], t.rng, "picket", 0.2)
     B.mailbox(t.k.of("Casa 9 - Patio").to(20, -47), 9)
     t.plants(["Oak0"], 2, 8, (0.8, 1.0), 9)
     t.plants(["Grass0", "Grass1", "Grass2", "Bush1"], 70)
@@ -396,7 +404,7 @@ def ten(k):
     q = t.k.of("Casa 10 - Arena")
     n = shapes.Noise(4, (9, 0.4), (3, 0.15))
     for x, y, rx, ry, z in ((-34, 8, 9, 15, 4.0), (23, -30, 9, 5, 1.6), (6, 34, 14, 6, 2.6)):  # The sand comes in
-        shapes.heap(q, "sand", (x - rx, y - ry, x + rx, y + ry), lambda a, b, x=x, y=y, rx=rx, ry=ry, z=z: max(0, z * (1 - ((a - x) / rx) ** 2 - ((b - y) / ry) ** 2) * (1 + 0.3 * n(a + b))), 1.8, 3, 0.05, 0)
+        shapes.heap(q, "sand", (x - rx, y - ry, x + rx, y + ry), lambda a, b, x=x, y=y, rx=rx, ry=ry, z=z: max(-0.5, z * (1 - ((a - x) / rx) ** 2 - ((b - y) / ry) ** 2) * (1 + 0.3 * n(a + b))), 1.8, 3, 0.05, 0)
         t.taken.append((x - rx, y - ry, x + rx, y + ry))
     t.put("Barrels", -20, 30, 0, r=3)
     t.plants(["Cactus0", "Cactus1", "Cactus2"], 8, 3, (0.7, 1.1), 4)
@@ -407,12 +415,12 @@ def ten(k):
 def eleven(k):
     """The house that somebody defended."""
     t = Lot(k, "Casa 11", 111)
-    t.way([(26, -56), (26, -12), (24, 12)], 11, "dirt")
+    t.way([(33, -56), (33, -30), (26, -12), (24, 12)], 11, "dirt")
     t.ring(-8, -14, 32, 46, H.long_house, 0, "grey", 41, 0.9)
     q = t.k.of("Casa 11 - Defensa")
-    R.barricade(q.to(22, -36, 0, 0), 3, 26)
-    t.taken.append((8, -43, 36, -30))
-    B.fence(q, [(8, -38), (-43, -38), (-43, 43), (43, 43), (43, -38), (36, -38)], t.rng, "wire", 0.06)
+    R.barricade(q.to(11, -36, 0, 0), 3, 26)
+    t.taken.append((-3, -43, 30, -30))
+    t.fence(q, [(-4.5, -38), (-43, -38), (-43, 43), (43, 43), (43, -38), (37.5, -38)], t.rng, "wire", 0.06)
     for x, y, yaw in ((-14, -30, 0), (-3, -30, 0), (-30, -10, 90), (-30, 12, 90)):
         if "Sandbags" in k.store.props:
             t.put("Sandbags", x, y, yaw, r=4)
@@ -510,7 +518,7 @@ def thirteen(k):
     for z in (30, 33.5, 37):
         g.beam("galva_old", (36, 34, z), (42, 34, z), 0.12)
     t.taken.append((35, 31, 43, 37))
-    B.fence(q, [(-14, -43), (43, -43), (43, 43), (-43, 43), (-43, -43), (-34, -43)], t.rng, "wire", 0.05)
+    t.fence(q, [(-14, -43), (43, -43), (43, 43), (-43, 43), (-43, -43), (-34, -43)], t.rng, "wire", 0.05)
     t.put("Wagon0", -24, -28, 176, 0.03, r=8)
     t.plants(["Pine0", "Pine1", "Pine2"], 6, 6, (0.9, 1.2), 5)
     t.plants(["Fern0", "Grass0", "Grass1", "Bush0"], 40)
@@ -548,6 +556,6 @@ def build(k, *which):
     n = 1 if len(which) == 1 else 4 if len(which) > 4 else len(which)
     out = {}
     for i, w in enumerate(which):
-        x, y = ((i % n) - (n - 1) / 2) * 130, -(i // n) * 140
+        x, y = ((i % n) - (n - 1) / 2) * 130, (((len(which) - 1) // n) / 2 - i // n) * 140
         out[w] = LOTS[w][0](k.to(x, y))
     return out
