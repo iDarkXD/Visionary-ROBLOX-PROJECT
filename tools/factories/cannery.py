@@ -188,7 +188,7 @@ def hall(r):
         q.ghost().rod("steel_dark", (14, y, 14), (14, y, 22), 0.07, sides=4)
     for i in range(9):
         q.put("CanStack", 42 + (i % 3) * 6, 80 + (i // 3) * 5.4, z, 90 + i % 4)
-    S.put(q, ("CanStack", 42, 80, z + 5, 88), ("CanStack", 48, 85.4, z + 5, 93), ("BoxPallet", 5, 103, z, 0), ("BoxPallet", 11, 104, z, 4), ("BoxPallet", 5, 108.4, z, 0), ("Forklift", 30, 92, z, 160), ("Cabinets", 67.4, 47.8, z, -90), ("Locker", 66.2, 101, z, -90), ("SteelCounter", 60, 1.0, z, 180), ("Sinks", 67.0, 35, z, -90), ("HandTruck", 28, 48, z, 40), ("Extinguisher", 1.0, 50.2, z + 3, 90), ("WallMedkit", 1.0, 34, z + 4.4, 90), ("Barrel", 64, 106, z, 0), ("Barrel", 64, 109, z, 0))
+    S.put(q, ("CanStack", 42, 80, z + 4.78, 88), ("CanStack", 48, 85.4, z + 4.78, 93), ("BoxPallet", 5, 103, z, 0), ("BoxPallet", 11, 104, z, 4), ("BoxPallet", 5, 108.4, z, 0), ("Forklift", 30, 92, z, 160), ("Cabinets", 67.4, 47.8, z, -90), ("Locker", 66.2, 101, z, -90), ("SteelCounter", 60, 1.0, z, 180), ("Sinks", 67.95, 35, z, -90), ("HandTruck", 28, 48, z, 40), ("Extinguisher", 0.05, 50.2, z + 3, 90), ("WallMedkit", 1.0, 34, z + 4.4, 90), ("Barrel", 64, 106, z, 0), ("Barrel", 64, 109, z, 0))
     g, rng = q.ghost(), np.random.default_rng(6)
     for _ in range(46):  # Cans on the floor
         x, y, t = rng.uniform(30, 62), rng.uniform(50, 100), rng.uniform(0, 6.3)
@@ -227,7 +227,7 @@ def cold(r):
         g.box("insulated", -5, 0, 0.2, 5, 0.7, 10.8, 0.1)
         g.ghost().box("bed_steel", -4.6, 0.7, 4.4, -4.2, 1.1, 6.4)
         one.ghost().box("machine_grey", x - 12 if s < 0 else x - 5, 42.6, 11.2, x + 5 if s < 0 else x + 12, 43.2, 11.7)
-    S.put(one, *[("ColdRack", 1.0, 7 + i * 10.6, 0, 90) for i in range(3)], ("ColdRack", 23.0, 21, 0, -90), ("ColdRack", 23.0, 31.6, 0, -90), ("BoxPallet", 12, 5, 0, 0), ("Evaporator", 12, 41.2, 15, 0), ("Evaporator", 36, 0.8, 15, 180), ("Evaporator", 64, 41.2, 15, 0))
+    S.put(one, *[("ColdRack", 1.0, 7 + i * 10.6, 0, 90) for i in range(3)], ("ColdRack", 23.0, 21, 0, -90), ("ColdRack", 23.0, 31.6, 0, -90), ("BoxPallet", 12, 5, 0, 0), ("Evaporator", 12, 41.2, 15, 0), ("Evaporator", 36, 0.8, 15, 180), ("Evaporator", 64, 41.5, 15, 0))
     for x in (30, 36, 42):
         one.put("HookRail", x, 24, 15, 90)
     S.put(one, ("ColdRack", 71, 8, 0, -90), ("ColdRack", 71, 28, 0, -90), ("BoxPallet", 52.6, 37, 0, 90))
@@ -238,7 +238,7 @@ def cold(r):
         x, y = rng.uniform(54, 66), rng.uniform(10, 34)
         s = rng.uniform(0.6, 1.2)
         one.to(x, y, 0, rng.uniform(0, 90)).box("card", -s, -s * 0.8, 0, s, s * 0.8, s * 1.2, 0.05)
-    S.put(one, ("BoxPallet", 18, 47, 0, 0), ("CanStack", 24, 47, 0, 0), ("CanStack", 48, 46.6, 0, 90), ("Pallet", 53, 46.4, 0, 0), ("Pallet", 53, 46.4, 0.7, 4), ("Pallet", 53, 46.4, 1.4, -3), ("HandTruck", 32, 55, 0, 10), ("Extinguisher", 36, 65.0, 3, 0), ("Cabinets", 70.9, 58, 0, -90), ("Locker", 2, 46.6, 0, 90))
+    S.put(one, ("BoxPallet", 18, 47, 0, 0), ("CanStack", 24, 47, 0, 0), ("CanStack", 48, 46.6, 0, 90), ("Pallet", 53, 46.4, 0, 0), ("Pallet", 53, 46.4, 0.7, 4), ("Pallet", 53, 46.4, 1.4, -3), ("HandTruck", 32, 55, 0, 10), ("Extinguisher", 36, 65.45, 3, 0), ("Cabinets", 70.9, 58, 0, -90), ("Locker", 2, 46.6, 0, 90))
     # The dock: a platform, its bumpers and a roof; steps at both ends
     q.box("concrete_old", -1, d + 1, -1, w + 1, d + 9, up)
     g = q.ghost()
@@ -295,7 +295,7 @@ def engine(r):
     W.lying(q, 38.6, 24, z, 2.2, 9, 90, "tank_white", manhole=False)
     q.ghost().pipe("pipe_yellow", [(7.4, 10, z + 8), (7.4, 10, 14.4), (38.6, 10, 14.4), (38.6, 24, 14.4), (38.6, 24, 6)], 0.4, 8)
     q.ghost().pipe("pipe_blue", [(20.4, 10, z + 8), (20.4, 10, 15.4), (20.4, 31, 15.4)], 0.4, 8)
-    S.put(q, ("Cabinets", 6, 0.9, z, 180), ("Workbench", 2.4, 26, z, 90), ("ToolCart", 18, 16, z, 30), ("Extinguisher", 1.0, 8, z + 3, 90), ("Locker", 17, 30.4, z, 0), ("PanelLamp", 12, 16, 16.6, 0), ("PanelLampOff", 34, 16, 16.6, 0))
+    S.put(q, ("Cabinets", 6, 0.9, z, 180), ("Workbench", 2.4, 26, z, 90), ("ToolCart", 18, 16, z, 30), ("Extinguisher", 0.05, 8, z + 3, 90), ("Locker", 17, 30.4, z, 0), ("PanelLamp", 12, 16, 16.6, 0), ("PanelLampOff", 34, 16, 16.6, 0))
     S.debris(q, 6, (25, 2, 38, 14), n=20, size=(0.4, 1.6), z=z)
 
 

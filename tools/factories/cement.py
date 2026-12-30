@@ -131,7 +131,7 @@ def kiln(r):
         t = 2 * math.pi * i / 36
         g.beam("iron_old", (26.8, math.cos(t) * (r0 + 1.5), math.sin(t) * (r0 + 1.5)), (26.8, math.cos(t) * (r0 + 2.1), math.sin(t) * (r0 + 2.1)), 0.5, 1.4, up=(1, 0, 0))
     r.box("concrete_old", 128, 119, -1, 138, 124.6, 12.6)
-    machines.motor(r.ghost(), 133, 121.6, 14.4, 1.3, 4, "x")
+    machines.motor(r.ghost(), 133, 121.6, 14.0, 1.3, 4, "x")
     f.collide(-4, -4, -4, cut[0], 4, 4)
     f.collide(cut[1], -4, -4, long, 4, 4)
     f.collide(cut[0], -4, -r0, cut[1], 4, -r0 + 0.8)
@@ -188,7 +188,7 @@ def mills(r):
     for _ in range(46):  # Balls that rolled out
         x, y, s = rng.uniform(26, 40), rng.uniform(8, 19), rng.uniform(0.2, 0.42)
         g.ball("rust_dark", x, y, z + s, s, 8, 4)
-    S.put(q, ("Cabinets", 43.4, 19.4, z, -90), ("Workbench", 41.6, 55.2, z, -90), ("Locker", 42.3, 48, z, -90), ("Skip", 22, 55, z, 90), ("Barrel", 4, 59, z, 0), ("Barrel", 6.8, 59.4, z, 0), ("GasBottles", 3, 8, z, 90), ("Extinguisher", 43.4, 40, z + 3, -90), ("ToolCart", 24, 24, z, 60))
+    S.put(q, ("Cabinets", 43.4, 19.4, z, -90), ("Workbench", 41.6, 55.2, z, -90), ("Locker", 42.3, 48, z, -90), ("Skip", 22, 55, z, 90), ("Barrel", 4, 59, z, 0), ("Barrel", 6.8, 59.4, z, 0), ("GasBottles", 3, 8, z, 90), ("Extinguisher", 43.95, 40, z + 3, -90), ("ToolCart", 24, 24, z, 60))
     W.lamps(q, [(22, 14), (22, 34), (22, 54)], 18, 0.5, 4, 90, top=25)
     S.debris(q, 5, (3, 38, 22, 58), n=20, size=(0.3, 1.2), z=z)
 
@@ -291,7 +291,7 @@ def yard(r):
     W.gate(r, 74, 3.4, 26, 0, back=-2)
     W.board(r, "RIDGE CEMENT", 32, 7, 0, 30, 6, None, 14, mat="machine_green")
     machines.truck(r, "Tractor2", "TrailerTank", 74, 74, 0, 184, 4)
-    machines.truck(r, "Tractor0", "TrailerTip", 172, 32, 0, 0, 0)
+    r.put("TrailerTip", 172, 10, 0, 0)
     S.put(r, ("SackPallet", 164, 40, 0, 0), ("SackPallet", 164, 34, 0, 5), ("Transformer", 208, 106.6, 0, 90), ("Skip", 16, 84, 0, 0), ("Tractor1", 208, 20, 0, 170), ("Barrier", 90, 56, 0, 14))
     shapes.disc(r.ghost(), "cement", 172, 67, 9, 0.06, 5, 0.6)
     shapes.disc(r.ghost(), "cement", 197, 92, 8, 0.06, 7, 0.6)

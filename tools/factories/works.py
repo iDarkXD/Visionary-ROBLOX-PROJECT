@@ -73,10 +73,32 @@ def lamps(k, where, z, on=0.4, seed=3, yaw=0, name="TubeLamp", top=None):
     for x, y in where:
         k.put(name + ("" if rng.random() < on else "Off"), x, y, z, yaw)
         if top:
-            for s in (-3.4, 3.4):
-                a = math.radians(yaw)
-                q = (x + math.cos(a) * s, y + math.sin(a) * s)
-                k.ghost().rod("steel_dark", (*q, z + 0.6), (*q, top), 0.05, sides=4, caps=False)
+            a = math.radians(yaw)
+            k.store.__dict__.setdefault("hung", []).append((k.ghost(), [(x + math.cos(a) * s, y + math.sin(a) * s) for s in (-3.4, 3.4)], z + 0.6, k.store.instances[-1]))
+
+
+def hang(store):
+    """When everything is there: the cables of the lamps go up to what is over them. A lamp that has nothing over it is not there."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    points, faces, n = [], [], 0
+    for mats in store.solids.values():
+        for group in mats.values():
+            for _, w, f, _ in group:
+                points.append(w)
+                faces += [tuple(int(v) + n for v in q) for q in f]
+                n += len(w)
+    tree = BVHTree.FromPolygons(np.vstack(points).tolist(), faces) if points else None
+    for k, spots, z, item in store.__dict__.pop("hung", []):
+        some = 0
+        for x, y in spots:
+            hit = tree.ray_cast(Vector((k.m @ np.array([x, y, z, 1]))[:3]), Vector((0, 0, 1)), 40)
+            if hit[0] is not None:
+                some += 1
+                k.rod("steel_dark", (x, y, z), (x, y, z + hit[3] + 0.05), 0.05, sides=4, caps=False)
+        if not some:
+            store.instances.pop(next(i for i, q in enumerate(store.instances) if q is item))
 
 
 def deck(k, x0, y0, x1, y1, z, mat="deck", rails="SENW", stair=None, legs=True, girder="machine_yellow", foot=0, gaps=(), thick=0.5):
@@ -161,7 +183,7 @@ def tank(k, x, y, r, h, mat="tank_old", z=0, base_mat="concrete_old", words=None
             step = size * 0.78 / r
             t = math.radians(yaw) + (i - (n - 1) / 2) * step
             if ch != " ":
-                g.text(ink, ch, math.cos(t) * (r + 0.16), math.sin(t) * (r + 0.16), h * 0.5, size, math.degrees(t) + 90)
+                g.text(ink, ch, math.cos(t) * (r - 0.05), math.sin(t) * (r - 0.05), h * 0.5, size, math.degrees(t) + 90)
     return c
 
 
@@ -211,7 +233,7 @@ def silo(k, x, y, r, h, foot=16, mat="concrete_old", hopper="tank_grey", legs=6,
         for i, ch in enumerate(words):
             t = math.radians(yaw) + (i - (len(words) - 1) / 2) * size * 0.8 / r
             if ch != " ":
-                g.text("paint_black", ch, math.cos(t) * (r + 0.3), math.sin(t) * (r + 0.3), foot + (h - foot) * 0.68, size, math.degrees(t) + 90)
+                g.text("paint_black", ch, math.cos(t) * (r - 0.05), math.sin(t) * (r - 0.05), foot + (h - foot) * 0.68, size, math.degrees(t) + 90)
     return c
 
 
@@ -379,7 +401,7 @@ def board(k, words, x, y, yaw=0, w=26, h=7, under=None, z=8, mat="steel_blue", i
 
 def letters(k, words, x, y, z, size, yaw=0, mat="machine_red", lost=(), fallen=()):
     """Big letters, one by one, on a wall that is behind them; some fell."""
-    g = k.to(x, y, z, yaw).ghost()
+    g = k.to(x, y, z, yaw).to(0, 0.56).ghost()
     step = size * 0.82
     for i, ch in enumerate(words):
         if ch == " " or i in lost:

@@ -41,6 +41,8 @@ def shutter(k, w, h, up, bent=0, mat="shutter"):
     for s in (-1, 1):
         g.box("machine_yellow", s * w / 2, -0.7, 0, s * (w / 2 - 0.5), 0.7, h)
     g.rod("shutter_old", (-w / 2, 1.6, h + 0.6), (w / 2, 1.6, h + 0.6), 0.55 + 0.7 * up, sides=12)
+    for s in (-1, 1):
+        g.box("steel_dark", s * w / 2, 0, h + 0.3, s * (w / 2 + 0.3), 1.9, h + 0.9)
     n = max(1, round((h - low) / 1.4))
     if h - low > 0.4:
         pts = []
@@ -94,7 +96,9 @@ def glazing(k, w, h, state, seed, cols=4, rows=2, frame="steel_white", glass="gl
             z, t = 0.2 + (h - 1.0) * i / (n - 1), math.radians(rng.uniform(-2.5, 2.5))
             m = np.eye(4)
             m[0, 0], m[0, 2], m[2, 0], m[2, 2], m[2, 3] = math.cos(t), -math.sin(t), math.sin(t), math.cos(t), z
-            g.tilt(m).box("ply" if i % 3 else "plank", -w / 2 - 0.7, -1.25 - 0.06 * (i % 2), 0, w / 2 + 0.6, -1.0 - 0.06 * (i % 2), 0.95)
+            g.tilt(m).box("ply" if i % 3 else "plank", -w / 2 - 0.7, -0.85 - 0.06 * (i % 2), 0, w / 2 + 0.6, -0.6 - 0.06 * (i % 2), 0.95)
+        for s in (-1, 1):  # What they are nailed to
+            g.box("plank", s * (w / 2 + 0.2) - 0.3, -0.68, 0.1, s * (w / 2 + 0.2) + 0.3, -0.1, h)
 
 
 ALL = []  # Every building, for the reviews.
@@ -545,7 +549,7 @@ def offices(r, seed, x0, y0, x1, y1, kind="desks"):
         for i in range(nx):
             for j in range(ny):
                 x, y = x0 + w * (i + 0.5) / nx, y0 + 4.5 + (d - 8) * (j + 0.5) / ny
-                put(r, ("OfficeDesk", x, y, 0.9, rng.uniform(-4, 4)), ("Chair", x + rng.uniform(-1, 1), y + 3.4, 0, rng.uniform(-50, 50)))
+                put(r, ("OfficeDesk", x, y, 0, rng.uniform(-4, 4)), ("Chair", x + rng.uniform(-1, 1), y + 3.4, 0, rng.uniform(-50, 50)))
         for i in range(int((w - 6) // 2.8)):
             if i % 4 != 3 and rng.random() < 0.75:
                 put(r, ("FilingCabinet", x0 + 2.4 + i * 2.8, y0 + 2.2, 0, 180))

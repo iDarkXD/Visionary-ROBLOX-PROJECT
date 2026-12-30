@@ -26,6 +26,7 @@ def props(store):
         a = math.pi / 4 + i * math.pi / 2
         g.box("machine_grey", math.cos(a) * 3.7 - 0.3, math.sin(a) * 3.7 - 0.3, 0, math.cos(a) * 3.7 + 0.3, math.sin(a) * 3.7 + 0.3, 6)
     g.rod("pipe_grey", (0, 0, 1.2), (0, 0, 3.5), 0.5, sides=10)
+    g.rod("bed_steel", (0.3, 0, 2.2), (0.95, 0, 2.2), 0.15, sides=6)
     machines.wheel(g, "pipe_red", 0.9, 0, 2.2, 0.6, "x")
     g.rod("machine_blue", (0, 0, 14.8), (0, 0, 16.8), 0.9, sides=12)
     g.rod("pipe_grey", (2.6, 0, 14), (2.6, 0, 17), 0.4, sides=10)
@@ -221,7 +222,7 @@ def reactors(r):
         g.box("girder_green", 7.6, y - 0.2, 19, 14.4, y + 0.2, 19.2)
     shapes.disc(q.ghost(), "acid", 13, 45, 7, z + 0.04, 3, 0.5)
     S.put(q, *[("DrumPallet", 49.6, 10 + i * 5.4, z, 0) for i in range(4)], ("Tote", 49, 56, z, 3), ("Tote", 49, 61.6, z, -2), ("Tote", 49, 56, z + 4.9, 8), ("Tote", 49, 67.4, z, 0), ("SackPallet", 3.8, 77, z, 90), ("SackPallet", 9.4, 77.6, z, 85),
-          ("Cabinets", 53.4, 33.5, z, -90), ("Compressor", 34, 77.4 - 74, z, 0), ("Workbench", 32, 79, z, 0), ("Locker", 40, 2, z, 180), ("Locker", 43, 2, z, 180), ("Eyewash", 26, 80, z, 0), ("Extinguisher", 0.6, 60, z + 3, 90), ("Barrel", 40, 40, z, 0), ("WallMedkit", 0.6, 20, z + 4.4, 90), ("Forklift", 34, 44, z, 150), ("ToolCart", 24, 30, z, 30))
+          ("Cabinets", 53.4, 33.5, z, -90), ("Compressor", 34, 77.4 - 74, z, 0), ("Workbench", 32, 79, z, 0), ("Locker", 40, 2, z, 180), ("Locker", 43, 2, z, 180), ("Eyewash", 26, 80, z, 0), ("Extinguisher", 0.05, 60, z + 3, 90), ("Barrel", 40, 40, z, 0), ("WallMedkit", 0.6, 20, z + 4.4, 90), ("Forklift", 34, 44, z, 150), ("ToolCart", 24, 30, z, 30))
     S.tip(q, "Barrel", 36, 36, z + 1.1, 50, "x", 90)
     W.lamps(q, [(a, c) for c in (14, 41, 68) for a in (27, 40)], 20, 0.4, 5, 90, top=27)
     S.debris(q, 4, (22, 4, 48, 78), n=30, size=(0.3, 1), z=z)
@@ -277,7 +278,7 @@ def lab(r):
           ("LockerBank", 56, 13.4, 0, 0), ("Shower", 52.2, 0.6, 0, 180), ("Shower", 57.6, 0.6, 0, 180), ("Shower", 63, 0.6, 0, 180), ("Locker", 72, 12, 0, 0), ("Eyewash", 24, 19.2, 0, 0), ("WallMedkit", 50, 14.6, 4.4, 180), ("Extinguisher", 6, 14.6, 3, 180))
     S.debris(one, 7, (64, 2, 75, 13), n=22, size=(0.4, 1.8))
     # The control room: consoles in a row before the diagram of the plant
-    S.put(two, ("BigConsole", 8.6, 27, 0, 0), ("BigConsole", 22.6, 27, 0, 0), ("BigConsole", 40.2, 27, 0, 0), ("Armchair", 10.4, 23.4, 0, 170), ("Armchair", 24, 23.6, 0, 200), ("Chair", 41, 23.2, 0, 160), ("ServerRack", 2.6, 21 + 12.4, 0, 0), ("ServerRack", 5.8, 33.4, 0, 0), ("Extinguisher", 32, 20.7, 3, 180), ("Bookcase", 4.6, 21, 0, 180),
+    S.put(two, ("BigConsole", 8.6, 27, 0, 0), ("BigConsole", 22.6, 27, 0, 0), ("BigConsole", 40.2, 27, 0, 0), ("Armchair", 10.4, 23.4, 0, 170), ("Armchair", 24, 23.6, 0, 200), ("Chair", 41, 23.2, 0, 160), ("ServerRack", 2.6, 21 + 12.4, 0, 0), ("ServerRack", 5.8, 33.4, 0, 0), ("Extinguisher", 32, 20.48, 3, 180), ("Bookcase", 4.6, 21, 0, 180),
           ("ChiefDesk", 62, 28, 0, 0), ("Armchair", 62, 32, 0, 185), ("Bookcase", 52, 33.2, 0, 0), ("FilingCabinet", 74, 32.2, 0, -90), ("Sofa", 73.6, 26.2, 0, -90), ("Plant", 50, 22.4, 0, 0),
           ("OfficeDesk", 8, 7, 0, 90), ("Chair", 4.8, 7, 0, 100), ("OfficeDesk", 18, 7, 0, 88), ("Chair", 14.8, 6, 0, 60), ("OfficeDesk", 28, 6, 0, 93), ("FilingCabinet", 31, 12, 0, -90), ("FilingCabinet", 2.2, 2.4, 0, 90), ("Whiteboard", 22, 1.2, 0, 180),
           ("BarrackTable", 58, 8, 0, 0), ("VendingMachine", 51.6, 2.4, 0, 180), ("Fridge", 74.6, 4, 0, -90))

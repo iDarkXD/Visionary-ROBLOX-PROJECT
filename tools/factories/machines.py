@@ -94,7 +94,7 @@ def tools(store):
     motor(g, 2.6, 1.2, 21.4, 0.9, 2.6)
     for x in (-3.1, 3.1):
         g.box("machine_yellow", x - 0.06, -3.4, 4.6, x + 0.06, -3.3, 9)
-    g.box("machine_grey", 5.0, -2.2, 5.4, 6.2, 0.4, 9.2)
+    g.box("machine_grey", 4.4, -2.2, 5.4, 6.2, 0.4, 9.2)
     for i in range(6):
         g.rod(("plastic_red", "first_aid", "steel_dark")[i % 3], (6.2, -1.7 + 0.6 * (i % 3), 8.3 - 0.8 * (i // 3)), (6.36, -1.7 + 0.6 * (i % 3), 8.3 - 0.8 * (i // 3)), 0.17, sides=8)
     p.collide(-5.2, -3.6, 0, 5.2, 3.6, 4.6)
@@ -187,7 +187,7 @@ def power(store):
         g.rod("bright", (-9.72, -1 + i, 7.8), (-9.95, -1 + i, 7.8), 0.42, sides=12)
         g.rod("paint_white", (-9.95, -1 + i, 7.8), (-9.98, -1 + i, 7.8), 0.34, sides=12)
     g.rod("pipe_grey", (3, 0, 9.4), (3, 0, 11.6), 0.9, sides=12)
-    g.rod("pipe_red", (-3, 0, 9.4), (-3, 0, 11), 0.6, sides=10)
+    g.rod("pipe_red", (-3, 0, 9.4), (-3, 0, 11.45), 0.6, sides=10)
     wheel(g, "pipe_red", -3, 0, 11.4, 0.8, "z")
     g.box("deck", -8, 4.2, 5.6, 8, 6.2, 5.8)
     for x in (-7.8, 0, 7.8):
@@ -233,6 +233,8 @@ def power(store):
     g = p.ghost()
     g.box("concrete_old", -3, -1.5, 0, 3, 1.5, 0.8)
     motor(g, -1.3, 0, 2.2, 0.95, 2.4)
+    g.box("machine_blue", -2, -0.7, 0.8, -0.6, 0.7, 1.5)
+    g.rod("bed_steel", (-0.4, 0, 2.2), (1, 0, 2.2), 0.2, sides=8)
     g.rod("pipe_blue", (0.9, 0, 2.2), (2.1, 0, 2.2), 1.35, sides=16)
     g.rod("pipe_blue", (1.5, 0, 3.2), (1.5, 0, 5), 0.55, sides=10)
     g.rod("bed_steel", (1.5, 0, 4.9), (1.5, 0, 5.15), 0.85, sides=12)
@@ -324,7 +326,7 @@ def goods(store):
             y = -2.55 + j * 0.85 + i * 1.7
             g.rod("rust" if (i + j) % 2 else "rust_red", (-9, y, 1.25 + j * 1.47), (9, y, 1.25 + j * 1.47), 0.85, sides=12, caps=False)
             for x in (-9, 9):
-                g.rod("paint_black", (x - 0.02, y, 1.25 + j * 1.47), (x + 0.02, y, 1.25 + j * 1.47), 0.72, sides=12)
+                g.rod("paint_black", (x - 0.02, y, 1.25 + j * 1.47), (x + 0.02, y, 1.25 + j * 1.47), 0.8, sides=12)
     p.collide(-9, -3.3, 0, 9, 3.3, 3.4)
     p.collide(-9, -1.6, 3.4, 9, 1.6, 5)
     p = kit.prop(store, "GasBottles")  # In their cage: 5 x 3
@@ -353,13 +355,14 @@ def goods(store):
         for x in (-3, 0, 3):
             g.box("machine_orange", x - 0.2, s * 3.6 - 0.15, 0.4, x + 0.2, s * 3.6 + 0.15, 4.8)
     g.box("machine_orange", -5, -3.4, 0, 5, 3.4, 0.5)
+    g.hexa("rust_dark", [(-5, -3.3, 0.5), (5, -3.3, 0.5), (5, 3.3, 0.5), (-5, 3.3, 0.5)], [(-5.8, -3.3, 2.3), (5.8, -3.3, 2.3), (5.8, 3.3, 2.5), (-5.8, 3.3, 2.2)])
     rng = np.random.default_rng(9)
     for i in range(26):
         a, b = rng.uniform(-4.4, 4.4), rng.uniform(-2.4, 2.4)
         m = ("rust", "rust_dark", "car_rust", "machine_grey")[i % 4]
         d = rng.normal(0, 1, 3)
         d /= np.linalg.norm(d)
-        c = np.array([a, b, rng.uniform(1.4, 4.2)])
+        c = np.array([a, b, rng.uniform(2.2, 2.5)])
         g.beam(m, c - d * rng.uniform(0.6, 1.8), c + d * rng.uniform(0.6, 1.8), rng.uniform(0.2, 1.3), rng.uniform(0.15, 0.5))
     p.collide(-6.4, -3.6, 0, 6.4, 3.6, 4.8)
     p = kit.prop(store, "HandTruck")  # A flat cart: 6 x 3
@@ -450,7 +453,7 @@ def yard(store):
                 g.box("rust_dark", -3.4, y - 0.7, 3.8, 3.4, y + 0.7, 5.4)
             g.rod(mat, (0, 0, 13), (0, 0, 14.6), 1.6, sides=16)
             g.box("deck_rust", -1.2, -6, 13.5, 1.2, 6, 13.65)
-            parts.ladder(g.to(-5.0, 0, 0, 90), 0, 0, 2.6, 13.4)
+            parts.ladder(g.to(-4.74, 0, 0, 90), 0, 0, 2.6, 13.4)
             p.collide(-4.4, -18.6, 0, 4.4, 18.6, 12.8)
     lorry(store)
 
@@ -473,9 +476,11 @@ def lorry(store):
             x = s * 4.32
             g.mesh("glass_dark", [(x, -8.3, 7.5), (x, -4.2, 7.5), (s * 4.17, -4.2, 10.4), (s * 4.17, -7.6, 10.4)], [(0, 1, 2, 3) if s > 0 else (3, 2, 1, 0)])
             g.box("steel_dark", s * 4.3, -7.6, 1.4, s * 3.4, -4.4, 2.2)
-            g.box("steel_dark", s * 4.4, -9.2, 7.6, s * 5.4, -8.9, 9.8)
+            g.box("steel_dark", s * 4.1, -9.2, 7.6, s * 5.4, -8.9, 9.8)
             g.rod("alloy", (s * 3.9, -1.2, 3.4), (s * 3.9, -1.2, 12.2), 0.35, sides=10)
             g.rod("alloy", (s * 3.2, 0.2, 3.1), (s * 3.2, 3, 3.1), 1.0, sides=14)
+            g.box("steel_dark", s * 1.9, -1.5, 3.0, s * 4.2, -0.9, 3.5)
+            g.box("steel_dark", s * 1.9, 1.3, 2.7, s * 2.6, 1.8, 3.4)
             base.vehicles.wheel(g, s * 4.4, -6.2, 1.9, 1.3, "machine_grey", flat=i == 1 and s < 0)
             for y in (5.2, 9.2):
                 base.vehicles.wheel(g, s * 4.4, y, 1.9, 2.2, "machine_grey")
@@ -486,12 +491,18 @@ def lorry(store):
         p = kit.prop(store, "Trailer" + kind)
         g = p.ghost()
         g.box("steel_dark", -1.8, 0.6, 3.6, 1.8, 43, 4.6)
+        g.box("steel_dark", -3.2, 42.8, 4.0, 3.2, 43.6, 4.6)
         for s in (-1, 1):
             for y in (32, 36.4, 40.8):
                 base.vehicles.wheel(g, s * 4.4, y, 1.9, 2.0, "machine_grey", flat=y == 40.8)
+            for y in (32, 36.4, 40.8):
+                g.box("steel_dark", 0, y - 0.25, 1.65, s * 4.4, y + 0.25, 2.15)
+                g.box("steel_dark", s * 1.4 - 0.2, y - 0.4, 2, s * 1.4 + 0.2, y + 0.4, 3.7)
+            g.box("steel_dark", 0, 11, 3.5, s * 2.7, 11.5, 4)
             g.box("steel_dark", s * 2.6 - 0.25, 11, 0.2, s * 2.6 + 0.25, 11.5, 4)
             g.box("steel_dark", s * 2.6 - 0.7, 10.7, 0, s * 2.6 + 0.7, 11.8, 0.3)
         g.box("enamel_off", -4.2, 43.6, 3.2, 4.2, 43.8, 3.7)
+        g.box("steel_dark", -4.4, 43.4, 3.6, 4.4, 43.95, 4.8)
         g.box("steel_dark", -4.2, 43.2, 2.2, 4.2, 43.6, 2.7)
         for s in (-1, 1):
             g.box("steel_dark", s * 3 - 0.2, 43.2, 2.4, s * 3 + 0.2, 43.6, 4.6)

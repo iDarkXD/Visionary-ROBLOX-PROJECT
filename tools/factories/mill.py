@@ -205,10 +205,10 @@ def block(r):
             parts.stairs(s.to(4.6, 14.2, 0, 180), 6, ST / 2, 8.6, "deck", "iron_old", "open", rails=(True, True), rail_mat="iron_old")
             s.box("deck", 1, 1, ST / 2 - 0.3, 17, 5.6, ST / 2)
             parts.stairs(s.to(13, 5.6, ST / 2), 6, ST / 2, 8.8, "deck", "iron_old", "open", rails=(True, True), rail_mat="iron_old")
-        S.put(s, ("Extinguisher", 17.3, 30, 3, -90))
+        S.put(s, ("Extinguisher", 17.55, 30, 3, -90))
         if n == 4:
             parts.rail(s, [(1, 14.6), (9.6, 14.6)], 0, mat="iron_old")
-        q.put("PanelLamp" if n in (1, 3) else "PanelLampOff", 9, 30, z + ST - 2.2, 90)
+        q.put("PanelLamp" if n in (1, 3) else "PanelLampOff", 9, 30, z + ST - 0.75, 90)
     floors(q, b)
     # What fell, in a heap that one can climb to the first floor
     c = q.to(133, 23)
@@ -233,7 +233,7 @@ def block(r):
             c.ghost().beam("timber_grey", (x - math.cos(t) * 5, y - math.sin(t) * 5, z + 0.6), (x + math.cos(t) * 5, y + math.sin(t) * 5, z + rng.uniform(1, 4)), 1, 1.3)
     for i, ch in enumerate("WEST MILL"):  # Painted between the third floor and the fourth
         if ch != " " and i != 6:
-            q.ghost().text("paint_white", ch, 92 - i * 8.4, d + 1.06, b.level(4) - 1.0, 4.6, 180, deep=0.12)
+            q.ghost().text("paint_white", ch, 92 - i * 8.4, d + 0.88, b.level(4) - 1.0, 4.6, 180, deep=0.12)
     # On the roof, over the stairs: the tank of water of the fire pipes
     t = q.to(9, 23, b.level(5))
     for x in (-5, 5):
@@ -270,7 +270,7 @@ def floors(q, b):
     S.put(one, ("HandTruck", 40, 24, 0, 20), ("Bale", 40, 24, 1.4, 20), ("Skip", 56, 5.4, 0, 0), ("ToolCart", 72, 24, 0, 40), ("Bench", 2, 26, 0, 90), ("Locker", 28, 2, 0, 180), ("Locker", 31, 2, 0, 180), ("Plant", 2.6, 43, 0, 0), ("SackPallet", 108, 6, 0, 0), ("Barrel", 104, 42, 0, 0), ("WallMedkit", 18.6, 38, 4.4, 90))
     for x in (30, 66, 90, 114):
         for y in (8, 38):
-            one.put("PanelLamp" if (x + y) % 5 == 0 else "PanelLampOff", x, y, ST - 2.2, 90)
+            one.put("PanelLamp" if (x + y) % 5 == 0 else "PanelLampOff", x, y, ST - 0.75, 90)
     # The first floor: spinning
     for i in range(6):
         for j, y in enumerate((8, 23.4, 38)):
@@ -307,7 +307,7 @@ def floors(q, b):
         for _ in range(12):
             x, y = rng.uniform(22, m), rng.uniform(3, 43)
             s.to(x, y, 0.02 + _ * 0.004, rng.uniform(0, 360)).ghost().box(CLOTHS[_ % 5], -rng.uniform(0.8, 2), -1, 0, rng.uniform(0.8, 2), 1, 0.05)
-        S.debris(s, m, (22, 2, m + 10, 44), "rubble_brick", 24, (0.3, 1.2))
+        S.debris(s, m + 1, (22, 2, m + 10, 44), "rubble_brick", 24, (0.3, 1.2))
 
 
 def weaving(r):
@@ -336,7 +336,7 @@ def weaving(r):
                 continue
             q.put(names[(i + 2 * j) % 3 if (i * j) % 4 else 0], x, y, z, 0)
     S.sheets_on_floor(q, 5, (58, 8, 92, 40), 9, z=z)
-    S.put(q, ("ClothRolls", 101.6, 12, z, 90), ("ClothRolls", 101.6, 42, z, 90), ("HandTruck", 97, 66, z, 20), ("Locker", 2.2, 40, z, 90), ("Cabinets", 98, 71, z, 0), ("Extinguisher", 1.0, 30, z + 3, 90), ("WallMedkit", 1.0, 26, z + 4.4, 90))
+    S.put(q, ("ClothRolls", 101.6, 12, z, 90), ("ClothRolls", 101.6, 42, z, 90), ("HandTruck", 97, 66, z, 20), ("Locker", 2.2, 40, z, 90), ("Cabinets", 98, 71, z, 0), ("Extinguisher", 0.05, 30, z + 3, 90), ("WallMedkit", 1.0, 26, z + 4.4, 90))
     W.lamps(q, [(x, y) for x in (15, 47, 80) for y in (14, 38, 62)], 13.4, 0.45, 5, 0, top=16.2)
     S.debris(q, 4, (56, 10, 100, 66), "rubble_brick", 40, (0.3, 1.4), z=z)
 
@@ -391,7 +391,7 @@ def boilers(r):
     q.ghost().pipe("pipe_grey", [(25, 9, z + 11.4), (25, 9, 19), (25, 38, 19), (25, 41.4, 19)], 0.9, 10)
     q.ghost().rod("pipe_grey", (25, 21, z + 11.4), (25, 21, 19), 0.8, sides=10)
     S.mound(q, 5, 31.5, 34, 5, 4.4, "coal", z)
-    S.put(q, ("Pump", 10, 38.6, z, 0), ("Pump", 18, 38.6, z, 0), ("Locker", 2.0, 18, z, 90), ("ToolCart", 5, 5, z, 20), ("HandTruck", 16, 30.6, z, 10), ("Extinguisher", 12.4, 0.7, z + 3, 180), ("WoodenCrate", 23.6, 39.6, z, 0))
+    S.put(q, ("Pump", 10, 38.6, z, 0), ("Pump", 18, 38.6, z, 0), ("Locker", 2.0, 18, z, 90), ("ToolCart", 5, 5, z, 20), ("HandTruck", 16, 30.6, z, 10), ("Extinguisher", 12.4, 0.05, z + 3, 180), ("WoodenCrate", 23.6, 39.6, z, 0))
     W.lamps(q, [(8, 14), (22, 30)], 18, 1, 5, 90, top=21.6)
     W.chimney(r.to(208, 96, 0, 180), 0, 0, 6.2, 3.8, 132, "brick_old", None, broken=11, seed=5)
     r.box("brick_soot", 204, 77, 0, 212, 90, 7)

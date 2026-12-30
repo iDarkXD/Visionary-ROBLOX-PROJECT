@@ -26,6 +26,8 @@ start = time.time()
 for name in args[0].split(",") if args[0] != "build" else ["build"]:
     importlib.import_module(name).build(k)
     print("built", name, round(time.time() - start, 1))
+import works
+works.hang(store)
 report = emit.emit(store, "Fabricas")
 report["colliders"] = sum(1 for _ in emit.every_collider(store))
 report["lights"] = sum(1 for _ in emit.every_light(store))

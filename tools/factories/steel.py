@@ -322,7 +322,7 @@ def offices(r):
     parts.rail(q.to(0, 0, b.level(2)), [(1, 21.9), (8.6, 21.9)], 0)
     one, two = q.to(0, 0, F + 0.06), q.to(0, 0, b.level(2) + 0.06)
     S.put(one, ("OfficeDesk", 12, 8.8, 0, 90), ("Chair", 15.2, 9, 0, -80), ("Bench", 5.6, 2.8, 0, 180), ("Plant", 2.4, 11.6, 0, 0), ("OfficeDesk", 25, 9, 0, 4), ("Chair", 25.6, 12.5, 0, 20), ("OfficeDesk", 38, 8.6, 0, -3), ("Chair", 38, 12, 0, 190), ("FilingCabinet", 42, 3, 0, -90), ("FilingCabinet", 42, 5.6, 0, -90), ("Whiteboard", 20, 13.2, 0, 0),
-          ("Locker", 18, 32, 0, 0), ("Locker", 21, 32, 0, 0), ("Locker", 24, 32, 0, 0), ("Bench", 24, 27, 0, 0), ("Sinks", 38.2, 32.8, 0, 0), ("Locker", 42, 23, 0, -90), ("WallMedkit", 24, 14.6, 4.4, 180))
+          ("Locker", 18, 32, 0, 0), ("Locker", 21, 32, 0, 0), ("Locker", 24, 32, 0, 0), ("Bench", 24, 27, 0, 0), ("Sinks", 38.2, 33.5, 0, 0), ("Locker", 42, 23, 0, -90), ("WallMedkit", 24, 14.6, 4.4, 180))
     two.put("MeetingTable", 31, 6.2, 0, 0, 0.7)
     S.put(two, ("Chair", 40.2, 6.4, 0, 260), ("Chair", 31, 2.4, 0, -10), ("Chair", 21.6, 6, 0, 95), ("ChiefDesk", 9, 6, 0, 0), ("Armchair", 9, 10, 0, 190), ("Bookcase", 2.2, 7, 0, 90), ("OfficeDesk", 23, 27.6, 0, 88), ("Chair", 20, 27, 0, 80), ("Bookcase", 21, 22.4, 0, 180), ("FilingCabinet", 17.8, 32, 0, 0))
     S.debris(two, 5, (28, 22.6, 43, 33), n=26, size=(0.5, 2))
@@ -333,8 +333,8 @@ def yard(r):
     """Ore, coal and limestone at the north west, with walls between them; and what is by the gate."""
     for x, m, h, s in ((26, "ore", 13, 1), (62, "coal", 11, 2), (98, "limestone", 9, 3)):
         for a in (x - 18, x + 18):
-            r.box("concrete_bad", a - 0.8, 122, -0.5, a + 0.8, 162, 9)
-        r.box("concrete_bad", x - 18, 160.4, -0.5, x + 18, 162, 9)
+            r.box("concrete_bad", a - 0.8, 122, -0.5, a + 0.8, 162 if a < 116 else 146, 9)
+        r.box("concrete_bad", x - 18, 160.4, -0.5, x + (18 if x < 98 else 8), 162, 9)
         W.heap(r, m, x, 143, 13, h, s, 1.1)
     machines.truck(r, "Tractor0", "TrailerTip", 122, 104, 0, 96, 6)
     S.put(r, ("Coil", 14, 88, 0, 20), ("Coil", 21, 87, 0, -4), ("Skip", 60, 90, 0, 3), ("Transformer", 172, 152, 0, 90), ("Billets", 30, 92, 0, 2), ("Forklift", 122, 87.4, 0, 90), ("PipeStack", 34, 98.8, 0, 2), ("Barrier", 163.4, 47, 0, 80))

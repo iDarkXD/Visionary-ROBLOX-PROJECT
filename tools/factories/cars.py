@@ -49,7 +49,7 @@ def props(store):
         if i in (3, 7):
             continue
         x = -3.9 + i * 0.78
-        g.hexa("car_primer", [(x, -1.9, 0.6), (x + 0.14, -1.9, 0.6), (x + 0.14, 1.9, 0.6), (x, 1.9, 0.6)], [(x + 0.5, -1.6, 4.6), (x + 0.64, -1.6, 4.6), (x + 0.64, 1.4, 4.6), (x + 0.5, 1.4, 4.6)])
+        g.hexa("car_primer", [(x, -2.1, 0.43), (x + 0.14, -2.1, 0.43), (x + 0.14, 2.1, 0.43), (x, 2.1, 0.43)], [(x + 0.5, -1.6, 4.6), (x + 0.64, -1.6, 4.6), (x + 0.64, 1.4, 4.6), (x + 0.5, 1.4, 4.6)])
     p.collide(-4.5, -2.3, 0, 4.5, 2.3, 5.4)
     p = kit.prop(store, "WheelStack")
     g = p.ghost()
@@ -145,7 +145,7 @@ def plant(r):
                 continue  # It fell
             q.put("PartsRack" if (x + y) % 3 else "HeavyRack", x, y, z, 90)
     S.tip(q, "PartsRack", 47, 143, z + 1.4, 90, "x", -82)
-    S.put(q, ("Workbench", 2.4, 148, z, 90), ("Workbench", 109.6, 62.8, z, -90), ("Workbench", 109.6, 77.4, z, -90), ("PartsWall", 110.4, 8, z, -90), ("Locker", 110, 88, z, -90), ("Locker", 110, 91, z, -90), ("Locker", 110, 94, z, -90), ("VendingMachine", 110, 107, z, -90), ("Extinguisher", 111.4, 116, z + 3, -90), ("WallMedkit", 111.4, 97.6, z + 4.4, -90), ("WoodenCrate", 108.6, 164, z, 0), ("WoodenCrate", 4, 164.4, z, 4), ("BoxPallet", 108.6, 144.4, z, 90), ("BoxPallet", 108.6, 149.8, z, 88),
+    S.put(q, ("Workbench", 2.4, 148, z, 90), ("Workbench", 109.6, 62.8, z, -90), ("Workbench", 109.6, 77.4, z, -90), ("PartsWall", 110.4, 8, z, -90), ("Locker", 110, 88, z, -90), ("Locker", 110, 91, z, -90), ("Locker", 110, 94, z, -90), ("VendingMachine", 110, 107, z, -90), ("Extinguisher", 111.95, 116, z + 3, -90), ("WallMedkit", 111.4, 97.6, z + 4.4, -90), ("WoodenCrate", 108.6, 164, z, 0), ("WoodenCrate", 4, 164.4, z, 4), ("BoxPallet", 108.6, 144.4, z, 90), ("BoxPallet", 108.6, 149.8, z, 88),
           ("HandTruck", 66, 96, z, 80), ("Skip", 63, 20, z, 90), ("BoxPallet", 60, 160, z, 0), ("BoxPallet", 66, 160.6, z, 5))
     W.lamps(q, [(a, c) for c in (30, 66, 138, 160) for a in (30,)], 17, 0.4, 8, 90, top=24.4)
     S.debris(q, 3, (4, 92, 52, 130), n=40, size=(0.3, 1.5), z=z)
@@ -203,9 +203,9 @@ def offices(r):
         one.put(car, x, y, 0.4, yaw)
     one.put("Reception", 6, 14, 0, 90, 0.9)
     S.put(one, ("Sofa", 2.4, 32.6, 0, 90), ("Plant", 2.6, 25.4, 0, 0), ("Plant", 20, 37.4, 0, 30), ("Bin", 13, 38, 0, 0),
-          ("ToiletStall", 24, 58.8, 0, 0), ("ToiletStallOpen", 29.4, 58.8, 0, 0), ("Sinks", 37, 40.8, 0, 180), ("VendingMachine", 41.8, 47, 0, -90), ("Locker", 18, 48, 0, 90), ("Locker", 18, 51, 0, 90))
+          ("ToiletStall", 24, 58.8, 0, 0), ("ToiletStallOpen", 29.4, 58.8, 0, 0), ("Sinks", 37, 40.5, 0, 180), ("VendingMachine", 41.8, 47, 0, -90), ("Locker", 18, 48, 0, 90), ("Locker", 18, 51, 0, 90))
     S.offices(two, 5, 3, 2, 30, 32)
-    S.put(two, ("ChiefDesk", 34, 52, 0, 0), ("Armchair", 34, 56, 0, 186), ("Bookcase", 22, 59.2, 0, 0), ("Sofa", 41.6, 46, 0, -90), ("Bookcase", 17, 52, 0, 90), ("Plant", 41.8, 57, 0, 0), ("Extinguisher", 20, 34.7, 3, 180))
+    S.put(two, ("ChiefDesk", 34, 52, 0, 0), ("Armchair", 34, 56, 0, 186), ("Bookcase", 22, 59.2, 0, 0), ("Sofa", 41.6, 46, 0, -90), ("Bookcase", 17, 52, 0, 90), ("Plant", 41.8, 57, 0, 0), ("Extinguisher", 20, 34.48, 3, 180))
     S.debris(two, 4, (26, 2, 42, 22), n=22, size=(0.4, 1.8))
     W.letters(q, "HALDEN MOTORS", 22, -1.1, b.top - 2.2, 3.6, 0, "machine_red", lost=(4,), fallen=(9,))
     W.letters(q, "HALDEN", w + 1.1, 30, b.top - 2.2, 4, 90, "machine_red")
