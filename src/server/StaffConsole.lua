@@ -175,7 +175,12 @@ end
 function Console.Start()
 	local remote=Instance.new("RemoteEvent")
 	remote.Name="StaffConsole"
-	Guard.Connect(remote,function(p,line)
+	Guard.Connect(remote,function(p,line,ticket)
+		if ticket~=nil and (type(ticket)~="number" or ticket%1~=0 or ticket<1) then return end
+		if line=="cancel" and ticket then
+			if pending[p] and pending[p].ticket==ticket then pending[p]=nil end
+			return
+		end
 		if type(line)~="string" or #line>128 or working[p] or not Guard.Allow(p,"console",2,5) then return end
 		if not p:GetAttribute("StaffRole") or p:GetAttribute("StaffRole")=="Player" then return end
 		working[p]=true
@@ -185,6 +190,7 @@ function Console.Start()
 			local name=(words[1] or ""):lower()
 			local access=role(p)
 			local result=execute(p,access,words)
+			if pending[p] then pending[p].ticket=ticket end
 			if result and Console.Allowed(access,name,Studio) then
 				if name~="clearinventory" then Tools.Audit(p,name,words,result) end
 				local passive={catalog=true,clearinventory=true,help=true,server=true,issues=true,assets=true,commandlogs=true,inspect=true,viewinventory=true,serverstats=true,role=true,players=true,setpoint=true}
@@ -197,7 +203,7 @@ function Console.Start()
 		end)
 		working[p]=nil
 		if not ok then warn("Staff console",result) end
-		if p.Parent==Players then remote:FireClient(p,ok and result or "Command failed. Check the server log.",line:lower()=="help") end
+		if p.Parent==Players then remote:FireClient(p,ok and result or "Command failed. Check the server log.",line:lower()=="help",ticket,pending[p]~=nil) end
 	end)
 	remote.Parent=game.ReplicatedStorage
 	local function join(p)

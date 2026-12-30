@@ -167,7 +167,7 @@ inputService.InputBegan:Connect(function(key)
 		task.defer(complete,history[index] or "")
 	elseif k==Enum.KeyCode.Tab and buttons[1].Visible then task.defer(complete,buttons[1]:GetAttribute("Fill")) end
 end)
-local function run(line)
+local function run(line,ticket)
 	if not line:match("%S") or #line>128 then return end
 	line=line:match("^%s*(.-)%s*$")
 	if history[#history]~=line then table.insert(history,line) end
@@ -175,16 +175,18 @@ local function run(line)
 	index=#history+1
 	input.Text=""
 	append("> "..line)
-	remote:FireServer(line)
+	remote:FireServer(line,ticket)
 end
 local menu
 local function hide()
+	menu.dismiss()
 	panel.Visible=false
 	menu.root.Visible=false
 	input:ReleaseFocus()
 	pointer.SetUnlocked("Operations",false)
 end
 local function terminal()
+	menu.dismiss()
 	menu.root.Visible=false
 	panel.Visible=true
 	if inputService.KeyboardEnabled then input:CaptureFocus() end
@@ -196,7 +198,7 @@ local function openMenu()
 	menu.open()
 	if not next(usages) then run("help") end
 end
-menu=require(script.Parent.OpsMenu)(gui,run,hide,terminal)
+menu=require(script.Parent.OpsMenu)(gui,run,hide,terminal,function(ticket) remote:FireServer("cancel",ticket) end)
 local function change()
 	if panel.Visible or menu.root.Visible then hide() else openMenu() end
 end
@@ -216,15 +218,14 @@ for i,name in ipairs(shortcuts) do
 		else run(name) end
 	end)
 end
-remote.OnClientEvent:Connect(function(message,isHelp)
+remote.OnClientEvent:Connect(function(message,isHelp,ticket,confirm)
 	if isHelp then
 		usages={}
 		for line in message:gmatch("[^\n]+") do usages[line:match("^%S+")]=line end
 		suggest()
-		menu.load(usages)
-	else
-		menu.receive(message)
+		if not ticket then menu.load(usages) end
 	end
+	if ticket then menu.receive(message,ticket,confirm) end
 	append(message)
 end)
 local function refresh()

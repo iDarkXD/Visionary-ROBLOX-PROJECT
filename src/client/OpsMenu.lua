@@ -84,7 +84,7 @@ local function remember(list,id)
 	table.insert(list,1,id)
 end
 
-return function(gui,send,close,terminal)
+return function(gui,send,close,terminal,cancel)
 	local root=frame(gui,"Menu",0,0,0,0,base)
 	root.Visible=false
 	root.AnchorPoint=Vector2.new(.5,.5)
@@ -122,6 +122,7 @@ return function(gui,send,close,terminal)
 	local group,entry,mode,answer="Character",nil,"form",nil
 	local small,compact,focused=false,false,false
 	local category="All"
+	local restorePicker
 	local draw,nav,render,choose,picker,layout
 	local waiting,deadline,request=false,0,0
 	local function updateBadge()
@@ -144,12 +145,19 @@ return function(gui,send,close,terminal)
 		end
 		return result
 	end
+	local function abandon()
+		if mode=="confirm" then cancel(request) end
+		if mode=="confirm" or mode=="review" then mode="form" end
+	end
 	local function stepBack()
+		abandon()
 		mode="form"
 		focused=false
 		layout()
 	end
 	local function setGroup(name)
+		if waiting then return end
+		abandon()
 		group=name
 		search.Text=""
 		list.CanvasPosition=Vector2.zero
@@ -215,7 +223,7 @@ return function(gui,send,close,terminal)
 		local key=request
 		mode="waiting"
 		render()
-		send(line)
+		send(line,key)
 		task.delay(5,function()
 			if waiting and key==request then
 				waiting=false
@@ -226,6 +234,7 @@ return function(gui,send,close,terminal)
 		end)
 	end
 	local function set(i,value)
+		local offset=mode=="form" and form.CanvasPosition or Vector2.zero
 		values[i]=value
 		if i==1 then
 			if entry.id=="item" or entry.id=="drop" then values[2]="max" values[3]="1" end
@@ -235,16 +244,37 @@ return function(gui,send,close,terminal)
 		end
 		mode="form"
 		render()
+		form.CanvasPosition=offset
 	end
 	picker=function(i,field)
 		mode="picker"
 		clear(form)
 		footer:ClearAllChildren()
+		form.CanvasSize=UDim2.new()
+		form.AutomaticCanvasSize=Enum.AutomaticSize.None
+		local short=root.AbsoluteSize.Y<435
+		if short then
+			local pos,size=detail.Position,detail.Size
+			detail.Position=UDim2.new()
+			detail.Size=UDim2.fromScale(1,1)
+			header.Visible=false
+			tabs.Visible=false
+			browser.Visible=false
+			restorePicker=function()
+				header.Visible=true
+				tabs.Visible=true
+				browser.Visible=not small or not focused
+				detail.Position=pos
+				detail.Size=size
+				restorePicker=nil
+			end
+		end
 		local isItem=field.item
 		button(form,"Cancel","<  Back",0,0,76,36,ink,raised,function() mode="form" render() end)
 		label(form,"Prompt","Select "..field.label,90,0,-100,36,gold,17)
-		local query=input(form,"Filter","","Filter...",0,46,-6,38)
-		local top=94
+		local query=input(form,"Filter","","Filter...",short and 88 or 0,short and 0 or 46,short and -96 or -6,38)
+		form.Prompt.Visible=not short
+		local top=short and 46 or 94
 		local sub
 		if isItem then
 			sub=scroll(form,"Types",0,top,-5,43)
@@ -287,6 +317,7 @@ return function(gui,send,close,terminal)
 		end
 	end
 	render=function()
+		if restorePicker then restorePicker() end
 		clear(form)
 		footer:ClearAllChildren()
 		if not entry then
@@ -299,6 +330,7 @@ return function(gui,send,close,terminal)
 			button(footer,"Run",title,15,6,-30,42,base,color or gold,fn)
 		end
 		local function again()
+			abandon()
 			mode="form"
 			render()
 		end
@@ -362,7 +394,11 @@ return function(gui,send,close,terminal)
 				local item=Catalog.ITEMS[v]
 				local b=button(form,"Value"..i,"",0,y,-8,68,ink,raised,function() picker(i,f) end)
 				local icon=frame(b,"Preview",6,4,76,60,plate)
-				Icon.NewWide(icon,v,76/60,{id=v})
+				local ok,previewIcon=pcall(Icon.NewWide,icon,v,76/60,{id=v})
+				if not ok or not previewIcon then
+					local fallback=mono(label(icon,"Initials",v:sub(1,3):upper(),0,0,0,0,gold))
+					fallback.TextXAlignment=Enum.TextXAlignment.Center
+				end
 				label(b,"Item",item.name,92,7,-123,27,ink,16)
 				mono(label(b,"Rarity",item.category.." / "..item.rarity,92,32,-123,25,gold))
 				right(label(b,"Open",">",0,0,18,68,muted),-24)
@@ -435,6 +471,7 @@ return function(gui,send,close,terminal)
 	end
 	choose=function(e,focus)
 		if waiting then return end
+		abandon()
 		entry=e
 		mode="form"
 		values={}
@@ -446,6 +483,7 @@ return function(gui,send,close,terminal)
 		if focus then layout() end
 	end
 	layout=function()
+		if restorePicker then restorePicker() end
 		local w=root.AbsoluteSize.X
 		compact=w<795
 		small=w<590
@@ -483,13 +521,23 @@ return function(gui,send,close,terminal)
 			if #entries(g.label)>0 then setGroup(g.label) break end
 		end
 	end
-	function menu.receive(message)
-		if not waiting then return end
+	function menu.dismiss()
+		abandon()
+	end
+	function menu.receive(message,ticket,confirm)
+		if not waiting or request~=ticket then
+			if confirm then cancel(ticket) end
+			return
+		end
 		waiting=false
 		answer=message
 		remember(recent,entry.id)
 		if entry.id=="setpoint" and message:match("^Saved ") then remember(Data.points,values[1]) end
-		if message:lower():find("type confirm",1,true) then
+		if confirm and not root.Visible then
+			cancel(ticket)
+			mode="form"
+		elseif confirm then
+			answer=message:gsub("Type confirm.*","Confirm within 10 seconds.")
 			mode="confirm"
 			deadline=os.clock()+10
 			local token=request
