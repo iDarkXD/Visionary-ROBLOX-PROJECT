@@ -177,14 +177,33 @@ local function run(line)
 	append("> "..line)
 	remote:FireServer(line)
 end
-local function change()
-	panel.Visible=not panel.Visible
-	pointer.SetUnlocked("Operations",panel.Visible)
-	if panel.Visible then
-		if not next(usages) then run("help") end
-		if inputService.KeyboardEnabled then input:CaptureFocus() end
-	else input:ReleaseFocus() end
+local menu
+local function hide()
+	panel.Visible=false
+	menu.root.Visible=false
+	input:ReleaseFocus()
+	pointer.SetUnlocked("Operations",false)
 end
+local function terminal()
+	menu.root.Visible=false
+	panel.Visible=true
+	if inputService.KeyboardEnabled then input:CaptureFocus() end
+end
+local function openMenu()
+	panel.Visible=false
+	input:ReleaseFocus()
+	pointer.SetUnlocked("Operations",true)
+	menu.open()
+	if not next(usages) then run("help") end
+end
+menu=require(script.Parent.OpsMenu)(gui,run,hide,terminal)
+local function change()
+	if panel.Visible or menu.root.Visible then hide() else openMenu() end
+end
+local back=text(panel,"TextButton","Menu","MENU",UDim2.fromOffset(66,32),UDim2.new(1,-116,0,3))
+back.TextColor3=gold
+back.Activated:Connect(openMenu)
+title.Size=UDim2.new(1,-120,0,38)
 local shortcuts={"help","status","where","catalog"}
 for i,name in ipairs(shortcuts) do
 	local b=text(panel,"TextButton",name,name:upper(),UDim2.new(.25,-9,0,29),UDim2.new((i-1)*.25,6,0,45))
@@ -202,6 +221,9 @@ remote.OnClientEvent:Connect(function(message,isHelp)
 		usages={}
 		for line in message:gmatch("[^\n]+") do usages[line:match("^%S+")]=line end
 		suggest()
+		menu.load(usages)
+	else
+		menu.receive(message)
 	end
 	append(message)
 end)
@@ -209,7 +231,8 @@ local function refresh()
 	role=player:GetAttribute("StaffRole") or "Player"
 	panel.catalog.Text=role=="Tester" and "BUG" or role=="Moderator" and "ISSUES" or "CATALOG"
 	gui.Enabled=role~="Player"
-	if panel.Visible then change() end
+	if panel.Visible or menu.root.Visible then hide() end
+	menu.reset()
 	entries={}
 	history={}
 	usages={}
@@ -226,5 +249,5 @@ close.Activated:Connect(change)
 submit.Activated:Connect(function() run(input.Text) end)
 input.FocusLost:Connect(function(enter) if enter then run(input.Text) end end)
 inputService.InputBegan:Connect(function(key,used)
-	if gui.Enabled and key.KeyCode==Enum.KeyCode.F4 and (not used or input:IsFocused()) then change() end
+	if gui.Enabled and key.KeyCode==Enum.KeyCode.F4 and (not used or input:IsFocused() or menu.root.Visible) then change() end
 end)
