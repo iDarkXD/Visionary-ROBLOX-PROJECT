@@ -161,6 +161,19 @@ class House:
             k.box("slab_new", -o, -o, -0.8, w + o, d + o, self.base)
             return
         e = o + 0.05
+        if self.footing == "stilts":  # Over the water: one can go under it.
+            g = k.ghost()
+            for x in np.linspace(0.4, w - 0.4, max(2, round(w / 9) + 1)):
+                for y in np.linspace(0.4, d - 0.4, max(2, round(d / 9) + 1)):
+                    k.rod("bark_dead", (x, y, -2.5), (x, y, self.base - 1.7), 0.5, 0.42, 8)
+                g.box("stud_old", x - 0.35, -e, self.base - 1.7, x + 0.35, d + e, self.base - 0.95)
+            for y in np.arange(0.4, d, 2.6):
+                g.box("stud_old", -e, y - 0.15, self.base - 1.0, w + e, y + 0.15, self.base - 0.85)
+            g.beam("stud_old", (0.4, 0, 0.5), (w - 0.4, 0, self.base - 1.6), 0.3)
+            g.beam("stud_old", (0, d - 0.4, 0.5), (0, 0.4, self.base - 1.6), 0.3)
+            g.beam("stud_old", (w, 0.4, 0.5), (w, d - 0.4, self.base - 1.6), 0.3)
+            k.box("deck_wood", -e, -e, self.base - 0.9, w + e, d + e, self.base - 0.06)
+            return
         for a in ((-e, -e, w + e, 0.4), (-e, d - 0.4, w + e, d + e), (-e, 0.4, 0.4, d - 0.4), (w - 0.4, 0.4, w + e, d - 0.4)):
             k.box(self.footing, a[0], a[1], -1.2, a[2], a[3], self.base - 0.35)
         k.box("deck_wood", 0.2, 0.2, self.base - 0.9, w - 0.2, d - 0.2, self.base - 0.06)
@@ -184,7 +197,8 @@ class House:
             rise = self.gable_rise(axis)
             if L["kind"] == "flat":
                 f.wall(L["mat"], (-e, -o / 2), (long + e, -o / 2), z0, z1, o, [(p + e, q + e, r, s) for p, q, r, s in h + hurt])
-                f.ghost().box(self.footing, -e, -o - 0.18, -1.0, long + e, -o, self.base - 0.3)
+                if self.footing != "stilts":
+                    f.ghost().box(self.footing, -e, -o - 0.18, -1.0, long + e, -o, self.base - 0.3)
             else:
                 f.wall("sheath", (-e, -0.25), (long + e, -0.25), z0, z1, 0.5, [(p + e, q + e, r, s) for p, q, r, s in h + hurt])
                 skin.studs(f, hurt, 0, long, self.base, z1, self.rng, -0.2)
@@ -531,7 +545,8 @@ def porch(h, side=0, a=None, b=None, deep=7, gate=None, roof=True, rail=True, po
         if rng.random() < 0.05 * h.broken * 2 and abs((x0 + x1) / 2 - gate) > 4:
             continue
         g.box(mat, x0 + 0.03, y0 - 0.2, z - 0.35, x1 - 0.03, -o + 0.1, z - 0.05 + rng.uniform(0, 0.05))
-    f.collide(a, y0 - 0.2, -0.4, b, -o + 0.3, z)
+    stilts = h.footing == "stilts"
+    f.collide(a, y0 - 0.2, z - 1 if stilts else -0.4, b, -o + 0.3, z)
     g.box("stud_old", a, y0, z - 1.1, b, y0 + 0.5, z - 0.35)
     for c in (a, b - 0.4):
         g.box("stud_old", c, y0, z - 1.1, c + 0.4, -o, z - 0.35)
@@ -541,7 +556,10 @@ def porch(h, side=0, a=None, b=None, deep=7, gate=None, roof=True, rail=True, po
         at = [x for x in at if abs(x - gate) > wide / 2 + 0.3] + [gate - wide / 2 - 0.4, gate + wide / 2 + 0.4]
         at = sorted(x for x in at if a <= x <= b)
     for x in at:
-        g.box("footing", x - 0.6, y0 - 0.1, -0.8, x + 0.6, y0 + 1.1, z - 1.1)
+        if stilts:
+            f.rod("bark_dead", (x, y0 + 0.5, -2.5), (x, y0 + 0.5, z - 0.4), 0.45, 0.4, 8)
+        else:
+            g.box("footing", x - 0.6, y0 - 0.1, -0.8, x + 0.6, y0 + 1.1, z - 1.1)
         if roof:
             f.box(trim, x - 0.32, y0 + 0.18, z, x + 0.32, y0 + 0.82, z + high, 0.05)
             g.box(trim, x - 0.5, y0, z, x + 0.5, y0 + 1, z + 0.5)

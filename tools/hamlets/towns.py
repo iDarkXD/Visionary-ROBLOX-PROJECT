@@ -12,6 +12,7 @@ import buildings as B
 import furnish
 import homes as H
 import nature as N
+import ruin as R
 import shapes
 import skin
 
@@ -88,6 +89,26 @@ class Town:
             B.wires(k, (a, y), (b, y), only=None if i % 3 else (0, 2, 3))
 
 
+def litter(t, n):
+    """Rubbish against the walls, and papers in the street."""
+    r = np.random.default_rng(t.seed + 5)
+    for b in list(t.taken[1:]):
+        if b[2] - b[0] > 26 and b[3] - b[1] > 26 and r.random() < 0.8:  # Beside a building, near its front
+            south = b[1] > 0
+            x, y = (b[0] - 0.5 if r.random() < 0.5 else b[2] + 0.5), (b[1] + 16 if south else b[3] - 16) + r.uniform(-2, 4)
+            if r.random() < 0.95:
+                name = ("Trash0", "Trash1", "Trash2", "Planks0", "Planks1", "Bricks0", "Tyres")[int(r.integers(7))]
+                if all(not (c[0] - 2 < x < c[2] + 2 and c[1] - 2 < y < c[3] + 2) for c in t.taken[1:] if c is not b):
+                    t.put(name, x, y, r.uniform(0, 360), 0, 3, zone="Basura")
+    for i in range(n):
+        x, y = r.uniform(-200, 200), r.uniform(-22, 22)
+        t.put(f"Litter{i % 3}", x, y, r.uniform(0, 360), 0.03, zone="Basura")
+    for i in range(n // 3):
+        x, y = r.uniform(-195, 195), r.choice([-1, 1]) * r.uniform(12, 18)
+        if not any(c[0] - 1 < x < c[2] + 1 and c[1] - 1 < y < c[3] + 1 for c in t.taken[1:]):
+            t.put(("Trash1", "Barrel", "Tyres", "Planks2", "Trash0")[i % 5], x, y, r.uniform(0, 360), 0.02, 3, zone="Basura")
+
+
 def snow(k):
     """Pine Hollow: the shop, the lodge, the chapel, the sawmill and the cabins."""
     t = Town(k, NAMES["snow"], 11)
@@ -133,6 +154,13 @@ def snow(k):
         N.drift(t.k.of(f"{t.name} - Nieve"), x + 2, y - 6, 9, 4, 1.8, int(x + 300))
     for i, x in enumerate((-190, -130, -62, 60, 128, 190)):
         t.put("StreetLamp", x, -21.5 if i % 2 else 21.5, 0 if i % 2 else 180, r=1.5) if "StreetLamp" in k.store.props else None
+    t.thing("Barricada", 146, 0, 90, R.barricade, 9, 1, 26)
+    t.thing("Restos", 62, 126, 0, R.rubble, 10, 0, 0, 9, 6, 2.6, 5)
+    t.thing("Campamento", -8, 118, 0, R.camp, 10, 1)
+    for x, y, yaw, i in ((-14, 7, 20, 1), (84, -6, 100, 0), (-176, 8, 200, 5), (190, -8, 30, 3)):
+        t.put(f"Wreck{i}", x, y, yaw, 0.02, r=8)
+    shapes.soot(t.k.of(f"{t.name} - Calle"), -14, 7, 10, 0.06)
+    litter(t, 22)
     ways = t.k.of(f"{t.name} - Suelo")
     for path, w in (([(150, -16), (150, -52), (152, -96), (128, -100)], 13), ([(-20, -16), (-26, -60), (-28, -112), (-60, -148)], 11), ([(-28, -112), (-126, -154)], 9), ([(68, 16), (66, 70), (90, 116)], 10), ([(134, 18), (136, 74), (160, 110)], 10), ([(-128, 18), (-128, 96), (-150, 112)], 10)):
         N.strip(ways, "snow_dirty", path, w, 0.02, 1.4, int(path[0][0] + 500))
@@ -217,6 +245,13 @@ def farm(k):
     from vehicles import charred
     t.put(charred(k.store, "Car2"), 16, 7, 40, 0.02, r=9)
     shapes.soot(t.k.of(f"{t.name} - Calle"), 16, 7, 11, 0.06)
+    t.thing("Barricada", -196, 0, -90, R.barricade, 9, 2, 26)
+    for x, y, yaw, i in ((96, 7, 150, 0), (-62, -8, 75, 4), (186, -7, 10, 5), (-150, 6, 100, 2)):
+        t.put(f"Wreck{i}", x, y, yaw, 0.02, r=8)
+    R.shell(t.k.of(f"{t.name} - Casa quemada").to(-10, -146), 40, 28, 7)
+    t.taken.append((-14, -154, 34, -112))
+    t.thing("Campamento", 80, -134, 0, R.camp, 10, 5, "tarp_blue")
+    litter(t, 26)
     t.put("HayRound", 124, 118, 30, r=4)
     t.put("HayRound", 134, 104, 80, r=4)
     t.put("HayBales", 196, 60, 90, r=5)
@@ -281,6 +316,14 @@ def mine(k):
     t.poles([-202, -128, -60, 10, 70, 129, 200], 23.5, (5,))
     for x, y, yaw, name in ((-134, -9, 88, "Pickup0"), (8, 9, 100, "Car0"), (72, -9, 76, "Wagon0"), (134, 9, 50, "Car2")):
         t.put(name, x, y, yaw, 0.02, r=9)
+    t.thing("Barricada", 186, 0, 90, R.barricade, 9, 3, 26)
+    for x, y, yaw, i in ((-44, 8, 160, 1), (100, 8, 80, 3), (-184, 7, 95, 4), (40, -10, 12, 0)):
+        t.put(f"Wreck{i}", x, y, yaw, 0.02, r=8)
+    shapes.soot(t.k.of(f"{t.name} - Calle"), -44, 8, 10, 0.06)
+    R.shell(t.k.of(f"{t.name} - Casa quemada").to(20, -150), 36, 28, 9)
+    t.taken.append((16, -158, 60, -118))
+    t.thing("Campamento", -160, 122, 0, R.camp, 10, 7)
+    litter(t, 26)
     for i, x in enumerate((-196, -128, -58, 70, 130, 196)):
         t.put("StreetLamp", x, -21.5 if i % 2 else 21.5, 0 if i % 2 else 180, r=1.5) if "StreetLamp" in k.store.props else None
     ways = t.k.of(f"{t.name} - Suelo")
@@ -315,4 +358,5 @@ def build(k, which="snow"):
     skin.leaves(k.store)
     furnish.props(k.store)
     N.props(k.store)
+    R.props(k.store)
     return {"snow": snow, "farm": farm, "mine": mine}[which](k)
