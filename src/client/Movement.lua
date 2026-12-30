@@ -393,7 +393,7 @@ local function speedOf(stance)
 	if SurvivalCatalog.IsLimping(player) then
 		speed *= SurvivalCatalog.LIMP
 	end
-	return own.character:GetAttribute("OpsSpeed") or speed
+	return speed
 end
 
 local function updateOwn(deltaTime, blend)
@@ -418,6 +418,9 @@ local function updateOwn(deltaTime, blend)
 
 	local stance = STANCES[own.stance]
 	local speed = speedOf(own.stance)
+	local override=own.character:GetAttribute("OpsSpeed")
+	local base=humanoid.WalkSpeed/own.speed
+	if override and base>0 then speed=override/base end
 	if own.thrown then
 		speed = own.thrown / (humanoid.WalkSpeed / own.speed)
 	end

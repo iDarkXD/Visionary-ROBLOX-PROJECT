@@ -7,6 +7,8 @@ local toggles={
 }
 local function toggle(c,key,enabled)
 	c:SetAttribute("Ops"..key,enabled or nil)
+	if key=="Noclip" and enabled then c:SetAttribute("OpsFly",true) end
+	if key=="Fly" and not enabled then c:SetAttribute("OpsNoclip",nil) end
 	if key=="God" then
 		local old=c:FindFirstChild("OpsShield")
 		if old then old:Destroy() end
@@ -60,7 +62,7 @@ function Ops.Run(p,name,w,usage)
 	elseif name=="speed" or name=="damage" then
 		local n=tonumber(arg)
 		local max=name=="speed" and 100 or 10
-		if arg~="reset" and not (n and n>=0.1 and n<=max) then return usage end
+		if arg~="reset" and not (n and n>=(name=="speed" and 1 or 0.1) and n<=max) then return usage end
 		c:SetAttribute(name=="speed" and "OpsSpeed" or "OpsMultiplier",n)
 	elseif name=="heal" or name=="restore" then
 		h.Health=h.MaxHealth

@@ -5,7 +5,7 @@ local Input=game:GetService("UserInputService")
 local Collection=game:GetService("CollectionService")
 local p=Players.LocalPlayer
 local original={}
-local function movement()
+local function movement(dt)
 	local c=p.Character
 	local root=c and c:FindFirstChild("HumanoidRootPart")
 	local h=c and c:FindFirstChildOfClass("Humanoid")
@@ -25,7 +25,7 @@ local function movement()
 			if Input:IsKeyDown(Enum.KeyCode.Space) or h.Jump then up=1 end
 			if Input:IsKeyDown(Enum.KeyCode.LeftControl) or Input:IsKeyDown(Enum.KeyCode.Q) then up=-1 end
 		end
-		root.AssemblyLinearVelocity=(h.MoveDirection+Vector3.yAxis*up)*45
+		root.AssemblyLinearVelocity=(h.MoveDirection+Vector3.yAxis*up)*45+Vector3.yAxis*workspace.Gravity*dt*.5
 	end
 end
 local function spectate()
@@ -55,6 +55,14 @@ local function draw(folder)
 		b.ZIndex=1
 		b.Parent=folder
 	end
+	local function outline(model,color)
+		local edge=Instance.new("SelectionBox")
+		edge.Adornee=model
+		edge.LineThickness=.28
+		edge.Color3=color
+		edge.SurfaceTransparency=1
+		edge.Parent=folder
+	end
 	local function marker(part,msg)
 		local label=Instance.new("BillboardGui")
 		label.Adornee=part
@@ -73,13 +81,11 @@ local function draw(folder)
 	end
 	if c:GetAttribute("Ops_showzones") then
 		for _,part in Collection:GetTagged("SafeZone") do
-			if part:IsA("BasePart") then box(part,CFrame.identity,part.Size,Color3.fromRGB(67,230,149)) end
+			if part:IsA("BasePart") then outline(part,Color3.fromRGB(67,230,149)) end
 		end
 		for _,zone in workspace.Map.Places:GetChildren() do
 			if zone:IsA("Model") and zone:FindFirstChildWhichIsA("BasePart",true) then
-				local cf,size=zone:GetBoundingBox()
-				local anchor=zone:FindFirstChildWhichIsA("BasePart",true)
-				box(anchor,anchor.CFrame:ToObjectSpace(cf),size,Color3.fromRGB(86,164,236))
+				outline(zone,Color3.fromRGB(86,164,236))
 			end
 		end
 	end
@@ -87,9 +93,7 @@ local function draw(folder)
 	local ai=c:GetAttribute("Ops_aidebug")
 	local boxes=c:GetAttribute("Ops_hitboxes")
 	if spawns then
-		for _,part in workspace:GetChildren() do if part:IsA("SpawnLocation") then marker(part,"PLAYER SPAWN") end end
-		local safe=workspace:FindFirstChild("SafeSpawn",true)
-		if safe then marker(safe,"SAFE SPAWN") end
+		for _,part in Collection:GetTagged("OpsSpawnLocation") do marker(part,"PLAYER SPAWN") end
 	end
 	if not ai and not boxes and not spawns then return end
 	local function actor(m)
@@ -100,7 +104,7 @@ local function draw(folder)
 				if part.Name=="Hitbox" and part:IsA("BasePart") then box(part,CFrame.identity,part.Size,Color3.fromRGB(254,105,69)) end
 			end
 		end
-		if ai and m:FindFirstChild("Humanoid") then
+		if ai and not Players:GetPlayerFromCharacter(m) and m:FindFirstChild("Humanoid") then
 			marker(r,("%s %d > %s"):format(m.Name,m.Humanoid.Health,m:GetAttribute("OpsTarget") or "idle"))
 		end
 		local pos=spawns and m:GetAttribute("OpsOrigin")

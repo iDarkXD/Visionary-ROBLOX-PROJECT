@@ -245,6 +245,7 @@ function C.Moderate(p,action,uid,reason,console)
 	end
 	if not reasons[reason] or not ({Warn=true,Kick=true,Suspend=true,Revoke=true})[action] then return end
 	if action~="Revoke" and (not target or target:GetAttribute("Admin") or
+		(moderator and target:GetAttribute("StaffRole") and target:GetAttribute("StaffRole")~="Player") or
 		(not studio and Reports.IsAdmin(target))) then return end
 	local now=os.time()
 	update(key,function(old)

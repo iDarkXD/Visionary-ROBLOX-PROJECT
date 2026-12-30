@@ -26,7 +26,8 @@ function Ops.Audit(p,name,words,result)
 	local detail=""
 	for i=2,math.min(#words,4) do
 		local arg=words[i]
-		if tonumber(arg) or Players:FindFirstChild(arg) or (name~="setpoint" and name~="tp" and result and not result:match("^Usage") and arg:match("^[%w_]+$")) then
+		local valid=tonumber(arg) or Players:FindFirstChild(arg) or rules[arg]
+		if valid or (name=="item" or name=="drop") and require(game.ReplicatedStorage.Shared.ItemCatalog).ITEMS[arg] then
 			detail..=" "..arg
 		end
 	end
@@ -161,6 +162,7 @@ function Ops.Run(p,name,w,usage,access)
 	elseif name=="spectate" then
 		if arg~="off" and (not target or target==p) then return usage end
 		if not p.Character then return "Enter the game first." end
+		if arg=="off" then target=nil end
 		p.Character:SetAttribute("OpsSpectate",target and target.UserId)
 		p.ReplicationFocus=target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") or nil
 		return "Spectate "..arg
@@ -195,7 +197,7 @@ function Ops.Run(p,name,w,usage,access)
 		if name=="bring" and target:GetAttribute("StaffRole")=="Owner" then return "Protected." end
 		return navigate(p,name,arg,target)
 	elseif name=="tp" or name=="setpoint" or name=="return" then return navigate(p,name,arg)
-	elseif name=="duty" then return "Duty lasts until respawn. Competitive progress paused."
+	elseif name=="duty" then if arg~="on" then return usage end return "Duty lasts until respawn. Competitive progress paused."
 	else return require(S.OpsGear).Run(p,name,w,usage) end
 	return name.." OK"
 end

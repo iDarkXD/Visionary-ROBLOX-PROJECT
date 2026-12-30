@@ -43,6 +43,10 @@ local function role(p)
 	if forced then return forced end
 	if Studio then return "Studio" end
 	if game.CreatorType==Enum.CreatorType.User and p.UserId==game.CreatorId then return "Owner" end
+	if game.CreatorType==Enum.CreatorType.Group then
+		local ok,rank=pcall(p.GetRankInGroup,p,game.CreatorId)
+		if ok and rank==255 then return "Owner" end
+	end
 	return Reports.IsAdmin(p) and "Admin" or "Player"
 end
 function Console.Allowed(access,name,inStudio)
@@ -73,10 +77,7 @@ local function uidOf(arg)
 	for _,p in Players:GetPlayers() do if p.Name:lower()==arg:lower() then return p.UserId end end
 	if arg:match("^%d+$") and #arg<=13 then return tonumber(arg) end
 end
-local function execute(p,line)
-	local access=role(p)
-	local words={}
-	for word in line:gmatch("%S+") do table.insert(words,word) end
+local function execute(p,access,words)
 	local name=(words[1] or ""):lower()
 	local prior=pending[p]
 	pending[p]=nil
@@ -85,15 +86,16 @@ local function execute(p,line)
 		if not Console.Allowed(access,prior.name,Studio) then return "Access denied." end
 		if prior.name=="clearinventory" then
 			if not p.Character or p.Character~=prior.character then return "Character changed." end
-			Tools.Audit(p,"confirm",words,"")
+			Tools.Audit(p,"confirm",{name,prior.name,tostring(prior.uid or p.UserId)},"")
 			return "Cleared "..#require(S.PlayerInventory).Empty(p).." carried entries."
 		end
-		Tools.Audit(p,"confirm",words,"")
+		Tools.Audit(p,"confirm",{name,prior.name,tostring(prior.uid or p.UserId)},"")
 		return Community.Moderate(p,actions[prior.name],prior.uid,prior.reason,true) or "Request denied or target unavailable."
 	end
 	if not Console.Allowed(access,name,Studio) then return "Unavailable command. Use help." end
 	local usage="Usage: "..rules[name][2]
 	if name=="clearinventory" then
+		Tools.Audit(p,name,words,"")
 		if #words~=1 or not p.Character then return usage end
 		pending[p]={name=name,character=p.Character,expires=os.clock()+10}
 		return "Permanently erase carried gear and items? Type confirm within 10s. Vault excluded."
@@ -175,16 +177,17 @@ function Console.Start()
 	remote.Name="StaffConsole"
 	Guard.Connect(remote,function(p,line)
 		if type(line)~="string" or #line>128 or working[p] or not Guard.Allow(p,"console",2,5) then return end
-		if not p:GetAttribute("StaffRole") then return end
+		if not p:GetAttribute("StaffRole") or p:GetAttribute("StaffRole")=="Player" then return end
 		working[p]=true
 		local ok,result=pcall(function()
 			local words={}
 			for word in line:gmatch("%S+") do table.insert(words,word) end
 			local name=(words[1] or ""):lower()
-			local result=execute(p,line)
-			if result and Console.Allowed(role(p),name,Studio) then
-				Tools.Audit(p,name,words,result)
-				local passive={catalog=true,help=true,server=true,issues=true,assets=true,commandlogs=true,inspect=true,viewinventory=true,serverstats=true,role=true,players=true}
+			local access=role(p)
+			local result=execute(p,access,words)
+			if result and Console.Allowed(access,name,Studio) then
+				if name~="clearinventory" then Tools.Audit(p,name,words,result) end
+				local passive={catalog=true,clearinventory=true,help=true,server=true,issues=true,assets=true,commandlogs=true,inspect=true,viewinventory=true,serverstats=true,role=true,players=true,setpoint=true}
 				if not passive[name] and not result:match("^Usage") and result~="Enter the game first." and
 					(rules[name][1]=="team" or name=="event" or name=="spectate") and not (name=="mob" and (not words[2] or words[2]=="list") or name=="vitals" and not words[2]) then
 					Tools.Duty(p)
@@ -207,6 +210,16 @@ function Console.Start()
 	end
 	Players.PlayerAdded:Connect(join)
 	for _,p in Players:GetPlayers() do task.spawn(join,p) end
-	Players.PlayerRemoving:Connect(function(p) pending[p]=nil working[p]=nil end)
+	Players.PlayerRemoving:Connect(function(p)
+		pending[p]=nil
+		working[p]=nil
+		for _,observer in Players:GetPlayers() do
+			local c=observer.Character
+			if c and c:GetAttribute("OpsSpectate")==p.UserId then
+				c:SetAttribute("OpsSpectate",nil)
+				observer.ReplicationFocus=nil
+			end
+		end
+	end)
 end
 return Console

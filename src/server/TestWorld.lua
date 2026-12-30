@@ -80,6 +80,7 @@ function TestWorld.Create()
 	world.Parent = workspace
 
 	local spawn = findSpawn() or createFallbackSpawn(world)
+	spawn:AddTag("OpsSpawnLocation")
 	local ground = spawn.Position + Vector3.new(0, spawn.Size.Y / 2, 0)
 
 	local zone = invisiblePart("SafeZoneBounds", ZONE_SIZE, CFrame.new(ground + ZONE_CENTER_OFFSET))

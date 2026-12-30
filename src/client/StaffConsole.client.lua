@@ -107,6 +107,7 @@ for i=1,3 do
 	buttons[i]=b
 end
 local args={
+	infinite={"stamina"},ammo={"infinite"},weight={"infinite"},reload={"instant"},repair={"all"},clear={"mobs "},horde={"Town "},duty={"on"},
 	mob=string.split("Zombie Mutant Soldier Runner Spitter Screamer Exploder HalfTurned Mercenary BlackOps Farmer Miner Scientist Medic"," "),
 	boss={"Juggernaut","Sandworm"},kit={"blackops","medic","survivor"},cap={"health","stamina"},
 	resist={"heat","cold","damage","radiation"},tp=string.split("Town DeadCity Bunker Airfield Pyramid PowerPlant Camp ToxicLake RadioTower"," "),
@@ -180,16 +181,20 @@ local function change()
 	panel.Visible=not panel.Visible
 	pointer.SetUnlocked("Operations",panel.Visible)
 	if panel.Visible then
-		if #entries==0 then run("help") end
+		if not next(usages) then run("help") end
 		if inputService.KeyboardEnabled then input:CaptureFocus() end
 	else input:ReleaseFocus() end
 end
-local shortcuts={"help","status","where",role=="Tester" and "bug" or "catalog"}
+local shortcuts={"help","status","where","catalog"}
 for i,name in ipairs(shortcuts) do
 	local b=text(panel,"TextButton",name,name:upper(),UDim2.new(.25,-9,0,29),UDim2.new((i-1)*.25,6,0,45))
 	b.TextSize=13
 	b.Activated:Connect(function()
-		if name=="bug" or name=="catalog" then complete(name.." ") else run(name) end
+		if name=="catalog" then
+			if role=="Tester" then complete("bug ")
+			elseif role=="Moderator" then run("issues")
+			else complete("catalog ") end
+		else run(name) end
 	end)
 end
 remote.OnClientEvent:Connect(function(message,isHelp)
@@ -202,6 +207,7 @@ remote.OnClientEvent:Connect(function(message,isHelp)
 end)
 local function refresh()
 	role=player:GetAttribute("StaffRole") or "Player"
+	panel.catalog.Text=role=="Tester" and "BUG" or role=="Moderator" and "ISSUES" or "CATALOG"
 	gui.Enabled=role~="Player"
 	if panel.Visible then change() end
 	entries={}
