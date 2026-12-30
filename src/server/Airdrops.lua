@@ -1,19 +1,26 @@
 --[[
 	Airdrops (ModuleScript, server only)
 
-	From a radio tower, a player can call a supply drop: holding its prompt, and spending some
-	batteries. A crate falls by parachute some way off, away from the safe zone, and everybody in
-	the server sees where (see Pings, on the client); once on the ground, red smoke rises from it,
+	From the computer of a radio tower, a player can call a supply drop: they choose on the map where
+	it falls (see AirdropMenu, on the client), and spend some batteries. It cannot be inside the wall of
+	the tower, nor in the other places of AirdropRules. A crate falls by parachute, and everybody in
+	the server is told where (see Pings, on the client); once on the ground, red smoke rises from it,
 	which draws the zombies around (see Zombies.Lure),
 	and it is broken open like any other crate (see Crates), with better loot. Each tower needs time
 	to call again.
 
 	A radio tower is any model tagged "RadioTower" in Workspace, with a part named "Console" where
-	the prompt goes (else its PrimaryPart, or its first part). In Studio, if the map has none, a
+	the prompt goes (else its PrimaryPart, or its first part). Its attribute "Origin" (CFrame) is the
+	middle of what its wall encloses, and how it is turned; without it, the ground around the console
+	is kept clear. In Studio, if the map has none, a
 	plain one is put beside the safe zone, to try it.
 
 		Airdrops.Start()
-		Airdrops.Call(tower, player?)  -- Without asking for anything (for tests).
+		Airdrops.Call(tower, player?, ground?)  -- Without asking for anything (for tests). Without
+			ground, it falls somewhere around the tower.
+
+	Through the RemoteEvent AirdropCall: to the client "Open" (with the ground of the tower, see
+	AirdropRules), "Done" or "Failed" (with why); from the client, the x and z chosen, in map space.
 
 	TODO: decision pending. Every number here is a first proposal for the team to balance, and the
 	towers are waiting for their models.
@@ -24,7 +31,12 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AirdropRules = require(Shared:WaitForChild("AirdropRules"))
+local Lands = require(Shared:WaitForChild("Lands"))
+local MapSites = require(Shared:WaitForChild("MapSites"))
 local Crates = require(script.Parent.Crates)
+local Guard = require(script.Parent.Guard)
 local LootTable = require(script.Parent.LootTable)
 local PlayerInventory = require(script.Parent.PlayerInventory)
 local TestWorld = require(script.Parent.TestWorld)
@@ -34,11 +46,13 @@ local Airdrops = {}
 
 local TAG = "RadioTower"
 local CONSOLE = "Console"
-local HOLD_SECONDS = 3
-local COST_ITEM, COST = "Batteries", 2
+local HOLD_SECONDS = 1
+local COST_ITEM, COST = AirdropRules.COST_ITEM, AirdropRules.COST
+local REACH, MENU_REACH = 11, 20 -- Studs from the console: to turn it on, and to go on using it.
 local TOWER_EVERY = 15 * 60 -- Seconds before a tower can call again.
-local NEAREST, FARTHEST = 120, 260 -- Studs from the tower to where it falls.
-local HEIGHT, FALL_SECONDS = 420, 40
+local NEAREST, FARTHEST = 120, 260 -- Studs to where it falls, when nobody chooses.
+local BESIDE, BESIDE_STEP = 90, 15 -- Studs around the point chosen where open ground is looked for.
+local HEIGHT, FALL_SECONDS = 420, AirdropRules.FALL_SECONDS
 local RARITY = "Legendary"
 local SLOTS = 12
 local LIFETIME = 15 * 60 -- Seconds that the crate stays on the ground.
@@ -47,35 +61,73 @@ local MARK_KIND = "Airdrop" -- See Pings, on the client.
 local WHO = "#airdrop" -- In place of a name: no display name can have "#".
 
 local towers = {} -- [tower] = { readyAt }
+local using = {} -- [player] = the tower whose map they have open.
 local random = Random.new()
-local pingRemote
+local pingRemote, callRemote
 
 local function partOf(tower)
 	return tower:FindFirstChild(CONSOLE, true) or tower.PrimaryPart or tower:FindFirstChildWhichIsA("BasePart", true)
 end
 
-local function groundAt(position, ignore)
+-- isOpen: only the ground itself, not a roof, a tree or a road.
+local function groundAt(position, ignore, isOpen)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = ignore
 	params.IgnoreWater = false
 	local hit = workspace:Raycast(position + Vector3.new(0, 600, 0), Vector3.new(0, -1400, 0), params)
-	if hit and hit.Material ~= Enum.Material.Water and hit.Normal.Y > 0.7 then
+	if hit and hit.Material ~= Enum.Material.Water and hit.Normal.Y > 0.7 and (not isOpen or hit.Instance == workspace.Terrain) then
 		return hit.Position
 	end
 	return nil
 end
 
--- Somewhere on the ground, away from the tower and from the safe zone.
-local function landingNear(tower)
-	local center = tower:GetPivot().Position
-	local ignore = { tower }
+local function charactersAnd(...)
+	local ignore = { ... }
 	for _, player in ipairs(Players:GetPlayers()) do
 		table.insert(ignore, player.Character)
 	end
+	return ignore
+end
+
+-- What the wall of a tower encloses, and some more, in map space: see AirdropRules.
+local function keepOutOf(tower, corner)
+	local middle, half = tower:GetAttribute("Origin"), AirdropRules.WALL
+	if typeof(middle) ~= "CFrame" then
+		middle, half = CFrame.new(partOf(tower).Position), AirdropRules.UNKNOWN
+	end
+	local clear = AirdropRules.CLEAR
+	return { frame = corner:ToObjectSpace(middle), half = half + Vector2.new(clear, clear) }
+end
+
+-- The open ground nearest to a point of the map. If there is none, whatever there is there.
+local function landingAt(x, z, corner, keepOut)
+	local ignore = charactersAnd()
+	for _, isOpen in ipairs({ true, false }) do
+		for distance = 0, BESIDE, BESIDE_STEP do
+			local count = math.max(1, math.floor(2 * math.pi * distance / BESIDE_STEP / 2))
+			for index = 1, count do
+				local angle = 2 * math.pi * index / count
+				local thisX, thisZ = x + math.cos(angle) * distance, z + math.sin(angle) * distance
+				if not AirdropRules.Blocked(thisX, thisZ, keepOut) then
+					local ground = groundAt(corner * Vector3.new(thisX, 400, thisZ), ignore, isOpen)
+					if ground and not TestWorld.IsSafePosition(ground + Vector3.new(0, 3, 0)) then
+						return ground
+					end
+				end
+			end
+		end
+	end
+	return nil
+end
+
+-- Somewhere on the ground, away from the model and from the safe zone. farther: studs to add.
+local function landingNear(tower, farther)
+	local center = tower:GetPivot().Position
+	local ignore = charactersAnd(tower)
 	for _ = 1, 20 do
 		local angle = random:NextNumber(0, 2 * math.pi)
-		local distance = random:NextNumber(NEAREST, FARTHEST)
+		local distance = random:NextNumber(NEAREST, FARTHEST) + (farther or 0)
 		local ground = groundAt(center + Vector3.new(math.cos(angle), 0, math.sin(angle)) * distance, ignore)
 		if ground and not TestWorld.IsSafePosition(ground + Vector3.new(0, 3, 0)) then
 			return ground
@@ -197,37 +249,84 @@ local function drop(ground, caller)
 	end)
 end
 
-function Airdrops.Call(tower, player)
-	local ground = landingNear(tower)
+local function nameOf(ground)
+	local corner = MapSites.Origin()
+	local point = corner and corner:PointToObjectSpace(ground)
+	local name = point and MapSites.NameAt(point.X, point.Z) or Lands.At(ground)
+	return name and " / " .. string.upper(name) or ""
+end
+
+function Airdrops.Call(tower, player, ground)
+	ground = ground or landingNear(tower, AirdropRules.UNKNOWN.X)
 	if not ground then
 		return false
 	end
 	towers[tower].readyAt = os.clock() + TOWER_EVERY
-	tellEverybody(("%s called an airdrop! Follow the red smoke"):format(player and player.DisplayName or "Someone"))
+	tellEverybody(("%s called an airdrop%s! Follow the red smoke"):format(player and player.DisplayName or "Someone", nameOf(ground)))
 	task.spawn(drop, ground, player)
 	return true
 end
 
-local function onCall(tower, player)
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.Health <= 0 then
-		return
+-- Whether they can call from that tower now; if not, why (nil if they have been told, or need not be).
+local function mayCall(tower, player, reach)
+	local console = towers[tower] and partOf(tower)
+	if not console or not Guard.Near(player, console.Position, reach) or not require(script.Parent.Facilities).Can(player, "Radio", 1) then
+		return false
 	end
 	local left = towers[tower].readyAt - os.clock()
 	if left > 0 then
-		PlayerInventory.Notify(player, ("The radio is recharging: %d:%02d left"):format(left // 60, left % 60))
+		return false, ("The radio is recharging: %d:%02d left"):format(left // 60, left % 60)
+	elseif PlayerInventory.Count(player, COST_ITEM) < COST then
+		return false, ("The radio needs %d batteries"):format(COST)
+	end
+	return true
+end
+
+-- Returns why not, if it is not called.
+local function callAt(tower, player, ground)
+	if not ground then
+		return "There is no open ground there. Try another point"
+	elseif not PlayerInventory.Take(player, COST_ITEM, COST) then
+		return ("The radio needs %d batteries"):format(COST)
+	end
+	Airdrops.Call(tower, player, ground)
+	return nil
+end
+
+-- They turn the computer on: the map opens. Without a map, it falls somewhere around.
+local function onUsed(tower, player)
+	local may, why = mayCall(tower, player, REACH)
+	local corner = MapSites.Origin()
+	if may and corner then
+		using[player] = tower
+		local keepOut = keepOutOf(tower, corner)
+		callRemote:FireClient(player, "Open", keepOut.frame, keepOut.half)
+		return
+	elseif may then
+		why = callAt(tower, player, landingNear(tower, AirdropRules.UNKNOWN.X))
+	end
+	if why then
+		PlayerInventory.Notify(player, why)
+	end
+end
+
+-- They have chosen where, on the map.
+local function onChosen(player, x, z)
+	local tower, corner = using[player], MapSites.Origin()
+	if type(x) ~= "number" or type(z) ~= "number" or not tower or not corner or not Guard.Allow(player, "airdrop", 1, 2) then
 		return
 	end
-	if PlayerInventory.Count(player, COST_ITEM) < COST then
-		PlayerInventory.Notify(player, ("The radio needs %d batteries"):format(COST))
-		return
+	local may, why = mayCall(tower, player, MENU_REACH)
+	if may then
+		local keepOut = keepOutOf(tower, corner)
+		why = AirdropRules.Blocked(x, z, keepOut) or callAt(tower, player, landingAt(x, z, corner, keepOut))
 	end
-	if not Airdrops.Call(tower, player) then
-		PlayerInventory.Notify(player, "Nobody answers. Try again")
-		return
+	if may and not why then
+		using[player] = nil
+		callRemote:FireClient(player, "Done")
+	else
+		callRemote:FireClient(player, "Failed", why or "The radio does not answer")
 	end
-	PlayerInventory.Take(player, COST_ITEM, COST)
 end
 
 local function addTower(tower)
@@ -239,14 +338,14 @@ local function addTower(tower)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "CallAirdrop"
 	prompt.Style = Enum.ProximityPromptStyle.Custom -- Shown by HoldPrompt.
-	prompt.ActionText = "Call an airdrop"
+	prompt.ActionText = "Choose where to drop"
 	prompt.ObjectText = "Radio Tower"
 	prompt.KeyboardKeyCode = Enum.KeyCode.F
 	prompt.HoldDuration = HOLD_SECONDS
 	prompt.MaxActivationDistance = 10
 	prompt.RequiresLineOfSight = false
 	prompt.Triggered:Connect(function(player)
-		onCall(tower, player)
+		onUsed(tower, player)
 	end)
 	prompt.Parent = part
 end
@@ -277,6 +376,11 @@ end
 
 function Airdrops.Start()
 	pingRemote = ReplicatedStorage:WaitForChild("Ping")
+	callRemote = ReplicatedStorage:WaitForChild("AirdropCall")
+	Guard.Connect(callRemote, onChosen)
+	Players.PlayerRemoving:Connect(function(player)
+		using[player] = nil
+	end)
 	CollectionService:GetInstanceAddedSignal(TAG):Connect(addTower)
 	CollectionService:GetInstanceRemovedSignal(TAG):Connect(function(tower)
 		towers[tower] = nil

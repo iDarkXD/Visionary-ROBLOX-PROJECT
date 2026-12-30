@@ -59,6 +59,9 @@
       "Ping": {
         "$className": "RemoteEvent"
       },
+      "AirdropCall": {
+        "$className": "RemoteEvent"
+      },
       "Report": {
         "$className": "RemoteFunction"
       },

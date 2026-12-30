@@ -8,6 +8,7 @@ local Pings=require(script.Parent:WaitForChild("Pings"))
 local Raster=require(script.Parent:WaitForChild("MinimapRaster"))
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local MapSites=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("MapSites"))
 
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 
@@ -18,8 +19,7 @@ local Minimap = {}
 Minimap.SHARE = 0.32
 Minimap.MARGIN = 10
 
-local MAP_IMAGES = { "rbxassetid://73582601141889", "rbxassetid://134171929531828", "rbxassetid://101369056354079", "rbxassetid://139954122809706" }
-local MAP_SIZE = Vector2.new(12000, 9008) -- Studs that the picture covers (Plan.HIGH - Plan.LOW, in MapPlan).
+local MAP_IMAGES, MAP_SIZE = MapSites.IMAGES, MapSites.SIZE
 local ARROW_COLOR = Color3.fromRGB(255, 206, 84)
 local NORTH_COLOR = Color3.fromRGB(255, 96, 86)
 
@@ -48,15 +48,7 @@ end
 
 
 -- Positions are relative to Lands.Origin, in the same axes as the compass.
-local sites={
-	{"TOWN",6032,4544,290},{"AIRFIELD",1537,1509,530},{"POWER PLANT",3721,1573,230},
-	{"TOXIC LAKE",3796,2260,255},{"CAMP",7174,1571,200},{"RADIO",8838,1232,90},
-	{"BUNKER",10807,1091,155},{"DEAD CITY",3017,4388,560},{"QUARRY",1408,7523,260},
-	{"RUINS",3913,6997,190},{"PYRAMID",6149,7378,230},{"COLISEUM",9434,4481,260},
-	{"JUNKYARD",8376,7076,250},{"CAVE",11120,7134,80},{"OUTPOST",10289,8017,98},
-	{"REFUGE",5789,4458,32,true},{"CLINIC",6175,4739,24,true},{"HALL",6032,4304,39,true},
-	{"STORE",6264,4443,26,true},{"MISSIONS",6257,4668,32,true},{"EAST AVE",6408,4544,85,true},
-}
+local sites=MapSites.LIST
 local spans={480,960,1920}
 local zoomNames={"4×","2×","1×"}
 local center=Vector2.new(.5,.5)
