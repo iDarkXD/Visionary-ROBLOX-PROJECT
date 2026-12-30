@@ -13,6 +13,11 @@ import kit
 
 def emit_shared(store, root):
     emit.join_small(store)
+    import mats
+    bad = {m for z in store.solids.values() for m in z if m not in mats.TABLE and m not in mats.GLOW} | {m for p in store.props.values() for m in p["solids"] if m not in mats.TABLE and m not in mats.GLOW}
+    bad = {m for m in bad if not m.startswith("pic_")}
+    if bad:
+        raise SystemExit("There are no materials called " + ", ".join(sorted(bad)))
     top = emit.collection(root)
     report = {"objects": 0, "meshes": 0, "triangles": 0, "drawn": 0}
     seen = {}

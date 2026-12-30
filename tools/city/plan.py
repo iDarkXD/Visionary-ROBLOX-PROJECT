@@ -39,7 +39,7 @@ BLOCKS = {
 # The metro goes under Meridian Avenue from the west and turns to the south under Eastgate Road.
 RAIL = -46  # Top of the rails.
 TUNNEL = (22, 24)  # Half of its width, that has two tracks, and its height over the rails.
-STATIONS = {"Palm Drive": (-330, 0), "Union Plaza": (70, 0), "Eastgate": (400, 0)}
+STATIONS = {"Palm Drive": (-330, 0), "Union Plaza": (62, 0), "Eastgate": (360, 0)}
 BEND = 110
 JUNCTION = (560, -Y)  # There the tunnel to Las Vegas begins, towards the south.
 

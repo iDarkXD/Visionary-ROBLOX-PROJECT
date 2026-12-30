@@ -249,4 +249,5 @@ def build(k):
     F.dirt(h, "W", 8, 5)
     F.roof(h, 12, 3)
     bite.bite(h.k, ["Banco P3", "Banco P4"], bite.corner(17, 0, 10, h.z[2] + 5, 30, 26, 9), 6)
+    bite.bite(h.k, ["Banco P1"], bite.crater(18, 33, 0, h.z[0] + 4.2, 5.2), 7)  # Somebody came in from the metro
     return h

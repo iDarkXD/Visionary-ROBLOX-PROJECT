@@ -231,7 +231,7 @@ def bite(k, zones, bodies, seed=0, bars=0.5, edge="core"):
     def gone(p):
         return inside(world, p)
 
-    store.instances = [i for i in store.instances if not (any(i[0].startswith(q) for q in zones) and gone(i[2][:3, 3] + (0, 0, 0.3)))]
+    store.instances = [i for i in store.instances if not (any((i[0] or "").startswith(q) for q in zones) and gone(i[2][:3, 3] + (0, 0, 0.3)))]
     left = []
     for c in store.colliders:
         if any(c[0].startswith(q) for q in zones):
@@ -240,7 +240,7 @@ def bite(k, zones, bodies, seed=0, bars=0.5, edge="core"):
             left.append(c)
     store.colliders = left
     store.lights = [i for i in store.lights if not (any(i[0].startswith(q) for q in zones) and gone(i[1]))]
-    store.marks = [i for i in store.marks if not (any(i[0].startswith(q) for q in zones) and gone(i[2][:3, 3] + (0, 0, 0.5)))]
+    store.marks = [i for i in store.marks if not (any((i[0] or "").startswith(q) for q in zones) and gone(i[2][:3, 3] + (0, 0, 0.5)))]
     return changed
 
 
