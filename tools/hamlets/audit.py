@@ -27,5 +27,4 @@ for n, (w, d, h, mid) in F.PIECES.items():
     off = max(-w / 2 - lo[0], hi[0] - w / 2, y0 - lo[1], hi[1] - y1)
     if off > 0.12:
         print(f"{n:16s} says w{w} d{d} mid{mid}: x {lo[0]:.2f}..{hi[0]:.2f} y {lo[1]:.2f}..{hi[1]:.2f} z {lo[2]:.2f}..{hi[2]:.2f}")
-for n in ("WallMedkit", "Sandbags", "Barrel", "BarrelRust", "Tyres", "Generator", "LakeBoat"):
     b = box(store.props[n]); print(n, b and [np.round(v, 2).tolist() for v in b])
