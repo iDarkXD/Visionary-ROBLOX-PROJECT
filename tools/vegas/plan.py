@@ -1,0 +1,40 @@
+"""The measures of Lost Vegas. One unit is one stud, X is east, Y is north, Z is up; the ground is 0.
+
+It is on the plateau of the south east of the map, that has to be levelled for it: in map space (tools/map/MapPlan.lua) x = AT[0] + X, z = AT[1] - Y and
+the ground is HEIGHT. It takes the place of the Outpost, and fills the valley between the two plateaus of that height.
+There is no gambling in it, nor anything that looks like it: it is a city of hotels, theatres and arcades (iDark, 2026-12-29). Nor alcohol.
+"""
+
+AT, HEIGHT = (4600, 3360), 148
+X, Y = 520, 300  # Half of the flat ground.
+MARGIN = 130  # What the ground takes to go down around.
+NAME = "LOST VEGAS"
+
+KERB = 0.6  # Height of the pavements and of the ground floors.
+ROAD, WALK = 31, 47  # From the middle of Comet Boulevard to its kerb, and to the fronts.
+SIDE, SIDE_WALK = 16, 28  # The same of the other streets.
+LANE = 12  # Half of the road around, that has no pavement on its outer side.
+
+BOULEVARD = "Comet Boulevard"  # Along y = 0
+STREETS = {"Dune Street": -290, "Lantern Street": 150}  # Along x = this, from the south lane to the north one.
+RIM_Y, RIM_X = 274, 502  # Middle of the lane around.
+CIRCLE, ISLAND = 62, 30  # Of the roundabout of the wheel, in its middle at (HUB, 0).
+HUB = 430
+
+# Where the roads of outside arrive: point, direction in which one leaves, half of the road
+ENTRIES = {"West": ((-X, 0), (-1, 0), 41), "North": ((150, Y), (0, 1), 16)}
+RAIL = -46  # Top of the rails of the metro, under the boulevard.
+TUNNEL = (22, 24)
+JUNCTION = -400  # x where the tunnel from the main city ends and the station begins.
+STATION = (-400, -170)
+
+# Where each building is: its south west corner if it looks to the south, and how much it is turned (it looks to -y before that). See the module of each one.
+LOTS = {
+    "motel": (-508, 52, 190, 206), "gas": (-508, -140, 88, 90), "diner": (-408, -128, 86, 76), "signs": (-508, -258, 186, 106),
+    "comet": (-258, 50, 204, 206), "theatre": (-40, 50, 158, 206), "coyote": (-258, -258, 148, 208), "bowling": (-98, -258, 118, 208), "shops": (30, -258, 88, 208),
+    "crown": (182, 118, 290, 140), "reef": (182, -258, 190, 208), "garage": (384, -258, 104, 176),
+}
+
+
+def to_map(x, y, z=0):
+    return AT[0] + x, HEIGHT + z, AT[1] - y
