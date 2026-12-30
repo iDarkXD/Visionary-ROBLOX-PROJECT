@@ -108,3 +108,16 @@ Ejecuta `tests/ops_spawn.lua` en el servidor de Play para verificar roles, catá
 - `blackout on` apaga los circuitos de las instalaciones. `blackout off` permite que vuelvan los que aún tengan combustible.
 - `clear mobs 100` retira infectados comunes y NPC temporales de OPS en un radio de 1 a 300 studs. Conserva a los jefes, los atacantes de la horda y el personal permanente.
 - `resetloot` reactiva contenedores permanentes vacíos. Excluye los objetos caídos y las cajas temporales. Tiempo de espera de 60 segundos por operador.
+
+## Menú visual
+
+F4 y el botón OPS abren el panel. Las categorías se generan a partir de los comandos autorizados por el servidor. En pantallas estrechas, toca una acción para ver el formulario y vuelve con Actions. En pantallas bajas, el selector ocupa el panel completo.
+
+- Selecciona una categoría y una acción. Usa los botones de opción, los selectores y los controles de cantidad. El texto verde muestra la orden que se enviará.
+- Pin guarda el acceso a una acción durante la sesión. Recent muestra las últimas acciones. Los parámetros se vuelven a seleccionar para cada orden.
+- Inventory permite filtrar por categoría, buscar por nombre o ID y seleccionar el tier y la cantidad. La vista previa utiliza el modelo o la imagen disponible en el juego.
+- Los selectores de jugador muestran usuarios conectados. Para usuarios desconectados, History y Revoke admiten un ID numérico.
+- Para acciones sensibles, comprueba el resumen antes de confirmar. Cancel descarta la confirmación. La bóveda no se borra con Clear inventory.
+- Console abre la vista de texto. Menu vuelve a los botones. F4 cierra cualquiera de las dos vistas.
+
+La prueba de cliente `tests/ops_menu.lua` compara los formularios con la respuesta inicial a help durante Play.
