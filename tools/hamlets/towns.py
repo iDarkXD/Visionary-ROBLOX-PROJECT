@@ -187,7 +187,7 @@ def snow(k):
         if t.free(x, y, q + 1):
             N.drift(d, x, y, q, q * r.uniform(0.5, 0.9), r.uniform(0.9, 2.0), i + 50)
     for x, y in ((-60, 14), (20, -13), (90, 12), (170, 4), (-180, -8)):
-        N.patch(d, "snow_dirty", x, y, r.uniform(5, 9), 0.05, int(x + 900), 0.5, 0.6)
+        N.patch(d, "snow_dirty", x, y, r.uniform(5, 9), 0.05, int(x + 900), 0.22, 0.6)
     t.grow(["PineSnow0", "PineSnow1", "PineSnow2"], 64, "Pinos", 4.5, (0.75, 1.2), keep=5)
     t.grow(["Bush0", "Tuft0"], 40, scale=(0.6, 1))
     return t
@@ -342,11 +342,11 @@ def mine(k):
         for side in (0, 1, 2, 3):
             i += 1
             axis, line, a, b = h.sides()[side]
-            if side == 0 or t.rng.random() < 0.35 or h.w < 10:
+            if side == 0 or t.rng.random() < 0.2 or h.w < 10:
                 continue
             long = math.dist(a, b)
             s0 = t.rng.uniform(0, long * 0.45)
-            l = min(long - s0, t.rng.uniform(8, 18))
+            l = min(long - s0, t.rng.uniform(10, 24))
             open_ = [(p - 0.4, u + 0.4) for p, u, z0, z1 in h.holes(1, axis, line, a[0] if axis == "x" else a[1], side in (2, 3), h.base) if z0 < h.base + 1]
             cuts = [(s0, s0 + l)]
             for p, u in open_:  # Not over the doors

@@ -194,7 +194,7 @@ mats.TABLE.update({
     "kerb": ("ConcretoDesgastado@1_Gris", "BDB8AC", 12),
     "dirt": ("Tierra_Marron", "C2AC92", 18),
     "dirt_dry": ("TierraSeca_Ocre", "C6B498", 20),
-    "dirt_dark": ("Barro_Marron", "A89682", 16),
+    "dirt_dark": ("Tierra_Negra", "C4B4A4", 16),
     "lane_gravel": ("Grava_Gris", "B4ACA0", 12),
     "straw": ("Pasto_Seco", "D8BE84", 5),
     "straw_old": ("Pasto_Seco", "A89468", 5),

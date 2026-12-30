@@ -256,7 +256,7 @@ def two(k):
     t.put("Pickup0", 19, -14, 8, 0.03, r=8)
     t.thing("Patio", 6, -33, 0, lambda q: q.put("Log", 0, 0, 0), 2)
     t.thing("Patio", -26, -30, 0, R.camp, 10, 2, "tarp_brown")
-    t.plants(["Pine0", "Pine1", "Pine2"], 9, 6, (0.8, 1.15), 5)
+    t.plants(["Pine0", "Pine1", "Pine2"], 9 + 4, 3, (0.8, 1.15), 5)
     t.plants(["Fern0", "Grass0", "Grass2", "Bush1"], 45)
     return t
 
@@ -276,7 +276,7 @@ def three(k):
     t.put("FirewoodStack", 36, 6, 90, r=3)
     t.put("FireBarrel", 24, -24, 0, r=3)
     t.put("Log", 19, -27, 60, r=3)
-    t.plants(["Pine0", "Pine1", "Pine2"], 8, 6, (0.9, 1.2), 5)
+    t.plants(["Pine0", "Pine1", "Pine2"], 8 + 4, 3, (0.9, 1.2), 5)
     t.plants(["Fern0", "Grass0", "Grass1", "Bush1"], 45)
     return t
 
@@ -289,9 +289,8 @@ def four(k):
     t.thing("Torre", 26, 16, 0, tower, 14, 42)
     t.put("Pickup0", 8, -22, 185, 0.03, r=8)
     t.put("FirewoodStack", -26, 20, 180, r=3)
-    t.thing("Patio", -4, 30, 0, lambda q: q.put("Generator", 0, 0, 0) if "Generator" in k.store.props else None, 5)
     t.put("Trash0", -40, 20, 90, r=4)
-    t.plants(["Pine0", "Pine1", "Pine2"], 7, 6, (0.8, 1.1), 5)
+    t.plants(["Pine0", "Pine1", "Pine2"], 7 + 4, 3, (0.8, 1.1), 5)
     t.plants(["Fern0", "Grass0", "Grass1", "Bush0"], 45)
     return t
 
@@ -520,7 +519,7 @@ def thirteen(k):
     t.taken.append((35, 31, 43, 37))
     t.fence(q, [(-14, -43), (43, -43), (43, 43), (-43, 43), (-43, -43), (-34, -43)], t.rng, "wire", 0.05)
     t.put("Wagon0", -24, -28, 176, 0.03, r=8)
-    t.plants(["Pine0", "Pine1", "Pine2"], 6, 6, (0.9, 1.2), 5)
+    t.plants(["Pine0", "Pine1", "Pine2"], 6 + 4, 3, (0.9, 1.2), 5)
     t.plants(["Fern0", "Grass0", "Grass1", "Bush0"], 40)
     return t
 
@@ -538,7 +537,7 @@ def fourteen(k):
         t.taken.append((x - rx, y - ry, x + rx, y + ry))
     t.put("FirewoodStack", -26, 38, 180, r=3)
     t.thing("Patio", 26, -30, 0, lambda z: z.put("FireBarrel", 0, 0, 0), 2)
-    t.plants(["PineSnow0", "PineSnow1", "PineSnow2"], 9, 5.5, (0.8, 1.15), 5)
+    t.plants(["PineSnow0", "PineSnow1", "PineSnow2"], 12, 3, (0.8, 1.15), 5)
     t.plants(["Bush0", "Tuft0"], 10, scale=(0.6, 0.9))
     return t
 

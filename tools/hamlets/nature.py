@@ -122,7 +122,13 @@ def props(store):
                     pts.append((math.cos(a) * e, math.sin(a) * e, z - high * (0.05 if q % 2 == 0 else 0) * (1.2 - t)))
                 for q in range(2 * m):
                     faces += [(0, 1 + q, 1 + (q + 1) % (2 * m)), (0, 1 + (q + 1) % (2 * m), 1 + q)]
-                p.mesh("snow_leaf" if snowy and (j % 3 or rng.random() < 0.3) else "pine_leaf", np.array(pts), faces)
+                p.mesh("pine_leaf", np.array(pts), faces)
+                if snowy and rng.random() < 0.85:  # What lies on its branches
+                    pts = np.array(pts)
+                    axis = np.array([0, 0, pts[0][2]])
+                    out = rng.uniform(0.55, 0.93, 2 * m) * np.where(np.arange(2 * m) % 2, 0.96, 0.9)
+                    top = np.vstack([pts[:1] + (0, 0, 0.12), axis + (pts[1:] - axis) * out[:, None] + (0, 0, 0.16)])
+                    p.mesh("snow", top, faces[::2])
             p.collide(-high * 0.02, -high * 0.02, -1, high * 0.02, high * 0.02, high * 0.6)
     for i in range(2):  # Broad trees of the dry lands, half alive
         p, some = new(f"Oak{i}"), []
@@ -163,7 +169,7 @@ def ivy(k, long, high, seed=1, mat="ivy", much=1.0, y=-0.75):
     """A plant that climbs by a wall: x along it, its face at y, outside is -y."""
     rng = np.random.default_rng(seed)
     g, some = k.ghost(), []
-    for i in range(max(2, int(long / 2.4))):
+    for i in range(max(3, int(long / 1.5))):
         x = rng.uniform(0.5, long - 0.5)
         h = high * rng.uniform(0.35, 1.0)
         pts, z = [(x, y - 0.04, -0.2)], 0
@@ -173,10 +179,10 @@ def ivy(k, long, high, seed=1, mat="ivy", much=1.0, y=-0.75):
             pts.append((x, y - 0.06, min(z, high)))
         for a, b in zip(pts, pts[1:]):
             g.rod("bark_dead", a, b, 0.1, 0.08, 4, caps=False)
-            for _ in range(int(5 * much)):
+            for _ in range(int(6 * much)):
                 t = rng.random()
                 c = np.array(a) * (1 - t) + np.array(b) * t + (rng.normal(0, 0.55), 0, rng.normal(0, 0.3))
-                some.append(leaf(rng, (min(long, max(0, c[0])), y - rng.uniform(0.08, 0.3), c[2]), (0, -1, 0.1), 0.55))
+                some.append(leaf(rng, (min(long, max(0, c[0])), y - rng.uniform(0.08, 0.3), c[2]), (0, -1, 0.1), 0.72))
     leaves(g, mat, some)
 
 
