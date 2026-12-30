@@ -394,7 +394,7 @@ def letters(k, words, x, y, z, size, yaw=0, mat="machine_red", lost=(), fallen=(
             g.text(mat, ch, a, -0.15, 0, size, deep=0.4)
 
 
-def gate(k, x, y, w, yaw=0, hut=True, open_=0.6, barrier=True):
+def gate(k, x, y, w, yaw=0, hut=True, open_=0.6, barrier=True, back=4):
     """The entry of a plot: pillars, a barrier that is up, and who watched it in his hut. Vehicles go along y."""
     c = k.to(x, y, 0, yaw)
     g = c.ghost()
@@ -408,7 +408,7 @@ def gate(k, x, y, w, yaw=0, hut=True, open_=0.6, barrier=True):
         for i in range(6):
             g.beam("machine_red" if i % 2 else "paint_white", p + d * (w * 0.8) * i / 6, p + d * (w * 0.8) * (i + 1) / 6, 0.35, 0.5)
     if hut:
-        h = c.to(w / 2 + 4, 4)
+        h = c.to(w / 2 + 4, back)
         h.box("concrete_old", 0, 0, -0.5, 9, 9, 0.35)
         for a, b, holes in (((0, 0), (9, 0), [(2, 7, 4, 8)]), ((9, 0), (9, 9), ()), ((9, 9), (0, 9), [(1.6, 7.2, 0.35, 9)]), ((0, 9), (0, 0), [(2, 7, 4, 8)])):
             h.wall("block_old", a, b, 0.3, 10, 0.6, holes)
@@ -416,7 +416,7 @@ def gate(k, x, y, w, yaw=0, hut=True, open_=0.6, barrier=True):
         S.glazing(h.to(4.5, 0, 4), 5, 4, 1, 3, 2, 1)
         S.glazing(h.to(0, 4.5, 4, -90), 5, 4, 2, 5, 2, 1)
         S.put(h, ("Chair", 4, 4.4, 0.35, 160), ("Bin", 7.8, 1.6, 0.35, 0))
-        h.box("wood_old", 1, 0.4, 3.1, 8, 2.2, 3.4)
+        h.box("wood_old", 1, 0.4, 3.1, 6.6, 2.2, 3.4)
         S.put(h, ("FilingCabinet", 7.6, 5, 0.35, -90))
 
 

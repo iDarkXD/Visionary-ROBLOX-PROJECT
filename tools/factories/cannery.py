@@ -188,7 +188,7 @@ def hall(r):
         q.ghost().rod("steel_dark", (14, y, 14), (14, y, 22), 0.07, sides=4)
     for i in range(9):
         q.put("CanStack", 42 + (i % 3) * 6, 80 + (i // 3) * 5.4, z, 90 + i % 4)
-    S.put(q, ("CanStack", 42, 80, z + 5, 88), ("CanStack", 48, 85.4, z + 5, 93), ("BoxPallet", 5, 103, z, 0), ("BoxPallet", 11, 104, z, 4), ("BoxPallet", 5, 108.4, z, 0), ("Forklift", 30, 92, z, 160), ("Cabinets", 67.4, 46, z, -90), ("Locker", 66.2, 98, z, -90), ("SteelCounter", 60, 1.0, z, 180), ("Sinks", 67.0, 28, z, -90), ("HandTruck", 28, 48, z, 40), ("Extinguisher", 1.0, 50.2, z + 3, 90), ("WallMedkit", 1.0, 34, z + 4.4, 90), ("Barrel", 64, 106, z, 0), ("Barrel", 64, 109, z, 0))
+    S.put(q, ("CanStack", 42, 80, z + 5, 88), ("CanStack", 48, 85.4, z + 5, 93), ("BoxPallet", 5, 103, z, 0), ("BoxPallet", 11, 104, z, 4), ("BoxPallet", 5, 108.4, z, 0), ("Forklift", 30, 92, z, 160), ("Cabinets", 67.4, 47.8, z, -90), ("Locker", 66.2, 101, z, -90), ("SteelCounter", 60, 1.0, z, 180), ("Sinks", 67.0, 35, z, -90), ("HandTruck", 28, 48, z, 40), ("Extinguisher", 1.0, 50.2, z + 3, 90), ("WallMedkit", 1.0, 34, z + 4.4, 90), ("Barrel", 64, 106, z, 0), ("Barrel", 64, 109, z, 0))
     g, rng = q.ghost(), np.random.default_rng(6)
     for _ in range(46):  # Cans on the floor
         x, y, t = rng.uniform(30, 62), rng.uniform(50, 100), rng.uniform(0, 6.3)
@@ -329,4 +329,4 @@ def yard(r):
     W.silo(r, 106, 30, 7, 40, 12, "stainless_old", legs=6, words="SALT", yaw=90)
     W.gate(r, 40, 157, 26, 180)
     W.board(r, "RIVERSIDE PACKING", 82, 155, 180, 32, 7, "ALWAYS FRESH", mat="machine_blue")
-    S.put(r, ("Truck_4", 74, 138, 0, 80), ("Van_1", 20, 140, 0, 10), ("BoxPallet", 128, 60, 0, 90), ("BoxPallet", 128, 66, 0, 92), ("CanStack", 128, 72, 0, 90), ("Skip", 128, 90, 0, 90), ("Transformer", 64, 30, 0, 90), ("Car0", 120, 14, 0, 0), ("Car3", 130, 14.6, 0, 3), ("Bin", 60, 48, 0, 0), ("Skip", 66, 48, 0, 0))
+    S.put(r, ("Truck_4", 74, 138, 0, 80), ("Van_1", 27, 132.4, 0, 86), ("BoxPallet", 128, 60, 0, 90), ("BoxPallet", 128, 66, 0, 92), ("CanStack", 128, 72, 0, 90), ("Skip", 128, 84, 0, 90), ("Transformer", 64, 30, 0, 90), ("Car0", 120, 14, 0, 0), ("Car3", 130, 14.6, 0, 3), ("Bin", 57, 48, 0, 0), ("Skip", 66, 48, 0, 0))

@@ -127,7 +127,7 @@ def plant(r):
     p.ghost().rod("lagging", (79, 88, 20), (79, 162, 20), 1.4, sides=14)
     for y in (126, 144, 160):
         p.ghost().rod("steel_dark", (79, y, 21.2), (79, y, 26), 0.08, sides=4)
-    S.put(q, ("Skid", 84, 94, z, 0), ("BodyRed", 84, 94, z + 0.75, 0), ("Skid", 84, 110, z, 0), ("BodyBlue", 84, 110, z + 0.75, 0), ("DrumPallet", 71, 88, z, 90), ("DrumPallet", 71, 114, z, 88), ("Barrel", 96, 86, z, 0))
+    S.put(q, ("Skid", 84, 92.2, z, 0), ("BodyRed", 84, 92.2, z + 0.75, 0), ("Skid", 84, 110, z, 0), ("BodyBlue", 84, 110, z + 0.75, 0), ("DrumPallet", 71, 88, z, 90), ("DrumPallet", 71, 114, z, 88), ("Barrel", 96, 86, z, 0))
     # Where they got wheels and engine
     S.put(q, ("Skid", 84, 128, z, 0), ("BodyWhite", 84, 128, z + 0.75, 0), ("Car1", 84, 146, z, 180), ("WheelStack", 97.5, 122, z, 0), ("WheelStack", 97.5, 130, z, 4), ("WheelStack", 71, 124, z, 0), ("EngineStand", 71, 132, z, 0), ("EngineStand", 71, 138, z, 10), ("EngineStand", 71, 144, z, -6), ("ToolCart", 94, 139, z, 70), ("ToolCart", 73, 151, z, 190))
     W.lamps(q, [(a, c) for c in (24, 60, 128, 156) for a in (74, 94)], 19, 0.5, 6, 90, top=24.4)
@@ -141,10 +141,12 @@ def plant(r):
     # Parts: racks in rows, and benches at the walls
     for x in (20, 30, 40):
         for y in (132, 143, 154):
+            if (x, y) == (40, 143):
+                continue  # It fell
             q.put("PartsRack" if (x + y) % 3 else "HeavyRack", x, y, z, 90)
     S.tip(q, "PartsRack", 47, 143, z + 1.4, 90, "x", -82)
-    S.put(q, ("Workbench", 2.4, 148, z, 90), ("Workbench", 109.6, 60, z, -90), ("Workbench", 109.6, 76, z, -90), ("PartsWall", 110.4, 8, z, -90), ("Locker", 110, 88, z, -90), ("Locker", 110, 91, z, -90), ("Locker", 110, 94, z, -90), ("VendingMachine", 110, 110, z, -90), ("Extinguisher", 111.4, 116, z + 3, -90), ("WallMedkit", 111.4, 97.6, z + 4.4, -90), ("WoodenCrate", 108.6, 164, z, 0), ("WoodenCrate", 4, 164.4, z, 4), ("BoxPallet", 108.6, 148, z, 90), ("BoxPallet", 108.6, 153.6, z, 88),
-          ("HandTruck", 62, 100, z, 80), ("Skip", 63, 20, z, 90), ("BoxPallet", 60, 160, z, 0), ("BoxPallet", 66, 160.6, z, 5))
+    S.put(q, ("Workbench", 2.4, 148, z, 90), ("Workbench", 109.6, 62.8, z, -90), ("Workbench", 109.6, 77.4, z, -90), ("PartsWall", 110.4, 8, z, -90), ("Locker", 110, 88, z, -90), ("Locker", 110, 91, z, -90), ("Locker", 110, 94, z, -90), ("VendingMachine", 110, 107, z, -90), ("Extinguisher", 111.4, 116, z + 3, -90), ("WallMedkit", 111.4, 97.6, z + 4.4, -90), ("WoodenCrate", 108.6, 164, z, 0), ("WoodenCrate", 4, 164.4, z, 4), ("BoxPallet", 108.6, 144.4, z, 90), ("BoxPallet", 108.6, 149.8, z, 88),
+          ("HandTruck", 66, 96, z, 80), ("Skip", 63, 20, z, 90), ("BoxPallet", 60, 160, z, 0), ("BoxPallet", 66, 160.6, z, 5))
     W.lamps(q, [(a, c) for c in (30, 66, 138, 160) for a in (30,)], 17, 0.4, 8, 90, top=24.4)
     S.debris(q, 3, (4, 92, 52, 130), n=40, size=(0.3, 1.5), z=z)
     # The room of the foremen, on a deck between the halls
@@ -155,7 +157,7 @@ def plant(r):
     c.box("insulated_old", 49.8, 103.8, 9.6, 62.2, 124.2, 10)
     S.glazing(c.to(62, 114, 3, 90), 16, 4.4, 1, 8, 5, 1)
     S.glazing(c.to(50, 114, 3, -90), 16, 4.4, 2, 9, 5, 1)
-    S.put(c, ("OfficeDesk", 59, 114, 0, 90), ("Chair", 56, 114.6, 0, 100), ("FilingCabinet", 51.6, 121.6, 0, 90), ("FilingCabinet", 60, 122.6, 0, 0), ("Locker", 57, 122.8, 0, 0), ("PanelLamp", 56, 114, 9.6, 90))
+    S.put(c, ("OfficeDesk", 59, 117.4, 0, 90), ("Chair", 55.6, 117, 0, 100), ("FilingCabinet", 51.6, 121.6, 0, 90), ("FilingCabinet", 60, 122.6, 0, 0), ("Locker", 57, 122.8, 0, 0), ("PanelLamp", 56, 114, 9.6, 90))
 
 
 def machines_fallen(q, x, y, z):
@@ -170,13 +172,13 @@ def offices(r):
     b = S.Building(q, w, d, 14, 2, 11.4, seed=41, name="Ventas")
     b.windows(1, "y", w, (9, 23, 37, 51), w=11, h=8, sill=1.2, cols=3, rows=1, frame="steel_dark")
     b.windows(1, "x", 0, (9, 35), w=11, h=8, sill=1.2, cols=3, rows=1, frame="steel_dark")
-    b.door(1, "x", 0, 22, 8, leaf="DoorGrey", both=True).door(1, "y", 0, 50, swing=80)
+    b.door(1, "x", 0, 22, 8, leaf="DoorGrey", both=True).door(1, "y", 0, 50, swing=-80)
     b.windows(2, "y", w, (8, 19, 30, 41, 52), w=7, h=6, sill=3.4).windows(2, "x", 0, (8, 22, 36), w=7, h=6, sill=3.4).windows(2, "y", 0, (8, 30, 41), w=7, h=6, sill=3.4)
     b.windows(1, "x", d, (30, 38), w=5, h=4, sill=5).windows(2, "x", d, (30,), w=7, h=6, sill=3.4)
     b.gap(1, "x", 40, 8, 12, 10).door(1, "x", 40, 32, swing=70)
     b.door(2, "x", 34, 8, 6, swing=70).door(2, "x", 34, 32, swing=-60).gap(2, "x", 40, 8, 13, 10).door(2, "x", 40, 32, swing=80)
     b.footing()
-    hole = (1, 41, 15, 58.6)
+    hole = (1, 42.1, 15, 58.6)
     fall = [((22, 0.8, 43.4, 24), [(43.4, 0.8, False), (43.4, 24, True), (30, 20, True), (22, 0.8, False)])]
     b.outside("render_cream", b.top + 2.2, "plaster_old", plinth=("stone_trim", 1.0), coping="concrete_old", band="machine_red")
     b.slab(2, holes=(hole,))
@@ -195,12 +197,13 @@ def offices(r):
     parts.stairs(s.to(11.6, 49.8, 7, 180), 5.4, 7, 7.6, "smooth", rails=(False, True))
     parts.rail(q.to(0, 0, b.level(2)), [(1, 41.2), (8.6, 41.2)], 0)
     one, two = q.to(0, 0, F + 0.06), q.to(0, 0, b.level(2) + 0.06)
-    for x, y, yaw, car in ((13, 24, 30, "Car3"), (32, 13, -24, "Wagon1"), (32, 30, 20, "Pickup0")):
+    for x, y, yaw, car in ((13, 24, 30, "Car3"), (33, 10.6, -72, "Wagon1"), (33, 29.8, 20, "Pickup0")):
         one.drum("machine_grey", x, y, 0, 9.4, 0.4, 28, solid=False)
         one.collide(x - 6.6, y - 6.6, 0, x + 6.6, y + 6.6, 0.4)
         one.put(car, x, y, 0.4, yaw)
-    S.put(one, ("Reception", 6, 10, 0, 90), ("Sofa", 2.4, 32.6, 0, 90), ("Plant", 2.6, 3, 0, 0), ("Plant", 20, 37.4, 0, 30), ("Bin", 13, 38, 0, 0),
-          ("ToiletStall", 24, 58.8, 0, 0), ("ToiletStallOpen", 29.4, 58.8, 0, 0), ("Sinks", 37, 40.8, 0, 180), ("VendingMachine", 42.6, 47, 0, -90), ("Locker", 18, 48, 0, 90), ("Locker", 18, 51, 0, 90))
+    one.put("Reception", 6, 14, 0, 90, 0.9)
+    S.put(one, ("Sofa", 2.4, 32.6, 0, 90), ("Plant", 2.6, 25.4, 0, 0), ("Plant", 20, 37.4, 0, 30), ("Bin", 13, 38, 0, 0),
+          ("ToiletStall", 24, 58.8, 0, 0), ("ToiletStallOpen", 29.4, 58.8, 0, 0), ("Sinks", 37, 40.8, 0, 180), ("VendingMachine", 41.8, 47, 0, -90), ("Locker", 18, 48, 0, 90), ("Locker", 18, 51, 0, 90))
     S.offices(two, 5, 3, 2, 30, 32)
     S.put(two, ("ChiefDesk", 34, 52, 0, 0), ("Armchair", 34, 56, 0, 186), ("Bookcase", 22, 59.2, 0, 0), ("Sofa", 41.6, 46, 0, -90), ("Bookcase", 17, 52, 0, 90), ("Plant", 41.8, 57, 0, 0), ("Extinguisher", 20, 34.7, 3, 180))
     S.debris(two, 4, (26, 2, 42, 22), n=22, size=(0.4, 1.8))
@@ -219,7 +222,7 @@ def yard(r):
             if abs(x - 52) < 13 or abs(x - 138) < 13:
                 continue
             g.box("paint_white", x - 4.9, y - 8.6, 0.02, x - 4.5, y + 8.6, 0.06)
-            if rng.random() < 0.2:
+            if rng.random() < 0.2 or (i, row) == (6, 0):  # There a fence fell
                 continue
             n = names[int(rng.integers(len(names)))]
             if 9 <= i <= 11 and row == 1 or i in (8,):
@@ -227,7 +230,7 @@ def yard(r):
             r.put(n, x, y, 0, yaw + rng.uniform(-3, 3))
     shapes.soot(g, 100, 28, 13, 0.07, seed=4)
     # A lorry with two cars on it
-    machines.truck(r, "Tractor1", "TrailerFlat", 206, 74, 0, 100, -8)
-    S.put(r, ("BoxPallet", 184, 96, 0, 90), ("BoxPallet", 184, 102, 0, 90), ("Skip", 183, 124, 0, 90), ("Transformer", 183, 148, 0, 0), ("WheelStack", 183, 112, 0, 0), ("Container0", 90, 161, 0, 0), ("Container1", 112, 161, 0, 0), ("Container2", 60, 161, 0, 0))
+    machines.truck(r, "Tractor1", "TrailerFlat", 220, 73, 0, 97, -8)
+    S.put(r, ("BoxPallet", 184, 96, 0, 90), ("BoxPallet", 184, 102, 0, 90), ("Skip", 183, 124, 0, 90), ("Transformer", 183, 148, 0, 90), ("WheelStack", 183, 112, 0, 0), ("Container0", 90, 161, 0, 0), ("Container1", 112, 161, 0, 0), ("Container2", 60, 161, 0, 0))
     W.gate(r, 200, 4, 26, 0)
     W.board(r, "HALDEN MOTORS", 164, 40, 0, 26, 7, "GATE 2", mat="machine_red")

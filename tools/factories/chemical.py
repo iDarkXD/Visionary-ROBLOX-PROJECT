@@ -220,8 +220,8 @@ def reactors(r):
         g.rod("steel_dark", (11, y, 19.6), (11, y, 27.4), 0.08, sides=4)
         g.box("girder_green", 7.6, y - 0.2, 19, 14.4, y + 0.2, 19.2)
     shapes.disc(q.ghost(), "acid", 13, 45, 7, z + 0.04, 3, 0.5)
-    S.put(q, *[("DrumPallet", 49.6, 10 + i * 5.4, z, 0) for i in range(4)], ("Tote", 50, 56, z, 3), ("Tote", 50, 61.6, z, -2), ("Tote", 50, 56, z + 4.9, 8), ("Tote", 50, 67.6, z, 0), ("SackPallet", 3.8, 77, z, 90), ("SackPallet", 9.4, 77.6, z, 85),
-          ("Cabinets", 53.4, 33.5, z, -90), ("Compressor", 34, 77.4 - 74, z, 0), ("Workbench", 30, 79, z, 0), ("Locker", 40, 2, z, 180), ("Locker", 43, 2, z, 180), ("Eyewash", 26, 80, z, 0), ("Extinguisher", 0.6, 60, z + 3, 90), ("Barrel", 40, 40, z, 0), ("WallMedkit", 0.6, 20, z + 4.4, 90), ("Forklift", 34, 44, z, 150), ("ToolCart", 24, 30, z, 30))
+    S.put(q, *[("DrumPallet", 49.6, 10 + i * 5.4, z, 0) for i in range(4)], ("Tote", 49, 56, z, 3), ("Tote", 49, 61.6, z, -2), ("Tote", 49, 56, z + 4.9, 8), ("Tote", 49, 67.4, z, 0), ("SackPallet", 3.8, 77, z, 90), ("SackPallet", 9.4, 77.6, z, 85),
+          ("Cabinets", 53.4, 33.5, z, -90), ("Compressor", 34, 77.4 - 74, z, 0), ("Workbench", 32, 79, z, 0), ("Locker", 40, 2, z, 180), ("Locker", 43, 2, z, 180), ("Eyewash", 26, 80, z, 0), ("Extinguisher", 0.6, 60, z + 3, 90), ("Barrel", 40, 40, z, 0), ("WallMedkit", 0.6, 20, z + 4.4, 90), ("Forklift", 34, 44, z, 150), ("ToolCart", 24, 30, z, 30))
     S.tip(q, "Barrel", 36, 36, z + 1.1, 50, "x", 90)
     W.lamps(q, [(a, c) for c in (14, 41, 68) for a in (27, 40)], 20, 0.4, 5, 90, top=27)
     S.debris(q, 4, (22, 4, 48, 78), n=30, size=(0.3, 1), z=z)
@@ -270,16 +270,16 @@ def lab(r):
     parts.rail(q.to(0, 0, b.level(2)), [(41, 13.2), (48.2, 13.2)], 0)
     one, two = q.to(0, 0, F + 0.06), q.to(0, 0, b.level(2) + 0.06)
     # Two laboratories to the north, the store of samples and the showers to the south
-    S.put(one, ("LabBench", 7, 33.4, 0, 0), ("LabBench", 23, 33.4, 0, 0), ("LabBench", 0.6, 26, 0, 90), ("FumeHood", 29.4, 28.4, 0, -90), ("Chair", 9, 28.6, 0, 30), ("Fridge", 26.6, 20.8, 0, 180), ("MedShelf", 5, 20.7, 0, 180), ("Chair", 20, 28, 0, -70),
-          ("LabBench", 52, 33.4, 0, 0), ("LabBench", 69, 33.4, 0, 0), ("FumeHood", 46.7, 26, 0, 90), ("FumeHood", 75.4, 24, 0, -90), ("LabBench", 53, 20.6, 0, 180), ("Chair", 57, 28, 0, 100), ("InstrumentCart", 64, 27, 0, 30), ("MedShelf", 71, 20.7, 0, 180), ("Extinguisher", 58.6, 20.7, 3, 180),
-          ("Bench", 32, 26.6, 0, 90), ("Plant", 44.4, 32.2, 0, 0), ("Sofa", 44.2, 25, 0, -90), ("Bin", 31.6, 32.4, 0, 0),
-          ("GearShelf", 7, 0.7, 0, 180), ("MedShelf", 17, 0.7, 0, 180), ("GearShelf", 27, 0.7, 0, 180), ("Rack", 31, 9, 0, 90), ("DrumPallet", 4, 10.4, 0, 3), ("Tote", 26, 10.6, 0, 10),
-          ("LockerBank", 56, 13.4, 0, 0), ("Shower", 52.2, 0.6, 0, 180), ("Shower", 57.6, 0.6, 0, 180), ("Shower", 63, 0.6, 0, 180), ("Locker", 72, 12.6, 0, 0), ("Eyewash", 24, 19.2, 0, 0), ("WallMedkit", 50, 14.6, 4.4, 180), ("Extinguisher", 6, 14.6, 3, 180))
+    S.put(one, ("LabBench", 7, 33.4, 0, 0), ("LabBench", 23, 33.4, 0, 0), ("LabBench", 0.6, 26, 0, 90), ("FumeHood", 29.4, 27.1, 0, -90), ("Chair", 9, 28.6, 0, 30), ("Fridge", 26.6, 20.8, 0, 180), ("MedShelf", 7.7, 20.7, 0, 180), ("Chair", 20, 28, 0, -70),
+          ("LabBench", 52, 33.4, 0, 0), ("LabBench", 69, 33.4, 0, 0), ("FumeHood", 46.7, 27, 0, 90), ("FumeHood", 75.4, 26.6, 0, -90), ("LabBench", 53, 20.6, 0, 180), ("Chair", 57, 28, 0, 100), ("InstrumentCart", 64, 27, 0, 30), ("MedShelf", 71, 20.7, 0, 180), ("Extinguisher", 58.6, 20.7, 3, 180),
+          ("Bench", 32, 26.6, 0, 90), ("Plant", 44.4, 32.2, 0, 0), ("Sofa", 44.2, 26.2, 0, -90), ("Bin", 31.6, 32.4, 0, 0),
+          ("GearShelf", 7, 0.7, 0, 180), ("MedShelf", 17, 0.7, 0, 180), ("GearShelf", 27, 0.7, 0, 180), ("Rack", 31, 8, 0, 90), ("DrumPallet", 4, 10.4, 0, 3), ("Tote", 26, 10.6, 0, 10),
+          ("LockerBank", 56, 13.4, 0, 0), ("Shower", 52.2, 0.6, 0, 180), ("Shower", 57.6, 0.6, 0, 180), ("Shower", 63, 0.6, 0, 180), ("Locker", 72, 12, 0, 0), ("Eyewash", 24, 19.2, 0, 0), ("WallMedkit", 50, 14.6, 4.4, 180), ("Extinguisher", 6, 14.6, 3, 180))
     S.debris(one, 7, (64, 2, 75, 13), n=22, size=(0.4, 1.8))
     # The control room: consoles in a row before the diagram of the plant
-    S.put(two, ("BigConsole", 10, 27, 0, 0), ("BigConsole", 24.6, 27, 0, 0), ("BigConsole", 39, 27, 0, 0), ("Armchair", 9, 23.4, 0, 170), ("Armchair", 26, 23.6, 0, 200), ("Chair", 40, 23.2, 0, 160), ("ServerRack", 2.6, 21 + 12.4, 0, 0), ("ServerRack", 5.8, 33.4, 0, 0), ("Extinguisher", 32, 20.7, 3, 180), ("Bookcase", 6, 21.2, 0, 180),
-          ("ChiefDesk", 62, 28, 0, 0), ("Armchair", 62, 32, 0, 185), ("Bookcase", 52, 33.2, 0, 0), ("FilingCabinet", 74.6, 31.6, 0, -90), ("Sofa", 73.6, 25, 0, -90), ("Plant", 50, 22.4, 0, 0),
-          ("OfficeDesk", 8, 7, 0, 90), ("Chair", 4.8, 7, 0, 100), ("OfficeDesk", 18, 7, 0, 88), ("Chair", 14.8, 6, 0, 60), ("OfficeDesk", 28, 6, 0, 93), ("FilingCabinet", 31.6, 12, 0, -90), ("FilingCabinet", 2.2, 2.4, 0, 90), ("Whiteboard", 22, 1.2, 0, 180),
+    S.put(two, ("BigConsole", 8.6, 27, 0, 0), ("BigConsole", 22.6, 27, 0, 0), ("BigConsole", 40.2, 27, 0, 0), ("Armchair", 10.4, 23.4, 0, 170), ("Armchair", 24, 23.6, 0, 200), ("Chair", 41, 23.2, 0, 160), ("ServerRack", 2.6, 21 + 12.4, 0, 0), ("ServerRack", 5.8, 33.4, 0, 0), ("Extinguisher", 32, 20.7, 3, 180), ("Bookcase", 4.6, 21, 0, 180),
+          ("ChiefDesk", 62, 28, 0, 0), ("Armchair", 62, 32, 0, 185), ("Bookcase", 52, 33.2, 0, 0), ("FilingCabinet", 74, 32.2, 0, -90), ("Sofa", 73.6, 26.2, 0, -90), ("Plant", 50, 22.4, 0, 0),
+          ("OfficeDesk", 8, 7, 0, 90), ("Chair", 4.8, 7, 0, 100), ("OfficeDesk", 18, 7, 0, 88), ("Chair", 14.8, 6, 0, 60), ("OfficeDesk", 28, 6, 0, 93), ("FilingCabinet", 31, 12, 0, -90), ("FilingCabinet", 2.2, 2.4, 0, 90), ("Whiteboard", 22, 1.2, 0, 180),
           ("BarrackTable", 58, 8, 0, 0), ("VendingMachine", 51.6, 2.4, 0, 180), ("Fridge", 74.6, 4, 0, -90))
     S.debris(two, 9, (56, 1.5, 74, 12.6), n=24, size=(0.4, 1.8))
     m = two.to(20, 33.2, 2.8).ghost()  # The diagram
@@ -351,8 +351,8 @@ def yard(r):
             if (i, j) != (1, 2):
                 h.beam("bed_steel", (7.3, 6.5, 18.6), (7.3 + math.cos(t) * 4.7, 6.5 + math.sin(t) * 4.7, 18.8), 1.1, 0.12)
         h.box("puddle", 0.6, 0.6, 2.6, 14, 12.4, 2.66)
-    W.gate(r, 108, 163.6, 26, 180)
+    W.gate(r, 108, 163.6, 26, 180, back=0.6)
     W.board(r, "MERIDIAN CHEMICAL", 66, 160, 180, 34, 7, "DANGER   CORROSIVE", mat="machine_blue")
-    machines.truck(r, "Tractor2", "TrailerTank", 101, 104, 0, 176, 5)
-    S.put(r, ("DrumPallet", 14, 92, 0, 0), ("DrumPallet", 20, 92.4, 0, 8), ("Tote", 26, 92.2, 0, 0), ("Transformer", 210, 98, 0, 90), ("GasBottles", 211, 118, 0, 90), ("Skip", 100, 60, 0, 90), ("HardHat0", 96, 96, 0, 20), ("Car2", 118, 128, 0, 0), ("Wagon1", 118, 148, 0, 4))
+    machines.truck(r, "Tractor2", "TrailerTank", 104, 121, 0, 176, 5)
+    S.put(r, ("DrumPallet", 14, 93.8, 0, 0), ("DrumPallet", 20, 92.4, 0, 8), ("Tote", 26, 92.2, 0, 0), ("Transformer", 210, 98, 0, 90), ("GasBottles", 211, 118, 0, 90), ("Skip", 100, 60, 0, 90), ("HardHat0", 96, 96, 0, 20), ("Car2", 118, 128, 0, 0), ("Wagon1", 118, 148, 0, 4))
     shapes.disc(g, "acid", 101, 80, 8, 0.05, 8, 0.6)

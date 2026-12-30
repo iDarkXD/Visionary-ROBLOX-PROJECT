@@ -145,7 +145,7 @@ def block(r):
     w, d = 140, 46
     b = S.Building(q, w, d, ST, 4, 13.2, seed=71, name="Hilandería")
     broken = {"S": lambda s: fall(s - 1), "N": lambda s: fall(w + 1 - s), "E": lambda s: 13 + 5 * math.sin(s / 6) + 2 * math.sin(s * 1.1)}
-    b.door(1, "x", d, 9, 7, leaf="DoorWood", both=True).gate("x", d, 66, 14, 11, 1.0).gate("x", 0, 44, 14, 11, 0.8).door(1, "x", 0, 9, swing=70)
+    b.door(1, "x", d, 9, 7, leaf="DoorWood", both=True).gate("x", d, 66, 14, 11, 1.0).gate("x", 0, 44, 14, 11, 0.8).door(1, "x", 0, 9, swing=-70)
     for n in range(1, 5):
         for i in range(10):
             x = 25 + i * 12
@@ -200,14 +200,13 @@ def block(r):
     for n in range(1, 5):
         z = b.level(n)
         q.wall("brick_white", (18, 0.5), (18, d - 0.5), z, z + ST - (0.7 if n < 4 else 0.9), 0.9, [(h[0] - 0.5, h[1] - 0.5, h[2] + z, h[3] + z) for h in b.holes(n, "y", 18)])
-        q.box("brick_white", 0.5, 14.4, z, 6.4, 15, z + 3.6) if n > 1 else None
         s = q.to(0, 0, z)
         if n < 4:
             parts.stairs(s.to(4.6, 14.2, 0, 180), 6, ST / 2, 8.6, "deck", "iron_old", "open", rails=(True, True), rail_mat="iron_old")
             s.box("deck", 1, 1, ST / 2 - 0.3, 17, 5.6, ST / 2)
             parts.stairs(s.to(13, 5.6, ST / 2), 6, ST / 2, 8.8, "deck", "iron_old", "open", rails=(True, True), rail_mat="iron_old")
         S.put(s, ("Extinguisher", 17.3, 30, 3, -90))
-        if n > 1:
+        if n == 4:
             parts.rail(s, [(1, 14.6), (9.6, 14.6)], 0, mat="iron_old")
         q.put("PanelLamp" if n in (1, 3) else "PanelLampOff", 9, 30, z + ST - 2.2, 90)
     floors(q, b)
@@ -267,7 +266,8 @@ def floors(q, b):
             g.rod("machine_yellow", (-3, 3.4, 3), (-3, 3.8, 3), 1.6, sides=16)
             g.rod("cloth_raw", (4.6, -3, 5.9), (4.6, 3, 5.9), 0.9, sides=12)
             g.hexa("machine_green", [(-6, -3, 5.4), (-3, -3, 5.4), (-3, 3, 5.4), (-6, 3, 5.4)], [(-7.6, -3, 8), (-3.4, -3, 8), (-3.4, 3, 8), (-7.6, 3, 8)])
-    S.put(one, ("HandTruck", 40, 24, 0, 20), ("Bale", 40, 24, 1.4, 20), ("Skip", 56, 5.4, 0, 0), ("ToolCart", 72, 24, 0, 40), ("Reception", 12, 38, 0, 180), ("Bench", 2, 26, 0, 90), ("Locker", 28, 2, 0, 180), ("Locker", 31, 2, 0, 180), ("Plant", 2.6, 43, 0, 0), ("SackPallet", 108, 6, 0, 0), ("Barrel", 104, 42, 0, 0), ("WallMedkit", 18.6, 38, 4.4, 90))
+    one.put("Reception", 9.8, 38, 0, 180, 0.8)
+    S.put(one, ("HandTruck", 40, 24, 0, 20), ("Bale", 40, 24, 1.4, 20), ("Skip", 56, 5.4, 0, 0), ("ToolCart", 72, 24, 0, 40), ("Bench", 2, 26, 0, 90), ("Locker", 28, 2, 0, 180), ("Locker", 31, 2, 0, 180), ("Plant", 2.6, 43, 0, 0), ("SackPallet", 108, 6, 0, 0), ("Barrel", 104, 42, 0, 0), ("WallMedkit", 18.6, 38, 4.4, 90))
     for x in (30, 66, 90, 114):
         for y in (8, 38):
             one.put("PanelLamp" if (x + y) % 5 == 0 else "PanelLampOff", x, y, ST - 2.2, 90)
@@ -275,9 +275,9 @@ def floors(q, b):
     for i in range(6):
         for j, y in enumerate((8, 23.4, 38)):
             x = 32 + i * 13
-            if (i, j) in ((3, 1), (5, 2)):
+            if j == 1 and i % 2 or (i, j) in ((5, 2), (4, 1)):
                 continue
-            two.put("Spinner", x, y, 0, 90, 0.62) if y != 23.4 else two.put("Spinner", x, y, 0, 90, 0.6)
+            two.put("Spinner", x, y, 0, 90, 0.62) if y != 23.4 else two.put("Spinner", x, y, 0, 90, 0.5)
     S.put(two, ("ClothRolls", 23, 42.6, 0, 0), ("HandTruck", 72, 24, 0, 80), ("Locker", 19.6, 8, 0, 90), ("Locker", 19.6, 11, 0, 90))
     # The second: tables for cutting, and rolls
     for x in (34, 58, 82):
@@ -346,7 +346,7 @@ def dye(r):
     q = r.to(128, 24)
     w, d = 50, 60
     b = S.Building(q, w, d, 21 - F, 1, seed=73, name="Tintorería")
-    b.gate("x", d, 25, 14, 12, 1.0).gate("x", 0, 14, 13, 12, 0.65).door(1, "y", w, 30, swing=80).door(1, "y", 0, 46, swing=70)
+    b.gate("x", d, 25, 14, 12, 1.0).gate("x", 0, 14, 13, 12, 0.65).door(1, "y", w, 30, swing=80).door(1, "y", 0, 46, swing=-70)
     for y in (10, 22, 44, 54):
         b.window(1, "y", w, y, 7, 7, 4, cols=4, rows=3, frame="girder_green")
     for y in (10, 22, 34):
@@ -391,9 +391,9 @@ def boilers(r):
     q.ghost().pipe("pipe_grey", [(25, 9, z + 11.4), (25, 9, 19), (25, 38, 19), (25, 41.4, 19)], 0.9, 10)
     q.ghost().rod("pipe_grey", (25, 21, z + 11.4), (25, 21, 19), 0.8, sides=10)
     S.mound(q, 5, 31.5, 34, 5, 4.4, "coal", z)
-    S.put(q, ("Pump", 10, 38.6, z, 0), ("Pump", 18, 38.6, z, 0), ("Locker", 2.0, 18, z, 90), ("ToolCart", 5, 5, z, 20), ("HandTruck", 16, 30.6, z, 10), ("Extinguisher", 12.4, 0.7, z + 3, 180), ("WoodenCrate", 21.6, 39.6, z, 0))
+    S.put(q, ("Pump", 10, 38.6, z, 0), ("Pump", 18, 38.6, z, 0), ("Locker", 2.0, 18, z, 90), ("ToolCart", 5, 5, z, 20), ("HandTruck", 16, 30.6, z, 10), ("Extinguisher", 12.4, 0.7, z + 3, 180), ("WoodenCrate", 23.6, 39.6, z, 0))
     W.lamps(q, [(8, 14), (22, 30)], 18, 1, 5, 90, top=21.6)
-    W.chimney(r, 208, 96, 6.2, 3.8, 132, "brick_old", None, broken=11, seed=5)
+    W.chimney(r.to(208, 96, 0, 180), 0, 0, 6.2, 3.8, 132, "brick_old", None, broken=11, seed=5)
     r.box("brick_soot", 204, 77, 0, 212, 90, 7)
 
 

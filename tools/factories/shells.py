@@ -97,6 +97,9 @@ def glazing(k, w, h, state, seed, cols=4, rows=2, frame="steel_white", glass="gl
             g.tilt(m).box("ply" if i % 3 else "plank", -w / 2 - 0.7, -1.25 - 0.06 * (i % 2), 0, w / 2 + 0.6, -1.0 - 0.06 * (i % 2), 0.95)
 
 
+ALL = []  # Every building, for the reviews.
+
+
 class Building:
     """Says first what is open in its walls, and then builds. floors: how many; storey: from one to the next; clear: from a floor to its ceiling."""
 
@@ -106,6 +109,7 @@ class Building:
         self.open = []
         self.rng = np.random.default_rng(seed)
         self.dark = 0.55  # How many of the lamps are out
+        ALL.append((name, self))
 
     def level(self, n):
         return self.base + (n - 1) * self.storey

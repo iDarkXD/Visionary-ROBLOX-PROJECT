@@ -151,7 +151,7 @@ def kiln(r):
             q.box("girder_rust", x - 0.6, y - 0.6, F, x + 0.6, y + 0.6, 11.6)
     q.ghost().hexa("machine_grey", [(8, 12, 5), (14, 12, 5), (14, 18, 5), (8, 18, 5)], [(3, 8.4, 11.6), (19, 8.4, 11.6), (19, 21.6, 11.6), (3, 21.6, 11.6)])
     S.mound(q, 5, 11, 15, 4.4, 2.6, "clinker", F)
-    S.put(q, ("Cabinets", 9, 31.2, F, 0), ("Barrel", 19.4, 27, F, 0), ("Console", 3.6, 27.6, F, 90))
+    S.put(q, ("Cabinets", 12, 31.2, F, 0), ("Barrel", 19.4, 27, F, 0), ("Console", 3.6, 26.6, F, 90))
 
 
 def mills(r):
@@ -188,7 +188,7 @@ def mills(r):
     for _ in range(46):  # Balls that rolled out
         x, y, s = rng.uniform(26, 40), rng.uniform(8, 19), rng.uniform(0.2, 0.42)
         g.ball("rust_dark", x, y, z + s, s, 8, 4)
-    S.put(q, ("Cabinets", 43.4, 14, z, -90), ("Workbench", 41.6, 57, z, -90), ("Locker", 42.3, 48, z, -90), ("Skip", 22, 56, z, 90), ("Barrel", 4, 59, z, 0), ("Barrel", 6.8, 59.4, z, 0), ("GasBottles", 3, 8, z, 90), ("Extinguisher", 43.4, 40, z + 3, -90), ("ToolCart", 24, 24, z, 60))
+    S.put(q, ("Cabinets", 43.4, 19.4, z, -90), ("Workbench", 41.6, 55.2, z, -90), ("Locker", 42.3, 48, z, -90), ("Skip", 22, 55, z, 90), ("Barrel", 4, 59, z, 0), ("Barrel", 6.8, 59.4, z, 0), ("GasBottles", 3, 8, z, 90), ("Extinguisher", 43.4, 40, z + 3, -90), ("ToolCart", 24, 24, z, 60))
     W.lamps(q, [(22, 14), (22, 34), (22, 54)], 18, 0.5, 4, 90, top=25)
     S.debris(q, 5, (3, 38, 22, 58), n=20, size=(0.3, 1.2), z=z)
 
@@ -267,7 +267,7 @@ def office(r):
     q = r.to(10, 14)
     w, d = 44, 30
     b = S.Building(q, w, d, 13, 1, 10.6, seed=64, name="Oficina")
-    b.door(1, "x", 0, 22, 6.4).door(1, "x", 15, 10, swing=75).door(1, "x", 15, 34, swing=-70).door(1, "x", d, 34, swing=80).gap(1, "y", 17, 7, 7, 9).gap(1, "y", 28, 7, 7, 9)
+    b.door(1, "x", 0, 22, 6.4).door(1, "x", 15, 10, swing=75).door(1, "x", 15, 34, swing=70).door(1, "x", d, 34, swing=-80).gap(1, "y", 17, 7, 7, 9).gap(1, "y", 28, 7, 7, 9)
     for x in (8, 35):
         b.window(1, "x", 0, x, 8, 5, 4)
     b.window(1, "x", d, 10, 9, 5, 4).window(1, "y", w, 7, 7, 5, 4).window(1, "y", w, 23, 7, 5, 4).window(1, "y", 0, 7, 7, 5, 4).window(1, "y", 0, 23, 7, 5, 4)
@@ -280,18 +280,19 @@ def office(r):
     b.room(1, 28, 0, w, 15, "plaster_worn", "lino", "ceiling_old", (1, 1), dark=0.2)
     b.room(1, 0, 15, 22, d, "tile_old", "tile_floor", None, (0, 0))
     b.room(1, 22, 15, w, d, "plaster_green", "tile_floor", "ceiling_old", (2, 1))
-    S.put(one, ("OfficeDesk", 6, 9, 0, 3), ("Chair", 6, 12.4, 0, 190), ("FilingCabinet", 2.2, 3, 0, 90), ("FilingCabinet", 14.6, 13.4, 0, 0), ("Bin", 2, 13, 0, 0), ("Bench", 26.4, 12, 0, -90), ("Plant", 18.8, 13, 0, 0),
-          ("BigConsole", 36.6, 8.6, 0, 0), ("Armchair", 36, 4.6, 0, 180), ("ServerRack", 42, 14.3, 0, 0), ("Workbench", 14, 27.4, 0, 0), ("SteelCounter", 1.0, 22, 0, 90), ("Rack", 20, 24, 0, 90),
-          ("LockerBank", 42.8, 22.6, 0, -90), ("ChangingBench", 36, 22, 0, 90), ("Shower", 25.6, 29.2, 0, 0), ("Locker", 28, 16.2, 0, 180), ("Extinguisher", 18, 1, 3, 180))
+    one.put("BigConsole", 37.8, 7.6, 0, 0, 0.8)
+    S.put(one, ("OfficeDesk", 6, 9, 0, 3), ("Chair", 6, 12.4, 0, 190), ("FilingCabinet", 2.2, 3, 0, 90), ("FilingCabinet", 14.6, 13.4, 0, 0), ("Bin", 2, 13, 0, 0), ("Bench", 26.4, 9.4, 0, -90), ("Plant", 18.8, 13, 0, 0),
+          ("Armchair", 36, 3.6, 0, 180), ("ServerRack", 42, 14.3, 0, 0), ("Workbench", 12.4, 27.4, 0, 0), ("SteelCounter", 1.0, 22, 0, 90), ("Rack", 20, 24, 0, 90),
+          ("LockerBank", 42.8, 22.6, 0, -90), ("ChangingBench", 36, 20.4, 0, 90), ("Shower", 25.6, 29.2, 0, 0), ("Locker", 28, 17, 0, 180), ("Extinguisher", 18, 1, 3, 180))
     S.debris(one, 4, (3, 17, 16, 28), n=20, size=(0.4, 1.7))
 
 
 def yard(r):
-    W.gate(r, 74, 3.4, 26, 0)
+    W.gate(r, 74, 3.4, 26, 0, back=-2)
     W.board(r, "RIDGE CEMENT", 32, 7, 0, 30, 6, None, 14, mat="machine_green")
-    machines.truck(r, "Tractor2", "TrailerTip", 74, 74, 0, 184, 4)
-    machines.truck(r, "Tractor0", "TrailerTank", 172, 46, 0, 0, 0)
-    S.put(r, ("SackPallet", 164, 40, 0, 0), ("SackPallet", 164, 34, 0, 5), ("Transformer", 208, 108, 0, 90), ("Skip", 16, 84, 0, 0), ("Tractor1", 208, 20, 0, 170), ("Barrier", 90, 56, 0, 14))
+    machines.truck(r, "Tractor2", "TrailerTank", 74, 74, 0, 184, 4)
+    machines.truck(r, "Tractor0", "TrailerTip", 172, 32, 0, 0, 0)
+    S.put(r, ("SackPallet", 164, 40, 0, 0), ("SackPallet", 164, 34, 0, 5), ("Transformer", 208, 106.6, 0, 90), ("Skip", 16, 84, 0, 0), ("Tractor1", 208, 20, 0, 170), ("Barrier", 90, 56, 0, 14))
     shapes.disc(r.ghost(), "cement", 172, 67, 9, 0.06, 5, 0.6)
     shapes.disc(r.ghost(), "cement", 197, 92, 8, 0.06, 7, 0.6)
     W.chimney(r, 118, 146, 3.4, 2.4, 96, "tank_rust", ("machine_red", "paint_white"), broken=0, seed=3, hoops=False, plinth=True)

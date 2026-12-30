@@ -129,7 +129,7 @@ def office(r):
     """x 14..58, y 10..40: who came in was searched here."""
     q = r.to(14, 10)
     b = S.Building(q, 44, 30, 13, 1, 10.6, seed=51, name="Guardia")
-    b.door(1, "x", 0, 8, 6.4).door(1, "x", 30, 8, 6.4, swing=80).door(1, "y", 15, 22, swing=70).door(1, "x", 15, 22, swing=70).door(1, "x", 15, 36, swing=-75)
+    b.door(1, "x", 0, 8, 6.4).door(1, "x", 30, 8, 6.4, swing=80).door(1, "y", 15, 22, swing=-70).door(1, "x", 15, 22, swing=70).door(1, "x", 15, 36, swing=75)
     b.window(1, "x", 0, 22, 7, 5, 4, 3).window(1, "x", 0, 35, 7, 5, 4).window(1, "x", 30, 24, 7, 5, 4).window(1, "x", 30, 36, 7, 5, 4).window(1, "y", 44, 8, 7, 5, 4).window(1, "y", 44, 22, 7, 5, 4)
     b.footing()
     b.outside("block_old", b.top + 1.8, "plaster_green", coping="concrete_old", band="machine_green")
@@ -141,8 +141,8 @@ def office(r):
     b.room(1, 15, 15, 29, 30, "plaster_green", "lino", "ceiling_old", (1, 1))
     b.room(1, 29, 15, 44, 30, "plaster_worn", "lino", None, (0, 0))
     q.wall("plaster_green", (29, 15.5), (29, 29.5), F, F + 10.6, 0.8, [(4, 9.4, F, F + 9)])
-    S.put(one, ("GateControl", 4, 14, 0, 0), ("Bench", 2, 23, 0, 90), ("SteelCounter", 12.6, 17, 0, -90), ("OfficeDesk", 24, 7, 0, 90), ("Chair", 20.6, 7.4, 0, 80), ("FilingCabinet", 42.4, 3, 0, -90), ("ChiefDesk", 34, 8, 0, 90), ("Armchair", 38, 8, 0, -80), ("Bookcase", 30, 13.8, 0, 0),
-          ("GunRack", 21, 29, 0, 0), ("WeaponCabinet", 26, 28.6, 0, 0), ("AmmoShelf", 17, 23, 0, 90), ("LockerBank", 36, 28.8, 0, 0), ("ChangingBench", 36, 22, 0, 0), ("Extinguisher", 2.4, 29.2, 3, 0))
+    S.put(one, ("Console", 3.6, 14, 0, 90), ("Bench", 2, 23, 0, 90), ("SteelCounter", 12.6, 17, 0, -90), ("OfficeDesk", 24, 3, 0, 0), ("Chair", 24, 6.4, 0, 190), ("FilingCabinet", 42.4, 3, 0, -90), ("ChiefDesk", 35, 6.2, 0, 90), ("Armchair", 38.6, 6.4, 0, -80), ("Bookcase", 28, 13.8, 0, 0),
+          ("GunRack", 20.8, 27.8, 0, 0), ("WeaponCabinet", 41.8, 18.4, 0, -90), ("AmmoShelf", 28.5, 24.2, 0, -90), ("LockerBank", 36, 28.8, 0, 0), ("ChangingBench", 36, 22, 0, 0), ("Extinguisher", 2.4, 29.2, 3, 0))
     S.debris(one, 2, (30, 16, 43, 27), n=20, size=(0.4, 1.7))
 
 
@@ -162,11 +162,11 @@ def cartridges(r):
         q.put("PunchPress", 9 + i * 7.4, 36, z, 0)
         if i != 2:
             q.put("PunchPress", 9 + i * 7.4, 21, z, 180)
-        q.put("Chair", 9 + i * 7.4 + 0.4, 31 if i != 3 else 30, z, 20 * i)
+        q.put("Chair", 9 + i * 7.4 + 0.4, 31.2, z, 20 * i)
     q.put("Belt20", 18, 28, z, 0)
     q.put("Belt20", 38, 28, z, 0)
-    S.put(q, ("SortTable", 9, 7, z, 0), ("SortTable", 24, 7, z, 0), ("SortTable", 37, 7, z, 2), ("Chair", 9, 3.4, z, 10), ("Chair", 25, 3.4, z, -20), ("Chair", 38, 10.6, z, 170), ("AmmoShelf", 59, 24, z, -90), ("MilitaryCrate", 56, 40.6, z, 0), ("AmmoBox", 50, 2.4, z, 10), ("AmmoBox", 52.4, 2.6, z, -8), ("AmmoBox", 47.4, 2.4, z, 30),
-          ("Cabinets", 1.0, 20, z, 90), ("ToolCart", 3.6, 38, z, 80), ("Extinguisher", 0.6, 36, z + 3, 90), ("WallMedkit", 34, 43.4, z + 4.4, 0))
+    S.put(q, ("SortTable", 9, 7, z, 0), ("SortTable", 24, 7, z, 0), ("SortTable", 37, 7, z, 2), ("Chair", 9, 3.4, z, 10), ("Chair", 25, 3.4, z, -20), ("Chair", 38, 10.6, z, 170), ("AmmoShelf", 57.6, 24, z, -90), ("MilitaryCrate", 56, 40.6, z, 0), ("AmmoBox", 50, 2.4, z, 10), ("AmmoBox", 52.4, 2.6, z, -8), ("AmmoBox", 47.4, 2.4, z, 30),
+          ("Cabinets", 2.4, 20, z, 90), ("ToolCart", 3.6, 38, z, 80), ("Extinguisher", 0.6, 36, z + 3, 90), ("WallMedkit", 34, 43.4, z + 4.4, 0))
     rng = np.random.default_rng(8)
     g = q.ghost()
     for _ in range(150):  # Cases on the floor
@@ -197,8 +197,8 @@ def filling(r):
         q.put("Rollers20", 34, y, z, 90, 0.9)
     for i, y in enumerate((9, 17, 28, 37, 46, 58)):
         q.put("ShellRow", 34, y, z + 2.45, 90 + (i == 4) * 14)
-    S.put(q, ("PunchPress", 41, 26, z, -90), ("PunchPress", 41, 42, z, -90), ("PunchPress", 41, 58, z, -90), ("BigLathe", 47, 12, z, -90), ("BigShells", 14, 8, z, 0), ("BigShells", 20, 8, z, 4), ("BigShells", 14, 13.4, z, 90), ("BigShells", 20, 13.6, z, -3), ("ShellPallet", 5, 26, z, 90), ("ShellPallet", 5, 31.6, z, 88), ("ShellPallet", 5, 37.4, z, 90),
-          ("SackPallet", 46, 47, z, 90), ("SackPallet", 46, 69, z, 90), ("Cabinets", 0.9, 14, z, 90), ("MilitaryCrate", 4, 44.4, z, 90), ("ToolCart", 26, 26, z, 100), ("Forklift", 20, 42, z, 200), ("Extinguisher", 0.9, 30.2, z + 3, 90), ("Barrel", 46.4, 64, z, 0))
+    S.put(q, ("PunchPress", 41, 26, z, -90), ("PunchPress", 41, 42, z, -90), ("PunchPress", 41, 58, z, -90), ("BigLathe", 46, 12, z, -90), ("BigShells", 14, 8, z, 0), ("BigShells", 20, 8, z, 4), ("BigShells", 14, 13.4, z, 90), ("BigShells", 20, 13.6, z, -3), ("ShellPallet", 5, 26, z, 90), ("ShellPallet", 5, 31.6, z, 88), ("ShellPallet", 5, 37.4, z, 90),
+          ("SackPallet", 46, 47, z, 90), ("SackPallet", 46, 69, z, 90), ("Cabinets", 2.4, 14, z, 90), ("MilitaryCrate", 4, 44.4, z, 90), ("ToolCart", 26, 26, z, 100), ("Forklift", 20, 42, z, 200), ("Extinguisher", 0.9, 30.2, z + 3, 90), ("Barrel", 46.4, 64, z, 0))
     vat = q.to(24, 60, z)  # What filled them
     for a in (-3, 3):
         for c in (-3, 3):
@@ -236,7 +236,7 @@ def magazines(r):
         q.hexa("concrete_old", *[[(p[0], p[1], z) for p, z in zip(c, zs)] for c, zs in (((((-14, -0.8), (-0.8, -0.8), (-0.8, 0.8), (-14, 0.8)) if s < 0 else ((w + 0.8, -0.8), (w + 14, -0.8), (w + 14, 0.8), (w + 0.8, 0.8))), (-0.5,) * 4), (((-14, -0.8), (-0.8, -0.8), (-0.8, 0.8), (-14, 0.8)) if s < 0 else ((w + 0.8, -0.8), (w + 14, -0.8), (w + 14, 0.8), (w + 0.8, 0.8)), (1.4, h + 1.6, h + 1.6, 1.4) if s < 0 else (h + 1.6, 1.4, 1.4, h + 1.6)))])
     parts.sign(q, "MAGAZINE 1", 14, -0.9, 11.4, 9, 1.4, mat="machine_yellow", ink="paint_black")
     i = q.to(0, 0, F)
-    S.put(i, ("AmmoShelf", 1.0, 8, 0, 90), ("AmmoShelf", 1.0, 18.6, 0, 90), ("ShellPallet", 25, 20.6, 0, 0), ("ShellPallet", 19.6, 20.8, 0, 3), ("ShellPallet", 25, 20.6, 4.05, 6), ("BigShells", 25, 4 + 10, 0, 90), ("MilitaryCrate", 8, 21.8, 0, 0), ("MilitaryCrate", 13, 21.8, 0, 4), ("AmmoBox", 25.4, 3.4, 0, 0), ("BunkerLamp", 14, 23, 8, 0))
+    S.put(i, ("AmmoShelf", 1.0, 8, 0, 90), ("AmmoShelf", 1.0, 18.6, 0, 90), ("ShellPallet", 25, 20.6, 0, 0), ("ShellPallet", 19.6, 20.8, 0, 3), ("ShellPallet", 25, 20.6, 4.05, 6), ("BigShells", 25, 4 + 10, 0, 90), ("MilitaryCrate", 7.6, 21.4, 0, 0), ("MilitaryCrate", 13.4, 21.3, 0, 4), ("AmmoBox", 25.4, 3.4, 0, 0), ("BunkerLamp", 14, 23, 8, 0))
     # The other one: a hole with what is left of its walls, and its bank open to the west
     c = r.to(202, 104)
     rng = np.random.default_rng(6)
@@ -287,7 +287,7 @@ def firing(r):
         i.ghost().rod("machine_grey", (108.7, y, 0), (108.7, y, 5), 0.14, sides=6)
     shapes.heap(i, "sawdust", (110, 0.7, L - 0.7, d - 0.7), lambda x, y: (x - 109.6) * 0.95 + 0.4 * math.sin(y), 1.6, 2, 0.15)
     i.collide(112, 0.7, 0, L - 0.6, d - 0.7, 4)
-    S.put(i, ("AmmoBox", 26.4, 14.6, 0, 0), ("Workbench", 8, 14.4, 0, 0), ("GunRack", 15, 15.3, 0, 0), ("Sandbags", 30, 2, 0, 0), ("Bin", 17, 2, 0, 0))
+    S.put(i, ("AmmoBox", 26.4, 14.6, 0, 0), ("Workbench", 5.7, 13.4, 0, 0), ("GunRack", 15.3, 13.6, 0, 0), ("Sandbags", 30, 2, 0, 0), ("Bin", 17, 2, 0, 0))
     for x in (16, 40, 96):
         i.put("PanelLamp" if x == 16 else "PanelLampOff", x, 8, h - F, 0)
     S.debris(i, 6, (60, 1, 88, 15), n=46, size=(0.5, 2.4))

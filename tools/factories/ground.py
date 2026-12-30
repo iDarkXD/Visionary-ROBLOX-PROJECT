@@ -238,7 +238,7 @@ def pit(k):
     k.ghost().rod("concrete_old", (x1 - 3.4, y0 + 4, -4.2), (x1 - 9, y0 + 3.4, -5.4), 1.7, sides=16)
     k.ghost().box("puddle", x0 + 5, y0 + 0.6, -5.4, x1 - 5, y1 - 5, -5.35)
     k.put("Car1", -121, 205.4, -4.4, 80)
-    for x, y, a in ((x0 - 3, y0 + 7, 88), (x0 - 2.6, y0 + 1.6, 70), (x1 + 3, y0 + 7, 95)):
+    for x, y, a in ((x0 - 3, y0 + 7, 88), (x0 - 5.6, y0 + 3, 86), (x1 + 3, y0 + 7, 95)):
         k.put("Barrier", x, y, 0, a)
     for x in (-134, -128, -122, -115):
         k.put("Cone", x, y1 + 1.4, 0, 0)
@@ -369,8 +369,8 @@ def railway(k):
     lean = np.eye(4)
     lean[:3, :3] = np.array([[math.cos(t), 0, math.sin(t)], [0, 1, 0], [-math.sin(t), 0, math.cos(t)]])
     k.to(R - 1.2, -156, -0.55, math.degrees(a)).tilt(lean).put("WagonBoxcar", 0, 0, 0.3, 0)
-    for i in range(5):
-        k.put("Bale" if "Bale" in k.store.props else "WoodenCrate", R + 7.4 - (i % 2) * 0.6, -176 - i * 3.6, -0.5, 20 * i)
+    for i in range(4):
+        k.put("Bale" if "Bale" in k.store.props else "WoodenCrate", R + 7.4 - (i % 2) * 0.6, -179 - i * 5, -0.5, 20 * i)
     S.mound(k, 5, R - 5.8, -139, 4, 1.3, "gravel_dark", -0.5, False)
 
 
@@ -420,8 +420,8 @@ def wharf(k):
         parts.ladder(k.to(x1 + 0.2, y, 0, 90), 0, 0, -9, 0.4)
     parts.rail(k, [(284, 17), (284, y0), (x1, y0), (x1, y0 + 1)], 0, mat="machine_yellow")
     parts.rail(k, [(290, gone[1] - 1), (x1 - 1.4, gone[1] - 1)], 0, mat="machine_yellow")
-    for y in (184, 190, 196):
-        k.put("Barrier", 288, y, 0, 90 + (y - 190))
+    for y, a in ((183.6, 86), (194.2, 93)):
+        k.put("Barrier", 288, y, 0, a)
     parts.rail(k, [(x0 + 0.4, y1 - 0.4), (x1, y1 - 0.4)], 0, mat="machine_yellow")
     crane(k.of("Muelle grúa"))
     barge(k.of("Barcaza"))
@@ -429,10 +429,8 @@ def wharf(k):
     # Ore that was waiting, and goods for the south
     S.mound(k, 5, 281, 150, 8, 6, "ore", 0)
     S.mound(k, 8, 280.6, 168, 6.6, 4, "coal", 0)
-    S.put(k, ("Container0", 279, 66, 0, 0), ("Container1", 279, 75, 0, 0), ("Container2", 279, 66, 8.9, 0), ("Container1", 281, 214, 0, 90), ("Container0", 272.6 + 17.6, 214, 0, 90), ("Forklift", 289, 100, 0, 200),
-          ("PipeStack", 280, 92, 0, 90), ("BoxPallet", 274, 104, 0, 0), ("BoxPallet", 274, 109, 0, 4), ("Barrel", 273, 114, 0, 0), ("Barrel", 275.6, 114.6, 0, 0), ("Truck_4", 289, 128, 0, 184), ("StreetLampOff", 272, 84, 0, 90), ("StreetLamp", 272, 126, 0, 90), ("StreetLampOff", 272, 180, 0, 90), ("StreetLamp", 272, 220, 0, 90))
-    q = k.to(266, 28)  # The hut of who counted the lorries
-    q.put("RoadBlock", 14, 26, 0, 12)
+    S.put(k, ("Container0", 270.6, 85, 0, 90), ("Container1", 279.4, 85.6, 0, 90), ("Container2", 270.6, 85, 8.9, 90), ("Container1", 281, 212.6, 0, 90), ("Container0", 290.2, 212.6, 0, 90), ("Forklift", 283, 106, 0, 200),
+          ("PipeStack", 267.4, 110, 0, 90), ("BoxPallet", 277, 101, 0, 0), ("BoxPallet", 275, 111, 0, 4), ("Barrel", 274, 116, 0, 0), ("Barrel", 276.6, 116.6, 0, 0), ("Truck_4", 283.4, 129, 0, 184), ("StreetLampOff", 267.6, 68, 0, 90), ("StreetLamp", 267.6, 128, 0, 90), ("StreetLampOff", 267.6, 180, 0, 90), ("StreetLamp", 264, 222, 0, 90))
 
 
 def crane(k):
@@ -694,6 +692,8 @@ def poles(k):
     spots += [(x, s, t) for x in (-236, -204, -80, 74, 150, 236) for s, t in ((A - 1.6, 180), (-A + 1.6, 0), (-B - 1.6, 180))]
     spots += [(s * 15.6, y, -90 if s > 0 else 90) for y in (-352, -250, -150, -74, 74, 150, 256, 330) for s in (-1, 1)]
     for i, (x, y, yaw) in enumerate(spots):
+        if (x, round(y, 1)) in ((150, -198.4), (110, -17.6)):  # A fence fell there
+            continue
         if any(abs(x - (a + b) / 2) < (b - a) / 2 + 1 for n_, cuts in CUTS.items() for a, b in cuts if (n_.startswith("main") and abs(y) < 20 and (y > 0) == n_.endswith("n")) or (n_ == "kiln_s" and A2 < y < A) or (n_ == "can_s" and -B2 < y < -B)):
             continue
         yaw_road = yaw
@@ -713,18 +713,18 @@ def wrecks(k):
     char = lambda n: base.vehicles.charred(k.store, n)
     S.put(k,
           # Foundry Road, from the west to the bridge
-          ("Wagon1", -238, 9, 0, 84), (char("Car0"), -206, -9.6, 0, -80), ("Car3", -193, -10.4, 0, -94), ("Bus1", -136, 9.6, 0, 97), ("Van_2" if "Van_2" in k.store.props else "Van_1", -98, -10.6, 0, -86), ("Pickup0", 84, 10.4, 0, 100),
-          (char("Car4"), 118, -9.8, 0, 78), ("Car2", 128, -6.4, 0, 40), ("Wagon0", 206, 10, 0, 92), ("Truck_0", 236, -9.4, 0, -88),
+          ("Wagon1", -181, 9.4, 0, 84), (char("Car0"), -211.4, -9.6, 0, -80), ("Car3", -193, -10.4, 0, -94), ("Bus1", -136, 9.6, 0, 97), ("Van_2" if "Van_2" in k.store.props else "Van_1", -98, -10.6, 0, -86), ("Pickup0", 84, 10.4, 0, 100),
+          (char("Car4"), 118, -9.8, 0, 78), ("Car2", 131.6, -5.4, 0, 40), ("Wagon0", 206, 10, 0, 92), ("Truck_0", 236, -9.4, 0, -88),
           # Mill Street
           ("Car0", -8.6, 96, 0, 4), ("Wagon0", 8.8, 128, 0, 186), (char("Van_1"), 8.4, -92, 0, 172), ("Car4", -9.2, -132, 0, -6), ("Pickup0", 8.8, -286, 0, 180), ("Car1", -9, 268, 0, 10), ("Bus0", 6.4, 330, 0, 196),
           # Kiln Street and Cannery Street
           ("Car3", -216, A + 5, 0, 92), ("Van_1", -70, B - 5.4, 0, -88), (char("Wagon1"), 80, A + 5, 0, 82), ("Car0", 224, B - 5, 0, -96),
-          ("Truck_4", -88, -A - 5.6, 0, 88), ("Car2", -214, -B + 5, 0, -90), (char("Car1"), 140, -A - 5, 0, 104), ("Wagon1", 158, -A - 5.4, 0, 90))
+          ("Truck_4", -88, -A - 5.6, 0, 88), ("Car2", -214, -B + 5, 0, -90), (char("Car1"), 139, -A - 6.6, 0, 96), ("Wagon1", 158, -A - 5.4, 0, 90))
     # The jam at the bridge: it was closed with what there was
-    S.put(k, ("Barrier", 254, 9, 0, 90), ("Barrier", 254, -13.4, 0, 94), ("RoadBlock", 258, 13, 0, 80), ("Sandbags", 250, -4.6, 0, 92), ("Cone", 249, 2, 0, 0), ("Cone", 250, 5.6, 0, 0), ("Sandbags", 257, 21, H, 90))
+    S.put(k, ("Barrier", 254, 12.6, 0, 90), ("Barrier", 254, -13.4, 0, 94), ("RoadBlock", 246, 13, 0, 80), ("Sandbags", 250, -9.6, 0, 92), ("Cone", 249, 6.6, 0, 0), ("Cone", 250, -3.8, 0, 0), ("Sandbags", 257, 21, H, 90))
     S.put(k, ("Barrier", 0, 392, 0, 0), ("Barrier", 10.4, 392, 0, 4), ("Barrier", -10.4, 392, 0, -3), ("RoadBlock", 0, 387, 0, 6), ("Barrier", -252, B - 5, 0, 92), ("Barrier", -252, A + 6, 0, 86), ("Barrier", -252, -B + 5, 0, 90), ("Barrier", -252, -A - 5, 0, 90), ("Barrier", 262, -B + 5, 0, 90), ("Barrier", 262, -A - 5, 0, 90))
     g = k.ghost()
-    for x, y, r in ((-206, -9.6, 9), (118, -9.8, 10), (8.4, -92, 9), (80, A + 5, 9), (140, -A - 5, 9)):
+    for x, y, r in ((-211, -9.6, 9), (118, -9.8, 10), (8.4, -92, 9), (80, A + 5, 9), (140, -A - 5, 9)):
         shapes.soot(g, x, y, r, 0.085, seed=int(abs(x)))
     rng = np.random.default_rng(12)
     # Lorries by the kerb of the streets that saw most of them
@@ -739,7 +739,7 @@ def wrecks(k):
             shapes.chunk(g, rng, "rubble_brick" if i % 8 else "rubble", x, y, 0, rng.uniform(0.5, 1.5))
         else:
             g.to(x, y, 0.05 + (i % 7) * 0.006, rng.uniform(0, 360)).box("paper_old" if i % 3 else "paper_white", -0.45, -0.6, 0, 0.45, 0.6, 0.02)
-    S.put(k, ("Bin", -20, 40, H, 0), ("Bin", 20.4, -44, H, 0), ("Bench", -21.4, 70, H, 90), ("Bench", 60, 23.6, H, 0), ("Skip", 18.6, 176, H, 90), ("Bin", 104, -23, H, 0))
+    S.put(k, ("Bin", -20, 40, H, 0), ("Bin", 20.4, -36, H, 0), ("Bench", -21.4, 70, H, 90), ("Bench", 60, 23.6, H, 0), ("Skip", 18.6, 176, H, 90), ("Bin", 104, -23, H, 0))
 
 
 def green(k):

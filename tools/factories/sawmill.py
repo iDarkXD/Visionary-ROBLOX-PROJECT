@@ -217,7 +217,7 @@ def saws(r):
     log(c.ghost(), (0.2, -8, 2.7), (0.2, 8, 2.7), 1.25)
     for y in (60, 70):
         q.put("Belt20" if y == 60 else "Belt10", 32, y - (0 if y == 60 else -5), z, 90)
-    S.put(q, ("TableSaw", 38, 14, z, 90), ("TableSaw", 38, 28, z, 90), ("Planer", 45, 58, z, 90), ("Planks", 8, 70, z, 90), ("PlanksGrey", 14, 70, z, 90), ("Planks", 45, 72, z, 90), ("Planks", 8, 70, z + 5.4, 91), ("Cabinets", 0.5, 40, z, 90), ("Workbench", 49.6, 8, z, -90), ("Extinguisher", 0.5, 46.6, z + 3, 90), ("ToolCart", 49, 50, z, 20), ("Bin", 3, 3, z, 0), ("Barrel", 4, 62 - 5, z, 0))
+    S.put(q, ("TableSaw", 38, 14, z, 90), ("TableSaw", 38, 28, z, 90), ("Planer", 45, 58, z, 90), ("Planks", 8, 70, z, 90), ("PlanksGrey", 14, 70, z, 90), ("Planks", 45, 72, z, 90), ("Planks", 8, 70, z + 5.4, 91), ("Cabinets", 1.6, 40, z, 90), ("Workbench", 49.6, 8, z, -90), ("Extinguisher", 0.5, 46.6, z + 3, 90), ("ToolCart", 49, 50, z, 20), ("Bin", 3, 3, z, 0), ("Barrel", 4, 62 - 5, z, 0))
     for i in range(5):
         g.box("timber", 31 + (i % 3) * 0.8, 52 + i * 3.6, z + 3.2 + 0.0 * i, 31.7 + (i % 3) * 0.8, 62 + i * 3, z + 3.45)
     S.mound(q, 5, 25.4, 52, 4.6, 2.8, "sawdust", z)
@@ -251,7 +251,7 @@ def kilns(r):
     q.wall("block_old", (35.8, 0), (35.8, d), F, b.top - 1.4, 1)
     for i, x in enumerate((9.5, 27, 44.5)):  # Their doors hang from a rail and go aside
         q.ghost().box("girder_rust", x - 8.4, d + 1.1, 14.2, x + 8.4, d + 1.6, 14.9)
-        o = (8.6, 0.0, 6.4)[i]
+        o = (8.6, 5, 4.8)[i]
         y = d + 1.7
         q.box("sheet_zinc_old", x - 7 + o, y, F + 0.1, x + 7 + o, y + 0.4, 14)
         for t in (-7, -0.25, 6.5):
@@ -294,7 +294,7 @@ def workshop(r):
     for y in (12, 26):
         for x in (10, 20):
             q.put("Bench0", x, y + (x - 10) * 0.2, z, 0)
-    S.put(q, ("TableSaw", 38, 12, z, 90), ("TableSaw", 38, 26, z, 90), ("Planer", 38, 42, z, 90), ("DrillPress", 49, 32, z, -90), ("PartsWall", 52.9, 18, z, -90), ("PlanksGrey", 14, 48, z, 3), ("Wardrobe", 52.9, 47, z, -90), ("Wardrobe", 6, 1.0, z, 180), ("Wardrobe", 12, 1.0, z, 180), ("Wardrobe", 44, 1.0, z, 180), ("Bookcase", 50.6, 1.2, z, 180), ("Extinguisher", 1.0, 32.6, z + 3, 90), ("Locker", 2, 47, z, 90), ("ToolCart", 28, 34, z, 60), ("Bin", 28, 3, z, 0))
+    S.put(q, ("TableSaw", 38, 12, z, 90), ("TableSaw", 38, 26, z, 90), ("Planer", 38, 42, z, 90), ("DrillPress", 49, 32, z, -90), ("PartsWall", 52.9, 19.6, z, -90), ("PlanksGrey", 14, 48, z, 3), ("Wardrobe", 52.9, 47, z, -90), ("Wardrobe", 6, 1.0, z, 180), ("Wardrobe", 12, 1.0, z, 180), ("Wardrobe", 42.8, 1.0, z, 180), ("Bookcase", 48.6, 1.2, z, 180), ("Extinguisher", 1.0, 32.6, z + 3, 90), ("Locker", 2, 47, z, 90), ("ToolCart", 28, 34, z, 60), ("Bin", 28, 3, z, 0))
     for i, (x, y, a) in enumerate(((16, 36, 20), (18.4, 36.4, 90), (20.6, 35.8, 200), (17, 39, 140), (24, 39, 10))):
         q.put("WoodChair", x, y, z, a)
     for x, y, a in ((21, 40, 40), (13, 40.4, 100)):
@@ -332,12 +332,12 @@ def yard(r):
                     q.put("Planks", x, y, 5.4, 1)
     W.gate(r, 104, 157, 26, 180)
     W.board(r, "TIMBERLINE SAWMILL", 60, 155, 180, 36, 7, "TIMBER AND FURNITURE", mat="girder_green")
-    machines.truck(r, "Tractor1", "TrailerFlat", 128, 62, 0, -90, 0)
+    machines.truck(r, "Tractor1", "TrailerFlat", 145.1, 52, 0, 180, 0)
     for i in range(4):
         log(r.ghost(), (92, 58.8 + i * 2.2, 6.1), (122, 58.8 + i * 2.2, 6.1), 1.1)
     for i in range(3):
         log(r.ghost(), (93, 59.9 + i * 2.2, 8.0), (121, 59.9 + i * 2.2, 8.0), 1.1)
-    S.put(r, ("Forklift", 172, 96, 0, 200), ("Pickup0", 128, 140, 0, 175), ("Skip", 146, 60, 0, 90), ("Generator", 80 - 4, 134, 0, 90), ("Barrel", 80, 122, 0, 0), ("Barrel", 80, 119, 0, 0))
+    S.put(r, ("Forklift", 172, 96, 0, 200), ("Pickup0", 128, 140, 0, 175), ("Skip", 171, 74, 0, 0), ("Generator", 76, 127, 0, 90), ("Barrel", 80, 113.6, 0, 0), ("Barrel", 80, 110.6, 0, 0))
     # A house of planks: the office of who bought the wood
     q = r.to(10, 126)
     b = S.Building(q, 34, 22, 12, 1, 10, seed=93, name="Oficina de madera")
