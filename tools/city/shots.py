@@ -11,9 +11,11 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
+from mathutils import Vector
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 import base
+import blocks
 import emit
 import kit
 import stage
@@ -29,7 +31,7 @@ start = time.time()
 for name in args[0].split(",") if args[0] != "build" else ["build"]:
     importlib.import_module(name).build(k)
     print("built", name, round(time.time() - start, 1))
-report = emit.emit(store, "Ciudad principal")
+report = blocks.emit_shared(store, "Ciudad principal")
 report["colliders"] = sum(1 for _ in emit.every_collider(store))
 report["lights"] = sum(1 for _ in emit.every_light(store))
 report["largest"] = max(sum(len(p.vertices) - 2 for p in m.polygons) for m in {o.data for o in bpy.context.scene.objects if o.type == "MESH"})
@@ -58,6 +60,34 @@ def point(s):
     return tuple(float(v) for v in s.split(","))
 
 
+def lighten(eye, target, wide=None, lamps=36, reach=170):
+    """A whole city does not fit in the graphics card: each picture is taken with the nearest lamps, and without what would be smaller than a pixel or
+    lies far behind the camera."""
+    eye, look = Vector(eye), (Vector(target) - Vector(eye)).normalized()
+    near = []
+    for ob in bpy.context.scene.objects:
+        if ob.type == "LIGHT" and ob.data.type != "SUN":
+            d = (ob.matrix_world.translation - eye).length
+            ob.hide_render = True
+            ob.hide_viewport = True
+            if not wide and d < reach:
+                near.append((d, ob.name))
+        elif ob.type == "MESH":
+            if ob.name not in REACH:
+                size = Vector(ob.dimensions).length
+                REACH[ob.name] = ob.matrix_world @ (sum((Vector(c) for c in ob.bound_box), Vector()) / 8), size
+            mid, size = REACH[ob.name]
+            to = mid - eye
+            d = to.length
+            hide = size < wide / 260 if wide else size < d * 0.011 or (to.dot(look) < -size - 60 and d > 260 + size)
+            if ob.hide_render != hide:
+                ob.hide_render = ob.hide_viewport = hide
+    for _, name in sorted(near)[:lamps]:
+        bpy.data.objects[name].hide_render = bpy.data.objects[name].hide_viewport = False
+
+
+REACH = {}
+bpy.context.view_layer.update()
 for shot in args[1:]:
     name, eye, target, lens, *more = shot.split(":")
     sun.hide_render = name.endswith("!")
@@ -72,6 +102,7 @@ for shot in args[1:]:
         camera = bpy.data.objects.new("Cámara", bpy.data.cameras.new("Cámara"))
         bpy.context.scene.collection.objects.link(camera)
         bpy.context.scene.camera = camera
+    lighten(point(eye), point(target), ortho if ortho and not deep else None)
     shoot = emit.shoot
     if deep:  # emit.shoot sets the far limit: it is changed right before the picture.
         def cut(*_):

@@ -7,6 +7,7 @@ import numpy as np
 
 import base  # noqa: F401
 import kit
+import mats
 
 GOODS = ("goods_red", "goods_blue", "goods_green", "goods_yellow", "goods_white", "goods_brown")
 
@@ -588,6 +589,13 @@ def props(store):
     g.box("steel_dark", -1.4, -1.8, 3.6, 1.4, -0.2, 3.9, 0.05)
     g.box("steel_light", 1.6, -1.6, 2.4, 2.8, -0.4, 2.5)
     p.collide(-1.6, -2, 0, 1.6, 0, 3.9)
+    p, g = new("SwivelChair")  # Its sitter looks to -y.
+    for a in range(5):
+        g.beam("sign_black", (0, 0, 0.35), (1.1 * math.cos(a * 1.2566), 1.1 * math.sin(a * 1.2566), 0.15), 0.2, 0.2)
+    g.rod("steel_grey", (0, 0, 0.3), (0, 0, 1.7), 0.13, sides=6)
+    g.box("fabric_seat" if "fabric_seat" in mats.TABLE else "sign_black", -1, -1, 1.7, 1, 1, 2.05, 0.1)
+    g.box("fabric_seat" if "fabric_seat" in mats.TABLE else "sign_black", -0.95, 0.85, 2.3, 0.95, 1.1, 4.4, 0.1)
+    p.collide(-1, -1, 0, 1, 1.1, 2.1)
     p, g = new("WaterCooler")
     g.box("enamel", -0.7, -1.3, 0, 0.7, 0, 3.4, 0.08)
     g.drum("glass_blue", 0, -0.65, 3.4, 0.55, 1.5, 12)

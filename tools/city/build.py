@@ -3,7 +3,7 @@
 import importlib
 import os
 
-MODULES = ("police", "fire", "bank")
+MODULES = ("police", "fire", "bank", "homes", "towers")
 
 
 def build(k):

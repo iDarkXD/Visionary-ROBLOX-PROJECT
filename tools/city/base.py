@@ -185,8 +185,8 @@ def library(store):
 # What the city adds: the stucco, brick, stone and glass of Los Angeles, after the years and the fire.
 mats.TABLE.update({
     # Fronts
-    "stucco_cream": ("Estuco@2_Blanco", "DCCDB0", 14), "stucco_sand": ("Estuco@2_Blanco", "C9AF8A", 14), "stucco_rose": ("Estuco@2_Salmon", "D2B8A8", 14),
-    "stucco_teal": ("Estuco@2_Celeste", "A9BDB6", 14), "stucco_yellow": ("Estuco@2_Amarillo", "CDBB92", 14), "stucco_white": ("Estuco@1_Blanco", "D9D4C8", 14),
+    "stucco_cream": ("Estuco@1_Blanco", "DCCDB0", 14), "stucco_sand": ("Estuco@1_Blanco", "CDB48E", 14), "stucco_rose": ("Estuco@1_Blanco", "CFA493", 14),
+    "stucco_teal": ("Estuco@1_Blanco", "8FB0AA", 14), "stucco_yellow": ("Estuco@1_Blanco", "D9C07E", 14), "stucco_white": ("Estuco@1_Blanco", "D9D4C8", 14),
     "stucco_bad": ("Estuco@3_Blanco", "B9AB94", 14), "stucco_burnt": ("Estuco@3_Blanco", "5A524A", 14),
     "brick_red": ("LadrilloComun@2_Rojo", "B0A59C", 9), "brick_brown": ("LadrilloComun@2_Marron", "B3A496", 9), "brick_tan": ("LadrilloComun@2_Amarillo", "C0AD94", 9),
     "brick_paint": ("LadrilloPintado@2_Blanco", "C9C3B5", 9), "brick_dark": ("LadrilloAntiguo@2_Quemado", "9A8D84", 9),
@@ -196,6 +196,7 @@ mats.TABLE.update({
     "spandrel_green": ("AluminioCepillado_BlancoTotal", "4E6A60", 9), "spandrel_bronze": ("AluminioCepillado_BlancoTotal", "6A5442", 9), "terracotta": ("Ceramica_Terracota", "A5735A", 7),
     "deco_green": ("Ceramica_Verde", "6F9385", 7), "deco_gold": ("Laton_Viejo", "C2A56C", 6), "tile_roof": ("TejaBarro@2_Terracota", "B08A74", 11), "roof_tar": ("Pavimento@2_Negro", "8E8B86", 24),
     "roof_gravel": ("Grava_Gris", "A9A49A", 15), "mullion": ("AluminioCepillado_BlancoTotal", "8E9496", 8), "mullion_dark": ("AluminioCepillado_BlancoTotal", "3C4246", 8),
+    "glass_tower": ("VidrioTemplado_Azulado", "50707F", 13), "glass_tower_green": ("VidrioTemplado_Verdoso", "4C6C60", 13), "glass_tower_bronze": ("VidrioTemplado_Gris", "6A5844", 13),
     "glass_blue": ("VidrioTemplado_Azulado", "6E93A6", 13), "glass_green": ("VidrioTemplado_Verdoso", "6C8C80", 13), "glass_bronze": ("VidrioTemplado_Gris", "8A7460", 13),
     "void": ("ConcretoPulido_Grafito", "26282A", 20),
     "sign_red": ("PlasticoIndustrial_BlancoTotal", "A03A2C", 9), "sign_blue": ("PlasticoIndustrial_BlancoTotal", "2C4C74", 9), "sign_green": ("PlasticoIndustrial_BlancoTotal", "2E6348", 9),

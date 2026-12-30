@@ -333,7 +333,17 @@ def office(p):
 
 
 def meeting(p):
-    p.centre("MeetingTable") or p.centre("DiningTable")
+    if p.centre("MeetingTable"):
+        a = p.taken[-1]
+        wide = a[2] - a[0] > a[3] - a[1]
+        for i in range(4):
+            for s in (0, 1):
+                t = (i + 0.5) / 4 + p.rng.uniform(-0.04, 0.04)
+                far = p.rng.uniform(1.0, 2.2)
+                x, y = (a[0] + (a[2] - a[0]) * t, (a[3] + far, a[1] - far)[s]) if wide else ((a[2] + far, a[0] - far)[s], a[1] + (a[3] - a[1]) * t)
+                p.put("SwivelChair", x, y, ((0, 180) if wide else (-90, 90))[s] + p.rng.uniform(-40, 40))
+    else:
+        p.centre("DiningTable")
     p.wall("Whiteboard", "NSEW", z=3, flat=True)
     p.wall("Plant", "NSEW", corner=True)
     p.wall("WaterCooler", "NSEW", corner=True)
