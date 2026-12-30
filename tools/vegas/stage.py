@@ -84,6 +84,17 @@ def ground():
     mesh.materials.append(earth())
     mesh.shade_smooth()
     emit.collection("Solo imagen").objects.link(bpy.data.objects.new("Suelo (solo imagen)", mesh))
+    # The first stretch of the tunnel of the metro, that is of tools/roads: dark walls, so that no light comes in by the station.
+    x0, x1, h = P.STATION[0] - 1.5, P.STATION[0] - 220, P.TUNNEL[0]
+    low, high = P.RAIL - 0.62, P.RAIL + P.TUNNEL[1]
+    tube = bpy.data.meshes.new("Túnel")
+    tube.from_pydata([(x, y, z) for x in (x0, x1) for y, z in ((-h, low), (h, low), (h, high), (-h, high))], [], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)])
+    dark = bpy.data.materials.new("Túnel")
+    dark.use_nodes = True
+    dark.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.05, 0.05, 0.05, 1)
+    dark.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.95
+    tube.materials.append(dark)
+    emit.collection("Solo imagen").objects.link(bpy.data.objects.new("Túnel (solo imagen)", tube))
 
 
 def trees():

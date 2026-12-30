@@ -173,7 +173,7 @@ def gas(k):
         q.ghost().box("enamel_yellow", -8, -0.8, -9, 8, -0.05, 6)
         path = [(-6 + i * 0.5, -5.2 + 1.7 * math.sin(i * 0.9) + i * 0.08) for i in range(22)] + [(5.6, -1.5), (6.4, 0.2), (5.4, 1.2)]
         N.tube(q.to(0, -0.95), "lime", path, 0.3)
-        N.letters(q, "RATTLER", 0, 2.6, 2.9, "red", "MAGNETO", 0.8, 3, y=-0.9)
+        N.letters(q, "RATTLER", 0, 2.8, 2.1, "red", "MAGNETO", 0.8, 3, y=-0.9)
         N.letters(q, "GAS", 0, -8, 2.2, "red", "COOPER", 1, 3, y=-0.9)
     k.put("Car2", 32, 24, -0.6, 90)
     k.put("Pickup0", 60, 24, -0.6, -78)
