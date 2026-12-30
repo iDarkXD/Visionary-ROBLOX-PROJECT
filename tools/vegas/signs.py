@@ -96,6 +96,9 @@ def yard(k):
     for i, (c, m, x, y, a, b) in enumerate((("L", "enamel_red", 14, 20, 10, 0), ("O", "enamel_yellow", 26, 23, -8, -14), ("S", "enamel_teal", 39, 20, 4, 0), ("T", "enamel_pink", 52, 24, -16, 9))):
         f = lean(x, y, 0, a, 0, b)
         f.text(m, c, 0, 0.9, 0, 15, font="COOPER", deep=1.8)
+        w = N.advance(c, "COOPER") * 7.5 - 0.5
+        N.box(f, "steel_dark", c, -w, 0.9, 0, 15, "COOPER", 1.79, 0.1)
+        f.to(0, 1.1, 0, 180).text(m, c.translate({}), 0, 0, 0, 15, font="COOPER", deep=0) if c in "OT" else None
         N.bulbs(f.to(0, -1), [(-3, 1.5), (3, 1.5)], 1.4, 0.3, i)
         k.collide(x - 4, y - 1.2, 0, x + 4, y + 1.2, 11)
     # An arrow of bulbs, thrown over the sand
@@ -117,7 +120,7 @@ def yard(k):
     f.ghost().lathe("p_red", 0, 0, [(3.36, 3), (4.0, 8.4)], 18)
     f.ghost().rod("p_red", (0.6, 0, 13), (2.6, 0, 20), 0.35, sides=8)
     k.collide(90, 44, 0, 98, 52, 13)
-    f = lean(62, 58, 0, 200)  # The duck
+    f = lean(62, 58, -0.6, 200)  # The duck
     f.ghost().ball("enamel_yellow", 0, 0, 4, 5, 16, 10, squash=0.72)
     f.ghost().ball("enamel_yellow", 0, -3.4, 9.4, 2.9, 14, 9)
     f.ghost().lathe("p_red", 0, -6.4, [(0, 8.6), (1.3, 8.8), (1.3, 9.2), (0, 9.6)], 10)

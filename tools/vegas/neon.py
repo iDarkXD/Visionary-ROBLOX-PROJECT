@@ -10,14 +10,21 @@ import kit
 NEON = base.NEON
 
 
-def tube(k, color, path, r=0.16, lit=True, closed=False):
-    """A bent tube along points (x, z) in the plane y = 0, or (x, y, z)."""
+def tube(k, color, path, r=0.16, lit=True, closed=False, hold=0, frame=False):
+    """A bent tube along points (x, z) in the plane y = 0, or (x, y, z). hold: how far behind is what carries it, by short rods.
+    frame: with a bar behind that follows it, for those that are in the air."""
     pts = [p if len(p) == 3 else (p[0], 0, p[1]) for p in path]
     if closed:
         pts.append(pts[0])
     mat = NEON[color] if lit else "tube_off"
     for a, b in zip(pts, pts[1:]):
         k.ghost().rod(mat, a, b, r, sides=6, caps=True)
+        if frame:
+            k.ghost().rod("steel_dark", (a[0], a[1] + hold, a[2]), (b[0], b[1] + hold, b[2]), 0.14, sides=5)
+    if hold:
+        for i in range(0, len(pts), max(1, len(pts) // 8)):
+            x, y, z = pts[i]
+            k.ghost().rod("steel_dark", (x, y, z), (x, y + hold, z), 0.09, sides=4)
 
 
 def bulbs(k, path, step=1.3, r=0.24, seed=0, alive=0.55, y=0.0):
@@ -39,8 +46,8 @@ def rect(w, h, x=0, z=0):
     return [(x - w / 2, z), (x + w / 2, z), (x + w / 2, z + h), (x - w / 2, z + h), (x - w / 2, z)]
 
 
-def letters(k, words, x, z, size, color, font="COOPER", lit=1.0, seed=0, y=0.0, back=None, deep=0.5):
-    """Words of light, letter by letter: lit is the share of them that works. They look to -y."""
+def letters(k, words, x, z, size, color, font="COOPER", lit=1.0, seed=0, y=0.0, back=None, deep=0.5, root=0.3):
+    """Words of light, letter by letter: lit is the share of them that works. They look to -y. Each one is a box of sheet that goes back to root behind y."""
     rng = np.random.default_rng(abs(seed) + len(words))
     for row, line in enumerate(words.split("\n")):
         wide = [advance(c, font) * size for c in line]
@@ -49,9 +56,26 @@ def letters(k, words, x, z, size, color, font="COOPER", lit=1.0, seed=0, y=0.0, 
             if c != " ":
                 on = rng.random() < lit
                 k.text(NEON[color] if on else "tube_off", c, at, y, z - row * size * 1.15, size, align="LEFT", font=font, deep=deep)
+                box(k, "steel_dark", c, at, y, z - row * size * 1.15, size, font, deep - 0.01, root)
                 if back:
                     k.text(back, c, at + 0.05 * size, y + 0.1, z - row * size * 1.15 - 0.05 * size, size, align="LEFT", font=font, deep=deep - 0.12)
             at += w
+
+
+def box(k, mat, c, x, y, z, size, font, deep, root):
+    """The sides of a letter."""
+    p, faces = kit.letters(c, font, "LEFT")
+    ids = {}
+    same = [ids.setdefault((round(float(a), 4), round(float(b), 4)), i) for i, (a, b) in enumerate(p)]
+    edges = {(same[f[i - 1]], same[f[i]]) for f in faces for i in range(len(f))}
+    rim = [(a, b) for a, b in edges if (b, a) not in edges and a != b]
+    if not rim:
+        return
+    use = sorted({v for e in rim for v in e})
+    at = {v: i for i, v in enumerate(use)}
+    n = len(use)
+    pts = [(x + p[v][0] * size, y - deep, z + p[v][1] * size) for v in use] + [(x + p[v][0] * size, y + root, z + p[v][1] * size) for v in use]
+    k.ghost().mesh(mat, pts, [(at[a], n + at[a], n + at[b], at[b]) for a, b in rim])
 
 
 _wide = {}

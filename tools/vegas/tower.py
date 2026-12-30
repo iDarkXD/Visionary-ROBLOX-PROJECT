@@ -135,7 +135,7 @@ def furnish(s, guests, seed=1, spare=0.1):
             else:
                 fit.put(s, r, "N", 5.6, "IceBox")
             fit.put(s, r, "N", 13, "Couch")
-            c.ghost().text("gold_old", str(r.n), 13, 22.2, 10.6, 1.8, font="BROADWAY")
+            c.ghost().text("gold_old", str(r.n), 13, 22.42, 10.6, 1.8, font="BROADWAY")
 
 
 def refuge(s, r, f, seed):

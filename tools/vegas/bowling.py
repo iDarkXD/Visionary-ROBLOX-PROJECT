@@ -125,7 +125,7 @@ def build(k):
         for j in range(7):
             t.ghost().ball(("p_red", "p_yellow", "p_blue", "p_white", "p_green", "p_violet", "p_black")[j], rng.uniform(-4, 4), rng.uniform(-2, 2), 3.42, 0.17, 7, 5)
         t.ghost().rod("wood_light", (-3, 1.4, 3.4), (3.4, -0.6, 3.45), 0.07, 0.04, 5)
-        b.put("Globe" if i else "GlobeOff", px, py, 14)
+        b.put("Globe" if i else "GlobeOff", px, py, 15.75)
     fit.put(s, pool, "E", 10, "Couch")
     fit.put(s, pool, "E", 41, "Jukebox")
     fit.loot(s, pool, "W", 40, "WoodenCrate")
@@ -182,7 +182,7 @@ def front(k):
         q.tilt(m).ghost().rod("p_red", (0, 0, 1.2), (0, 0, 1.7), 0.72, sides=12)
         q.ghost().beam("steel_dark", (0, 0.6, 0), (0, 1.2, -z + 12 if z > 14 else -2), 0.3)
     for i in range(4):
-        N.tube(f.to(0, -1), "pink", [(-52 - i, 6 + i * 2.6), (-39 - i, 6 + i * 2.6)], 0.18, i != 2)
+        N.tube(f.to(0, -1), "pink", [(-52 - i, 6 + i * 2.6), (-39 - i, 6 + i * 2.6)], 0.18, i != 2, False, 1)
         f.ghost().beam("steel_dark", (-52 - i, 0, 6 + i * 2.6), (-38, 0, 6 + i * 2.6), 0.15)
 
 

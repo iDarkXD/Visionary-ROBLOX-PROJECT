@@ -266,9 +266,9 @@ def welcome(k):
         N.letters(q, "WELCOME TO", -1, 28.4, 2.7, "red", "BRUSH", 0.9, 3, y=-0.2)
         N.letters(q, "LOST VEGAS", 0, 21.6, 5.2, "amber", "COOPER", 0.8, 5, y=-0.2)
         q.text("p_teal", "THE CITY THAT FORGOT TO SLEEP", 0, -0.16, 18, 1.35, font="COOPER")
-        N.tube(q, "cyan", [(-12, 38), (-4, 41), (6, 47)], 0.2)
-        N.tube(q, "violet", [(-11, 36.6), (-2, 39.4), (8, 45)], 0.2, False)
-    f.ghost().beam("steel_dark", (0, 0, 35), (0, 0, 47), 0.6)
+        N.tube(q, "cyan", [(-12, 38), (-4, 41), (6, 47)], 0.2, hold=1.5, frame=True)
+        N.tube(q, "violet", [(-11, 36.6), (-2, 39.4), (8, 45)], 0.2, False, hold=1.5, frame=True)
+    f.ghost().beam("steel_dark", (0, 0, 30), (0, 0, 47), 0.6)
     r = f.to(0, 0, 46)
     r.ghost().lathe("enamel_cream", 0, 0, [(0, 0), (1.6, 0), (2.3, 4), (1.9, 8), (0, 13)], 14)
     r.ghost().lathe("enamel_red", 0, 0, [(1.95, 8), (0, 13.1)], 14)
@@ -304,7 +304,7 @@ def arch(k):
         for u in (-24, 0, 24):
             f.ghost().beam("steel_dark", (u, 0.6, 42), (u, 1.2, 44.6 if u else 47), 0.25)
         N.letters(f, "COMET BOULEVARD", 0, 36.4, 5.2, "cyan" if yaw > 0 else "pink", "BROADWAY", 0.75, 4 + yaw, y=0)
-        N.bulbs(f, [(-39 * math.cos(math.pi * i / 20), 34 + 13 * math.sin(math.pi * i / 20) + 3.3) for i in range(21)], 2.2, 0.34, 3)
+        N.bulbs(f.to(0, 0.34), [(-39 * math.cos(math.pi * i / 20), 34 + 13 * math.sin(math.pi * i / 20) + 3.3) for i in range(21)], 2.2, 0.34, 3)
 
 
 def alleys(k):

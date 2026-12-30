@@ -51,7 +51,7 @@ def build(k):
                     k.block("tower_old", q, 6 + i * 31.5, z, 1.7, 2.4, H - 1.2)
             for i in range(5):
                 for q in (16, 71):
-                    k.put("PanelLamp", q, 20 + i * 32, z + H - 1.2, 0)
+                    k.put("PanelLamp", q, 20 + i * 32, z + H - 1.18, 0)
                     if (i * 3 + n + q) % 5 == 0:
                         k.light(q, 20 + i * 32, z + H - 2, (1, 0.9, 0.7), 1.2, 30)
         # Places for cars at both sides

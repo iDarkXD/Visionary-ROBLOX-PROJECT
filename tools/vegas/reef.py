@@ -251,15 +251,15 @@ def front(k):
     t = k.to(m, -1.6, HIGH + 3.4)
     for q in (-34, -17, 0, 17, 34):
         t.ghost().beam("steel_dark", (q, 0.6, -2), (q, 0.6, 11), 0.4)
-    t.ghost().beam("steel_dark", (-36, 0.6, 1), (36, 0.6, 1), 0.4)
-    t.ghost().beam("steel_dark", (-36, 0.6, 9), (36, 0.6, 9), 0.4)
-    N.letters(t, "MOONLIT REEF", 0, 1.6, 8.5, "cyan", "BAUHAUS", 0.72, 8, deep=0.6, back="enamel_blue")
+    t.ghost().beam("steel_dark", (-36, 0.6, 2.4), (36, 0.6, 2.4), 0.4)
+    t.ghost().beam("steel_dark", (-36, 0.6, 6.4), (36, 0.6, 6.4), 0.4)
+    N.letters(t, "MOONLIT REEF", 0, 1.6, 8.5, "cyan", "BAUHAUS", 0.72, 8, deep=0.6, back="enamel_blue", root=0.5)
     for j in range(3):
         N.tube(k.to(0, -1.5 - 0.02 * j), "cyan" if j != 1 else "blue", [(i * 3.1, 17.6 + j * 1.1 + 0.5 * math.sin(i * 0.9 + j)) for i in range(61)], 0.15, j != 2)
     # Fish that jump on both sides.
     for x, e in ((14, 1), (172, -1)):
         f = k.to(x, -8, 0)
-        f.ghost().beam("steel_dark", (0, 0, 0), (0, 0, 13), 0.7)
+        f.ghost().beam("steel_dark", (0, 0, -0.6), (0, 0, 13), 0.7)
         f.collide(-0.4, -0.4, 0, 0.4, 0.4, 13)
         out = [(-7, 0), (-5, 1.7), (-1, 2.7), (3, 2.1), (6.5, 0), (3, -2), (-1, -2.4), (-5, -1.4)]
         a = math.radians(38 * e)
@@ -342,6 +342,9 @@ def park(k):
         f = t.to(-4.9, -7 if i % 2 == 0 else 7, z, 0 if i % 2 == 0 else 180)
         parts.stairs(f, 4.4, 9, 13.8, "deck", "steel_white", "open", rail_mat="steel_white")
     # The roof of the tower: a parasol of sheet.
+    for x in (-7.4, 7.4):
+        for y in (-7.4, 7.4):
+            t.ghost().beam("steel_white", (x, y, 33), (x * 0.97, y * 0.97, 36.2), 0.35)
     for i in range(8):
         a, b = math.radians(i * 45 + 22.5), math.radians(i * 45 + 67.5)
         shell.both(t, "enamel_yellow" if i % 2 else "enamel_red", [(0, 0, 41), (12 * math.cos(a), 12 * math.sin(a), 35), (12 * math.cos(b), 12 * math.sin(b), 35)], [(0, 1, 2)])
@@ -427,4 +430,5 @@ def crescent(k):
     for path, c in ((out, "white"), (inn, "cyan")):
         N.tube(k.to(0, -0.2), c, path, 0.24)
     for x, z, q in ((9, 27, 1.8), (15, 19, 1.3), (6, 15, 1.1)):
-        N.tube(k.to(0, -0.2), "amber", N.star(x, z, q), 0.14, z != 19, True)
+        N.tube(k.to(0, -0.2), "amber", N.star(x, z, q), 0.14, z != 19, True, 0.6, True)
+        k.ghost().beam("steel_dark", (-6, 0.4, z if z < 25 else 24), (x + q * 0.4, 0.4, z), 0.22)

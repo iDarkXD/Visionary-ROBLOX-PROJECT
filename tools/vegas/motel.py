@@ -122,13 +122,16 @@ def sign(k):
         N.letters(f, "MOTEL", 0, 17.7, 2.8, "pink", "BAUHAUS", 0.8, 9 + yaw, y=-0.05)
         N.bulbs(f, N.rect(33, 16.2, 0, 17.4), 1.9, 0.26, yaw)
         e = 1 if yaw == 0 else -1
-        N.tube(f, "white", N.star(-11 * e, 41, 5.6), 0.24, True, True)
-        N.tube(f, "amber", N.star(-11 * e, 41, 3.4), 0.2, True, True)
+        N.tube(f, "white", N.star(-11 * e, 41, 5.6), 0.24, True, True, 1.4, True)
+        N.tube(f, "amber", N.star(-11 * e, 41, 3.4), 0.2, True, True, 1.4, True)
         for i in range(5):
-            N.tube(f, ("cyan", "violet", "pink")[i % 3], [((-6 + i * 0.7) * e, 42.6 - i * 1.3 + 2), ((16 - i * 1.6) * e, 51 - i * 2.6)], 0.2, i != 2)
+            N.tube(f, ("cyan", "violet", "pink")[i % 3], [((-6 + i * 0.7) * e, 42.6 - i * 1.3 + 2), ((16 - i * 1.6) * e, 51 - i * 2.6)], 0.2, i != 2, False, 1.4, True)
         f.to(0, 0, 9).ghost().box("enamel_red", -8, -0.2, 0, 8, 1.2, 5.4)
         N.letters(f.to(0, -0.2, 9), "NO", -4.4, 1.2, 3, "red", "BAUHAUS", 0, 1)
         N.letters(f.to(0, -0.2, 9), "VACANCY", 2.2, 1.4, 2.5, "red", "BAUHAUS", 1, 2)
+    for x in (-9, 9):
+        k.ghost().beam("steel_dark", (x, 0, 43), (x, 0, 50 if x > 0 else 44), 0.4)
+    k.ghost().beam("steel_dark", (-9, 0, 11.7), (9, 0, 11.7), 0.5)
     k.collide(-8, -1.2, 9, 8, 1.2, 14.4)
     k.ghost().box("enamel_blue", -10, -0.5, 36, 14, 0.5, 38)
     k.ghost().beam("steel_dark", (-9, 0, 40), (13, 0, 50), 0.6)

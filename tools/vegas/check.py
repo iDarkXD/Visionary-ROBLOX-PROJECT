@@ -295,7 +295,7 @@ def main():
             importlib.import_module(name).build(kit.Kit(store, "Lost Vegas"))
             n, some = loose.look(store)
             print("==", name, "pieces", n, "FLOATING", len(some))
-            for count, tag, gap, under, low, high in sorted(some, key=lambda s: -s[2])[:40]:
+            for count, tag, gap, under, low, high in sorted(some, key=lambda s: -s[2])[:400]:
                 print("   ", tag, count, "gap", round(gap, 2), np.round(low, 1).tolist(), np.round(high, 1).tolist())
         print("    done in", round(time.time() - start), flush=True)
 

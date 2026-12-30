@@ -81,7 +81,7 @@ def build(k):
         f = k.to(e * 4.6, 0, HUB, 90 if e > 0 else -90)
         N.tube(f, "amber", N.star(0, 0, 20), 0.36, True, True)
         N.tube(f, "pink", N.star(0, 0, 13), 0.3, e > 0, True)
-        N.letters(f.to(0, -0.4), "COMET", 0, -1.2, 3.4, "white", "BROADWAY", 0.8, 3)
+        N.letters(f.to(0, -0.4), "COMET", 0, -1.2, 3.4, "white", "BROADWAY", 0.8, 3, root=0.8)
     # Pieces and cabins that fell on the road and on the pavement
     rng = np.random.default_rng(6)
     for x, y, yaw, lean, c in ((-6, 47, 30, 74, 2), (24, 55, 100, -98, 3), (12, -51, 10, 88, 1)):

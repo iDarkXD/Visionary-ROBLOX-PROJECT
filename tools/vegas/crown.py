@@ -80,7 +80,7 @@ def podium(k):
     c.put("TillDesk", 34, 54, 4.25, 180)
     c.put("TableLamp", 40, 53.6, 4.25)
     c.put("TableLampOff", 56, 53.6, 4.25)
-    c.ghost().text("gold", "THE BRASS CROWN", 45, 61.3, 13.5, 4, font="BROADWAY", deep=0.3)
+    c.ghost().text("gold", "THE BRASS CROWN", 45, 61.66, 13.5, 4, font="BROADWAY", deep=0.3)
     fit.loot(s, lobby, "N", 33, "FilingCabinet")
     fit.loot(s, lobby, "N", 58, "Locker")
     for q in ((20, 8), (70, 8), (20, 52), (70, 52)):
@@ -218,7 +218,7 @@ def crown(k, size, lit=False):
     h = size
     out = [(-h, 0), (h, 0), (h * 1.12, h * 0.95), (h * 0.55, h * 0.5), (0, h * 1.15), (-h * 0.55, h * 0.5), (-h * 1.12, h * 0.95)]
     k.ghost().mesh("gold", [(x, 0, z) for x, z in out] + [(x, 0.9, z) for x, z in out], [(0, 1, 3), (1, 2, 3), (0, 3, 5), (3, 4, 5), (0, 5, 6), (10, 8, 7), (10, 9, 8), (12, 10, 7), (12, 11, 10), (13, 12, 7), *[(i, i + 7, (i + 1) % 7 + 7, (i + 1) % 7) for i in range(7)]])
-    N.tube(k.to(0, -0.2), "amber", [(x * 0.93, z * 0.9 + 0.3) for x, z in out], 0.02 * size, lit, True)
+    N.tube(k.to(0, -0.2), "amber", [(x * 0.93, z * 0.9 + 0.3) for x, z in out], 0.02 * size, lit, True, 0.3)
     for i in (2, 4, 6):
         x, z = out[i]
         k.ghost().ball("bulb" if lit and i != 6 else "bulb_off", x, 0.4, z + size * 0.08, size * 0.12, 8, 6)
@@ -262,6 +262,8 @@ def top(k, s):
     shell.loot(c, "AmmoBox", -5, 9, 0.3, 80)
     c.put("Sandbags", 0, -15, 0.3)
     c.put("Chandelier", 0, 0, 37)
+    c.ghost().rod("gold_old", (0, 0, 36.9), (0, 0, 38.4), 0.14, sides=6)
+    c.ghost().beam("gold_old", (-3.75, 0, 38.35), (3.75, 0, 38.35), 0.25)
     # The big crown, over the front
     f = k.to(75, 1.5, z)
     for q in (-10, 0, 10):

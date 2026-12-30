@@ -420,6 +420,7 @@ def arcade(s, r):
         g.rod("steel_dark", (x, y, h), (x, y, z), 0.06, sides=4)
         g.ball(m, x, y, h, q, 16, 10)
         if m == "p_yellow":
+            g.beam("steel_dark", (x - q * 1.5, y, h + 0.1), (x + q * 1.5, y, h + 0.1), 0.12)
             g.lathe("enamel_cream", x, y, [(q * 1.4, h), (q * 2, h + 0.1), (q * 1.4, h + 0.2), (q * 1.4, h)], 24)
     N.letters(s.side(r, "S", 31), "GALAXY", 0, 13.6, 4.2, "violet", "BAUHAUS", 0.8, 3, y=-0.1)
     for i, n in enumerate(("rocket", "star", "fish", "sun")):
@@ -478,7 +479,8 @@ def front(k):
         for i, l in enumerate(("ORBIT SODA LOUNGE", "ROOM OF STARS")):
             f.text("paint_black", l, 0, -1.42, 24.2 - i * 2.8, 1.7)
     for i in range(7):  # The tail
-        N.tube(p.to(0, -0.2), ("amber", "pink", "red")[i % 3], [(4 + i * 0.2, 60 - i * 3), (8 + i * 0.7, 52 - i * 3.5)], 0.2, i != 4)
+        N.tube(p.to(0, -0.2), ("amber", "pink", "red")[i % 3], [(4 + i * 0.2, 60 - i * 3), (8 + i * 0.7, 52 - i * 3.5)], 0.2, i != 4, False, 0.2, True)
+        p.ghost().beam("steel_dark", (1, 0, 60 - i * 3), (4 + i * 0.2, 0, 60 - i * 3), 0.25)
 
 
 def build(k):

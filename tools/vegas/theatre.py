@@ -147,7 +147,7 @@ def hall(k):
     g.box("gold", 80.4, 68.9, 4.5, 82.4, 71, 37)
     g.box("gold", 15.6, 68.9, 35.6, 82.4, 71, 38)
     for r_, col in ((4, "amber"), (2.4, "pink")):
-        N.tube(c.to(0, 68.7), col, N.star(49, 42, r_), 0.18, True, True)
+        N.tube(c.to(0, 68.7), col, N.star(49, 42, r_), 0.18, True, True, 0.9)
     return s
 
 
@@ -180,7 +180,7 @@ def stage(k):
     for y in (2.4, 11, 20, 28):  # Bars with lights and cloths.
         g.rod("steel_dark", (12, y, 38), (86, y, 38), 0.16, sides=6)
         for x in (12, 49, 86):
-            g.rod("steel_dark", (x, y, 38), (x, y, TOWER - 2), 0.05, sides=4)
+            g.rod("steel_dark", (x, y, 38), (x, y, TOWER - 1), 0.05, sides=4)
     for i in range(7):
         c.put("SpotOn" if i in (1, 5) else "Spot", 20 + i * 9.6, 11, 38)
     # The set: a desert of painted wood, with a moon and a rocket.
@@ -188,7 +188,7 @@ def stage(k):
         g.prism(m, [(x0, 4.5), (x0 + w, 4.5), (x0 + w * 0.8, 4.5 + h * 0.8), (x0 + w * 0.55, 4.5 + h), (x0 + w * 0.3, 4.5 + h * 0.75)], "y", y, y + 0.4)
         g.beam("wood_light", (x0 + w * 0.5, y + 0.4, 4.5 + h * 0.7), (x0 + w * 0.5, y + 4, 4.6), 0.4)
     g.rod("p_yellow", (66, 28.6, 27), (66, 29, 27), 5, sides=24)
-    N.tube(c.to(0, 28.4), "amber", N.arc(66, 27, 5.2, 0, 360, 24), 0.16)
+    N.tube(c.to(0, 28.4), "amber", N.arc(66, 27, 4.9, 0, 360, 24), 0.16, hold=0.3)
     g.rod("wood_light", (66, 28.8, 32), (66, 28.8, 38), 0.06, sides=4)
     q = c.to(30, 14, 4.5)
     q.ghost().lathe("enamel_cream", 0, 0, [(0, 2.4), (1.4, 2.6), (2, 6), (1.7, 10), (0, 15)], 12)
@@ -263,6 +263,8 @@ def wing(k, east):
         t = s.inside(top)
         t.ghost().box("mirror", 0.6, 20, 0.4, 0.7, 70, 9)
         t.ghost().rod("wood_light", (1.6, 20, 3.4), (1.6, 70, 3.4), 0.13, sides=8)
+        for y in range(20, 71, 10):
+            t.ghost().beam("gold_old", (1.6, y, 3.4), (0.3, y, 3.4), 0.12)
         t.put("GrandPiano", 14, 74, 0, 200)
         t.put("SpeakerStack", 20, 5, 0, 180, 0.8)
         fit.loot(s, top, "N", 5, "WoodenCrate")
@@ -320,10 +322,12 @@ def front(k):
             N.letters(q, c, 0, 43 - i * 5.7, 4.9 if not wide else 4.2, "amber", "BROADWAY", (0.8, 0.8, 0.5)[wide], i + 3 + yaw, y=-0.05)
     N.bulbs(f.to(0, -5.15), N.rect(8, 48.2, 0, 1.2), 1.7, 0.28, 6, 0.6)
     for r, c in ((8, "amber"), (6, "white"), (4, "pink")):
-        N.tube(f.to(0, -2), c, N.star(0, 58, r), 0.24, c != "white", True)
-    f.ghost().beam("steel_dark", (0, -1, 50), (0, -1, 58), 0.6)
+        N.tube(f.to(0, -2), c, N.star(0, 58, r), 0.24, c != "white", True, 1, True)
+    f.ghost().beam("steel_dark", (0, -1, 50), (0, -1, 66), 0.6)
+    f.ghost().beam("steel_dark", (-7.6, -1, 60.4), (7.6, -1, 60.4), 0.4)
     for i in range(5):
-        N.tube(f.to(0, -2), ("cyan", "violet")[i % 2], [(6 + i * 1.6, 62 - i * 2.6), (22 + i * 2, 71 - i * 2.6)], 0.2, i != 3)
+        N.tube(f.to(0, -2), ("cyan", "violet")[i % 2], [(6 + i * 1.6, 62 - i * 2.6), (22 + i * 2, 71 - i * 2.6)], 0.2, i != 3, False, 0.4)
+        f.ghost().beam("steel_dark", (0, -1, 60 - i * 1.4), (6 + i * 1.6, -1.6, 62 - i * 2.6), 0.22)
         f.ghost().beam("steel_dark", (6 + i * 1.6, -1.6, 62 - i * 2.6), (22 + i * 2, -1.6, 71 - i * 2.6), 0.18)
     for x in (14, 27, 123, 136):  # Boards of the shows
         N.panel(k.to(0, -1.5), "gold_old", [(x - 3.4, 2.4), (x + 3.4, 2.4), (x + 3.4, 11.6), (x - 3.4, 11.6)], 0, 0.4)

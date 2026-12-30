@@ -137,7 +137,7 @@ def street(c):
             for e in (-1.8, 1.8):
                 g.rod("steel_dark", (50 + e, y, 22 + y * 0.028), (50 + e, y, H - 1.4), 0.07, sides=4)
     for y in (30, 36, 42):
-        z = 22.6 + y * 0.028
+        z = 22.0 + y * 0.028
         g.hexa("rusty", [(48.8, y - 1.8, z), (51.2, y - 1.8, z), (51.2, y + 1.8, z), (48.8, y + 1.8, z)], [(48.2, y - 2.3, z + 2.6), (51.8, y - 2.3, z + 2.6), (51.8, y + 2.3, z + 2.6), (48.2, y + 2.3, z + 2.6)])
 
 
@@ -192,8 +192,8 @@ def front(k):
     N.bulbs(k.to(0, -2.2), [(38, 45.2), (72, 45.2)], 1.9, 0.3, 3)
     N.bulbs(k.to(0, -15.5), [(-1, 13.9), (W + 1, 13.9)], 3.2, 0.3, 4)
     for x in (48, 62):
-        g.beam("steel_dark", (x, 0.6, 40), (x, 0.6, 58), 0.5)
-        g.beam("steel_dark", (x, 0.6, 54), (x, 10, 32), 0.4)
+        g.beam("steel_dark", (x, 0.6, H - 0.4), (x, 0.6, 58), 0.5)
+        g.beam("steel_dark", (x, 0.6, 54), (x, 11.5, H - 0.4), 0.4)
     coyote(k.to(55, -1.4, 47))
     N.letters(k.to(122, -2.0), "SODA SALOON", 0, 29.6, 3.4, "cyan", "PLAYBILL", 0.8, 5, back="p_black")
     for x in (10, 30, 70, 90, 134):  # Barrels and benches of the porch

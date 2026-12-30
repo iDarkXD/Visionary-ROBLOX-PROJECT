@@ -112,7 +112,7 @@ def build(k):
     c.put("PostcardRack", 34, 10)
     c.put("HatStand", 21, 10)
     c.put("Counter", 36, 34.6, 0, 180)
-    c.put("TillDesk", 36, 33, 3.75, 180)
+    c.put("TillDesk", 36, 33, 3.05, 180)
     fit.loot(s, gifts, "W", 38, "VendingMachine")
     fit.rubble(s, gifts, 3, 14, "ceil")
     # Magic and costumes: a trunk of swords, a box with a star, wands
