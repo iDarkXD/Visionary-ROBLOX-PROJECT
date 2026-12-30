@@ -646,7 +646,7 @@ def props(store):
             at = lambda t: top + u * long * t * (1 - 0.18 * t) + np.array([0, 0, long * (rise * t - (0.6 + max(0, rise) * 0.75) * t * t)])
             q, faces, steps = [], [], 7
             for s in range(steps):  # Leaflets: a saw at each side of the middle, that hangs a little
-                t0, t1 = 0.12 + 0.88 * s / steps, 0.12 + 0.88 * (s + 1) / steps
+                t0, t1 = 0.02 + 0.98 * s / steps, 0.02 + 0.98 * (s + 1) / steps
                 wide = 2.5 * math.sin(math.pi * min(1, 0.18 + 0.8 * t0)) + 0.4
                 c0, c1 = at(t0), at(t1)
                 tip = at(min(1, t1 + 0.1))
