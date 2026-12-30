@@ -14,7 +14,7 @@ import plan as P
 
 def sky(night=False):
     if night:
-        return emit.sky(0.06, 0.12, (52, 0, 40), (0.22, 0.24, 0.5), (0.6, 0.7, 1))
+        return emit.sky(0.3, 0.7, (52, 0, 40), (0.2, 0.23, 0.5), (0.6, 0.7, 1))
     return emit.sky(0.95, 4.0, (56, 0, 30), (0.70, 0.70, 0.66), (1, 0.86, 0.68))
 
 

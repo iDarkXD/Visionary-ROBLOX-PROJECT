@@ -8,7 +8,7 @@ export W=${W:-1500} H=${H:-850} SAMPLES=${SAMPLES:-24} LAMPS=${LAMPS:-0.6}
 case "$1" in
 1) take build a1:-760,-520,330:-20,0,10:30 a2:640,-420,260:120,0,20:30 a3:-560,-14,40:-300,4,22:26 a4:-150,-13,13:200,24,58:20 a5:100,-20,22:-200,10,30:24 a6:560,330,170:300,20,40:28
    sheet 1_Ciudad.jpg 2 3000 "$TMP/a1.jpg=La ciudad desde el suroeste" "$TMP/a2.jpg=Desde el sureste: Moonlit Reef y sus piscinas" "$TMP/a3.jpg=Entrada por la autopista" "$TMP/a4.jpg=Comet Boulevard hacia las torres y la noria" "$TMP/a5.jpg=El arco de neón, hacia el oeste" "$TMP/a6.jpg=Desde el noreste: Brass Crown y la rotonda";;
-2) NIGHT=1 LAMPS=1 take build n1:-560,-14,40:-300,4,22:26 n2:-150,-13,13:200,24,58:20 n3:100,-20,22:-200,10,30:24 n4:330,-110,50:430,10,60:20
+2) NIGHT=1 LAMPS=1 take build n1:-560,-14,40:-300,4,22:26 n2:-150,-13,13:200,24,58:20 n3:100,-20,22:-200,10,30:24 n4:215,-13,14:430,8,42:20
    sheet 2_Noche.jpg 2 3000 "$TMP/n1.jpg=Entrada de noche: solo queda parte de los neones" "$TMP/n2.jpg=Comet Boulevard" "$TMP/n3.jpg=El arco" "$TMP/n4.jpg=La gran noria";;
 3) take crown "b1:330,-160,60:327,160,110:22" "b2!:327,125,9:327,180,9:18" "b3!:225,160,12:265,140,6:18" "b4!:264,197,44:271,180,41:16" "b5!:253,190,171:330,205,175:18" "b6!:350,163,8:235,199,7:20"
    sheet 3_Brass_Crown.jpg 2 3000 "$TMP/b1.jpg=Brass Crown, hotel de 10 pisos" "$TMP/b2.jpg=Vestíbulo" "$TMP/b3.jpg=Salón de baile" "$TMP/b4.jpg=Una habitación" "$TMP/b5.jpg=El último refugio, bajo la cúpula" "$TMP/b6.jpg=Recepción";;
