@@ -35,6 +35,7 @@ local MAP = Vector2.new(math.floor((SIZE.Y - TOP) * MapSites.SIZE.X / MapSites.S
 local SIDE_X = MAP.X + 24
 local SIDE = SIZE.X - SIDE_X
 local ZOOMS = { 1, 2, 4 }
+local BUTTON, BUTTON_GAP = Vector2.new((SIDE - 3 * 7) / 4, 50), 7 -- Of the arrows and the zoom: for a finger.
 local NUDGE = 100 -- Studs that an arrow moves the point.
 local DRAG = 8 -- Pixels: moving less than this is a click.
 local METERS = 0.28 -- In a stud (as in Pings).
@@ -47,7 +48,7 @@ local ARROWS = { { "◀", -1, 0 }, { "▲", 0, -1 }, { "▼", 0, 1 }, { "▶", 1
 local player = Players.LocalPlayer
 local remote
 -- While it is open: { screen, keepOut, window, board, target, zoom (index of ZOOMS), middle (Vector2, share
--- of the map in the middle of the window), point (Vector2, studs), press, isWaiting... }.
+-- of the map in the middle of the window), point (Vector2, studs), press, isWaiting, refused (why the server did not call it)... }.
 local view
 
 local function shareOf(x, z)
@@ -82,7 +83,7 @@ local function showPoint()
 		local meters = (point - Vector2.new(from.X, from.Z)).Magnitude * METERS
 		view.details.Text = ("%.1f km from the radio station"):format(meters / 1000)
 	end
-	view.why.Text = why or ""
+	view.why.Text = why or view.refused or ""
 	local isReady = point ~= nil and not why and not view.isWaiting
 	view.call.Active, view.call.AutoButtonColor = isReady, isReady
 	view.call.BackgroundTransparency = isReady and 0 or 0.65
@@ -93,6 +94,7 @@ local function choose(x, z)
 	if view.isWaiting then
 		return
 	end
+	view.refused = nil
 	view.point = Vector2.new(math.clamp(x, 0, MapSites.SIZE.X), math.clamp(z, 0, MapSites.SIZE.Y))
 	-- What an arrow moves out of the window comes back to it.
 	local share = view.point / MapSites.SIZE
@@ -285,9 +287,9 @@ local function addText(canvas, y, height, size, font, color)
 	return text
 end
 
-local function addPill(canvas, text, x, y, width, onPressed)
-	local pill = UiKit.pill(canvas, text, width, 34)
-	pill.Position = UDim2.fromOffset(SIDE_X + x, TOP + y)
+local function addPill(canvas, text, column, y, onPressed)
+	local pill = UiKit.pill(canvas, text, BUTTON.X, BUTTON.Y)
+	pill.Position = UDim2.fromOffset(SIDE_X + (column - 1) * (BUTTON.X + BUTTON_GAP), TOP + y)
 	pill.Activated:Connect(onPressed)
 	return pill
 end
@@ -298,27 +300,27 @@ local function addSide(canvas)
 	view.details = addText(canvas, 60, 18, 15, UiKit.FONT_BODY, UiKit.TEXT_DIM)
 	view.why = addText(canvas, 82, 20, 15, UiKit.FONT_BODY, UiKit.WARNING)
 
-	UiKit.heading(canvas, "Adjust").Position = UDim2.fromOffset(SIDE_X, TOP + 114)
+	UiKit.heading(canvas, "Adjust").Position = UDim2.fromOffset(SIDE_X, TOP + 106)
 	for index, arrow in ipairs(ARROWS) do
-		addPill(canvas, arrow[1], (index - 1) * 48, 138, 42, function()
+		addPill(canvas, arrow[1], index, 126, function()
 			if view.point then
 				choose(view.point.X + arrow[2] * NUDGE, view.point.Y + arrow[3] * NUDGE)
 			end
 		end)
 	end
-	UiKit.heading(canvas, "Zoom").Position = UDim2.fromOffset(SIDE_X + 214, TOP + 114)
-	addPill(canvas, "-", 214, 138, 38, function()
+	UiKit.heading(canvas, "Zoom").Position = UDim2.fromOffset(SIDE_X, TOP + 184)
+	addPill(canvas, "-", 1, 204, function()
 		changeZoom(-1)
 	end)
-	view.zoomText = label(canvas, "", 14, UiKit.FONT_BODY)
-	view.zoomText.Position = UDim2.fromOffset(SIDE_X + 252, TOP + 138)
-	view.zoomText.Size = UDim2.fromOffset(34, 34)
+	view.zoomText = label(canvas, "", 18, UiKit.FONT_BODY)
+	view.zoomText.Position = UDim2.fromOffset(SIDE_X + BUTTON.X + BUTTON_GAP, TOP + 204)
+	view.zoomText.Size = UDim2.fromOffset(BUTTON.X, BUTTON.Y)
 	view.zoomText.TextXAlignment = Enum.TextXAlignment.Center
-	addPill(canvas, "+", 286, 138, 38, function()
+	addPill(canvas, "+", 3, 204, function()
 		changeZoom(1)
 	end)
 
-	local notes = addText(canvas, 192, 120, 15, UiKit.FONT_BODY, UiKit.TEXT_DIM)
+	local notes = addText(canvas, 266, 80, 15, UiKit.FONT_BODY, UiKit.TEXT_DIM)
 	notes.LineHeight = 1.15
 	notes.Text = ("Costs %d batteries. The crate takes %d seconds to land.\n\nEverybody in the server is told where it falls, and the red smoke draws the zombies around.")
 		:format(AirdropRules.COST, AirdropRules.FALL_SECONDS)
@@ -358,9 +360,8 @@ function AirdropMenu.Init(mayOpen)
 		elseif what == "Done" and view then
 			view.screen:Close()
 		elseif what == "Failed" and view then
-			view.isWaiting = false
+			view.isWaiting, view.refused = false, (...)
 			showPoint()
-			view.screen:SetMessage(..., false)
 		end
 	end)
 end

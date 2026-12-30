@@ -51,7 +51,9 @@ local COST_ITEM, COST = AirdropRules.COST_ITEM, AirdropRules.COST
 local REACH, MENU_REACH = 11, 20 -- Studs from the console: to turn it on, and to go on using it.
 local TOWER_EVERY = 15 * 60 -- Seconds before a tower can call again.
 local NEAREST, FARTHEST = 120, 260 -- Studs to where it falls, when nobody chooses.
-local BESIDE, BESIDE_STEP = 90, 15 -- Studs around the point chosen where open ground is looked for.
+local BESIDE, BESIDE_STEP = 150, 15 -- Studs around the point chosen where open ground is looked for.
+local CLIFF, ROOF = 40, 12 -- Studs over the lowest ground there, or over the lowest thing if there is no ground.
+local ROOM, STEP = 5, 4 -- Studs around the crate with nothing higher or lower than that, if possible.
 local HEIGHT, FALL_SECONDS = 420, AirdropRules.FALL_SECONDS
 local RARITY = "Legendary"
 local SLOTS = 12
@@ -69,15 +71,14 @@ local function partOf(tower)
 	return tower:FindFirstChild(CONSOLE, true) or tower.PrimaryPart or tower:FindFirstChildWhichIsA("BasePart", true)
 end
 
--- isOpen: only the ground itself, not a roof, a tree or a road.
-local function groundAt(position, ignore, isOpen)
+local function groundAt(position, ignore)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = ignore
 	params.IgnoreWater = false
 	local hit = workspace:Raycast(position + Vector3.new(0, 600, 0), Vector3.new(0, -1400, 0), params)
-	if hit and hit.Material ~= Enum.Material.Water and hit.Normal.Y > 0.7 and (not isOpen or hit.Instance == workspace.Terrain) then
-		return hit.Position
+	if hit and hit.Material ~= Enum.Material.Water and hit.Normal.Y > 0.7 then
+		return hit.Position, hit.Instance == workspace.Terrain
 	end
 	return nil
 end
@@ -100,22 +101,49 @@ local function keepOutOf(tower, corner)
 	return { frame = corner:ToObjectSpace(middle), half = half + Vector2.new(clear, clear) }
 end
 
--- The open ground nearest to a point of the map. If there is none, whatever there is there.
+-- Whether the crate fits there without touching a wall or a trunk.
+local function hasRoom(ground, ignore)
+	for _, side in ipairs({ Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(0, 0, -1) }) do
+		local beside = groundAt(ground + side * ROOM, ignore)
+		if not beside or math.abs(beside.Y - ground.Y) > STEP then
+			return false
+		end
+	end
+	return true
+end
+
+-- The open ground nearest to a point of the map, but not on top of a cliff that has ground at its foot.
+-- If there is none, the lowest thing there is: a road rather than a roof.
 local function landingAt(x, z, corner, keepOut)
 	local ignore = charactersAnd()
-	for _, isOpen in ipairs({ true, false }) do
-		for distance = 0, BESIDE, BESIDE_STEP do
-			local count = math.max(1, math.floor(2 * math.pi * distance / BESIDE_STEP / 2))
-			for index = 1, count do
-				local angle = 2 * math.pi * index / count
-				local thisX, thisZ = x + math.cos(angle) * distance, z + math.sin(angle) * distance
-				if not AirdropRules.Blocked(thisX, thisZ, keepOut) then
-					local ground = groundAt(corner * Vector3.new(thisX, 400, thisZ), ignore, isOpen)
-					if ground and not TestWorld.IsSafePosition(ground + Vector3.new(0, 3, 0)) then
-						return ground
-					end
+	local open, rest = { spots = {}, lowest = math.huge }, { spots = {}, lowest = math.huge }
+	for distance = 0, BESIDE, BESIDE_STEP do
+		local count = math.max(1, math.floor(math.pi * distance / BESIDE_STEP))
+		for index = 1, count do
+			local angle = 2 * math.pi * index / count
+			local thisX, thisZ = x + math.cos(angle) * distance, z + math.sin(angle) * distance
+			if not AirdropRules.Blocked(thisX, thisZ, keepOut) then
+				local ground, isOpen = groundAt(corner * Vector3.new(thisX, 400, thisZ), ignore)
+				if ground and not TestWorld.IsSafePosition(ground + Vector3.new(0, 3, 0)) then
+					local kind = isOpen and open or rest
+					table.insert(kind.spots, ground)
+					kind.lowest = math.min(kind.lowest, ground.Y)
 				end
 			end
+		end
+	end
+	for _, kind in ipairs({ open, rest }) do
+		local tight
+		for _, ground in ipairs(kind.spots) do -- From the nearest.
+			if ground.Y <= kind.lowest + (kind == open and CLIFF or ROOF) then
+				if hasRoom(ground, ignore) then
+					return ground
+				end
+				tight = tight or ground
+			end
+		end
+		if tight then
+			return tight
 		end
 	end
 	return nil
