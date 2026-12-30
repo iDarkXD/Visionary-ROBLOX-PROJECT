@@ -24,7 +24,7 @@ case "$1" in
    take diner "f6:-440,60,40:-440,-90,5:26" "f7!:-338,-70,7:-375,-78,3.5:20"
    take streets,wheel "f8:330,-90,50:430,10,50:18"
    sheet 7_Motel_y_alrededores.jpg 2 3000 "$TMP/f1.jpg=Dusty Comet Motel" "$TMP/f2.jpg=Un cuarto del motel" "$TMP/f3.jpg=El cementerio de letreros" "$TMP/f4.jpg=Taller de neones" "$TMP/f5.jpg=Refugio en el estacionamiento" "$TMP/f6.jpg=Cafetería y gasolinera" "$TMP/f7.jpg=Dentro de la cafetería" "$TMP/f8.jpg=The Great Comet, se sube por la escalera del mástil";;
-8) take metro "g1:-310,20,16:-345,40,0:20" "g2!:-375,0,-12:-250,10,-14:15" "g3!:-300,28,-35:-400,8,-38:16" "g4!:-300,30,-34:-352,9.5,-37:18"
+8) take metro "g1:-310,20,16:-345,40,0:20" "g2!:-375,0,-12:-250,10,-14:15" "g3!:-335,-16,-34:-400,-6,-37:16" "g4!:-300,30,-34:-352,9.5,-37:18"
    sheet 8_Metro.jpg 2 3000 "$TMP/g1.jpg=Una de las cuatro bocas" "$TMP/g2.jpg=Vestíbulo" "$TMP/g3.jpg=Andenes: por aquí llega el túnel de la ciudad principal" "$TMP/g4.jpg=El último tren";;
 9) W=2600 H=1500 take build z:0,0,500:0,0,0:o1080
    sheet 9_Plano.jpg 1 2600 "$TMP/z.jpg=Plano. El norte está arriba";;
