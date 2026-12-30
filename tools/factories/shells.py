@@ -189,9 +189,11 @@ class Building:
                     m = mat if isinstance(mat, str) else mat[n - 1]
                     h = self.holes(n, axis, line, start, turned, self.level(n))
                     if upper and n == self.floors:
-                        f.wall(m, (0, -0.5), (long, -0.5), z0, upper[0], 1, h)
-                        f.wall(upper[1], (0, -0.4), (long, -0.4), upper[0], z1, 0.5, h)
-                        f.ghost().wall("steel_dark", (0, -0.75), (long, -0.75), upper[0] - 0.3, upper[0] + 0.15, 0.5, h, solid=False)
+                        part = lambda lo, hi: [(p, q, max(lo, a), min(hi, c)) for p, q, a, c in h if a < hi - 0.01 and c > lo + 0.01]  # The holes of each strip
+                        f.wall(m, (0, -0.5), (long, -0.5), z0, upper[0], 1, part(z0, upper[0]))
+                        f.wall(upper[1], (0, -0.4), (long, -0.4), upper[0], z1, 0.5, part(upper[0], z1))
+                        lo, hi = upper[0] - 0.3, upper[0] + 0.15
+                        f.ghost().wall("steel_dark", (0, -0.75), (long, -0.75), lo, hi, 0.5, part(lo, hi), solid=False)
                     else:
                         f.wall(m, (0, -0.5), (long, -0.5), z0, z1, 1, h)
             g = f.ghost()

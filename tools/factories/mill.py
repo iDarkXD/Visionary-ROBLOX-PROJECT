@@ -307,7 +307,7 @@ def floors(q, b):
         for _ in range(12):
             x, y = rng.uniform(22, m), rng.uniform(3, 43)
             s.to(x, y, 0.02 + _ * 0.004, rng.uniform(0, 360)).ghost().box(CLOTHS[_ % 5], -rng.uniform(0.8, 2), -1, 0, rng.uniform(0.8, 2), 1, 0.05)
-        S.debris(s, m + 1, (22, 2, m + 10, 44), "rubble_brick", 24, (0.3, 1.2))
+        S.debris(s, m + 3, (22, 2, m, 44), "rubble_brick", 24, (0.3, 1.2))
 
 
 def weaving(r):
@@ -336,7 +336,7 @@ def weaving(r):
                 continue
             q.put(names[(i + 2 * j) % 3 if (i * j) % 4 else 0], x, y, z, 0)
     S.sheets_on_floor(q, 5, (58, 8, 92, 40), 9, z=z)
-    S.put(q, ("ClothRolls", 101.6, 12, z, 90), ("ClothRolls", 101.6, 42, z, 90), ("HandTruck", 97, 66, z, 20), ("Locker", 2.2, 40, z, 90), ("Cabinets", 98, 71, z, 0), ("Extinguisher", 0.05, 30, z + 3, 90), ("WallMedkit", 1.0, 26, z + 4.4, 90))
+    S.put(q, ("ClothRolls", 101.6, 12, z, 90), ("ClothRolls", 101.6, 42, z, 90), ("HandTruck", 97, 66, z, 20), ("Locker", 2.2, 40, z, 90), ("Cabinets", 98, 71, z, 0), ("Extinguisher", 0.05, 30, z + 3, 90), ("WallMedkit", 0.75, 26, z + 4.4, 90))
     W.lamps(q, [(x, y) for x in (15, 47, 80) for y in (14, 38, 62)], 13.4, 0.45, 5, 0, top=16.2)
     S.debris(q, 4, (56, 10, 100, 66), "rubble_brick", 40, (0.3, 1.4), z=z)
 

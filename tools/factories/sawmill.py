@@ -256,7 +256,7 @@ def kilns(r):
         if i == 2:  # This one fell
             q.to(46, d + 10, 0.03, 8).box("sheet_zinc_old", -7, -7, 0, 7, 7, 0.4)
             continue
-        q.box("sheet_zinc_old", x - 7 + o, y, F + 0.1, x + 7 + o, y + 0.4, 14)
+        q.box("sheet_zinc_old", x - 7 + o, y, F + 0.1, x + 7 + o, y + 0.4, 14.25)
         for t in (-7, -0.25, 6.5):
             q.ghost().box("girder_rust", x + o + t, y + 0.4, F + 0.1, x + o + t + 0.5, y + 0.6, 14)
     z = F

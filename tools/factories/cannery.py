@@ -188,7 +188,7 @@ def hall(r):
         q.ghost().rod("steel_dark", (14, y, 14), (14, y, 22), 0.07, sides=4)
     for i in range(9):
         q.put("CanStack", 42 + (i % 3) * 6, 80 + (i // 3) * 5.4, z, 90 + i % 4)
-    S.put(q, ("CanStack", 42, 80, z + 4.78, 88), ("CanStack", 48, 85.4, z + 4.78, 93), ("BoxPallet", 5, 103, z, 0), ("BoxPallet", 11, 104, z, 4), ("BoxPallet", 5, 108.4, z, 0), ("Forklift", 30, 92, z, 160), ("Cabinets", 67.4, 47.8, z, -90), ("Locker", 66.2, 101, z, -90), ("SteelCounter", 60, 1.0, z, 180), ("Sinks", 67.95, 35, z, -90), ("HandTruck", 28, 48, z, 40), ("Extinguisher", 0.05, 50.2, z + 3, 90), ("WallMedkit", 1.0, 34, z + 4.4, 90), ("Barrel", 64, 106, z, 0), ("Barrel", 64, 109, z, 0))
+    S.put(q, ("CanStack", 42, 80, z + 4.78, 88), ("CanStack", 48, 85.4, z + 4.78, 93), ("BoxPallet", 5, 103, z, 0), ("BoxPallet", 11, 104, z, 4), ("BoxPallet", 5, 108.4, z, 0), ("Forklift", 30, 92, z, 160), ("Cabinets", 67.4, 47.8, z, -90), ("Locker", 66.2, 101, z, -90), ("SteelCounter", 60, 1.0, z, 180), ("Sinks", 67.95, 35, z, -90), ("HandTruck", 28, 48, z, 40), ("Extinguisher", 0.05, 50.2, z + 3, 90), ("WallMedkit", 0.75, 34, z + 4.4, 90), ("Barrel", 64, 106, z, 0), ("Barrel", 64, 109, z, 0))
     g, rng = q.ghost(), np.random.default_rng(6)
     for _ in range(46):  # Cans on the floor
         x, y, t = rng.uniform(30, 62), rng.uniform(50, 100), rng.uniform(0, 6.3)
