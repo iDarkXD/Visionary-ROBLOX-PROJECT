@@ -24,7 +24,7 @@ HUB = 430
 # Where the roads of outside arrive: point, direction in which one leaves, half of the road
 ENTRIES = {"West": ((-X, 0), (-1, 0), 41), "North": ((150, Y), (0, 1), 16)}
 RAIL = -46  # Top of the rails of the metro, under the boulevard.
-TUNNEL = (22, 24)
+TUNNEL = (21, 22.3)  # Of its section inside, over the rails: half and height. A walkway at each side, 3.3 over the rails, goes on in the platforms.
 JUNCTION = -400  # x where the tunnel from the main city ends and the station begins.
 STATION = (-400, -170)
 

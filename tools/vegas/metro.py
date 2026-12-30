@@ -14,11 +14,11 @@ import shell
 RAIL = P.RAIL
 DECK = RAIL + 4  # Of the platforms and of the floor of the trains.
 X0, X1 = P.STATION
-EDGE, WALL = 12.5, 40  # y of the edge of the platforms, and of the walls.
-TOP = RAIL + P.TUNNEL[1]  # Ceiling over the tracks
+EDGE, WALL = 14.4, 40  # y of the edge of the platforms, and of the walls.
+TOP = RAIL + 24  # Ceiling over the tracks
 HALL, HIGH = -19, -5  # Floor and ceiling of the hall
 HX0, HX1, HY = -392, -198, 47
-TRACK = 7.6  # y of the middle of each track
+TRACK, GAUGE = 9.5, 2.6  # y of the middle of each track, and of each rail from there: those of the tunnel (tools/roads)
 WELLS = [(-341, -1), (-249, 1)]  # Where the stairs to the platforms begin, and to where they go down
 WY, RUN = (26, 36), 31
 
@@ -148,7 +148,7 @@ def tracks(k):
     k = k.of("Metro andenes")
     parts_ = [(X0 + (X1 - X0) * i / 3, X0 + (X1 - X0) * (i + 1) / 3) for i in range(3)]
     for a, b in parts_:
-        k.box("track_bed", a, -EDGE, RAIL - 2.4, b, EDGE, RAIL - 0.5)
+        k.box("track_bed", a, -EDGE, RAIL - 2.4, b, EDGE, RAIL - 0.62)
         for e in (1, -1):
             y0, y1 = sorted((e * EDGE, e * WALL))
             k.box("metro_floor", a, y0, RAIL - 2.4, b, y1, DECK)
@@ -159,25 +159,21 @@ def tracks(k):
     for a, b in ((X0, HX0), (HX1, X1)):  # The ceiling where there is no hall over it
         k.box("metro_wall", a, -WALL - 1.5, TOP, b, WALL + 1.5, TOP + 3)
     for y in (-TRACK, TRACK):
-        for s in (-2.4, 2.4):
+        for s in (-GAUGE, GAUGE):
             k.ghost().box("rail_steel", X0, y + s - 0.18, RAIL - 0.5, X1 - 14, y + s + 0.18, RAIL)
         for i in range(int((X1 - 14 - X0) / 4)):
             k.ghost().box("beam_wood", X0 + 1 + i * 4, y - 3.8, RAIL - 0.62, X0 + 2.2 + i * 4, y + 3.8, RAIL - 0.34)
         b = k.to(X1 - 14, y, RAIL - 0.5)
         b.box("enamel_red", 0, -3.4, 0, 2.4, 3.4, 4.4)
         b.ghost().box("paint_amber", -0.1, -3.2, 2, 0, 3.2, 3)
-        for s in (-2.4, 2.4):
+        for s in (-GAUGE, GAUGE):
             b.ghost().beam("rusty", (2.4, s, 3.6), (8, s, 0), 0.7)
     # Both ends: the wall with the hole of the tunnel, and that of the end of the line, that came down.
-    half, low = P.TUNNEL[0], RAIL - 2.4
+    half, low, roof = P.TUNNEL[0], RAIL - 2.4, RAIL + P.TUNNEL[1]
     for e in (1, -1):
         y0, y1 = sorted((e * half, e * (WALL + 1.5)))
         k.box("metro_wall", X0 - 1.5, y0, low, X0, y1, TOP + 3)
-    k.box("metro_wall", X0 - 1.5, -half, TOP, X0, half, TOP + 3)
-    for e in (1, -1):  # The platforms go down to the track, by which one walks to the main city.
-        parts.stairs(k.to(X0 + 3, e * (EDGE - 1.7), RAIL - 0.5, -90), 3, 4.5, 8, "metro_wall", rails=(False, False), step=1.0)
-        a, b = sorted((e * (EDGE - 3.2), e * EDGE))
-        k.box("metro_wall", X0 + 11, a, RAIL - 0.5, X0 + 16, b, DECK)
+    k.box("metro_wall", X0 - 1.5, -half, roof, X0, half, TOP + 3)
     k.box("metro_tile", X1, -WALL - 1.5, low, X1 + 1.5, WALL + 1.5, TOP + 3)
     rng = np.random.default_rng(9)
     for i in range(12):
