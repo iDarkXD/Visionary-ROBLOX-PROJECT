@@ -4,7 +4,7 @@ Diseño hecho en Blender. No se subió nada a Roblox ni se probó en Studio.
 
 - `Pine_Hollow.blend`, `Millbrook.blend`, `Copper_Palms.blend`: los tres pueblos, con sus texturas dentro. El suelo y los cerros de alrededor son solo para las imágenes.
 - `Casas_Sueltas.blend`: las 14 casas en filas, separadas 130 studs. Ahí no están en su sitio del mapa.
-- `1_` a `9_`: las imágenes. Los planos llevan el nombre de cada edificio.
+- `1_` a `10_`: las imágenes. Los planos llevan el nombre de cada edificio.
 - `sitios.json`: dónde va cada pueblo, cada edificio y cada casa en el mapa, con su altura y su giro.
 
 Se genera con `tools/hamlets`: `towns.py` arma los pueblos, `loners.py` las casas sueltas, `shots.py` saca imágenes, `check.py` revisa y `sites.py` escribe los sitios. Usa piezas de `tools/airbase` y `tools/reactor`. Los nombres de los pueblos los inventé yo y se cambian en `towns.py`.
@@ -37,10 +37,14 @@ Cada lote mide 90 x 90 y su frente mira a la carretera.
 | 8 | Casa rodante |
 | 9 | Casa con cerca blanca |
 | 10 | Casa de adobe en el desierto |
-| 11 | Casa fortificada con sacos de arena y puesto de vigía |
+| 11 | Casa fortificada con sacos de arena y puesto de vigía. Desde el 2026-12-31 está dentro de la ciudad ampliada, en el barrio Willow Park |
 | 12 | Casa sobre pilotes en el pantano, con pasarela y muelle |
 | 13 | Casa con generador y antena |
 | 14 | Cabaña en la nieve |
+
+## La Casa 11 en la ciudad
+
+La ciudad principal creció el 2026-12-31 y le dejó un lote vacío de 90 x 90 en (-3417, 647). La casa se apoya en el jardín del barrio, a -5,15 (la calle está a -5,75). Ahora tiene camino de concreto, entrada para el auto y buzón, y comparte las cercas de los vecinos. Las otras 13 casas quedan fuera de la ciudad; la más cercana es la Casa 5, a 35 studs del borde. `tools/hamlets/incity.py` la muestra puesta en su lote.
 
 ## Revisión
 
@@ -52,6 +56,6 @@ Cada lote mide 90 x 90 y su frente mira a la carretera.
 ## Para cuando se monte
 
 - **Hay que aplanar el terreno** bajo cada pueblo y cada lote a la altura que dice `sitios.json`. Hoy está muy desigual en algunos: el lote de la Casa 2 va de -10 a 1 y el de la Casa 14 de 32 a 47.
-- Las alturas y los lotes salen de `previews/Carreteras/trazado.json`. Si cambia el trazado, se vuelve a correr `sites.py`.
+- Las alturas y los lotes salen de `previews/Carreteras/trazado.json`. Si cambia el trazado, se vuelve a correr `sites.py`. La altura de la Casa 11 sale de la ciudad y está escrita en ese archivo.
 - Los modelos llevan marcas para el juego: `Door` en las puertas, `Container` en los muebles con botín y `Ladder` en las escaleras de mano.
 - Las puertas están entreabiertas o cerradas como decorado. Que se abran es trabajo del juego.

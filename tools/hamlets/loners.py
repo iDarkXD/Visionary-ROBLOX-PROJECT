@@ -412,22 +412,48 @@ def ten(k):
 
 
 def eleven(k):
-    """The house that somebody defended."""
+    """The house that somebody defended. Since the city grew it is in Willow Park, between other houses: the pavement of the city (8 studs) ends at y=-47, its lamp is
+    at x=29 and its tree at x=48, and the neighbours already have fences at the back (y=46) and in the west (x=-45) from y=-29 to 28."""
     t = Lot(k, "Casa 11", 111)
-    t.way([(33, -56), (33, -30), (26, -12), (24, 12)], 11, "dirt")
+    g = t.k.of("Casa 11 - Suelo").ghost()
+    g.box("smooth", 32, -47, -0.4, 42, 13, 0.05)  # Way of the car, as those of the neighbours
+    g.box("smooth", -10.4, -47, -0.4, -5.6, -24.5, 0.04)
+    shapes.disc(g, "dirt", 36.5, 3, 3.6, 0.07, 5, 0.4, 16)
+    t.taken += [(31, -48, 43, 14), (-11, -48, -5, -22)]
     t.ring(-8, -14, 32, 46, H.long_house, 0, "grey", 41, 0.9)
     q = t.k.of("Casa 11 - Defensa")
-    R.barricade(q.to(11, -36, 0, 0), 3, 26)
-    t.taken.append((-3, -43, 30, -30))
-    t.fence(q, [(-4.5, -38), (-43, -38), (-43, 43), (43, 43), (43, -38), (37.5, -38)], t.rng, "wire", 0.06)
-    for x, y, yaw in ((-14, -30, 0), (-3, -30, 0), (-30, -10, 90), (-30, 12, 90)):
+    R.barricade(q.to(12, -36, 0, 0), 3, 24)
+    t.taken.append((-2, -43, 30, -30))
+    t.fence(q, [(-12, -39), (-44.5, -39), (-44.5, -30)], t.rng, "wire", 0.06)
+    for path in ([(44, 46), (44, -30)], [(-45, 28.5), (-45, 46)]):
+        planks(q, *path, t.rng)
+    for x, y, yaw in ((-16.5, -30, 0), (0.5, -30, 0), (-30, -10, 90), (-30, 12, 90)):
         if "Sandbags" in k.store.props:
             t.put("Sandbags", x, y, yaw, r=4)
     t.thing("Defensa", 30, 28, 0, watch, 7)
-    t.thing("Patio", 24, 4, -90, R.camp, 9, 4)
+    t.thing("Patio", 21.5, 4, -90, R.camp, 9, 4)
+    t.thing("Patio", -13, -44, 0, B.mailbox, 2, 1)
     t.put("Trash1", 12, 38, 10, r=4)
-    t.plants(["Tuft0", "Tuft1", "Tuft2", "Grass0"], 60)
+    t.put("Palm1", -36, -24, 70, r=3, zone="Plantas")
+    t.plants(["Tuft0", "Tuft1", "Tuft2", "Grass0"], 45)
     return t
+
+
+def planks(k, a, b, rng, high=5.6):
+    """A garden fence of upright boards, as those of the city."""
+    long = math.dist(a, b)
+    t = k.to(*a, 0, math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])))
+    g = t.ghost()
+    n = max(1, round(long / 8))
+    for i in range(n + 1):
+        g.box("stud_old", long * i / n - 0.25, -0.25, -0.6, long * i / n + 0.25, 0.25, high + 0.3)
+    for z in (1.2, 4.2):
+        g.box("stud_old", 0, 0.1, z, long, 0.35, z + 0.4)
+    m = int(long / 1.05)
+    for i in range(m):
+        if rng.random() < 0.93:
+            g.box("deck_wood", long * i / m + 0.04, -0.08, 0.1, long * (i + 1) / m - 0.04, 0.1, high + rng.uniform(-0.25, 0.15))
+    t.collide(0, -0.3, 0, long, 0.35, high)
 
 
 def watch(k, high=14):

@@ -20,6 +20,7 @@ import towns
 here = os.path.dirname(os.path.abspath(__file__))
 roads = json.load(open(os.path.join(here, "../../previews/Carreteras/trazado.json"), encoding="utf8"))
 HIGH = {"snow": 33.9, "farm": -0.9, "mine": 3.2}  # Agreed with the roads
+CITY = {"Casa 11": -5.15}  # In a garden of the main city: its street is at -5.75 and its ground 0.6 higher (tools/city/plan.py, HOUSE_11)
 TURN = {"snow": 0, "farm": 0, "mine": 270}
 
 
@@ -54,7 +55,7 @@ for which, name in towns.NAMES.items():
 for n in loners.LOTS:
     lot = roads["lots"][f"Casa {n}"]
     store, t = build(lambda k: loners.build(k, n))
-    out["lots"][f"Casa {n}"] = dict(at=lot["at"], height=lot["height"], turn=round((180 - lot["looks"]) % 360, 1), size=[90, 90], rooms=sum(len(h.rooms) for _, h, _ in t[n].homes), marks=marks(store))
+    out["lots"][f"Casa {n}"] = dict(at=lot["at"], height=CITY.get(f"Casa {n}", lot["height"]), turn=round((180 - lot["looks"]) % 360, 1), size=[90, 90], rooms=sum(len(h.rooms) for _, h, _ in t[n].homes), marks=marks(store))
 json.dump(out, open(sys.argv[-1], "w", encoding="utf8"), ensure_ascii=False, indent=1)
 for n, t in {**out["towns"], **out["lots"]}.items():
     print(n, t["at"], t["height"], t["turn"], t.get("rooms", len(t.get("places", []))), t["marks"])
