@@ -171,13 +171,14 @@ def water(k):
     g.rod("steel_grey", (0, 0, 0), (0, 0, h + 2), 1.0, sides=10)
     k.collide(-0.8, -0.8, 0, 0.8, 0.8, h)
     R = 17
-    g.lathe("walk", 0, 0, [(12, h), (R, h), (R, h + 0.5), (12, h + 0.5), (12, h)], 12)
+    g.lathe("walk", 0, 0, [(12, h), (R, h), (R, h + 0.5), (12, h + 0.5), (12, h)], 11, 285, 330)
     for i in range(12):  # The balcony, that leaves a gap for the ladder in the south
         if i == 9:
             continue
         a = math.radians(i * 30)
         k.to(14.6 * math.cos(a), 14.6 * math.sin(a), 0, i * 30).collide(-2.7, -4.4, h, 2.2, 4.4, h + 0.5)
-    k.box("walk", -5.4, -13.4, h, 5.4, -11.8, h + 0.5)
+    for x0, x1 in ((-5.4, -1.4), (1.4, 5.4)):
+        k.box("walk", x0, -16.4, h, x1, -11.8, h + 0.5)
     ring = [(R * math.cos(math.radians(a)), R * math.sin(math.radians(a))) for a in range(-75, 256, 30)]
     parts.rail(k, ring, h + 0.5, 3.6, "enamel_yellow", 3, 5)
     g.lathe("tower_mint", 0, 0, [(1, h - 5), (8, h - 2.6), (12.6, h + 1.6), (13, h + 4), (13, h + 20), (0, h + 28)], 20)

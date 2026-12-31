@@ -157,7 +157,7 @@ def walkway(k, wide):
             k.ghost().beam("steel_dark", (x + s, q, z - 0.8), (x + s, q, d - 2), 0.3)
     shell.loot(k, "MilitaryCrate", X0 + 3.6, 0, z, 90)
     shell.loot(k, "AmmoBox", X0 + 3.2 * wide, 1.4, z, 0)
-    shell.loot(k, "ToolCart", X1 - 3.6, 0, z, 90)
+    shell.loot(k, "ToolCart", X1 - 1.6, 0, z, 90)
     k.put("Backpack1", X0 + 8, 0.8, z, 30)
 
 

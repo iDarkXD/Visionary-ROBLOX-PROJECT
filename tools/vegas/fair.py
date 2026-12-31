@@ -392,7 +392,8 @@ def drop(k):
             if (a, i) != ((-q, -q), 0):
                 g.beam("enamel_cream", (*a, z0), (*b, z1), 0.35)
             g.beam("enamel_cream", (*a, z1), (*b, z1), 0.4)
-    parts.ladder(k, 0, q - 1.0, 1, h, 0)
+    for z0, z1 in ((1, 40), (40, 80), (80, h)):
+        parts.ladder(k, 0, q - 1.0, z0, z1, 0)
     # Rests on the way up: half floors
     for i, z in enumerate((40, 80)):
         k.box("walk", -q, -q, z - 0.3, q, -0.8, z)
@@ -549,7 +550,7 @@ def stall(k, name, color, kind, i):
             k.box("beam_wood", x - 0.3, y - 0.3, 0.5, x + 0.3, y + 0.3, 10 if y < 0 else 11.5)
     k.box("ply", -7, 4.2, 0.5, 7, 4.5, 11)
     for e in (-6.85, 6.85):
-        k.box("ply", e - 0.15, -1.4, 0.5, e + 0.15, 4.2, 10)
+        k.box("ply", e - 0.15, 1.6, 0.5, e + 0.15, 4.2, 10)
     k.box(("board_red", "p_teal", "p_yellow")[i % 3], -6.4, -4.4, 0.5, 6.4, -3.0, 3.9)
     k.ghost().box("ply", -6.6, -4.7, 3.9, 6.6, -2.7, 4.15)
     n = 8

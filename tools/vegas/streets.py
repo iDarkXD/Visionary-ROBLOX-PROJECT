@@ -140,6 +140,9 @@ def paint(k):
                 g.box("paint_amber", x - 2.6, y - 0.8, 0, x + 2.6, y + 0.8, 0.03)
 
 
+UNDER = ((-190, -120), (24, 54))  # Of the north pavement: what the canopies of the Comet and of the theatre cover
+
+
 def furniture(k):
     """Lamps, lights of the corners, benches and the rest of the pavement."""
     k = k.of("Aceras")
@@ -150,7 +153,7 @@ def furniture(k):
         i = 0
         x = -492 if e > 0 else -470
         while x < 352:
-            if min(abs(x - D), abs(x - L)) > 18:
+            if min(abs(x - D), abs(x - L)) > 18 and not (e > 0 and any(a < x < b for a, b in UNDER)):
                 k.put("LamppostOn" if (i * 5 + (e > 0)) % 7 < 3 else "Lamppost", x, e * (R + 1.6), P.KERB, 90)
             spot = x + 22
             n = ("PlazaBench", "NewsBoxes", "Hydrant", "PlazaBench", "PhoneBox", "Planter", "Litter")[(i * 3 + (e < 0) * 2) % 7]

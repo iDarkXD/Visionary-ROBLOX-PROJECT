@@ -129,7 +129,7 @@ def furniture(k):
         lamp(EX - LANE - 1.8, y, 0, y % 3 == 0)
         if abs(y) > 50:
             lamp(P.ENCORE - LANE - 1.8, y, 0, y % 3 == 1)
-    for i, (x, y, yaw, name) in enumerate(((548, 36, 180, "PlazaBench"), (590, 35.6, 180, "NewsBoxes"), (634, 36, 180, "PlazaBench"), (570, -35.8, 0, "PhoneBox"), (612, -35, 0, "Planter"), (650, -36, 0, "PlazaBench"),
+    for i, (x, y, yaw, name) in enumerate(((562, 36, 180, "PlazaBench"), (590, 35.6, 180, "NewsBoxes"), (634, 36, 180, "PlazaBench"), (570, -35.8, 0, "PhoneBox"), (612, -35, 0, "Planter"), (650, -36, 0, "PlazaBench"),
                                            (-200, -289, 0, "Hydrant"), (-350, -451, 0, "Hydrant"), (60, -289, 0, "NewsBoxes"), (230, -290, 0, "PlazaBench"), (560, -289, 0, "Hydrant"), (699, -200, 90, "PlazaBench"), (699, 200, 90, "NewsBoxes"))):
         k.put(name, x, y, P.KERB, yaw)
     for x, y, yaw in ((-306 - 1.8, -451, 180), (D + SR + 1.8, -451, 90), (OLD - 13.5, TOP - 2, -90), (P.ENCORE - 13.6, 33, 90), (P.ENCORE - 13.6, -33, 180)):
@@ -164,7 +164,7 @@ def cars(k):
     k = k.of("Coches nuevos")
     rng = np.random.default_rng(31)
     names = ("Car0", "Car1", "Car2", "Car3", "Car4", "Wagon0", "Wagon1", "Pickup0", "Wreck0", "Wreck1", "Wreck2", "Wreck3")
-    for i, (x, y, yaw) in enumerate(((540, 14, 184), (566, 25, 178), (604, 13, 190), (640, 24, 174), (556, -14, 6), (598, -25, -4), (652, -13, 20),
+    for i, (x, y, yaw) in enumerate(((540, 14, 184), (566, 25, 178), (597, 13, 184), (648, 24, 176), (556, -14, 6), (598, -25, -4), (652, -13, 20),
                                      (P.ENCORE + 5, 90, 92), (P.ENCORE - 6, 176, 270), (P.ENCORE + 5, -80, 84), (P.ENCORE - 5, -190, 262), (EX - 5, 120, 90), (EX + 5, -60, 272), (EX - 4, -330, 94), (EX + 5, -520, 268),
                                      (760, 279, 2), (840, 269, 184), (600, 270, 176), (580, -279, -3), (760, -269, 181), (860, -280, 6), (OLD - 5, -360, 90), (OLD + 5, -470, 280), (OLD - 4, -600, 86),
                                      (700, EY + 5, 2), (380, EY - 5, 181), (220, EY + 5, 8), (20, EY - 4, 176), (-160, EY + 5, -5), (-420, EY - 5, 183),
@@ -178,7 +178,7 @@ def cars(k):
         for _ in range(3):
             k.put(("Suitcase0", "Suitcase2", "Backpack0", "BoxOpen", "SuitcaseOpen")[rng.integers(5)], x + rng.uniform(-5, 5), y + rng.uniform(-3, 3), 0, rng.uniform(0, 360))
         shapes.soot(k, x + 10, y + 3, 5, 0.03, seed=int(x + 900))
-    for x, y, n, a in ((618, 26, "WoodenCrate", 20), (P.ENCORE + 8, -30, "MilitaryCrate", 80), (EX - 8, 200, "AmmoBox", 0), (OLD + 9, -320, "WoodenCrate", 70), (330, EY - 8, "MilitaryCrate", 4), (-120, EY + 8, "AmmoBox", 30), (-480, P.SAGE + 7, "WoodenCrate", 10)):
+    for x, y, n, a in ((606, 27, "WoodenCrate", 20), (P.ENCORE + 8, -30, "MilitaryCrate", 80), (EX - 8, 200, "AmmoBox", 0), (OLD + 9, -320, "WoodenCrate", 70), (330, EY - 8, "MilitaryCrate", 4), (-120, EY + 8, "AmmoBox", 30), (-480, P.SAGE + 7, "WoodenCrate", 10)):
         shell.loot(k, n, x, y, 0, a)
     for x, y, a in ((P.JUNIPER - 5, -292, 0), (P.JUNIPER + 6, -291, 4)):  # The street of the fair was shut to cars.
         k.put("Barrier", x, y, 0, a)
