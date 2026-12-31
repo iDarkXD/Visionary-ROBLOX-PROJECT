@@ -156,7 +156,8 @@ def villa(k, name, skin, seed, hole=None):
     g = e.to(w + 1, 8, -0.1)  # The garage
     g.wall(skin, (0, 0.5), (24, 0.5), 0, 12, 1, [(2, 22, 0, 9.4)])
     g.wall(skin, (23.5, 1), (23.5, 28), 0, 12, 1, [(11, 16, 4, 8)])
-    g.wall(skin, (24, 27.5), (0, 27.5), 0, 12, 1)
+    g.wall(skin, (24, 27.5), (0, 27.5), 0, 12, 1, [(15, 20.6, 0, 9.2)])
+    parts.doorway(g.to(6.2, 27.5, 0), 5.6, 9.2, 1, "DoorGrey", 80)
     g.box("smooth", 0, 0, -0.4, 24, 28, 0.06)
     slope(g, "tile_roof", -0.4, 26, -2.4, 11.4, 29, 15.6)
     for x in (0.1, 23.1):

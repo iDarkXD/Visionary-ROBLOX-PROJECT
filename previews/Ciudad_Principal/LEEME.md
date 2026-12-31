@@ -41,7 +41,7 @@ Se genera con `tools/city`: `build.py` la arma, `shots.py` saca imágenes y `che
 
 ## Para cuando se monte
 
-- Son 7.541 mallas distintas y 7,2 millones de triángulos sin contar repeticiones. Antes de ampliarla y aligerarla eran 13.022 mallas. Sigue siendo mucho para subir de una vez.
+- Son 7.542 mallas distintas y 7,2 millones de triángulos sin contar repeticiones. Antes de ampliarla y aligerarla eran 13.022 mallas. Sigue siendo mucho para subir de una vez.
 - Las piezas pequeñas comparten tres imágenes de colores (`Paleta_*.png`). Las casas repetidas comparten sus mallas.
 - Cada piso es una zona aparte, para que el juego cargue solo lo cercano.
 - El suelo plano de MapPlan (1120 x 780) tiene que crecer hasta cubrir la ciudad ampliada: x de -3688 a -1998 y z de -1077 a 1014, a la altura -5,75.

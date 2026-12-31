@@ -289,14 +289,15 @@ def bungalow(k, name, x, y, yaw, skin="stucco_yellow", seed=1, hole=None, garage
         g = h.k.of(h.zone(0)).to(w + 1, 6, 0.6)
         g.wall(skin, (0, 0.5), (20, 0.5), 0, 11, 1, [(2, 18, 0, 9)])
         g.wall(skin, (19.5, 1), (19.5, 26), 0, 11, 1)
-        g.wall(skin, (20, 25.5), (0, 25.5), 0, 11, 1)
+        g.wall(skin, (20, 25.5), (0, 25.5), 0, 11, 1, [(1.4, 7, 0, 9.2)])
+        parts.doorway(g.to(15.8, 25.5, 0), 5.6, 9.2, 1, "DoorGrey", 80)
         g.box("roof_tar", -0.2, -1.5, 11, 21.5, 27.5, 11.8)
         g.ghost().box("smooth", 0, -15, 0, 20, 26, 0.1)
         F.roll_door(g.to(10, 0.5, 0), 16, 9, (0.7, 0.15, 0.95)[seed % 3], "cabinet_white", "cabinet_white")
         if seed % 2:
             g.put(("Wagon0", "Car2", "Pickup0")[seed % 3], 10, 13, 0.1, 180)
         else:
-            g.put("Workbench", 10, 23, 0.1, 0)
+            g.put("Workbench", 7, 23, 0.1, 0)
             g.put("CratePile", 4, 15, 0.1, 20)
             g.mark("Loot", 14, 12, 0.1, 0, kind="tools")
     if hole:
