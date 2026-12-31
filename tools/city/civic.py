@@ -278,7 +278,7 @@ def hospital(k):
         q.put("TentMedical", u, v, 0, a)
     for u, v, name, a in ((-244, 300, "Ambulance", 30), (-262, 276, "Stretcher", 20), (-256, 284, "Stretcher", 80), (-238, 268, "CratePile", 0), (-232, 262, "OxygenTanks", 0), (-268, 226, "Wheelchair", 30), (-240, 284, "Barrier", 90), (-228, 306, "Barrier", 0), (-296, 230, "Dumpster", 90)):
         q.put(name, u, v, 0, a)
-    q.mark("Loot", -284, 280, 0, 0, kind="medical")
+    q.mark("Loot", -248, 274, 0, 0, kind="medical")
     q.mark("Zombies", -250, 270, 0, 0, count=5)
     return h
 

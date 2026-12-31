@@ -46,25 +46,34 @@ def haze(density=0.00042, color=(0.62, 0.57, 0.47)):
         links.new(mix.outputs[0], out.inputs["Surface"])
 
 
+AROUND = (-P.X, min(g[1] for g in P.GROUNDS.values()), max(g[2] for g in P.GROUNDS.values()), max(g[3] for g in P.GROUNDS.values()))
+
+
+def city(x, y):
+    """Whether a point is on ground that the city makes."""
+    return abs(x) < P.X and abs(y) < P.Y or any(a < x < c and b < y < d for a, b, c, d in P.GROUNDS.values())
+
+
 def height(x, y):
-    out = math.hypot(max(0, abs(x) - P.X - 60), max(0, abs(y) - P.Y - 60))
+    a, b, c, d = AROUND
+    out = math.hypot(max(0, a - 60 - x, x - c - 60), max(0, b - 60 - y, y - d - 60))
     t = min(1, out / 900)
     return t * t * (90 + 160 * noise.noise((x / 420, y / 420, 3.3)) + 50 * noise.noise((x / 130, y / 130, 8.1))) - 0.35
 
 
 def ground(hole=True):
     """Dry land around. Under the city there is none, for its cellars and its metro to be seen."""
-    size, n = 3600, 120
+    size, n = 4200, 130
     line = np.linspace(-1, 1, n + 1)
     line = np.sign(line) * (0.35 * np.abs(line) + 0.65 * np.abs(line) ** 2.4) * size
-    xs = np.unique(np.concatenate([line, [-P.X, P.X]]))
-    ys = np.unique(np.concatenate([line, [-P.Y, P.Y]]))
+    xs = np.unique(np.concatenate([line, [-P.X, P.X], *[(g[0], g[2]) for g in P.GROUNDS.values()]]))
+    ys = np.unique(np.concatenate([line, [-P.Y, P.Y], *[(g[1], g[3]) for g in P.GROUNDS.values()]]))
     pts = [(x, y, height(x, y)) for y in ys for x in xs]
     m = len(xs)
     faces = []
     for j in range(len(ys) - 1):
         for i in range(m - 1):
-            if hole and abs((xs[i] + xs[i + 1]) / 2) < P.X and abs((ys[j] + ys[j + 1]) / 2) < P.Y:
+            if hole and city((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2):
                 continue
             faces.append((j * m + i, j * m + i + 1, (j + 1) * m + i + 1, (j + 1) * m + i))
     mesh = bpy.data.meshes.new("Suelo")

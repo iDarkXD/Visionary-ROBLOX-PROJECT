@@ -237,7 +237,7 @@ def spot(side, x0, y0, w, d):
     return {"S": (x0, y0, 0), "N": (x0 + w, y0 + d, 180), "E": (x0 + d, y0, 90), "W": (x0, y0 + w, -90)}[side]
 
 
-def bungalow(k, name, x, y, yaw, skin="stucco_yellow", seed=1, hole=None, garage=True):
+def bungalow(k, name, x, y, yaw, skin="stucco_yellow", seed=1, hole=None, garage=True, garden=True):
     """A house of the suburbs with its porch, its garage and its garden. 46 by 38, in a lot of 70 by 90; its front looks to the south."""
     w, d = 46, 38
     h = house.House(k, name, x, y, yaw, w, d, (12.4,), skin, "paper_wall", seed)
@@ -299,6 +299,10 @@ def bungalow(k, name, x, y, yaw, skin="stucco_yellow", seed=1, hole=None, garage
             g.put("Workbench", 10, 23, 0.1, 0)
             g.put("CratePile", 4, 15, 0.1, 20)
             g.mark("Loot", 14, 12, 0.1, 0, kind="tools")
+    if hole:
+        bite.bite(h.k, [h.name + " P"], bite.crater(seed, *hole, 8), seed)
+    if not garden:
+        return h
     # Its garden, with what is left of the fence
     q = h.k.of(h.zone(0)).to(0, 0, 0.62)
     rng = np.random.default_rng(seed)
@@ -315,6 +319,4 @@ def bungalow(k, name, x, y, yaw, skin="stucco_yellow", seed=1, hole=None, garage
     q.put("StreetTree" if seed % 3 else "Palm1", 6, d + 15, 0, seed * 50)
     q.put("Shrub", -4, -6, 0, seed * 70)
     q.put("TrashBin", w + 3, -10, 0)
-    if hole:
-        bite.bite(h.k, [h.name + " P"], bite.crater(seed, *hole, 8), seed)
     return h

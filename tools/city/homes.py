@@ -48,12 +48,12 @@ def build(k):
             G.bungalow(k, f"Casa {i + 1}", x + 69, -412, 180, SKINS[(i * 2) % 5], i + 1, {1: (40, 34, 12), 9: (6, 2, 11)}.get(i))
 
 
-def burnt(k, x, y):
+def burnt(k, x, y, yaw=180, zone="Casa 4 P1"):
     """The house that burnt down: its chimney, the walls to the waist and the ashes."""
     import numpy as np
     import shapes
     import bite
-    q = k.of("Casa 4 P1").to(x, y, 0.62, 180)
+    q = k.of(zone).to(x, y, 0.62, yaw)
     q.ghost().box("soot_wall", 0, 0, -0.1, 46, 38, 0.1)
     rng = np.random.default_rng(3)
     top = lambda s: 3.4 + 2.6 * np.sin(s * 0.31) + 1.4 * np.sin(s * 0.93 + 1)

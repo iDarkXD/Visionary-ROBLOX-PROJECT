@@ -232,7 +232,7 @@ def metro(store, every):
 
 def drive(store, every):
     cell = 2.0
-    x0, y0, x1, y1 = -P.SIZE[0] / 2, -P.SIZE[1] / 2, P.SIZE[0] / 2, P.SIZE[1] / 2
+    x0, y0, x1, y1 = -P.X, min(g[1] for g in P.GROUNDS.values()), max(g[2] for g in P.GROUNDS.values()), max(g[3] for g in P.GROUNDS.values())
     nx, ny = int((x1 - x0) / cell), int((y1 - y0) / cell)
     bad = np.zeros((nx, ny), bool)
     for name, c, r, s, _ in every:
@@ -262,15 +262,15 @@ def drive(store, every):
             if 0 <= u < nx and 0 <= v < ny and not bad[u, v] and (u, v) not in seen:
                 seen.add((u, v))
                 todo.append((u, v))
-    vertical = sorted({(a[2] + b[0]) / 2 for a in P.BLOCKS.values() for b in P.BLOCKS.values() if 30 < b[0] - a[2] < 70})
-    flat = (0, 350, -350)
-    print("   streets at x", vertical)
-    for y in flat:
-        for x in [x0 + 4, *vertical, x1 - 4]:
-            i, j = cell_of(x, y)
-            ok = any((i + a, j + b) in seen for a in range(-14, 15) for b in range(-14, 15))
-            if not ok:
-                print("   NO CAR gets to", round(x), y)
+    import streets
+    goals = [(f"{n1} / {n2}", x, y) for part in (P.STREETS, P.OUTER, {**P.STREETS, **P.OUTER}) for x, y, _, _, n1, n2, *_ in streets.crossings(part)]
+    goals += [(f"way out {n}", *at) for part in (P.ENTRIES, P.OUTER_ENTRIES) for n, (at, *_) in part.items()]
+    goals += [(f"lane {i}", x, y) for i, (x, y) in enumerate(((340, -600), (50, -670), (630, -670), (50, -804), (630, -804), (130, -740), (550, -740), (630, -1022), (820, -738), (124, -990), (181, 605), (424, 620), (686, 620), (555, 800), (780, -72), (880, -120), (922, -70), (808, 66), (780, 260)))]
+    for name, x, y in dict((g[0], g) for g in goals).values():
+        i, j = cell_of(min(x1 - 4, max(x0 + 4, x)), min(y1 - 4, max(y0 + 4, y)))
+        if not any((i + a, j + b) in seen for a in range(-14, 15) for b in range(-14, 15)):
+            print("   NO CAR gets to", name, round(x), round(y))
+    print("   places reviewed", len(goals))
     print("DRIVE done, cells", len(seen))
 
 
