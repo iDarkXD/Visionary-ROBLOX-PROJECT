@@ -26,7 +26,7 @@ case "$1" in
    sheet 7_Motel_y_alrededores.jpg 2 3000 "$TMP/f1.jpg=Dusty Comet Motel" "$TMP/f2.jpg=Un cuarto del motel" "$TMP/f3.jpg=El cementerio de letreros" "$TMP/f4.jpg=Taller de neones" "$TMP/f5.jpg=Refugio en el estacionamiento" "$TMP/f6.jpg=Cafetería y gasolinera" "$TMP/f7.jpg=Dentro de la cafetería" "$TMP/f8.jpg=The Great Comet, se sube por la escalera del mástil";;
 8) take metro "g1:-310,20,16:-345,40,0:20" "g2!:-375,0,-12:-250,10,-14:15" "g3!:-335,-16,-34:-400,-6,-37:16" "g4!:-300,30,-34:-352,9.5,-37:18"
    sheet 8_Metro.jpg 2 3000 "$TMP/g1.jpg=Una de las cuatro bocas" "$TMP/g2.jpg=Vestíbulo" "$TMP/g3.jpg=Andenes: por aquí llega el túnel de la ciudad principal" "$TMP/g4.jpg=El último tren";;
-9) W=2600 H=1750 take build z:210,-187,700:210,-187,0:o1500
+9) W=2600 H=1750 take build z:210,-187,700:210,-187,0:o1500:1.1
    sheet 9_Plano.jpg 1 2600 "$TMP/z.jpg=Plano. El norte está arriba";;
 10) take streets,lights,palm,keep,arena,chapel,station "h1:500,-10,16:660,4,26:18" "h2:430,-10,95:620,130,62:24" "h3:760,-170,50:590,-160,34:20" "h4:1010,-130,90:806,0,10:26" "h5:1000,320,70:800,190,8:26" "h6:1010,-300,60:806,-200,8:26"
    take arena "h7!:750,0,28:830,0,6:16"
