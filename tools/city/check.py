@@ -151,7 +151,8 @@ def walk(store, every, only):
         name = hs[0].name
         if only and only.lower() not in name.lower():
             continue
-        w = [box[0] - 14, box[1] - 14, box[2] + 14, box[3] + 14]
+        own = [m[:3, 3] for zone, n, m, data in store.marks if n in ("Loot", "Container") and zone and any(zone.startswith(h.name + " ") for h in hs)]
+        w = [min([box[0], *(p[0] for p in own)]) - 14, min([box[1], *(p[1] for p in own)]) - 14, max([box[2], *(p[0] for p in own)]) + 14, max([box[3], *(p[1] for p in own)]) + 14]  # With its courts
         solids = [e[1:4] for e in every if e[0] not in LEAVES and w[0] - 60 < e[1][0] < w[2] + 60 and w[1] - 60 < e[1][1] < w[3] + 60]
         g = Grid(solids, w)
         edge = [(x, y, 0.6) for x in np.arange(w[0] + 2, w[2] - 2, 6) for y in (w[1] + 2, w[3] - 2)] + [(x, y, 0.6) for y in np.arange(w[1] + 2, w[3] - 2, 6) for x in (w[0] + 2, w[2] - 2)]
