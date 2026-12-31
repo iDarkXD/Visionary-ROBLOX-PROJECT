@@ -25,7 +25,8 @@ CLASSES = {
 DIAMONDS = {"R6": ("A1", (1, -1), 440, (-1, 1)), "R7": ("A1", (-1,), 440, (-1,))}  # At the other way of R7 the tunnel begins.
 # Ground that others level, besides the places of the map: middle, half its size, height and how far it takes to go back to the land.
 def works():
-    out = [(CITY["at"], CITY["half"], CITY["height"], 130), (VEGAS["at"], VEGAS["half"], VEGAS["height"], 130), (FACTORIES["at"], FACTORIES["half"], FACTORIES["height"], 120)]
+    out = [(at, half, CITY["height"], 130) for at, half in (CITY_NOW if grown else [(CITY["at"], CITY["half"])])]
+    out += [(VEGAS["at"], VEGAS["half"], VEGAS["height"], 130), (FACTORIES["at"], FACTORIES["half"], FACTORIES["height"], 120)]
     out.append((tuple(P["Airfield"].at), (610.0, 465.0), H["Airfield"], 160))
     out.append(((P["PowerPlant"].at[0] - 25, P["PowerPlant"].at[1] - 175), (840.0, 610.0), H["PowerPlant"], 120))
     out.append((tuple(P["RadioTower"].at), (190.0, 150.0), H["RadioTower"], 150))
@@ -49,6 +50,20 @@ CLEAR = 26.0  # Free height under a bridge that goes over a road: a tank on its 
 VEGAS = {"at": (4600.0, 3360.0), "half": (520.0, 300.0), "height": 148.0}  # Agreed with tools/vegas/plan.py,
 FACTORIES = {"at": (-4220.0, -156.0), "half": (270.0, 400.0), "height": 19.0}  # tools/factories/plan.py
 CITY = {"at": tuple(P["City"].at), "half": (660.0, 520.0), "height": H["City"]}  # and tools/city/plan.py, that has the raised highway.
+# On 2026-12-31 the city grew (OUTER_ENTRIES of tools/city/plan.py). The way of each road is still looked for as if it had not, so that nothing
+# else moves: route.fit() then cuts the roads where the city now ends, and takes them down to its level.
+CITY_NOW = [((-2843.0, 168.5), (845.0, 845.0)), ((-2988.0, -876.5), (700.0, 200.0))]  # Middle and half of its two pieces. The north-east corner is not of it.
+grown = False
+# road: (where the city ends, its heading there, how far it takes to be on its old line, [(how far along the old one, height)] on the way up,
+# from where it is as it was)
+CUTS = {
+    "A1b": ((-1998.0, -156.5), 90, 40, [(442, 2.89)], 442),
+    "R3": ((-3028.0, -1076.5), 0, 110, [(474, 1.0)], 480),
+    "R23": ((-2902.0, 1013.5), 180, 100, [(702, -3.4), (906, -3.4), (984, 4.0)], 1000),  # Level along the lorry stop, that was lowered.
+    "R25": ((-3688.0, 575.5), 270, 90, [(801, 12.7), (826, 14.2), (872, 14.3)], 908),
+}
+LOWERED = {"Parada de Camiones": (-3.4, 8.0)}  # Stops that follow the road that was lowered: their height, and how much further from it.
+HOUSE_IN_CITY = "Casa 11"  # Its lot is now in Willow Street.
 RAISED = (445.0, 36.0)  # How far to the north of the middle of the city it goes, and how high it is over it.
 _v = at(1590, 560), at(1755, 805), at(205, 930)
 
@@ -142,3 +157,8 @@ STOPS = {
     "Depósito de Quitanieves": ("R12", 0.42, 0, (75, 55)), "Parada de Camiones": ("R23", 0.22, 0, (95, 60)),
 }
 HOUSES = [("R4", 0.45), ("R10", 0.35), ("R16", 0.45), ("R16", 0.75), ("R3", 0.5), ("R22", 0.6), ("R8", 0.4), ("R9", 0.5), ("R6", 0.45), ("R6", 0.85), ("R25", 0.3), ("R23", 0.42), ("R11", 0.2), ("R14", 0.3)]
+
+
+def ends_now():
+    """The ends of the roads at the city since it grew."""
+    return {"City " + n: (CUTS[k][0], CUTS[k][1], CITY["height"]) for n, k in (("E", "A1b"), ("N", "R3"), ("S", "R23"), ("SW", "R25"))}

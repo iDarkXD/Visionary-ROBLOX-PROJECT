@@ -36,6 +36,7 @@ class Road:
         self.p = np.column_stack([q[:, 0], -q[:, 2]])
         self.z = q[:, 1]
         self.s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(self.p, axis=0).T))])
+        self.s += data.get("offset", 0.0)  # Those that the city cut go on counting from where they began.
         self.long = float(self.s[-1])
         t = np.gradient(self.p, axis=0)
         self.t = t / np.linalg.norm(t, axis=1)[:, None]
@@ -43,7 +44,7 @@ class Road:
         self.structures = [(k, float(self.s[i]), float(self.s[j])) for k, i, j in data["structures"]]
         self.crosses = [(c["over"], float(self.s[c["i"]]), c["j"]) for c in data["crosses"]]
         self.ridge = data.get("ridge")
-        self.start, self.end = 0.0, self.long  # Of its slab.
+        self.start, self.end = float(self.s[0]), self.long  # Of its slab.
         self.mouths = []  # (from, to, side): side 1 is the right.
         self.water = None
 
@@ -200,6 +201,7 @@ class Net:
         return 26.0 if r.cls == "road" else 14.0 if r.cls == "track" else 30.0
 
 
+plan.grown = True
 _net = None
 
 
@@ -305,6 +307,10 @@ def graded(x, y, fine=True):
         inside[better], bed[better] = 0, z - UNDER
     h = np.minimum(np.maximum(h, fill), np.maximum(cut, -1e9))
     h = np.minimum(np.where(np.isnan(bed), h, bed), lid)
+    for at, half in plan.CITY_NOW:  # The city is flat up to the motorway that comes down in it, that stands between walls.
+        z = plan.CITY["height"]
+        inner = (np.abs(x - at[0]) < half[0]) & (np.abs(-y - at[1]) < half[1])
+        h = np.where(inner & ~(bed > z + 0.3), z, h)
     for r, a, b in _tunnels():  # The mountain covers them, also where its side was thin.
         m = (r.s > a - 60) & (r.s < b + 60)
         q = r.p[m]

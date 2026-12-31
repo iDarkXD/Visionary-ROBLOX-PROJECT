@@ -29,6 +29,7 @@ FLOOD = (1750.0, 2400.0, 5.0)  # The tunnel goes down there, and the water staye
 FALLS = [(2620.0, -1), (6980.0, 1)]  # Where the roof came down, and the side that it filled.
 EXITS = [620, 1500, 4600, 5180]
 NAME = "COPPER CREEK"
+CITY_SQUARE = -5.75 + 0.65 + 0.05
 
 _line = None
 
@@ -98,6 +99,9 @@ def doors():
         import sides
 
         for want in EXITS:
+            if want == EXITS[0]:  # In the square that the city keeps for it (METRO_EXIT of tools/city/plan.py).
+                out.append((618.0, 1))
+                continue
             best = None
             for d in np.arange(-240, 241, STEP):
                 s = round((want + d) / STEP) * STEP + STEP / 2
@@ -454,6 +458,8 @@ def way_out(k, s, side, rng, i):
     x, y = (f.m[:3, :3] @ np.array([44.0, 0, 0]) + f.m[:3, 3])[:2]
     ring_ = np.linspace(0, 2 * math.pi, 8, endpoint=False)
     top = max(util.heights(x + np.cos(ring_) * 13, y + np.sin(ring_) * 13)[0]) + 0.35 - f.m[2, 3]
+    if i == 0:  # The square is paved, a little over the ground.
+        top = CITY_SQUARE - f.m[2, 3]
     X0, X1, Y = 34.0, 54.0, 11.0
     wall = "lining"
     roof = top + 11

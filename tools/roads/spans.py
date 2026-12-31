@@ -6,6 +6,7 @@ import numpy as np
 
 import kit
 import net as nets
+import plan
 import shapes
 from net import net
 from ways import fix, ribbon, seed, tube, zone
@@ -383,9 +384,9 @@ def bailey(k, r, a, b):
 def concrete_half(k, r, a, b, first):
     """What is left of the old deck, with its broken edge."""
     deck(k, r, a, b)
-    girders(k, r, a, b, (-11, -4, 4, 11))
-    abutment(k, r, a if first else b, 1 if first else -1)
-    pier(k, r, b - 5 if first else a + 5, SLAB + 5.45, "wall")
+    girders(k, r, a, b, (-11, -4, 4, 11), 1.8, w=3.2)  # Low ones: the river is just under it since the city lowered its street.
+    abutment(k, r, a if first else b, 1 if first else -1, SLAB + 1.8)
+    pier(k, r, b - 5 if first else a + 5, SLAB + 2.25, "wall")
     for side in (-1, 1):
         parapet(k, r, a, b, side)
     rng = np.random.default_rng(int(a))
@@ -595,6 +596,27 @@ def portals(k, r, a, b):
         t.text("sign_ink", "MAX 26", 22 if way > 0 else 22, 0, -4.4, 1.6, deep=0.25)
 
 
+def banks(k):
+    """The walls that hold the motorway while it comes down inside the city, from the end of its bridge."""
+    r = net().roads["A1a"]
+    a = r.structures[0][2] - 4
+    (x, _), (hx, _) = plan.CITY_NOW[0]
+    base = plan.CITY["height"]
+    lat = r.half + nets.SHOULDER
+    for side in (-1, 1):
+        s = a
+        while s < r.long and r.at(s, side * lat)[0] < x + hx + 10:
+            f = frame(k, r, s + 5, side * lat)
+            z = r.at(s + 5)[2]
+            low, top = base - z - 4, 0.9
+            q = sorted((0, side * 1.4))
+            f.box("bridge_wall", q[0], -5.1, low, q[1], 5.1, top - 0.8)
+            q = sorted((-side * 0.3, side * 1.8))
+            f.box("pier_dark", q[0], -5.1, top - 0.8, q[1], 5.1, top)
+            f.ghost().box("pier_dark", *sorted((side * 1.4, side * 1.7))[:1], -0.35, low, sorted((side * 1.4, side * 1.7))[1], 0.35, top - 0.8)
+            s += 10
+
+
 def build(k, only=None):
     for r in net().roads.values():
         if only and r.key not in only:
@@ -608,3 +630,5 @@ def build(k, only=None):
                 concrete(k, r, a, b, ((), ((a + 150, a + 174),)) if r.key == "A1a" else ((), ()))
             else:
                 {"over": over, "truss": truss, "arch": arch, "bailey": bailey, "trestle": trestle}[what](k, r, a, b) if not (what == "truss" and r.key == "R19") else truss(k, r, a, b, "girder_red")
+    if not only or "A1a" in only:
+        banks(k)

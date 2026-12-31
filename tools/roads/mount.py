@@ -34,7 +34,7 @@ for r in N.roads.values():
         ss = np.linspace(a, b, max(2, int((b - a) / 24)))
         out["tunnels" if k == "tunnel" else "bridges"].append({"road": r.key, "half": r.half + 2, **({"low": -1, "high": 30} if k == "tunnel" else {}), "points": [spot(r.at(s)) for s in ss]})
 for s, side in metro.doors():
-    out["exits"].append({"middle": spot(line.at(s, side * 44)), "half": 13, "note": "shaft from the level of the rails to the street"})
+    out["exits"].append({"middle": spot(line.at(s, side * 44)), "half": 13, "corners": [spot(metro.frame(kit.Kit(kit.Store(), "x"), s, 0, 0, True).to(0, 0, 0, 0 if side > 0 else 180).to(x_, y_, 0).m[:3, 3]) for x_, y_ in ((34, -11), (54, -11), (54, 11), (34, 11))], "note": "shaft from the level of the rails to the street; corners: the hole of its stairs"})
 with open(os.path.join(os.path.dirname(nets.FILE), "montaje.json"), "w", encoding="utf-8") as f:
     json.dump(out, f, indent=1)
 x, y = np.arange(-6000, 6001, 8.0), np.arange(-4500, 4501, 8.0)

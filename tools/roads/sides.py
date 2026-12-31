@@ -209,7 +209,7 @@ SIGNS = {  # road: (s, way, lines)
     "A2": [(230, -1, [("CITY", R), ("POWER PLANT", 0)]), (1150, 1, [("AIR BASE", 0), ("FACTORIES", L)])],
     "R1": [(200, 1, [("POWER PLANT", 0), ("FOREST ROAD", R)])],
     "R2": [(230, -1, [("CITY", 0), ("AIR BASE", R)])],
-    "R3": [(960, 1, [("AIR BASE", L), ("POWER PLANT", 0)]), (330, -1, [("CITY CENTER", 0)])],
+    "R3": [(960, 1, [("AIR BASE", L), ("POWER PLANT", 0)]), (560, -1, [("CITY CENTER", 0)])],
     "R4": [(230, -1, [("CITY", 0), ("AIR BASE", R)]), (820, 1, [("TOWN", 0)])],
     "R5": [(330, 1, [("COLISEUM", 0), ("FARMS", R)]), (1080, 1, [("FARMS", R), ("COLISEUM", 0)]), (330, -1, [("TOWN", 0)])],
     "R6": [(160, 1, [("CITY", R), ("LAS VEGAS", L)]), (900, 1, [("PYRAMID", 0)]), (640, -1, [("CITY", L), ("LAS VEGAS", R)]), (1480, 1, [("JUNKYARD", L), ("PYRAMID", 0)])],
@@ -220,13 +220,12 @@ SIGNS = {  # road: (s, way, lines)
     "R14": [(3100, 1, [("LAS VEGAS", 0)]), (330, -1, [("COLISEUM", L)])],
     "R20": [(560, 1, [("MINE", 0), ("AIR BASE", R)]), (1060, -1, [("FACTORIES", R), ("AIR BASE", 0)])],
     "R22": [(2480, 1, [("AIR BASE", L), ("CITY", R)])],
-    "R23": [(110, 1, [("FACTORIES", R), ("QUARRY", 0)]), (1330, 1, [("RUINS", L), ("QUARRY", 0)]), (460, -1, [("CITY", 0), ("FACTORIES", L)])],
+    "R23": [(1330, 1, [("RUINS", L), ("QUARRY", 0)]), (1010, -1, [("CITY", 0)])],
     "R21": [(180, 1, [("QUARRY", 0)])],
 }
 GANTRIES = {
     "A1": [(330, -1, [(22, [("CITY", 0), ("AIR BASE", 45)])]), (700, 1, [(14, [("LAS VEGAS", 0)]), (33, [("TOWN", 45)])]), (2300, -1, [(14, [("CITY", 0)]), (33, [("TOWN", 45)])]), (4700, 1, [(14, [("LAS VEGAS", 0)]), (33, [("JUNKYARD", 45)])]), (6900, -1, [(22, [("CITY", 0), ("JUNKYARD", 0)])])],
     "A2a": [(2060, 1, [(22, [("AIR BASE", 0), ("POWER PLANT", 0)])])],
-    "A1b": [(250, 1, [(14, [("LAS VEGAS", 0)]), (33, [("AIR BASE", 45)])])],
 }
 BOARDS = [  # road, s, side, way, what it says, colour of the board and of the letters
     ("A1", 1250, 1, 1, ["FIZZLE COLA", "SO COLD IT BITES"], "sign_red", "sign_ink"), ("A1", 2900, -1, 1, ["LAS VEGAS", "THE NIGHT NEVER ENDS"], "sign_black", "sign_yellow"),
@@ -432,7 +431,7 @@ def poles(k):
 
 
 def lamps(k):
-    for key, a, b in (("A1b", 90, 420), ("A1", 80, 1500), ("A2a", 90, 1200), ("A1", 6800, 7180), ("A1a", 60, 560)):
+    for key, a, b in (("A1", 80, 1500), ("A2a", 90, 1200), ("A1", 6800, 7180), ("A1a", 60, 560)):
         r = net().roads[key]
         rng = np.random.default_rng(seed(key, 51))
         for s in np.arange(a, min(b, r.end - 20), 118):

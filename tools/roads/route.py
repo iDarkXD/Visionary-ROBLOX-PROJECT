@@ -99,6 +99,56 @@ def way(a, b, grade, half, skip=()):
     return path
 
 
+# ------------------------------------------------------------------------------- The city that grew
+
+
+def fit(done, places):
+    """Cuts the roads where the city ends now. Their length goes on being counted from where they began before: "offset"."""
+    plan.grown = True
+    for key, (at, look, reach, climb, same) in plan.CUTS.items():
+        r = done[key]
+        p, s = r["p"], along(r["p"])
+        at, d = np.array(at), heading(look)
+        i0 = int(np.argmin(np.hypot(*(p[:, :2] - at).T)))
+        s0 = s[i0] + float((at - p[i0, :2]) @ d)
+        keep = np.where(s > s0 + 5)[0]
+        cut = int(keep[0]) - 1  # The point before it is where it begins now.
+        t = land.smoothstep(0, reach, s[keep] - s0)[:, None]
+        line = (at + d * (s[keep] - s0)[:, None]) * (1 - t) + p[keep, :2] * t
+        q = np.vstack([at, line])
+        u = np.concatenate([[s0], s[keep]])
+        marks = [(s0, plan.CITY["height"]), *climb]
+        old = lambda v: np.interp(v, s, p[:, 2])
+        v = np.arange(s0, same + 120, 4.0)
+        marks += [(same, float(old(same)))] if same > marks[-1][0] else []
+        want = blur(np.where(v < same, np.interp(v, *zip(*marks)), old(v)), 11, 4.0)
+        z = np.where(u < same + 60, np.interp(u, v, want), old(u))
+        z[0] = plan.CITY["height"]
+        r["p"] = np.column_stack([q, z])
+        w = along(r["p"])
+        k = int(np.argmin(np.abs(u - max(same, s0 + reach))))
+        r["offset"] = float(u[k] - w[k])  # From there on, each thing is as far along it as it was.
+        r["marks"][0] = ("end", "City " + {"A1b": "E", "R3": "N", "R23": "S", "R25": "SW"}[key])
+        for o in done.values():
+            for m, v in o["marks"].items():
+                if v[0] == "T" and v[1] == key:
+                    o["marks"][m] = ("T", key, v[2] - cut)
+        for n, v in places.items():
+            if v["road"] == key:
+                v["index"] -= cut
+        g = np.abs(np.diff(z) / np.diff(w))
+        print(f"{key} begins at {at}, {s0:.0f} studs further on; slope {g[: k + 6].max():.3f}, radius {radii(r['p'])[: k + 6].min():.0f}")
+    for n, (z, away) in plan.LOWERED.items():
+        a = math.radians(places[n]["looks"])
+        x, y = places[n]["at"]
+        places[n].update(height=z, at=[round(x - math.sin(a) * away, 1), round(y + math.cos(a) * away, 1)])
+    places[plan.HOUSE_IN_CITY].update(road="Willow Street", index=None, height=plan.CITY["height"] + 0.6)
+    for key in ("A1a", *plan.CUTS):
+        r = done[key]
+        r["ground"], water = ground(r["p"][:, 0], r["p"][:, 1])
+        r["water"] = np.where(r["ground"] < np.nan_to_num(water, nan=-1e9), water, np.nan)
+
+
 # ------------------------------------------------------------------------------- Lines
 
 
@@ -333,7 +383,7 @@ def structures(road):
     out = []
     for k, i, j in joined:
         if k == "bridge":
-            i, j = max(i - 2, 0), min(j + 2, n - 1)
+            i, j = max(i - (1 if road.get("offset", 0) and road["title"] == "Puente Sur" else 2), 0), min(j + 2, n - 1)
         if (j - i) * STEP >= (30 if k == "bridge" else 90):
             out.append([k, i, j])
     return out
@@ -392,13 +442,14 @@ def write(done, arms, heights, extra=None):
     out = {
         "units": "map space of tools/map/MapPlan.lua: X east, Z south, Y height; studs from the middle of the town",
         "classes": plan.CLASSES, "clear": plan.CLEAR,
-        "ends": {n: {"at": list(map(float, e[0])), "heading": e[1], "height": e[2] if e[2] is not None else round(float(land.raw(*e[0])) + 0.6, 2)} for n, e in plan.ENDS.items()},
+        "city": [{"at": list(a), "half": list(b), "height": plan.CITY["height"]} for a, b in plan.CITY_NOW],
+        "ends": {n: {"at": list(map(float, e[0])), "heading": e[1], "height": e[2] if e[2] is not None else round(float(land.raw(*e[0])) + 0.6, 2)} for n, e in {**plan.ENDS, **plan.ends_now()}.items()},
         "rotaries": {n: {"at": list(at), "radius": r, "height": round(heights[n], 2), "arms": [k for k, _ in arms[n]]} for n, (at, r) in plan.ROTARIES.items()},
         "roads": {
             k: {
                 "title": r["title"], "class": r["class"], "length": round(float(along(r["p"])[-1])),
                 "from": r["marks"][0], "to": r["marks"][1], "crosses": r["crossing"], "structures": structures(r),
-                "ridge": r.get("ridge"), "points": [[round(float(x), 1), round(float(y), 2), round(float(z), 1)] for x, z, y in r["p"]],
+                "ridge": r.get("ridge"), **({"offset": round(r["offset"], 2)} if "offset" in r else {}), "points": [[round(float(x), 1), round(float(y), 2), round(float(z), 1)] for x, z, y in r["p"]],
             } for k, r in done.items()
         },
     }
@@ -448,6 +499,8 @@ def sheet(done, path, step=6, metro=None):
         else:
             q = [(-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1)]
             s.line(np.array([(at[0] + i * half[0], at[1] + j * half[1]) for i, j in q]), 2, (190, 30, 30))
+    for at, half in plan.CITY_NOW:
+        s.line(np.array([(at[0] + i * half[0], at[1] + j * half[1]) for i, j in [(-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1)]]), 2, (255, 120, 40))
     if metro is not None:
         s.line(metro[:, :2], 5, (170, 60, 200), 22)
     for r in sorted(done.values(), key=lambda r: LOOK[r["class"]][0]):
@@ -473,6 +526,7 @@ if __name__ == "__main__":
         r["key"] = k
     line, low = metro(done)
     places = lots(done)
+    fit(done, places)
     write(done, arms, heights, {"lots": places, "villages": {n: {"at": v[0], "half": v[1], "in": v[2], "out": v[3]} for n, v in plan.VILLAGES.items()}, "metro": {**{k: plan.METRO[k] for k in ("half", "high")}, "points": [[round(float(x), 1), round(float(y), 2), round(float(z), 1)] for x, z, y in line]}})
     for k, r in done.items():
         q = structures(r)

@@ -4,6 +4,7 @@ There is always a way through for a big vehicle: check.py measures it.
 """
 
 import math
+import os
 
 import numpy as np
 
@@ -168,6 +169,9 @@ def loose(k):
             if away and (inside or not r.open(s, side, 12)):
                 s += 40
                 continue
+            if r.cls == "road" and not away and any(p * lat < -1 and abs(s - q) < c + 24 for q, p, c, _ in TAKEN.get(r.key, ())):
+                s += 40  # There is one at the other side: nobody could go between both.
+                continue
             x, y, _ = r.at(s, lat)
             import sides
 
@@ -185,9 +189,9 @@ def loose(k):
 def build(k):
     cars.props(k.store)
     R = net().roads
-    g = np.random.default_rng(2026)
+    g = np.random.default_rng(int(os.environ.get("CARS", 2026)))
     # The evacuation: they left the city by the highway, until it did not move any more.
-    jam(k, "A1b", 60, 420, (26.5, 12.5), 1, g, 0.85, 0.12, ["Bus1", "Bus0"])
+    jam(k, "A1b", 60, 420, (26.5, 12.5), 1, np.random.default_rng(5), 0.85, 0.12, ["Bus1", "Bus0"])
     jam(k, "A1", 90, 1000, (26.5, 12.5), 1, g, 0.72, 0.14, ["Bus0", "Ambulance", "Caravan", "Bus1Rusty" if "Bus1Rusty" in k.store.props else "Bus0Rusty"])
     jam(k, "A1", 1000, 1600, (26.5,), 1, g, 0.5, 0.2)
     jam(k, "A1a", 330, 560, (26.5,), 1, g, 0.6)
@@ -218,7 +222,7 @@ def build(k):
         checkpoint(k, key, min(s, q.end - 70), way, g, side)
     # Lorries of the quarry and of the factories.
     lorry(k, R["R23"], 1900, 9.6, 1, "Tractor2", "TrailerTip", 0)
-    lorry(k, R["R23"], 700, -9.6, -1, "Tractor0", "TrailerTip", 0)
+    lorry(k, R["R23"], 1000, -9.6, -1, "Tractor0", "TrailerTip", 0)
     lorry(k, R["R20"], 420, 9.6, 1, "Tractor1", "TrailerFlat", 0)
     lorry(k, R["R12"], 2300, -9.6, -1, "Tractor2", "TrailerBox1", 0)
     loose(k)
