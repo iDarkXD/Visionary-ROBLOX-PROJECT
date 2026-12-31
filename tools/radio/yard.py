@@ -58,7 +58,7 @@ def capped(k, name, x, y, yaw, top, size, z=0.1):
 def vehicles(k):
     v = k.of("Vehículos")
     store = k.store
-    base.lib.load(store, "Van_0", "Van_1", "Truck_2", "Truck_4", "Truck_0", "Mrap_1")
+    base.lib.load(store, "Van_0", "Van_1", "Truck_2", "Truck_4", "Truck_0", "Escort_1")
     # The truck that tore the gate and stopped against the island
     v.put("Truck_4", 7.4, -92, 0.1, 170)
     v.put("Van_0", 34, 6, 0.1, 64)

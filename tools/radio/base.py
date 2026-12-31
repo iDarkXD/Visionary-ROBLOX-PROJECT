@@ -45,16 +45,18 @@ if _me is not None:
     sys.modules["base"] = _me
 
 mats.TABLE.update({
-    # Outside: concrete that nobody has looked after in the snow.
+    # Outside: concrete that nobody has looked after in the snow. Never ConcretoArmado from level 1 nor ConcretoReforzado from level 2:
+    # from afar their rusty bars look like letters or crosses.
+    "walk": ("ConcretoDesgastado@1_Gris", None, 14),
     "wall": ("ConcretoReforzado@1_Gris", "D9D8D2", 16),
-    "wall_old": ("ConcretoReforzado@2_Gris", "C9C7C0", 16),
-    "wall_bad": ("ConcretoReforzado@3_Gris", "B7B3AB", 16),
+    "wall_old": ("ConcretoDesgastado@2_Gris", "C9C7C0", 16),
+    "wall_bad": ("ConcretoEncofrado@3_Gris", "B7B3AB", 16),
     "wall_dark": ("ConcretoReforzado@1_Oscuro", None, 16),
     "fence_wall": ("ConcretoEncofrado@1_Gris", "D5D3CC", 13),
     "fence_wall_old": ("ConcretoEncofrado@2_Gris", "C2BFB7", 13),
     "facade": ("ConcretoReforzado@1_Gris", "DDD6C6", 16),
-    "facade_old": ("ConcretoReforzado@2_Gris", "D2CABA", 16),
-    "facade_burnt": ("ConcretoReforzado@2_Oscuro", "8A827A", 16),
+    "facade_old": ("ConcretoDesgastado@2_Gris", "D2CABA", 16),
+    "facade_burnt": ("ConcretoDesgastado@2_Oscuro", "8A827A", 16),
     "cladding": ("BunkerMamparo_BlancoTotal", "3E6068", 9),  # The blue green sheets between the windows.
     "cladding_old": ("BunkerMamparo_BlancoTotal", "56696A", 9),
     "band": ("ConcretoEncofrado@1_BlancoTotal", "44636A", 14),
@@ -128,6 +130,7 @@ mats.CLEAR["mesh"] = 0.55
 mats.GLOW.update({
     "glow_crt": ("7BFFB0", 1.4), "glow_onair": ("FF3A22", 4), "glow_fire": ("FF6A12", 3), "glow_beacon": ("FF2A18", 9), "glow_lamp": ("FFC58A", 5), "glow_meter": ("FFC46A", 1.6),
 })
+lib.SWAP["ConcretoArmado"] = "walk"  # The feet of the dishes of the bunker.
 kit.FONTS.setdefault("STENCIL", "C:/Windows/Fonts/STENCIL.TTF")
 
 _AGED = re.compile(r"^([A-Za-z]+)@(\d)((?:_[A-Za-z]+)?)_0(_.*)?$")
