@@ -32,7 +32,7 @@ Diseño hecho en Blender. No se subió nada a Roblox ni se probó en Studio.
 
 ## Texturas sin varillas
 
-El hormigón con varillas oxidadas (`ConcretoArmado` 1 y 2, `ConcretoReforzado` 2 y 3) se cambió por hormigón agrietado, porque de lejos las varillas parecían letras o cruces. La lista está en `NO_BARS`, al final de `tools/roads/base.py`. Para volver a las de antes se genera todo con `BARS=1`.
+El hormigón con varillas oxidadas (`ConcretoArmado` 1 y 2, `ConcretoReforzado` 2 y 3) se cambió por hormigón agrietado, porque de lejos las varillas parecían letras o cruces. `LadrilloPintado` pasó al nivel 0, porque su ladrillo rojo parecía salpicaduras; hoy no se usa en las carreteras. La lista está en `NO_BARS`, al final de `tools/roads/base.py`. Para volver a las de antes se genera todo con `BARS=1`.
 
 ## Cómo se genera
 

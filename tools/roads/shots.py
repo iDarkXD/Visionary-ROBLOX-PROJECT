@@ -179,6 +179,9 @@ def save(store, path):
     solid = [[z, *np.round(p, 2).tolist(), *np.round(np.array(m), 4).ravel().tolist(), *np.round(np.array(s, float), 2).tolist()] for z, p, m, s in emit.every_collider(store)]
     with open(os.path.join(os.path.dirname(path), "choques.json"), "w", encoding="utf-8") as f:
         json.dump({"about": "boxes that stop who walks or drives, in Blender's space: zone, middle (3), turn (9, by rows), size (3)", "boxes": solid}, f, separators=(",", ":"))
+    for group in (bpy.data.meshes, bpy.data.materials, bpy.data.images):  # What was loaded and is nowhere, with its textures.
+        for one in [b for b in group if b.users == 0]:
+            group.remove(one)
     bpy.ops.file.pack_all()
     bpy.ops.wm.save_as_mainfile(filepath=path, compress=True)
 

@@ -278,6 +278,7 @@ NO_BARS = {
     "jersey": "ConcretoEncofrado@1_Gris", "jersey_old": "ConcretoEncofrado@2_Gris",
     "wall_old": "ConcretoReforzado@1_Gris", "facade_old": "ConcretoReforzado@1_Gris", "facade_burnt": "ConcretoReforzado@1_Oscuro", "pier": "ConcretoReforzado@1_Gris", "lining": "ConcretoReforzado@1_Gris",
     "wall_bad": "ConcretoEncofrado@3_Gris", "pier_dark": "ConcretoEncofrado@3_Gris", "tunnel_dark": "ConcretoEncofrado@3_Oscuro", "lining_wet": "ConcretoEncofrado@3_Oscuro",
+    "brick_paint": "LadrilloPintado@0_Blanco",  # Not used in the roads so far. The red brick under its worn paint looked like splashes of blood.
 }
 if not os.environ.get("BARS"):
     for _m, _texture in NO_BARS.items():
