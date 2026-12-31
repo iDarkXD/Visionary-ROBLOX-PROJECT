@@ -1,6 +1,6 @@
 # Subir el mapa de Visionary a Roblox
 
-Son 420 archivos: 229 modelos y 191 imágenes (789 MB). Todo se sube al grupo 8078665. Otras 529 imágenes ya estaban subidas y se usan por su id.
+Son 420 archivos: 229 modelos y 191 imágenes (789 MB). Todo se sube al grupo 8078665. Otras 525 imágenes ya estaban subidas y se usan por su id.
 
 **Lo que falta ahora: 39 archivos (168 MB).** Son los dos arreglos de la central y del búnker, y los cuatro lugares nuevos: campamento, cantera con su mina, coliseo y torre de radio. Los 381 de antes no se vuelven a mandar.
 
