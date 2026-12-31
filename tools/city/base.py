@@ -224,6 +224,19 @@ mats.TABLE.update({
 })
 mats.CLEAR.update({"glass_blue": 0.28, "glass_green": 0.28, "glass_bronze": 0.25})
 
+# The rusty bars of ConcretoArmado@1 and @2 look like letters from afar, and those of ConcretoReforzado@2 and @3 like red crosses: Roblox could take them for what they
+# are not. These, that are cracked but have no bars, took their place on 2026-12-31. With BARS=1 everything is made with the textures of before, that are above.
+NO_BARS = {
+    "office_wall": "ConcretoDesgastado@2_Arena", "office_grey": "ConcretoEncofrado@2_Gris", "pavement": "ConcretoReforzado@1_Gris",
+    "wall_old": "ConcretoReforzado@1_Gris", "facade_old": "ConcretoReforzado@1_Gris", "facade_burnt": "ConcretoEncofrado@2_Oscuro", "wall_bad": "ConcretoEncofrado@3_Gris",
+    "brick_paint": "LadrilloPintado@0_Blanco",  # Its red brick under the white paint looked like splashes.
+}
+if not os.environ.get("BARS"):
+    for _m, _texture in NO_BARS.items():
+        mats.TABLE[_m] = (_texture, *mats.TABLE[_m][1:])
+    _left = [m for m, v in mats.TABLE.items() if v[0].startswith(("ConcretoArmado@", "ConcretoReforzado@2", "ConcretoReforzado@3"))]
+    assert not _left, _left
+
 
 def dark_lamps(store):
     """There is hardly any power: the lamps that no longer light, and the others a little warmer."""
