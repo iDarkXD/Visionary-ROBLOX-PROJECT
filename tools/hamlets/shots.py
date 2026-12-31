@@ -42,6 +42,7 @@ where = os.environ.get("STAGE", "none")
 sun = stage.sky(where)
 stage.land(where, store)
 if os.environ.get("SAVE"):
+    bpy.context.preferences.filepaths.save_version = 0  # Without a .blend1 beside it
     bpy.data.orphans_purge(do_recursive=True)
     bpy.ops.file.pack_all()
     bpy.ops.wm.save_as_mainfile(filepath=os.environ["SAVE"], compress=True)

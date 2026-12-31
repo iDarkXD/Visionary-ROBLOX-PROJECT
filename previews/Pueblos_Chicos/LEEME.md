@@ -53,6 +53,10 @@ La ciudad principal creció el 2026-12-31 y le dejó un lote vacío de 90 x 90 e
 - Triángulos: Pine Hollow 528.000, Millbrook 614.000, Copper Palms 532.000, las 14 casas juntas 585.000. La malla más grande tiene 15.000 (el límite es 20.000).
 - Los recorridos se comprobaron con un programa propio, no jugando.
 
+## Texturas
+
+El 2026-12-31 se revisaron para no arriesgar la cuenta de Roblox. Aquí nunca se usó el hormigón con varillas oxidadas ni el ladrillo pintado. Sí se cambiaron el ladrillo encalado de los talleres y la comisaría, y el estuco roto de la Casa 10, porque su ladrillo rojo parecía manchas de lejos. La lista es `CALM`, en `tools/hamlets/base.py`; con `BARS=1` se genera todo con las texturas de antes.
+
 ## Para cuando se monte
 
 - **Hay que aplanar el terreno** bajo cada pueblo y cada lote a la altura que dice `sitios.json`. Hoy está muy desigual en algunos: el lote de la Casa 2 va de -10 a 1 y el de la Casa 14 de 32 a 47.

@@ -229,6 +229,16 @@ mats.TABLE.update({
     "snow_leaf": ("Hojarasca_Verde", "D2DCDF", 9),
     "water_pond": ("VidrioVentana_Verdoso", "4A5A3C", 14),
 })
+# Red brick that shows under white paint looks like splashes of blood from afar, and the rusty bars of ConcretoArmado@1 and @2 and ConcretoReforzado@2 and @3 like letters
+# or crosses: Roblox could take them for what they are not. These took their place on 2026-12-31 (nothing here used the concrete with bars). With BARS=1, as in tools/city,
+# everything is made with the textures of before, that are above.
+CALM = {"brick_white": "LadrilloAntiguo@0_Encalado", "stucco_old": "PlacaYeso@2_BlancoTotal", "adobe_old": "Estuco@1_Blanco", "stucco_bad": "Estuco@1_Salmon"}
+if not os.environ.get("BARS"):
+    for _m, _texture in CALM.items():
+        mats.TABLE[_m] = (_texture, *mats.TABLE[_m][1:])
+    _left = [m for m, v in mats.TABLE.items() if re.match(r"ConcretoArmado@[12]|ConcretoReforzado@[23]|LadrilloPintado@[12]", v[0])]
+    assert not _left, _left
+
 mats.CLEAR.update({"ice": 0.35, "glass_home": 0.62, "bottle_green": 0.3, "bottle_brown": 0.3, "mesh": 0.55, "water_pond": 0.2, "stained_glass": 0.25})
 mats.GLOW.update({"glow_fire": ("FF6A12", 3), "glow_lamp": ("FFC58A", 5), "glow_candle": ("FFB066", 6)})
 kit.FONTS.update({"STENCIL": "C:/Windows/Fonts/STENCIL.TTF", "HAND": "C:/Windows/Fonts/segoeprb.ttf", "SERIF": "C:/Windows/Fonts/georgiab.ttf"})
