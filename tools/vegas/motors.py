@@ -270,7 +270,7 @@ def gate(k):
             g.lathe("enamel_red", 0, 0, [(6.4, z), (6.4, z + 2)], 12, 15)
         g.rod("steel_grey", (0, 0, 16), (0, 0, 46), 0.25, sides=6)
         g.box("enamel_red", 0.2, -0.05, 41, 7.5, 0.05, 45.6)
-        shell.loot(t, "WoodenCrate" if i else "AmmoBox", 1.6 if i else -1.6, 1.4, 16, 90)
+        shell.loot(t, "WoodenCrate" if i else "AmmoBox", 0, -1.6, 0, 0)
     f = k.to(m, 27.6)
     f.box("enamel_dark", -11.6, -1.6, 17, 11.6, 1.6, 29)
     N.letters(f, "SUNDOWN", 0, 24, 3.6, "amber", "ROCK", 0.85, 4, y=-1.8)
