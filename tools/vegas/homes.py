@@ -74,7 +74,7 @@ def garden(k, seed, drive, pool=False, door=20):
     k.box(("p_red", "p_teal", "p_yellow")[seed % 3], door + 5.2, 0, 3, door + 6.8, 2.2, 4.2, 0.1)
     for p, q in (((0.4, 22), (0.4, 77.4)), ((0.4, 77.4), (61.6, 77.4)), ((61.6, 77.4), (61.6, 22))):
         pickets(k, p, q, seed + int(p[0]), ("tower_white", "ply", "stucco_teal", "tower_white")[seed % 4])
-    hedge(k, (2, 3), (door - 5, 3), seed)
+    hedge(k, *(((door + 9, 3), (59, 3)) if seed in (4, 5, 6) else ((b + 2 if a < door else 2, 3), (door - 5, 3))), seed)
     if pool:
         x0, y0, x1, y1 = 8, 62, 34, 74
         for c, d, e, f in ((x0 - 1.4, y0 - 1.4, x1 + 1.4, y0), (x0 - 1.4, y1, x1 + 1.4, y1 + 1.4), (x0 - 1.4, y0, x0, y1), (x1, y0, x1 + 1.4, y1)):
@@ -90,7 +90,7 @@ def garden(k, seed, drive, pool=False, door=20):
     k.put(("PalmTree0", "Cactus", "PalmTree3", "PalmTree2")[seed % 4], x, 10, 0, seed * 50)
     k.put("DryBush", 30 + rng.uniform(-3, 3), 12)
     k.put("Agave", door - 6, 16)
-    k.put("Litter", b + 2, 2.4) if b < 58 else k.put("Litter", a - 2, 2.4)
+    k.put("Litter", b + 3.4 if b < 58 else a - 3.4, 4)
 
 
 def bath(s, r, wall="N"):
@@ -105,14 +105,14 @@ def ranch(k, c, seed, burnt=False):
     f = k.to(2, 22, 0.4)
     s = shell.Shell(f, w, d, (0, h), lambda n, side: "stucco_burnt" if burnt and side != 0 else skin, 0.9, seed)
     live = s.room(1, "Sala", 0, 0, 24, 18, wall_, "carpet_sand", "ceil", (2, 1), "Downlight")
-    cook = s.room(1, "Cocina", 24, 0, w, 14, "tile_teal", "tile_floor", "ceil", (2, 1), "Downlight", skirt=None)
-    way = s.room(1, "Pasillo", 24, 14, w, 19, wall_, "carpet_sand", "ceil", (1, 1), "Downlight")
+    cook = s.room(1, "Cocina", 24, 0, w, 12.4, "tile_teal", "tile_floor", "ceil", (2, 1), "Downlight", skirt=None)
+    way = s.room(1, "Pasillo", 24, 12.4, w, 19, wall_, "carpet_sand", "ceil", (1, 1), "Downlight")
     bed = s.room(1, "Dormitorio", 0, 18, 17, d, "paper_violet", "carpet_teal", "ceil", (1, 1), "Downlight")
     kid = s.room(1, "Cuarto de los niños", 29, 19, w, d, "paper_pink", "carpet_blue", "ceil", (1, 1), "Downlight")
     tub = s.room(1, "Baño", 17, 19, 29, d, "tile_white", "tile_floor", "ceil", (1, 1), "Downlight", skirt=None)
     s.door(1, "x", 0, 18, 5.2, 9, "DoorWood", 60 if seed % 2 else 80, trim="wood_dark")
-    s.door(1, "y", 24, 7, 6, 9, None)
-    s.door(1, "y", 24, 16.5, 4.2, 8.8, None)
+    s.door(1, "y", 24, 6.4, 6, 9, None)
+    s.door(1, "y", 24, 15.4, 4.6, 8.8, None)
     s.door(1, "x", 18, 9, 5, 8.8, "DoorWood", 75)
     s.door(1, "x", 19, 26.2, 4.6, 8.8, "DoorWhite", 75)
     s.door(1, "x", 19, 36, 5, 8.8, "DoorWood", 70)
@@ -141,13 +141,13 @@ def ranch(k, c, seed, burnt=False):
     s.inside(cook).put("RoundTable", 5, 9)
     fit.put(s, bed, "W", 7.6, "HotelBed0")
     fit.put(s, bed, "E", 10, "Wardrobe")
-    fit.loot(s, bed, "N", 14.4, "Locker")
+    fit.loot(s, bed, "S", 14.8, "Locker")
     fit.put(s, tub, "N", 3, "Lavatory")
     fit.put(s, tub, "N", 8.4, "Washstand")
     fit.loot(s, tub, "W", 8, "WallMedkit")
     fit.put(s, kid, "E", 6, "HotelBed2")
-    fit.put(s, kid, "W", 9.4, "Chest")
-    fit.loot(s, kid, "S", 14, "WoodenCrate") if seed % 2 else fit.loot(s, kid, "S", 13.4, "MilitaryCrate")
+    fit.put(s, kid, "W", 6, "Chest")
+    fit.loot(s, kid, "N", 6, "WoodenCrate" if seed % 2 else "MilitaryCrate")
     if burnt:
         for x in (8, 38):
             shapes.stain(f.to(x, -1.0), "soot", 0, 9, 9, 6, seed)
@@ -185,7 +185,7 @@ def family(k, c, seed, fort=False):
     s.door(1, "x", 11, 6, 5, 8.8, None)
     s.door(1, "x", 18, 27, 6, 9, None)
     s.door(1, "x", d, 32, 5.2, 9, "DoorWhite", 60)
-    s.door(1, "y", 0, 6, 5, 8.8, "DoorGrey", 60)
+    s.door(1, "y", 0, 7.8, 5, 8.8, "DoorGrey", 60)
     s.door(2, "x", 11, 6, 5, 8.8, None)
     s.door(2, "y", 14, 5.6, 5, 8.8, "DoorWood", 80)
     s.door(2, "x", 18, 18.4, 4.6, 8.8, "DoorWhite", 75)
@@ -209,13 +209,13 @@ def family(k, c, seed, fort=False):
     q = s.inside(hall)
     q.put("HatStand", 11, 2.6)
     q = s.inside(live)
-    fit.put(s, live, "E", 15, "Television")
+    fit.put(s, live, "E", 14.2, "Television")
     q.put("Couch", 11, 8, 0, 90)
     q.put("CoffeeTable", 15, 8, 0, 90)
     q.put("ArmSeat", 19, 3.4, 0, 180)
     fit.put(s, live, "N", 4, "Bookcase")
-    fit.loot(s, live, "N", 20, "MilitaryCrate" if fort else "FilingCabinet")
-    for a, n in ((8, "KitchenSink"), (2.9, "Fridge")):
+    fit.loot(s, live, "S", 3.2, "MilitaryCrate" if fort else "FilingCabinet")
+    for a, n in ((9.6, "KitchenSink"), (2.9, "Fridge")):
         fit.put(s, cook, "N", a, n)
     fit.put(s, cook, "E", 4, "Oven")
     s.inside(cook).put("RoundTable", 6, 5)
@@ -240,11 +240,11 @@ def family(k, c, seed, fort=False):
     g.box("roof_tar", -0.6, -0.6, 12, 19.1, 28.6, 12.7)
     shell.shutdown(g.to(9.5, 0.4), 15, 9.6, np.random.default_rng(seed))
     g.put(("Car3", "Car1", "Wagon0")[seed % 3], 9.6, 13, 0.05, 0 if seed % 2 else 180)
-    g.to(5, 27.2, 0.05).put("Workbench", 0, -1.9)
+    g.to(6.3, 27.2, 0.05).put("Workbench", 0, -2.8)
     if fort:  # Someone held out here
         for x, y, yaw in ((16, 6, 0), (28, 8, 14), (40, 6, -8)):
             k.put("Sandbags", x, y, 0, yaw)
-        k.put("Barrier", 50, 5, 0, 6)
+        k.put("Barrier", 50, 7.6, 0, 6)
         shell.loot(k, "AmmoBox", 28, 11, 0, 30)
     garden(k, seed, (4, 19), seed % 2 == 1, 29)
     return s
@@ -300,7 +300,7 @@ def modern(k, c, seed):
     t.put("PoolChair", 10, 18, 0, -10)
     shell.loot(t, "MilitaryCrate", 26, 8, 0, 15)
     t.put("Sandbags", 26, 3)
-    k.put("Car4", 5, 14, 0.06, 6)
+    k.put("Car4", 4.6, 12, 0.06, 6)
     garden(k, seed, (0.6, 10), True, 36)
     return s
 

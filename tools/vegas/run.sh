@@ -5,4 +5,4 @@ here="$(cd "$(dirname "$0")" && pwd -W 2>/dev/null || pwd)"
 BLENDER="${BLENDER:-/c/Program Files/Blender Foundation/Blender 5.3/blender.exe}"
 script="$1"
 shift
-"$BLENDER" -b --factory-startup -noaudio -P "$here/$script" -- "$@" 2>&1 | grep -vE '^(Fra:|Saved:|Time:|$)|Blender 5|Read prefs|quit'
+"$BLENDER" -b --factory-startup -noaudio -P "$here/$script" -- "$@" 2>&1 | grep -avE '^(Fra:|Saved:|Time:|$)|Blender 5|Read prefs|^Blender quit'
