@@ -84,3 +84,4 @@ RAMP = [(660, 445), (695, 434), (728, 421), (762, 408), (794, 393), (826, 377), 
 RAMP_HALF = 54  # the motorway comes down, that is of tools/roads: nothing is put there.
 HOUSE_11 = (-434, -848, -344, -758)  # A loose house of tools/hamlets that was already there.
 METRO_EXIT = (848, -1065, 26)  # Stairs of the tunnel to Las Vegas, of tools/roads.
+METRO_SHAFT = [(845.8, -1050.0), (833.0, -1065.3), (849.8, -1079.5), (862.7, -1064.2)]  # Its hole, that is turned. Of way_out in tools/roads/metro.py.

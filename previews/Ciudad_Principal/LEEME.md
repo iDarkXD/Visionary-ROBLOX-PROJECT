@@ -28,7 +28,7 @@ Se genera con `tools/city`: `build.py` la arma, `shots.py` saca imágenes y `che
   - **Las Palmas**: urbanización cerrada con muro y garita, 15 casas de dos pisos, club, piscinas y cancha de tenis.
   - **Willowbrook**: cuatro edificios de apartamentos alrededor de su estacionamiento.
   - **Laurel Court**: 18 casas adosadas, juegos y un centro de cuatro locales.
-  - **Sunnyside**: parque de caravanas, con la plaza para la salida del metro a Las Vegas.
+  - **Sunnyside**: parque de caravanas, con la plaza de la salida del metro a Las Vegas: su suelo tiene el hueco de las escaleras, y la caseta y las escaleras están en la parte de carreteras.
 - **Norte**: campo de béisbol, casas de Hillcrest, centro comercial de siete locales y autocine.
 - **Este**: concesionario, hamburguesería, cinco locales, trasteros y más casas. La esquina del noreste queda libre porque por ahí baja la autopista de `tools/roads`.
 

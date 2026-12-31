@@ -22,7 +22,8 @@ GATES = []  # Ways of the garages, for the lamps and trees of the street to leav
 POOL = (228, -756, 276, -732)
 POOLS = [(239, -584, 263, -574), (505, -584, 529, -574), (239, -900, 263, -890), (416, -900, 440, -890)]  # Of the villas
 METRO = (P.METRO_EXIT[0] - 30, P.METRO_EXIT[1] - 30, P.METRO_EXIT[0] + 30, P.METRO_EXIT[1] + 30)
-HOLES = [POOL, *POOLS]
+SHAFT = (min(p[0] for p in P.METRO_SHAFT), min(p[1] for p in P.METRO_SHAFT), max(p[0] for p in P.METRO_SHAFT), max(p[1] for p in P.METRO_SHAFT))
+HOLES = [POOL, *POOLS, SHAFT]
 CLEAR = [(306, -562, 374, -536)]
 SKINS = ("stucco_yellow", "stucco_teal", "stucco_rose", "stucco_cream", "stucco_sand", "stucco_white")
 MODELS = {  # function, middle of the garage, of the door, from where to where it goes
@@ -335,6 +336,19 @@ def laurel_court(k):
     yards.court(k, "Laurel Market detrás", 40, -1114, 206, -1080, 321, yards.BACK, 7)
 
 
+def shaft_edges(s):
+    """The ground is open in a straight square around the stairs of the metro, that are turned: this fills its four corners."""
+    c = P.METRO_SHAFT
+    for (ax, ay), (bx, by) in zip(c, c[1:] + c[:1]):
+        corner = next((x, y) for x, y in ((ax, by), (bx, ay)) if x in SHAFT[::2] and y in SHAFT[1::2])
+        s.ghost().prism("pavement", [(ax, ay), (bx, by), corner], "z", -2.6, 0.05)
+        long = math.hypot(bx - ax, by - ay)
+        deep = abs((bx - ax) * (corner[1] - ay) - (by - ay) * (corner[0] - ax)) / long
+        e = s.to(ax, ay, 0, math.degrees(math.atan2(by - ay, bx - ax)))
+        out = 1 if (bx - ax) * (corner[1] - ay) - (by - ay) * (corner[0] - ax) > 0 else -1
+        e.collide(0, min(0, out * deep), -2.6, long, max(0, out * deep), 0.05)
+
+
 def sunnyside(k):
     """The trailer park, and in its middle the little square where the stairs of the metro to Las Vegas will be."""
     q = k.of("Sunnyside").to(0, 0, 0.6)
@@ -360,7 +374,8 @@ def sunnyside(k):
         q.put(name, u, v, 0, a)
     x0, y0, x1, y1 = METRO
     s = k.of("Plaza del metro del sur").to(0, 0, 0.6)
-    s.box("pavement", x0, y0, -0.4, x1, y1, 0.05)
+    parts.plate(s, "pavement", x0, y0, x1, y1, -0.4, 0.05, [SHAFT])
+    shaft_edges(s)
     for a, b in ((x0 + 3, y0 + 3), (x1 - 3, y0 + 3), (x1 - 3, y1 - 3), (x0 + 3, y1 - 3)):
         s.put("Planter", a, b, 0.05, 0)
     s.put("LampPost", x0 - 3, (y0 + y1) / 2, 0, 90)
