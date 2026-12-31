@@ -149,6 +149,26 @@ def fit(done, places):
         r["water"] = np.where(r["ground"] < np.nan_to_num(water, nan=-1e9), water, np.nan)
 
 
+def straighten(done):
+    """The roads of Las Vegas come in straight with its streets: the last of each is a soft bend that ends with the heading of the street."""
+    for key, reach in plan.STRAIGHT.items():
+        r = done[key]
+        p = r["p"]
+        end, look = plan.ENDS[r["marks"][1][1]][:2]
+        d = heading(look)  # It goes out of the city.
+        side = np.array([-d[1], d[0]])
+        u, w = (p[:, :2] - end) @ d, (p[:, :2] - end) @ side
+        i = int(np.where(u > reach)[0][-1])  # The last point that stays.
+        slope = (w[i] - w[i - 1]) / (u[i] - u[i - 1])
+        t = u[i:] / u[i]
+        w_ = w[i] * t * t * (3 - 2 * t) + slope * u[i] * (t**3 - t * t)
+        p[i:, :2] = np.array(end) + np.outer(u[i:], d) + np.outer(w_, side)
+        r["ground"], water = ground(p[:, 0], p[:, 1])
+        r["water"] = np.where(r["ground"] < np.nan_to_num(water, nan=-1e9), water, np.nan)
+        g = np.abs(np.diff(p[:, 2]) / np.diff(along(p)))
+        print(f"{key} comes in straight over {len(p) - i} points; radius {radii(p)[i - 3 :].min():.0f}, slope {g[i - 3 :].max():.3f}, moved up to {np.abs(w_ - w[i:]).max():.0f}")
+
+
 # ------------------------------------------------------------------------------- Lines
 
 
@@ -499,7 +519,7 @@ def sheet(done, path, step=6, metro=None):
         else:
             q = [(-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1)]
             s.line(np.array([(at[0] + i * half[0], at[1] + j * half[1]) for i, j in q]), 2, (190, 30, 30))
-    for at, half in plan.CITY_NOW:
+    for at, half in (*plan.CITY_NOW, plan.VEGAS_NOW):
         s.line(np.array([(at[0] + i * half[0], at[1] + j * half[1]) for i, j in [(-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1)]]), 2, (255, 120, 40))
     if metro is not None:
         s.line(metro[:, :2], 5, (170, 60, 200), 22)
@@ -527,6 +547,7 @@ if __name__ == "__main__":
     line, low = metro(done)
     places = lots(done)
     fit(done, places)
+    straighten(done)
     write(done, arms, heights, {"lots": places, "villages": {n: {"at": v[0], "half": v[1], "in": v[2], "out": v[3]} for n, v in plan.VILLAGES.items()}, "metro": {**{k: plan.METRO[k] for k in ("half", "high")}, "points": [[round(float(x), 1), round(float(y), 2), round(float(z), 1)] for x, z, y in line]}})
     for k, r in done.items():
         q = structures(r)

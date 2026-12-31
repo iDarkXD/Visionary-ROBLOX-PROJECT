@@ -270,3 +270,17 @@ mats.TABLE.update({
     "steel_white_old": ("AceroCorten@1_BlancoTotal", "C8C2B2", 10), "canopy_red": ("AceroCorten@1_BlancoTotal", "9A3A2C", 12), "canopy_teal": ("AceroCorten@1_BlancoTotal", "3B7274", 12),
 })
 mats.GLOW.update({"glow_emergency": ("7DFFB2", 2.2), "glow_flare": ("FF5030", 7), "glow_hazard": ("FFA21E", 4)})
+
+# The rusty bars of ConcretoArmado@1 and @2 look like letters or signs from afar, and those of ConcretoReforzado@3 (and, smaller, @2) like red crosses: Roblox could take
+# them for what they are not. These took their place on 2026-12-31. With BARS=1 everything is made with the textures of before, that are above.
+NO_BARS = {
+    "office_wall": "ConcretoEncofrado@1_Arena", "office_grey": "ConcretoEncofrado@2_Gris", "pavement": "ConcretoDesgastado@1_Gris", "walkway": "ConcretoDesgastado@2_Gris",
+    "jersey": "ConcretoEncofrado@1_Gris", "jersey_old": "ConcretoEncofrado@2_Gris",
+    "wall_old": "ConcretoReforzado@1_Gris", "facade_old": "ConcretoReforzado@1_Gris", "facade_burnt": "ConcretoReforzado@1_Oscuro", "pier": "ConcretoReforzado@1_Gris", "lining": "ConcretoReforzado@1_Gris",
+    "wall_bad": "ConcretoEncofrado@3_Gris", "pier_dark": "ConcretoEncofrado@3_Gris", "tunnel_dark": "ConcretoEncofrado@3_Oscuro", "lining_wet": "ConcretoEncofrado@3_Oscuro",
+}
+if not os.environ.get("BARS"):
+    for _m, _texture in NO_BARS.items():
+        mats.TABLE[_m] = (_texture, *mats.TABLE[_m][1:])
+    _left = [m for m, v in mats.TABLE.items() if v[0].startswith(("ConcretoArmado@", "ConcretoReforzado@2", "ConcretoReforzado@3"))]
+    assert not _left, _left

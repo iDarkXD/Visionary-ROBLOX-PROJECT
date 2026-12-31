@@ -311,6 +311,9 @@ def graded(x, y, fine=True):
         z = plan.CITY["height"]
         inner = (np.abs(x - at[0]) < half[0]) & (np.abs(-y - at[1]) < half[1])
         h = np.where(inner & ~(bed > z + 0.3), z, h)
+    at, half = plan.VEGAS_NOW  # And so is Las Vegas, up to the last of the motorway.
+    inner = (np.abs(x - at[0]) <= half[0]) & (np.abs(-y - at[1]) <= half[1])
+    h = np.where(inner & np.isnan(bed), plan.VEGAS["height"], h)
     for r, a, b in _tunnels():  # The mountain covers them, also where its side was thin.
         m = (r.s > a - 60) & (r.s < b + 60)
         q = r.p[m]

@@ -3,7 +3,7 @@
 Diseño hecho en Blender. No se subió nada a Roblox ni se probó en Studio.
 
 - `Carreteras.blend`: toda la red sobre el relieve del mapa, con sus texturas dentro. El terreno (`Terreno de muestra`) es solo para las imágenes.
-- `1_Autopistas.jpg` a `7_Metro_historia.jpg`: las vistas. `8_Encaje_con_la_ciudad.jpg`: los encuentros con el modelo de la ciudad ampliada al lado (la ciudad no está dentro de este archivo).
+- `1_Autopistas.jpg` a `7_Metro_historia.jpg`: las vistas. `8_Encaje_con_la_ciudad.jpg`: los encuentros con el modelo de la ciudad ampliada al lado. `9_Encaje_con_Las_Vegas.jpg`: lo mismo con Las Vegas. Ninguna de las dos ciudades está dentro de `Carreteras.blend`.
 - `trazado.png`: el plano de la red. `trazado.json`: lo mismo en números (empalmes, alturas, solares), para los demás lugares.
 - `montaje.json` y `relieve.npz`: lo que hace falta para montarlo: el suelo ya nivelado, los puentes y lo que hay que vaciar del terreno (túnel, metro, estación y salidas).
 - `choques.json`: las cajas que frenan a quien camina o conduce.
@@ -23,7 +23,16 @@ Diseño hecho en Blender. No se subió nada a Roblox ni se probó en Studio.
 - Puente Sur: empieza en (-3688, 576), al final de Willow Street, y sube al 13,6 %. El puente bajó unos 2 studs y sus vigas son más finas.
 - La autopista baja dentro de la ciudad sobre un puente más largo (395 studs) y luego entre dos muros. No pasa de 50 studs a cada lado de su eje.
 - Salida del metro en la plaza de (-2180, 909). Al montarla hay que abrir el suelo de la plaza bajo la caseta: `montaje.json`, `exits`, el primero.
-- El suelo de Las Vegas en `relieve.npz` es todavía el de antes de su ampliación.
+
+## Encaje con Las Vegas ampliada (31 de diciembre de 2026)
+
+- El suelo de `relieve.npz` ya es plano a 148 de x = 4080 a 5540 y de z = 3060 a 4034, con el valle del sur y del este rellenado. No están abiertas las piscinas ni las bocas del metro de Las Vegas: son la lista `PITS` de `tools/vegas/plan.py`.
+- La autopista (4080, 3360) y la Carretera del Hielo (4750, 3060) entran en los mismos puntos, ahora rectas con sus calles. Para eso la autopista se movió hasta 38 studs en sus últimos 560.
+- El metro no cambió: entrega la vía en (4200, 3360), con el riel a 102. Queda con 44 studs de terreno sobre el riel como mínimo en ese tramo.
+
+## Texturas sin varillas
+
+El hormigón con varillas oxidadas (`ConcretoArmado` 1 y 2, `ConcretoReforzado` 2 y 3) se cambió por hormigón agrietado, porque de lejos las varillas parecían letras o cruces. La lista está en `NO_BARS`, al final de `tools/roads/base.py`. Para volver a las de antes se genera todo con `BARS=1`.
 
 ## Cómo se genera
 
@@ -32,6 +41,6 @@ Diseño hecho en Blender. No se subió nada a Roblox ni se probó en Studio.
 1. `plan.py` dice qué une cada carretera; `route.py` calcula el trazado sobre el relieve.
 2. `build.py` lo arma (`ways` calzada, `spans` puentes, `sides` vallas y señales, `stops` paradas, `traffic` vehículos, `metro` y `trains`).
 3. `check.py` mide triángulos, que pase un vehículo de 12 studs de ancho y 22 de alto por toda la red, que se pueda recorrer el metro a pie y que el suelo no tape el asfalto.
-4. `shots.py` saca las imágenes y guarda el .blend; `beside_city.py` saca vistas junto al modelo de la ciudad; `mount.py` escribe los datos de montaje.
+4. `shots.py` saca las imágenes y guarda el .blend; `beside_city.py` saca vistas junto al modelo de la ciudad, o al de Las Vegas con `PLACE=vegas`; `mount.py` escribe los datos de montaje.
 
 Si se mueve un lugar, se cambia solo en `plan.py` y se repite todo.

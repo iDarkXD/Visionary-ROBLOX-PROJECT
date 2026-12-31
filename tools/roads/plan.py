@@ -26,7 +26,7 @@ DIAMONDS = {"R6": ("A1", (1, -1), 440, (-1, 1)), "R7": ("A1", (-1,), 440, (-1,))
 # Ground that others level, besides the places of the map: middle, half its size, height and how far it takes to go back to the land.
 def works():
     out = [(at, half, CITY["height"], 130) for at, half in (CITY_NOW if grown else [(CITY["at"], CITY["half"])])]
-    out += [(VEGAS["at"], VEGAS["half"], VEGAS["height"], 130), (FACTORIES["at"], FACTORIES["half"], FACTORIES["height"], 120)]
+    out += [(*(VEGAS_NOW if grown else (VEGAS["at"], VEGAS["half"])), VEGAS["height"], 130), (FACTORIES["at"], FACTORIES["half"], FACTORIES["height"], 120)]
     out.append((tuple(P["Airfield"].at), (610.0, 465.0), H["Airfield"], 160))
     out.append(((P["PowerPlant"].at[0] - 25, P["PowerPlant"].at[1] - 175), (840.0, 610.0), H["PowerPlant"], 120))
     out.append((tuple(P["RadioTower"].at), (190.0, 150.0), H["RadioTower"], 150))
@@ -53,6 +53,8 @@ CITY = {"at": tuple(P["City"].at), "half": (660.0, 520.0), "height": H["City"]} 
 # On 2026-12-31 the city grew (OUTER_ENTRIES of tools/city/plan.py). The way of each road is still looked for as if it had not, so that nothing
 # else moves: route.fit() then cuts the roads where the city now ends, and takes them down to its level.
 CITY_NOW = [((-2843.0, 168.5), (845.0, 845.0)), ((-2988.0, -876.5), (700.0, 200.0))]  # Middle and half of its two pieces. The north-east corner is not of it.
+VEGAS_NOW = ((4810.0, 3547.0), (730.0, 487.0))  # So did Las Vegas, to the east and to the south (GROUND of tools/vegas/plan.py). Its two roads and the metro come in where they did.
+STRAIGHT = {"A1": 560, "R14": 110}  # How far before Las Vegas these begin to turn to its streets.
 grown = False
 # road: (where the city ends, its heading there, how far it takes to be on its old line, [(how far along the old one, height)] on the way up,
 # from where it is as it was)
