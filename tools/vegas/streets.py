@@ -233,8 +233,8 @@ def border(k):
     """A rail at the edge of the plateau, with the ways out of the west and of the north."""
     k = k.of("Borde")
     y = P.RIM_Y + P.LANE + 1.6
-    x = P.RIM_X + P.LANE + 1.6
-    lines = [((-508, y), (L - SR - 2, y)), ((L + SR + 2, y), (x, y)), ((x, y), (x, -y)), ((x, -y), (-508, -y)), ((-512, -y), (-512, -R - 14)), ((-512, R + 14), (-512, y))]
+    x, low = P.FAR_X + P.LANE + 1.6, P.FAR_Y - P.LANE - 1.6
+    lines = [((-508, y), (L - SR - 2, y)), ((L + SR + 2, y), (x, y)), ((x, y), (x, low)), ((x, low), (-508, low)), ((-512, low), (-512, -R - 14)), ((-512, R + 14), (-512, y))]
     rng = np.random.default_rng(2)
     for a, b in lines:
         d = math.dist(a, b)
@@ -329,3 +329,6 @@ def build(k):
     welcome(k)
     arch(k)
     alleys(k)
+    import suburbs
+
+    suburbs.build(k)

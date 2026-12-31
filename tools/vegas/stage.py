@@ -60,7 +60,8 @@ def earth():
 
 
 def height(x, y):
-    d = max(abs(x) - P.X, abs(y) - P.Y)
+    x0, y0, x1, y1 = P.GROUND
+    d = max(x0 - x, x - x1, y0 - y, y - y1)
     if d <= 0:
         return -0.5
     t = min(1, d / 420)
@@ -72,8 +73,10 @@ def ground(names=()):
     """The land. names: the modules that are there; without the others, their holes are closed."""
     pits = [q for i, q in enumerate(P.PITS) if "build" in names or ("motel" if i == 0 else "reef" if i < len(P.POOLS) else "metro") in names]
     hole = lambda x, y: any(a < x < c and b < y < d for a, b, c, d in pits)  # Where there is no ground, for what goes under it.
-    xs = np.unique(np.concatenate([np.linspace(-P.X, P.X, 105), P.X + np.linspace(0, 1, 40) ** 1.7 * 2600, -P.X - np.linspace(0, 1, 40) ** 1.7 * 2600, [v for q in pits for v in (q[0], q[2])]]))
-    ys = np.unique(np.concatenate([np.linspace(-P.Y, P.Y, 61), P.Y + np.linspace(0, 1, 40) ** 1.7 * 2600, -P.Y - np.linspace(0, 1, 40) ** 1.7 * 2600, [v for q in pits for v in (q[1], q[3])]]))
+    x0, y0, x1, y1 = P.GROUND
+    far = np.linspace(0, 1, 40) ** 1.7 * 2600
+    xs = np.unique(np.concatenate([np.linspace(x0, x1, 147), x1 + far, x0 - far, [v for q in pits for v in (q[0], q[2])]]))
+    ys = np.unique(np.concatenate([np.linspace(y0, y1, 98), y1 + far, y0 - far, [v for q in pits for v in (q[1], q[3])]]))
     pts = [(x, y, height(x, y)) for y in ys for x in xs]
     m = len(xs)
     faces = []

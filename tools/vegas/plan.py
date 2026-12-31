@@ -6,7 +6,8 @@ There is no gambling in it, nor anything that looks like it: it is a city of hot
 """
 
 AT, HEIGHT = (4600, 3360), 148
-X, Y = 520, 300  # Half of the flat ground.
+X, Y = 520, 300  # Half of the flat ground of the first city, that is around AT.
+GROUND = (-520, -674, 940, 300)  # All of it, with what was added to the east and to the south: 1460 x 974.
 MARGIN = 130  # What the ground takes to go down around.
 NAME = "LOST VEGAS"
 
@@ -28,11 +29,24 @@ TUNNEL = (21, 22.3)  # Of its section inside, over the rails: half and height. A
 JUNCTION = -400  # x where the tunnel from the main city ends and the station begins.
 STATION = (-400, -170)
 
+# The city that was added: the lane around goes on to the east and to the south, and the old one is now a street like the others.
+FAR_X, FAR_Y = 922, -656  # Middle of the lane around in the east and in the south.
+ENCORE = 684  # x of the street that goes around the arena, where the boulevard ends.
+JUNIPER, SAGE = -76, -465  # x of the street between the houses and the fair, and y of the one through the houses.
+SMALL = 5  # Pavement of these.
+ZONES = {  # What each piece of ground is made of: x0, y0, x1, y1, material.
+    "Norte de la avenida": (514, 47, 672, 262, "asphalt"), "Sur de la avenida": (514, -262, 672, -47, "asphalt"), "Plaza de la arena": (696, -262, 910, 262, "sidewalk_red"),
+    "Casas oeste": (-504, -644, -306, -286, "sand"), "Casas este": (-274, -644, -88, -286, "sand"), "Feria": (-64, -644, 490, -286, "sand"), "Circuito": (514, -644, 910, -286, "asphalt"),
+}
+
 # Where each building is: its south west corner if it looks to the south, and how much it is turned (it looks to -y before that). See the module of each one.
 LOTS = {
     "motel": (-508, 52, 190, 206), "gas": (-508, -140, 88, 90), "diner": (-408, -128, 86, 76), "signs": (-508, -258, 186, 106),
     "comet": (-258, 50, 204, 206), "theatre": (-40, 50, 158, 206), "coyote": (-258, -258, 148, 208), "bowling": (-98, -258, 118, 208), "shops": (30, -258, 88, 208),
     "crown": (182, 118, 290, 140), "reef": (182, -258, 190, 208), "garage": (384, -258, 104, 176),
+    "palm": (526, 48, 140, 210), "keep": (526, -258, 140, 210), "arena": (704, -126, 204, 252), "chapel": (704, 134, 204, 124), "station": (704, -258, 204, 124),
+    "motors": (520, -402, 386, 110), "circuit": (518, -640, 388, 230), "fair": (-58, -640, 544, 346),
+    "homes": (-502, -640, 188, 348), "market": (-266, -453, 173, 160), "clinic": (-266, -640, 173, 163), "school": (-502, -640, 188, 163),
 }
 
 

@@ -28,8 +28,10 @@ LOW = 2.6  # Of a person that crawls.
 STARTS = {  # Where one stands in the street, and what else to look at besides the lot
     "motel": (-412, 40), "diner": (-365, -38), "signs": (-385, -274), "comet": (-156, 40), "theatre": (39, 40), "coyote": (-184, -45), "bowling": (-39, -45), "shops": (74, -45), "crown": (327, 100), "reef": (277, -45),
     "garage": (430, -72), "wheel": (430, -40), "metro": (-320, 39),
+    "lights": (625, -24), "palm": (536, 40), "keep": (536, -40), "arena": (690, 30), "chapel": (690, 200), "station": (690, -200), "motors": (700, -280), "circuit": (506, -500), "fair": (150, -276), "coaster": (150, -276),
+    "homes": (-400, -280), "market": (-180, -280), "clinic": (-180, -472), "school": (-400, -472),
 }
-BOXES = {"diner": (-515, -150, -310, -20), "wheel": (355, -90, 505, 90), "metro": (-405, -52, -165, 52), "garage": (375, -262, 500, -40)}
+BOXES = {"diner": (-515, -150, -310, -20), "wheel": (355, -90, 505, 90), "metro": (-405, -52, -165, 52), "garage": (375, -262, 500, -40), "lights": (518, -60, 690, 60), "coaster": (-70, -655, 495, -268)}
 
 
 class Free(float):
