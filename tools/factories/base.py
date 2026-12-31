@@ -78,11 +78,12 @@ mats.CLEAR.update({"sheet_clear": 0.3, "glass_wire": 0.45, "glass_dirty": 0.25, 
 mats.GLOW.update({"glow_fire": ("FF6A12", 3), "glow_lamp": ("FFC58A", 5), "glow_ember": ("FF4A10", 2.2), "glow_crt": ("7BFFB0", 1.4)})
 # From afar the rusty bars of ConcretoReforzado@3 (and, smaller, @2) look like red crosses, and those of ConcretoArmado@1 and @2 like letters: Roblox could take them for
 # what they are not. These took their place on 2026-12-31. With BARS=1 everything is made with the textures of before, that are in the table above.
-NO_BARS = {"concrete_bad": "ConcretoEncofrado@3_Gris", "wall_bad": "ConcretoEncofrado@3_Gris", "wall_old": "ConcretoReforzado@1_Gris", "facade_burnt": "ConcretoEncofrado@3_Oscuro"}
+NO_BARS = {"concrete_bad": "ConcretoEncofrado@3_Gris", "wall_bad": "ConcretoEncofrado@3_Gris", "wall_old": "ConcretoReforzado@1_Gris", "facade_burnt": "ConcretoEncofrado@3_Oscuro",
+           "brick_white": "LadrilloPintado@0_Blanco", "brick_green": "LadrilloPintado@0_Verde"}  # The red brick under their paint looked like splashes of blood.
 if not os.environ.get("BARS"):
     for _m, _texture in NO_BARS.items():
         mats.TABLE[_m] = (_texture, *mats.TABLE[_m][1:])
-    _left = [m for m, v in mats.TABLE.items() if re.match(r"ConcretoArmado@[12]|ConcretoReforzado@[23]", v[0])]
+    _left = [m for m, v in mats.TABLE.items() if re.match(r"ConcretoArmado@[12]|ConcretoReforzado@[23]|LadrilloPintado@[123]", v[0])]
     assert not _left, _left
 
 kit.FONTS.setdefault("STENCIL", "C:/Windows/Fonts/STENCIL.TTF")
