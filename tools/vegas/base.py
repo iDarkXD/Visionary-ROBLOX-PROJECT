@@ -156,6 +156,18 @@ mats.TABLE.update({
     "car_blue": ("AceroCorten@2_BlancoTotal", "5C6A70", 9), "car_white": ("AceroCorten@2_BlancoTotal", "A69E90", 9), "tyre": ("GomaAntideslizante_Negra", None, 6),
     "metro_tile": ("Ceramica@1_Azul", "C8D4D2", 6), "metro_wall": ("ConcretoEncofrado@1_Gris", "B9BAB4", 13), "metro_floor": ("Terrazo@1_Claro", "BDBBB0", 14),
 })
+# The rusty bars of ConcretoReforzado@2 and @3 and of ConcretoArmado@1 and @2 look like letters or red crosses from afar: Roblox could take them for what they are not.
+# These, that are cracked but have no bars, took their place on 2026-12-31. With BARS=1 everything is made with the textures of before, that are above.
+NO_BARS = {
+    "wall_old": "ConcretoDesgastado@2_Gris", "wall_bad": "ConcretoEncofrado@3_Gris", "facade_old": "ConcretoEncofrado@2_Gris", "facade_burnt": "ConcretoEncofrado@2_Oscuro",
+    "tower_old": "ConcretoDesgastado@2_Arena",
+    "brick_paint": "LadrilloPintado@0_Azul",  # Its red brick under the blue paint looked like splashes.
+}
+if not os.environ.get("BARS"):
+    for _m, _texture in NO_BARS.items():
+        mats.TABLE[_m] = (_texture, *mats.TABLE[_m][1:])
+    _left = [m for m, v in mats.TABLE.items() if re.match(r"ConcretoArmado@[123]|ConcretoReforzado@[23]|LadrilloPintado@[123]", v[0])]
+    assert not _left, _left
 mats.CLEAR["tank_glass"] = 0.72
 mats.CLEAR["window_teal"] = 0.0
 mats.GLOW.update({
