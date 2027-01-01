@@ -82,7 +82,7 @@ def height(x, y):
     city = np.minimum(far(x, y, P.GROUND), 1e9)
     walled = (y > P.WEST[3]) | (x < P.WEST[0]) & (y > P.WEST_FOOT[-1][0])  # Behind the walls the land is as it was.
     west = np.where(walled, np.maximum(far(x, y, P.WEST), 0) * 40, far(x, y, P.WEST))
-    field = np.minimum.reduce([far(fx, fy, q) for q in P.FIELD_GROUND])
+    field = np.minimum.reduce([far(fx, fy, q) for q in P.FIELD_GROUND]) - 9
     for d, room in ((field, 34), (city, 110), (west, 70)):
         t = np.clip(d / room, 0, 1)
         t = t * t * (3 - 2 * t)

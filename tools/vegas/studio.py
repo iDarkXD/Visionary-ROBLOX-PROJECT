@@ -455,7 +455,7 @@ def water(k):
     g = k.ghost()
     shapes.ring(g, "grate", 0, 0, 0.5, 15, 61.6, 62, 24)
     for i in range(12):
-        k.to(0, 0, 0, i * 30).collide(0 if i % 3 == 0 else 7, -4, 61.4, 15, 4, 62) if i != 9 else k.to(0, 0, 0, i * 30).collide(7, -4, 61.4, 12.6, 4, 62)
+        k.to(0, 0, 0, i * 30).collide(0 if i % 3 == 0 else 7, -4, 61.4, 15, 4, 62)
         k.to(0, 0, 0, i * 30).ghost().beam("steel_dark", (8, 0, 58), (14, 0, 61.6), 0.4)
     shapes.round_rail(k, 0, 0, 14.7, 62, 3.4, 6, mat="steel_dark", gaps=((262, 278),))
     g.lathe("enamel_cream", 0, 0, [(0, 61.9), (11, 63), (11, 82), (11.8, 82), (0, 91)], 28)
