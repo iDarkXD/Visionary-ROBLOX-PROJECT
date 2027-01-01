@@ -149,6 +149,7 @@ mats.TABLE.update({
     "p_violet": ("PlasticoIndustrial@1_BlancoTotal", "5E4596", 5), "p_black": ("PlasticoIndustrial@1_BlancoTotal", "26262C", 5), "p_white": ("PlasticoIndustrial@1_BlancoTotal", "DAD6CA", 5), "p_green": ("PlasticoIndustrial@1_BlancoTotal", "4B8A48", 5),
     # Tubes and bulbs without light
     "tube_off": ("PlasticoIndustrial_BlancoTotal", "A9A296", 5), "bulb_off": ("PlasticoIndustrial_BlancoTotal", "8E8672", 5), "window_dark": ("VidrioTemplado@1_Gris", "3A4348", 9), "window_teal": ("VidrioTemplado@1_Azulado", "2F5058", 9),
+    "rock_warm": ("ConcretoRoto_Gris", "C79A68", 11), "rock_rust": ("ConcretoRoto_Gris", "A86E48", 11),
     "tank_glass": ("VidrioVentana_Azulado", "8FC4CC", 9), "palm_bark": ("MaderaEnvejecida@2_Marron", "A88E70", 6), "palm_leaf": ("Hojarasca@1_Seca", "B9A470", 5), "palm_green": ("Hojarasca@1_Verde", "8C9560", 5), "coral": ("Travertino@1_Rojizo", "D89A84", 6),
     "rusty": ("MetalOxidado@1_Marron", "B49E90", 8), "cactus": ("PlasticoIndustrial@1_BlancoTotal", "66774E", 5), "rubble_sand": ("ConcretoRoto@1_Arena", "CDBFA8", 9), "roof_tar": ("Grava@1_Gris", "A9A296", 14), "roof_tile": ("TejaBarro@2_Terracota", "C49C84", 12), "track_bed": ("Grava@1_Oscura", "9A948C", 12), "rail_steel": ("AceroSolido@2_Natural", "A8A09A", 6),
 })

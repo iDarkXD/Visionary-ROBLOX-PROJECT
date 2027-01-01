@@ -4,7 +4,7 @@ import importlib
 
 MODULES = ("streets", "wheel", "crown", "reef", "comet", "theatre", "coyote", "bowling", "shops", "motel", "diner", "signs", "garage", "metro",
            "lights", "palm", "keep", "arena", "chapel", "station", "motors", "circuit", "fair", "coaster", "homes", "market", "clinic", "school",
-           "mall", "flats", "drivein", "lagoon")
+           "mall", "flats", "drivein", "lagoon", "waterpark")
 
 
 def build(k):

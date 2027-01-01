@@ -262,7 +262,7 @@ def lighthouse(k):
 def face(k, s):
     """The front of the tower: balconies of wood, beams, and the mast with its sail on the roof."""
     g = k.ghost()
-    for n in range(1, COUNT + 1):
+    for n in range(2, COUNT + 1):  # The first opens to the terrace
         x1, z = ENDS.get(n, tower.W), s.level(n)
         for i in range(6):
             a = i * 25
