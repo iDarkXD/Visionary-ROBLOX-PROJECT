@@ -12,7 +12,7 @@ Se genera con `tools/vegas`: `plan.py` tiene las medidas, `build.py` arma todo, 
 En la meseta del sureste, en el lugar que hoy ocupa el Outpost. Ocupa 1.460 por 974 studs a 148 de altura: de x = 4080 a 5540 y de z = 3060 a 4034 del mapa. El punto cero del diseño es x = 4600, z = 3360.
 
 - Autopista por el oeste (4080, 3360) y carretera por el norte (4750, 3060).
-- **Zona oeste**: de x = -1340 a -668 y de y = -504 a -92 del diseño. Ese terreno hoy es un valle: hay que rellenarlo hasta 148, sostenido por el muro que ya está en el modelo.
+- **Zona oeste**: de x = -1340 a -504 y de y = -668 a -92 del diseño. Ese terreno hoy es un valle: hay que rellenarlo hasta 148, sostenido por el muro que ya está en el modelo.
 - **Puente**: sale de la esquina noroeste del oeste (-1334, -112) y cruza el cañón con 332 studs de largo. El cañón no se rellena.
 - **Aeródromo**: en la otra meseta, con centro en (-1860, 340) y girado 26 grados. Hay que aplanar las tres franjas de la lista `FIELD_GROUND` de `plan.py` y cortar la loma donde termina el puente.
 - Metro por el oeste (4200, 3360), con el riel a 102 de altura.
