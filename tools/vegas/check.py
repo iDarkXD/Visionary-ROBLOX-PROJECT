@@ -30,6 +30,7 @@ STARTS = {  # Where one stands in the street, and what else to look at besides t
     "garage": (430, -72), "wheel": (430, -40), "metro": (-320, 39),
     "lights": (625, -24), "palm": (536, 40), "keep": (536, -40), "arena": (690, 30), "chapel": (690, 200), "station": (690, -200), "motors": (700, -280), "circuit": (506, -500), "fair": (150, -276), "coaster": (150, -276),
     "homes": (-400, -280), "market": (-180, -280), "clinic": (-180, -472), "school": (-400, -472),
+    "mall": (-731, -282), "drivein": (-731, -104), "flats": (-731, -465), "studio": (-930, -190), "lagoon": (-930, -370), "waterpark": (-930, -560),
 }
 BOXES = {"diner": (-515, -150, -310, -20), "wheel": (355, -90, 505, 90), "metro": (-405, -52, -165, 52), "garage": (375, -262, 500, -40), "lights": (518, -60, 690, 60), "coaster": (-70, -655, 495, -268)}
 

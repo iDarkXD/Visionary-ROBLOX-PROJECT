@@ -237,7 +237,7 @@ def border(k):
     k = k.of("Borde")
     y = P.RIM_Y + P.LANE + 1.6
     x, low = P.FAR_X + P.LANE + 1.6, P.FAR_Y - P.LANE - 1.6
-    lines = [((-508, y), (L - SR - 2, y)), ((L + SR + 2, y), (x, y)), ((x, y), (x, low)), ((x, low), (-508, low)), ((-512, low), (-512, -R - 14)), ((-512, R + 14), (-512, y))]
+    lines = [((-508, y), (L - SR - 2, y)), ((L + SR + 2, y), (x, y)), ((x, y), (x, low)), ((x, low), (-508, low)), ((-520, -90.4), (-520, -R - 14)), ((-512, R + 14), (-512, y))]
     rng = np.random.default_rng(2)
     for a, b in lines:
         d = math.dist(a, b)
@@ -333,5 +333,7 @@ def build(k):
     arch(k)
     alleys(k)
     import suburbs
+    import west
 
     suburbs.build(k)
+    west.build(k)

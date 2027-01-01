@@ -49,6 +49,21 @@ LOTS = {
     "homes": (-502, -640, 188, 348), "market": (-266, -453, 173, 160), "clinic": (-266, -640, 173, 163), "school": (-502, -640, 188, 163),
 }
 
+# The west, beyond the valley, and the field of the other plateau, that a bridge joins to it (iDark, 2027-01-01).
+WEST = (-1340, -668, -504, -92)  # Its ground, that fills the valley.
+EDGE, MIRAGE, CORRAL = -1328, -930, -536  # x of its streets: the lane of the west, the wide one in the middle and the one next to the old edge.
+CREST = -104  # y of its lane in the north, over the wall that holds it all. Those of y = -RIM_Y, SAGE and FAR_Y go on to the west.
+COLUMNS = {"west": (-1311, -951), "east": (-909, -553)}  # Blocks, without their pavements.
+ROWS = {"north": (-257, -121), "middle": (-448, -291), "south": (-639, -482)}
+for _n, _c, _r in (("studio", "west", "north"), ("lagoon", "west", "middle"), ("waterpark", "west", "south"), ("drivein", "east", "north"), ("mall", "east", "middle"), ("flats", "east", "south")):
+    LOTS[_n] = (COLUMNS[_c][0], ROWS[_r][0], COLUMNS[_c][1] - COLUMNS[_c][0], ROWS[_r][1] - ROWS[_r][0])
+NORTH_FOOT = ((-1340, -75), (-1300, -81), (-1240, -111), (-1180, -120), (-1120, -98), (-1060, -78), (-1000, -61), (-940, -48), (-880, -40), (-820, -35), (-700, -33), (-620, -33), (-580, -18), (-520, -3))  # How deep the land is at the foot of the walls: along x in the north,
+WEST_FOOT = ((-92, -72), (-120, -62), (-160, -49), (-200, -33), (-240, -28), (-320, -37), (-360, -27), (-410, -4))  # and along y in the west.
+BRIDGE = (-1334, -112, 123, 332)  # Where it begins, the angle it goes at, and how long it is.
+FIELD = (-1860, 340, -26)  # Middle of the airfield and how much it is turned. In its frame x goes along the runway, to the bridge.
+FIELD_GROUND = ((-312, -28, 392, 34), (-292, 34, -96, 116), (74, 34, 168, 66))  # What is levelled there: the strip, the yard of the hangars and that of the helicopters.
+SUNK = {"lagoon": [(-1122, -442, -968, -297)], "waterpark": [(-1196, -622, -1076, -542), (-1052, -560, -1006, -530)]}  # Holes of the land there.
+
 
 def to_map(x, y, z=0):
     return AT[0] + x, HEIGHT + z, AT[1] - y
@@ -58,3 +73,4 @@ STAIRS = [(x0, e, d) for e in (1, -1) for x0, d in ((-330, -1), (-255, 1))]  # O
 STAIR_Y, STAIR_RUN, STAIR_OPEN = (34.5, 43.5), 28, 19.5
 POOLS = [(-435, 150, -389, 176), (278, -192, 356, -154), (198, -184, 250, -156)]
 PITS = POOLS + [(min(x, x + d * STAIR_OPEN), min(e * a for a in STAIR_Y), max(x, x + d * STAIR_OPEN), max(e * a for a in STAIR_Y)) for x, e, d in STAIRS]
+PITS += [q for v in SUNK.values() for q in v]

@@ -1,10 +1,10 @@
 """The place for the pictures: sky, the plateau of the desert and what is under it. None of it goes to the game, that has its own land."""
 
 import math
+import os
 
 import bpy
 import numpy as np
-from mathutils import noise
 
 import base  # noqa: F401
 import emit
@@ -59,31 +59,57 @@ def earth():
     return material
 
 
+RELIEF = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "previews", "Carreteras", "relieve.npz")  # The land of the map, from tools/roads
+
+
+def relief(x, y):
+    """The height of the land of the map over the ground of the city, at arrays of points."""
+    d = np.load(RELIEF)
+    gx, gz, h = d["x"], d["z"], d["height"]
+    i = np.clip((P.AT[0] + x - gx[0]) / (gx[1] - gx[0]), 0, len(gx) - 1.001)
+    j = np.clip((P.AT[1] - y - gz[0]) / (gz[1] - gz[0]), 0, len(gz) - 1.001)
+    a, b = i.astype(int), j.astype(int)
+    u, v = i - a, j - b
+    return (h[a, b] * (1 - u) + h[a + 1, b] * u) * (1 - v) + (h[a, b + 1] * (1 - u) + h[a + 1, b + 1] * u) * v - P.HEIGHT
+
+
 def height(x, y):
-    x0, y0, x1, y1 = P.GROUND
-    d = max(x0 - x, x - x1, y0 - y, y - y1)
-    if d <= 0:
-        return -0.5
-    t = min(1, d / 420)
-    n = noise.noise((x / 260, y / 260, 2.3)) * 34 + noise.noise((x / 70, y / 70, 5.1)) * 7
-    return -0.3 - 146 * t * t * (3 - 2 * t) + n * min(1, d / 200)
+    """That land, with what has to be levelled: the city, the west and the field of the other plateau."""
+    z = relief(x, y)
+    a = math.radians(P.FIELD[2])
+    fx, fy = (x - P.FIELD[0]) * math.cos(a) + (y - P.FIELD[1]) * math.sin(a), (y - P.FIELD[1]) * math.cos(a) - (x - P.FIELD[0]) * math.sin(a)
+    far = lambda u, v, q: np.maximum.reduce([q[0] - u, u - q[2], q[1] - v, v - q[3]])
+    city = np.minimum(far(x, y, P.GROUND), 1e9)
+    walled = (y > P.WEST[3]) | (x < P.WEST[0]) & (y > P.WEST_FOOT[-1][0])  # Behind the walls the land is as it was.
+    west = np.where(walled, np.maximum(far(x, y, P.WEST), 0) * 40, far(x, y, P.WEST))
+    field = np.minimum.reduce([far(fx, fy, q) for q in P.FIELD_GROUND])
+    for d, room in ((field, 34), (city, 110), (west, 70)):
+        t = np.clip(d / room, 0, 1)
+        t = t * t * (3 - 2 * t)
+        z = z * t - 0.5 * (1 - t)
+    return z
 
 
 def ground(names=()):
     """The land. names: the modules that are there; without the others, their holes are closed."""
-    pits = [q for i, q in enumerate(P.PITS) if "build" in names or ("motel" if i == 0 else "reef" if i < len(P.POOLS) else "metro") in names]
-    hole = lambda x, y: any(a < x < c and b < y < d for a, b, c, d in pits)  # Where there is no ground, for what goes under it.
-    x0, y0, x1, y1 = P.GROUND
-    far = np.linspace(0, 1, 40) ** 1.7 * 2600
-    xs = np.unique(np.concatenate([np.linspace(x0, x1, 147), x1 + far, x0 - far, [v for q in pits for v in (q[0], q[2])]]))
-    ys = np.unique(np.concatenate([np.linspace(y0, y1, 98), y1 + far, y0 - far, [v for q in pits for v in (q[1], q[3])]]))
-    pts = [(x, y, height(x, y)) for y in ys for x in xs]
+    pits = [q for i, q in enumerate(P.PITS) if "build" in names or any(q in v and n in names for n, v in P.SUNK.items()) or (i < len(P.PITS) - sum(map(len, P.SUNK.values())) and ("motel" if i == 0 else "reef" if i < len(P.POOLS) else "metro") in names)]
+    x0, y0, x1, y1 = min(P.GROUND[0], P.WEST[0]), P.GROUND[1], P.GROUND[2], P.GROUND[3]
+    edges = lambda a, b, step: np.linspace(a, b, round((b - a) / step) + 1)
+    xs = np.concatenate([edges(-3300, -2280, 20), edges(-2280, x1 + 300, 8), edges(x1 + 300, 2600, 22), [v for q in pits for v in (q[0], q[2])], [P.WEST[0] - 2, P.WEST[0] - 0.5]])
+    ys = np.concatenate([edges(-2300, -1000, 24), edges(-1000, 800, 8), edges(800, 2200, 24), [v for q in pits for v in (q[1], q[3])], [P.WEST[3] + 0.5, P.WEST[3] + 2]])
+    xs, ys = np.unique(np.round(xs, 3)), np.unique(np.round(ys, 3))
+    gx, gy = np.meshgrid(xs, ys)
+    gz = height(gx, gy)
+    pts = np.stack([gx, gy, gz], -1).reshape(-1, 3)
     m = len(xs)
-    faces = []
-    for j in range(len(ys) - 1):
-        for i in range(m - 1):
-            if not hole((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2):
-                faces.append((j * m + i, j * m + i + 1, (j + 1) * m + i + 1, (j + 1) * m + i))
+    cx, cy = np.meshgrid((xs[1:] + xs[:-1]) / 2, (ys[1:] + ys[:-1]) / 2)
+    hole = np.zeros(cx.shape, bool)  # Where there is no ground, for what goes under it.
+    for a, b, c, d in pits:
+        hole |= (cx > a) & (cx < c) & (cy > b) & (cy < d)
+    jj, ii = np.nonzero(~hole)
+    q = jj * m + ii
+    faces = np.stack([q, q + 1, q + m + 1, q + m], -1).tolist()
+    pts = pts.tolist()
     mesh = bpy.data.meshes.new("Suelo")
     mesh.from_pydata(pts, [], faces)
     mesh.materials.append(earth())
