@@ -133,12 +133,12 @@ def cables(k):
 
 def things(k):
     """Those that did not get to cross."""
-    for x, y, n, yaw in ((-5, 20, "Car1", 4), (5.4, 70, "Wagon0", 176), (-5.4, 106, "Wreck1", 14), (-5, 226, "Car4", -6), (5, 268, "Car2", 170), (5.2, 306, "Wreck2", 8)):
+    for x, y, n, yaw in ((-5, 20, "Car1", 4), (5.4, 70, "Wagon0", 176), (-5.6, 102, "Wreck1", 97), (-5, 226, "Car4", -6), (5, 268, "Car2", 170), (5.4, 306, "Wreck2", 84)):
         k.put(n, x, y, 0.05, yaw)
-    k.put("WreckBus", 3.9, 146, 0.05, 5)
+    k.put("WreckBus", 5.6, 150, 0.05, 93)
     for x, y, n in ((-1, 34, "Suitcase0"), (1, 84, "SuitcaseOpen"), (-8, 130, "Backpack0"), (0, 232, "Suitcase2"), (-11.4, 200, "BoxOpen"), (11.4, 70, "Backpack1")):
         k.put(n, x, y, 0.55 if abs(x) > 10 else 0.05, x * 31 + y)
-    for x, y, n, yaw in ((-8, 62, "WoodenCrate", 12), (8.6, 212, "MilitaryCrate", 70), (-8.4, 280, "AmmoBox", 30)):
+    for x, y, n, yaw in ((-8, 34, "WoodenCrate", 12), (8.6, 212, "MilitaryCrate", 70), (-8.4, 280, "AmmoBox", 30)):
         shell.loot(k, n, x, y, 0.05, yaw)
     for y in range(14, LONG - 6, 34):
         for e in (-1, 1):

@@ -378,11 +378,11 @@ def square(k):
         f.wall("wall_old", p, q, 0, 2.4, 0.7)
     for x in (-10, 10):
         k.put("FuelPump", 276 + x, -3.4, 0, 180)
-    for x, y, n, yaw in ((316, -18, "Car2", 184), (328, -18, "Pickup0", 176), (352, -18, "Wagon1", 182), (316, 30, "Trashbags", 0), (322, 30.6, "Dumpster", 0), (352, 27, "WreckBus", 84), (308, 2, "Barrier", 70), (372, 14, "Barrier", 30), (246, 22, "Wreck3", 14)):
+    for x, y, n, yaw in ((316, -18, "Car2", 184), (328, -18, "Pickup0", 176), (352, -18, "Wagon1", 182), (316, 30, "Trashbags", 0), (322, 30.6, "Dumpster", 0), (354, 28.6, "WreckBus", 3), (308, 2, "Barrier", 70), (372, 14, "Barrier", 30), (246, 22, "Wreck3", 14)):
         k.put(n, x, y, 0, yaw)
     for x in (310, 322, 334, 346, 358):
         parts.line(k.ghost(), "paint_white", (x, -27), (x, -9), 0.4, 0.03)
-    for x, y, n, a in ((340, -16, "WoodenCrate", 20), (258, -4, "AmmoBox", 60), (376, 28, "MilitaryCrate", 40)):
+    for x, y, n, a in ((340, -16, "WoodenCrate", 20), (258, -4, "AmmoBox", 60), (380, 28, "MilitaryCrate", 40)):
         shell.loot(k, n, x, y, 0, a)
     for x, y, yaw in ((300, -6, 0), (340, 12, 0), (366, 24, 0)):
         k.put("StreetLamp", x, y, 0, yaw)
