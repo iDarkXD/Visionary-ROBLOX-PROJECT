@@ -45,7 +45,7 @@ def hull(k):
             m = (a + b) / 2
             p, q = rib(a, e, top(m)), rib(b, e, top(m))
             for j in range(5):
-                if e > 0 and HOLE[0] <= a < HOLE[1] and j in (1, 2):
+                if e > 0 and (HOLE[0] <= a < HOLE[1] and j in (1, 2) or a == 33 and j == 4):
                     continue
                 f = [p[j], q[j], q[j + 1], p[j + 1]]
                 shell.both(k, mats[j], f, [(0, 1, 2, 3)])

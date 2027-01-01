@@ -170,7 +170,7 @@ def basin(k):
     shell.dune(k, 84, 120, 108, 168, 6, (0, 1), 12, z=-DEEP)
     shell.dune(k, 8, 20, 36, 50, 5, (-1, 0), 13, z=-DEEP)
     # The rail around
-    for path in ([(x0 - 0.9, y1 - 50), (x0 - 0.9, y0 - 0.9), (WALK[0] - 0.5, y0 - 0.9)], [(WALK[1] + 0.5, y0 - 0.9), (x1 + 0.9, y0 - 0.9), (x1 + 0.9, 126)], [(x1 + 0.9, 133), (x1 + 0.9, y1 + 0.9), (WALK[1] + 0.5, y1 + 0.9)], [(WALK[0] - 0.5, y1 + 0.9), (x0 - 0.9, y1 + 0.9), (x0 - 0.9, 128)]):
+    for path in ([(x0 - 0.9, y1 - 50), (x0 - 0.9, y0 - 0.9), (24.6, y0 - 0.9)], [(31.4, y0 - 0.9), (WALK[0] - 0.5, y0 - 0.9)], [(WALK[1] + 0.5, y0 - 0.9), (x1 + 0.9, y0 - 0.9), (x1 + 0.9, 126)], [(x1 + 0.9, 133), (x1 + 0.9, y1 + 0.9), (WALK[1] + 0.5, y1 + 0.9)], [(WALK[0] - 0.5, y1 + 0.9), (x0 - 0.9, y1 + 0.9), (x0 - 0.9, 128)]):
         parts.rail(k, path, 0, 3.4, "wood_dark", 2, 9)
 
 
@@ -182,7 +182,9 @@ def boardwalk(k):
     n = 22
     for i in range(n):
         u, v = y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n
-        k.box("wood_old" if i % 3 else "floor_wood", a, u + 0.08, 0.02, b, v - 0.08, P.KERB) if i != 9 else k.box("wood_old", a, u, 0.02, b - 9, v, P.KERB)
+        e = b - 9 if i == 9 else b  # Some planks fell
+        k.ghost().box("wood_old" if i % 3 else "floor_wood", a, u + 0.08, 0.02, e, v - 0.08, P.KERB)
+        k.collide(a, u, 0.02, e, v, P.KERB)
     for x in (a + 1.5, (a + b) / 2, b - 1.5):
         k.box("beam_wood", x - 0.6, y0, -1.2, x + 0.6, y1, 0.02)
     for y in np.arange(y0 + 8, y1, 20):
