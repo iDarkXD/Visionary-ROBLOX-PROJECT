@@ -14,7 +14,7 @@ C=(4600,-3360,148) if VEGAS else (-3028,156.5,-5.75)
 from mathutils import Matrix, Vector
 col=bpy.data.collections.new("Ciudad"); bpy.context.scene.collection.children.link(col)
 near=[(-1998,156),(-2100,470),(-2330,590),(-3028,1077),(-2902,-1013),(-3688,-575),(-2180,-909)]
-if VEGAS: near=[(4080,-3360),(4750,-3060),(4200,-3360)]
+if VEGAS: near=[(4080,-3360),(4750,-3060),(4200,-3360),(3260,-3600),(2740,-3020)]
 REACH=float(os.environ.get("REACH",230))
 n=0
 root=bpy.data.objects.new("Ciudad",None); root.location=C; col.objects.link(root)

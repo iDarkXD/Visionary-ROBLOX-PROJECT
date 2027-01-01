@@ -104,6 +104,8 @@ VIEWS = {
     "vegas_metro": lambda n: under(n, (7655, 9, 9), (7735, 9, 8), 18),
     "vegas_south": lambda n: outside(n, (4000, -4330, 420), (4850, -3600, 130), size=2600),
     "vegas_east": lambda n: outside(n, (5850, -4250, 330), (4800, -3500, 0), size=2600),
+    "vegas_gap": lambda n: outside(n, ("A1", 6560, 150, 75), ("A1", 6900, -60, 0), size=1800),  # The motorway beside the wall of the west
+    "vegas_field": lambda n: outside(n, (3560, -2700, 330), (3030, -3200, 60), 20, size=2600, exposure=0.7),  # and with the bridge and the airfield.
     "city_metro_door": lambda n: outside(n, tuple((F(618).m @ np.array([22, -44, 54, 1.0]))[:3]), tuple((F(618).m @ np.array([44, -8, 50, 1.0]))[:3])),
     "city_metro": lambda n: outside(n, (-2180 + 60, -909 + 40, 24), (-2180, -909, 4)),
     "city_metro_in": lambda n: under(n, (36, -8.5, 8), (50, 5, 9), 15, F(618), power=1500),
@@ -179,7 +181,7 @@ def save(store, path):
     solid = [[z, *np.round(p, 2).tolist(), *np.round(np.array(m), 4).ravel().tolist(), *np.round(np.array(s, float), 2).tolist()] for z, p, m, s in emit.every_collider(store)]
     with open(os.path.join(os.path.dirname(path), "choques.json"), "w", encoding="utf-8") as f:
         json.dump({"about": "boxes that stop who walks or drives, in Blender's space: zone, middle (3), turn (9, by rows), size (3)", "boxes": solid}, f, separators=(",", ":"))
-    for group in (bpy.data.meshes, bpy.data.materials, bpy.data.images):  # What was loaded and is nowhere, with its textures.
+    for group in (bpy.data.objects, bpy.data.meshes, bpy.data.materials, bpy.data.images):  # What was loaded and is nowhere, with its textures.
         for one in [b for b in group if b.users == 0]:
             group.remove(one)
     bpy.ops.file.pack_all()

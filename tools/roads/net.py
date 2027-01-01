@@ -239,6 +239,7 @@ def _beds():
 
 
 _cache = {}
+WALL = 8.0
 
 
 def native(x, y, fine=True):
@@ -314,6 +315,11 @@ def graded(x, y, fine=True):
     at, half = plan.VEGAS_NOW  # And so is Las Vegas, up to the last of the motorway.
     inner = (np.abs(x - at[0]) <= half[0]) & (np.abs(-y - at[1]) <= half[1])
     h = np.where(inner & np.isnan(bed), plan.VEGAS["height"], h)
+    west, field = vegas_far(x, y)
+    for d, room in ((field - 9, 34), (west, 70)):  # Its west and its airfield, as stage.py of tools/vegas levels them.
+        t = np.clip(d / room, 0, 1)
+        t = t * t * (3 - 2 * t)
+        h = np.where((t < 1) & np.isnan(bed) & ~inner, h * t + plan.VEGAS["height"] * (1 - t), h)
     for r, a, b in _tunnels():  # The mountain covers them, also where its side was thin.
         m = (r.s > a - 60) & (r.s < b + 60)
         q = r.p[m]
@@ -326,6 +332,19 @@ def graded(x, y, fine=True):
         d = np.hypot(x - cx, y - cy) / r
         h = np.where(d < 1.1, np.minimum(h, z - r * 0.55), h)
     return h.reshape(shape), water.reshape(shape)
+
+
+def vegas_far(x, y):
+    """How far each point is from the west of Las Vegas and from its airfield, 0 or less inside. Before its walls the land is as it was, and the
+    flat ground begins WALL behind them: so that, drawn with a grid of 8, no slope comes out before the wall."""
+    u, v = x - plan.VEGAS["at"][0], y + plan.VEGAS["at"][1]
+    far = lambda u, v, q: np.maximum.reduce([q[0] - u, u - q[2], q[1] - v, v - q[3]])
+    q = plan.VEGAS_WEST
+    west = np.where((v > q[3] - WALL) | (u < q[0] + WALL) & (v > plan.WALL_END), 1e9, far(u, v, q))
+    (a, b, turn), parts = plan.VEGAS_FIELD
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    fu, fv = (u - a) * c + (v - b) * s, (v - b) * c - (u - a) * s
+    return west, np.minimum.reduce([far(fu, fv, p) for p in parts])
 
 
 def _tunnels():

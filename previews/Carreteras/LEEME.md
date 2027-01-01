@@ -30,6 +30,15 @@ Diseño hecho en Blender. No se subió nada a Roblox ni se probó en Studio.
 - La autopista (4080, 3360) y la Carretera del Hielo (4750, 3060) entran en los mismos puntos, ahora rectas con sus calles. Para eso la autopista se movió hasta 38 studs en sus últimos 560.
 - El metro no cambió: entrega la vía en (4200, 3360), con el riel a 102. Queda con 44 studs de terreno sobre el riel como mínimo en ese tramo.
 
+### El oeste, el puente colgante y el aeródromo (1 de enero de 2027)
+
+- Las carreteras, la autopista y el metro no cambiaron. Solo cambió el suelo de `relieve.npz`, entre x = 2400 y 4160 y z = 2740 y 4092.
+- **Oeste**: plano a 148 de x = 3260 a 4096 y de z = 3452 a 4028. Al norte, y al oeste hasta z = 3770, lo sostiene el muro del modelo de Las Vegas. Ahí el suelo de fuera queda como estaba y el plano empieza 8 studs detrás del muro, para que no salga tierra por delante; encima está la calle. Por el resto baja en talud de 70 studs.
+- **Aeródromo**: planas a 148 sus tres franjas. Donde llega el puente se cortan hasta 29 studs de loma. La esquina noroeste de los hangares da al borde de la meseta, y ahí se rellenan hasta 65.
+- **Puente**: el cañón no se rellena. Solo cambia el suelo de sus últimos 30 studs, al llegar al aeródromo.
+- Distancias desde el borde de la autopista: 24 studs al muro del oeste, 79 a la pista y 118 al puente. El metro pasa por fuera del muro, unos 46 studs desde su eje.
+- Las lagunas y piscinas del oeste no están abiertas en el suelo: son la lista `SUNK` de `tools/vegas/plan.py`.
+
 ## Texturas sin varillas
 
 El hormigón con varillas oxidadas (`ConcretoArmado` 1 y 2, `ConcretoReforzado` 2 y 3) se cambió por hormigón agrietado, porque de lejos las varillas parecían letras o cruces. `LadrilloPintado` pasó al nivel 0, porque su ladrillo rojo parecía salpicaduras; hoy no se usa en las carreteras. La lista está en `NO_BARS`, al final de `tools/roads/base.py`. Para volver a las de antes se genera todo con `BARS=1`.

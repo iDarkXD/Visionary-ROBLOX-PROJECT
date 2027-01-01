@@ -521,6 +521,12 @@ def sheet(done, path, step=6, metro=None):
             s.line(np.array([(at[0] + i * half[0], at[1] + j * half[1]) for i, j in q]), 2, (190, 30, 30))
     for at, half in (*plan.CITY_NOW, plan.VEGAS_NOW):
         s.line(np.array([(at[0] + i * half[0], at[1] + j * half[1]) for i, j in [(-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1)]]), 2, (255, 120, 40))
+    ax, az = plan.VEGAS["at"]
+    (fx, fy, turn), strips = plan.VEGAS_FIELD
+    bx, by, angle, long = plan.VEGAS_BRIDGE
+    for (px, py, t), (x0, y0, x1, y1) in [((0, 0, 0), plan.VEGAS_WEST), *[((fx, fy, turn), q) for q in strips], ((bx, by, angle), (0, 0, long, 0))]:
+        c, d = np.cos(np.radians(t)), np.sin(np.radians(t))
+        s.line(np.array([(ax + px + u * c - v * d, az - py - u * d - v * c) for u, v in [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]]), 2, (255, 120, 40))
     if metro is not None:
         s.line(metro[:, :2], 5, (170, 60, 200), 22)
     for r in sorted(done.values(), key=lambda r: LOOK[r["class"]][0]):

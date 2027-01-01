@@ -54,6 +54,11 @@ CITY = {"at": tuple(P["City"].at), "half": (660.0, 520.0), "height": H["City"]} 
 # else moves: route.fit() then cuts the roads where the city now ends, and takes them down to its level.
 CITY_NOW = [((-2843.0, 168.5), (845.0, 845.0)), ((-2988.0, -876.5), (700.0, 200.0))]  # Middle and half of its two pieces. The north-east corner is not of it.
 VEGAS_NOW = ((4810.0, 3547.0), (730.0, 487.0))  # So did Las Vegas, to the east and to the south (GROUND of tools/vegas/plan.py). Its two roads and the metro come in where they did.
+# On 2027-01-01 it grew again to the west, and to the other plateau. In its own space (x east, y north, from VEGAS["at"]), as in tools/vegas/plan.py:
+VEGAS_WEST = (-1340.0, -668.0, -504.0, -92.0)  # WEST: x0, y0, x1, y1 of what is filled. In the north, and in the west down to WALL_END, a wall holds it.
+WALL_END = -410.0
+VEGAS_FIELD = ((-1860.0, 340.0, -26.0), ((-312.0, -28.0, 392.0, 34.0), (-292.0, 34.0, -96.0, 116.0), (74.0, 34.0, 168.0, 66.0)))  # FIELD and FIELD_GROUND: the airfield
+VEGAS_BRIDGE = (-1334.0, -112.0, 123.0, 332.0)  # BRIDGE: where it begins, its angle and how long it is. The canyon under it is not filled.
 STRAIGHT = {"A1": 560, "R14": 110}  # How far before Las Vegas these begin to turn to its streets.
 grown = False
 # road: (where the city ends, its heading there, how far it takes to be on its old line, [(how far along the old one, height)] on the way up,
