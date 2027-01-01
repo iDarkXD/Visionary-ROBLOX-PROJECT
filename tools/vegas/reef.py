@@ -333,14 +333,14 @@ def park(k):
         for y in (-7, 7):
             t.box("steel_white", x - 0.5, y - 0.5, 0, x + 0.5, y + 0.5, 34)
     for z in (9, 18, 27):
-        parts.plate(t, "enamel_blue", -8, -8, 8, 8, z - 0.6, z, [(-7.4, -2.8, -2.4, 5.6)])
+        parts.plate(t, "enamel_blue", -8, -8, 8, 8, z - 0.6, z, [(-7.2, -3.2, -2.7, 4.9)])
         parts.rail(t, [(-2, -7.8), (3.0 if z > 9 else 7.8, -7.8)], z)
         parts.rail(t, [(7.8, -7.8), (7.8, 7.8)] if z != 18 else [(7.8, 2.4), (7.8, 7.8)], z)
         parts.rail(t, [(7.8, 7.8), (-7.8, 7.8)], z) if z != 27 else parts.rail(t, [(1.6, 7.8), (-7.8, 7.8)], z)
         parts.rail(t, [(-7.8, 7.8), (-7.8, -7.8), (-7.4, -7.8)], z)
     for z in (0, 9, 18):  # One over the other: two that cross leave no room for the head
-        parts.stairs(t.to(-4.9, -6, z), 4.4, 9, 11.4, "deck", "steel_white", "open", rail_mat="steel_white")
-        parts.rail(t, [(-7.3, -3), (-2.2, -3), (-2.2, 2)], z + 9)
+        parts.stairs(t.to(-4.9, -6.6, z), 4.4, 9, 11.4, "deck", "steel_white", "open", rail_mat="steel_white")
+        parts.rail(t, [(-7.3, -3.4), (-2.5, -3.4), (-2.5, 0.6)] if z == 18 else [(-2.5, -3.4), (-2.5, 0.6)], z + 9)
     # The roof of the tower: a parasol of sheet.
     for x in (-7.4, 7.4):
         for y in (-7.4, 7.4):

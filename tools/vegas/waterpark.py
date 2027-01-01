@@ -227,15 +227,15 @@ def slides(k):
         for x in (-7.6, 7.6):
             t.ghost().beam("steel_white", (x, -7.6, a + 0.4), (x, 7.6, b - 1), 0.28)
     for z in floors:
-        parts.plate(t, "enamel_blue", -8.2, -8.2, 8.2, 8.2, z - 0.6, z, [(-7.4, -2.8, -2.4, 5.6)])
+        parts.plate(t, "enamel_blue", -8.2, -8.2, 8.2, 8.2, z - 0.6, z, [(-7.2, -3.2, -2.7, 4.9)])
         parts.rail(t, [(-7.9, -7.9), (-7.9, 7.9)], z, mat="steel_white")
         parts.rail(t, [(-7.9, -7.9), (7.9 if z != 27 else -2.3, -7.9)], z, mat="steel_white")
         parts.rail(t, [(-7.9, 7.9), (1.4 if z == 45 else 7.9, 7.9)], z, mat="steel_white")
         for a, b in (((-7.9, -2.6), (2.6, 7.9)) if z == 45 else ((-7.9, 7.9),)):
             parts.rail(t, [(7.9, a), (7.9, b)], z, mat="steel_white")
     for z in (0, *floors[:-1]):  # One over the other: two that cross leave no room for the head
-        parts.stairs(t.to(-4.9, -6, z), 4.4, 9, 11.4, "deck", "steel_white", "open", rail_mat="steel_white")
-        parts.rail(t, [(-7.3, -3), (-2.2, -3), (-2.2, 2)], z + 9, mat="steel_white")
+        parts.stairs(t.to(-4.9, -6.6, z), 4.4, 9, 11.4, "deck", "steel_white", "open", rail_mat="steel_white")
+        parts.rail(t, [(-7.3, -3.4), (-2.5, -3.4), (-2.5, 0.6)] if z == 36 else [(-2.5, -3.4), (-2.5, 0.6)], z + 9, mat="steel_white")
     for i in range(8):
         a, b = math.radians(i * 45 + 22.5), math.radians(i * 45 + 67.5)
         if i != 3:
